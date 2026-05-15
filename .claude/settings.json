@@ -3,28 +3,27 @@
 
   "permissions": {
     "allow": [
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git branch:*)",
-      "Bash(git checkout:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(pnpm:*)",
-      "Bash(npm:*)",
-      "Bash(node:*)",
+      "Bash(git status)",
+      "Bash(git diff)",
+      "Bash(git log)",
+      "Bash(git branch)",
+      "Bash(git checkout)",
+      "Bash(git add)",
+      "Bash(git commit)",
+      "Bash(pnpm)",
+      "Bash(npm)",
+      "Bash(node)",
       "Read(*)",
       "Edit(*)",
       "Write(*)"
     ],
     "deny": [
-      "Bash(rm -rf /*)",
-      "Bash(rm -rf ~*)",
-      "Bash(git push --force:*)",
-      "Bash(git push -f:*)",
-      "Bash(curl * | bash)",
-      "Bash(curl * | sh)",
-      "Bash(wget * | bash)",
+      "Bash(rm -rf /)",
+      "Bash(rm -rf ~)",
+      "Bash(git push --force)",
+      "Bash(git push -f)",
+      "Bash(curl)",
+      "Bash(wget)",
       "Read(.env)",
       "Read(.env.local)",
       "Read(.env.production)",
@@ -38,23 +37,43 @@
     "PreToolUse": [
       {
         "matcher": "Bash",
-        "command": ".claude/hooks/PreToolUse.sh"
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/PreToolUse.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
-        "command": ".claude/hooks/PostToolUse.sh"
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/PostToolUse.sh"
+          }
+        ]
       }
     ],
     "SessionStart": [
       {
-        "command": ".claude/hooks/SessionStart.sh"
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/SessionStart.sh"
+          }
+        ]
       }
     ],
     "Stop": [
       {
-        "command": ".claude/hooks/Stop.sh"
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/Stop.sh"
+          }
+        ]
       }
     ]
   },

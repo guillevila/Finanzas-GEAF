@@ -8,7 +8,7 @@
 
 ## 📊 Estadísticas rápidas
 
-- **Total de lecciones:** 1
+- **Total de lecciones:** 2
 - **Última actualización:** 2026-05-15
 - **Lecciones promovidas a ways-of-working:** 0
 
@@ -38,6 +38,30 @@ Las más recientes quedan abajo. La búsqueda se hace con `grep` por tags.
 - [x] Verificado que `permissions.allow` y `permissions.deny` quedan como arrays directos bajo `permissions`
 
 **Tags:** #config #json #settings #claude-code
+
+---
+
+## 2026-05-15 — Formato incorrecto de hooks en settings.json: falta nivel de anidamiento `hooks`
+
+**Contexto:** Configuración inicial de hooks en `.claude/settings.json`. Se escribió el campo `command` directamente en el objeto de cada entrada del array de eventos.
+
+**Error:** Estructura usada (incorrecta):
+```json
+"PreToolUse": [{ "matcher": "Bash", "command": "script.sh" }]
+```
+Además, los patrones Bash usaban `:*` como sufijo (`"Bash(git status:*)"`) en vez del wildcard correcto.
+
+**Corrección:** El schema oficial requiere un nivel extra de anidamiento: cada entrada del array de eventos debe tener un campo `hooks` que es un array de objetos `{ "type": "command", "command": "..." }`. Los patrones Bash deben usar solo el prefijo del comando sin `:*`.
+
+**Causa raíz:** Se asumió una estructura plana sin verificar el schema. El campo `command` existe en el tipo de hook interno, no en el objeto matcher externo.
+
+**Lección:** Antes de escribir o generar `settings.json`, consultar el schema en `https://json.schemastore.org/claude-code-settings.json`. La estructura correcta de hooks tiene **dos niveles**: matcher externo → array `hooks` interno con `type` + `command`.
+
+**Acciones tomadas:**
+- [x] Reestructurados los 4 hooks (PreToolUse, PostToolUse, SessionStart, Stop) al formato correcto
+- [x] Corregidos los patrones Bash eliminando el sufijo `:*`
+
+**Tags:** #config #hooks #settings #claude-code #schema
 
 <!--
 
