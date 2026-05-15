@@ -1,9 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "_comment_general": "Configuración de Claude Code para Alsari Capital OS. Hooks, permisos de tools y comportamiento por defecto.",
 
   "permissions": {
-    "_comment": "Lista blanca y negra de tools. Los hooks son la capa real de seguridad; esto es defensa en profundidad.",
     "allow": [
       "Bash(git status:*)",
       "Bash(git diff:*)",
@@ -37,7 +35,6 @@
   },
 
   "hooks": {
-    "_comment": "Scripts shell que se disparan en eventos del agente. Detalle en .claude/hooks/README.md",
     "PreToolUse": [
       {
         "matcher": "Bash",
@@ -63,13 +60,8 @@
   },
 
   "env": {
-    "_comment": "Variables disponibles para Claude. NO contiene secrets — esos van en .env (gitignored).",
     "ALSARI_OS_VERSION": "0.2.0",
     "ALSARI_LOCALE": "es-ES",
     "ALSARI_TIMEZONE": "Europe/Madrid"
-  },
-
-  "_comment_skills": "Las skills se autodetectan desde .claude/skills/*/SKILL.md. No requieren registro manual.",
-  "_comment_agents": "Los subagents se autodetectan desde .claude/agents/*.md. No requieren registro manual.",
-  "_comment_commands": "Los slash commands se autodetectan desde .claude/commands/*.md."
+  }
 }
