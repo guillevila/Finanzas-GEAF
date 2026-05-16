@@ -4,7 +4,7 @@
 > **No es un compromiso de fechas.** Es el orden actual en el que queremos avanzar.
 > Guille marca prioridades; Claude propone detalles técnicos.
 
-**Última revisión:** Setup inicial · v0.1.0
+**Última revisión:** 2026-05-16 · Fase 1 completada
 
 ---
 
@@ -29,22 +29,28 @@ maduro y deuda técnica mínima.
 
 ---
 
-### Fase 1 — Migración del código actual 🚧 EN CURSO
+### Fase 1 — Migración del código actual ✅ COMPLETADA (2026-05-16)
 
 Objetivo: mover la app actual de Guille al nuevo monorepo, ya con la arquitectura
 correcta.
 
-- [ ] Migrar app actual a `apps/host/` (Next.js)
-- [ ] Extraer estilos comunes a `packages/ui` (GlassPanel, GlassHeader, etc.)
-- [ ] Extraer `formatCurrency`, `cn` y otras utils a `packages/utils`
-- [ ] Mover `FinancialDashboard.tsx` actual a `apps/modules/financiero/`
-- [ ] Mover `WorkspacePage.tsx` actual a `apps/modules/proyectos/`
-- [ ] Mover `InvoicesPage.tsx` actual a `apps/modules/facturas/`
-- [ ] Configurar Error Boundaries entre Host y módulos
-- [ ] Primer deploy a Vercel (staging)
+**Plan de ejecución detallado:** `docs/decisiones/0002-plan-migracion-fase1.md`
 
-**Resultado esperado:** la app actual funciona igual que antes, pero con la nueva
-estructura. Ningún cambio funcional perceptible para Guille.
+#### Pasos de ejecución
+
+- [x] **Paso 1** — `packages/utils`: `cn`, `parseCurrency`, `formatCurrency`, `formatPercent` ✅ 2026-05-15
+- [x] **Paso 2** — `packages/types`: tipos del holding organizados por dominio ✅ 2026-05-15
+- [x] **Paso 3** — `packages/ui`: `.glass-panel`, `.glass-header`, scrollbar, tokens ✅ 2026-05-15
+- [x] **Paso 4** — `apps/host/`: shell Next.js (boot screen, sidebar OS, routing, Error Boundaries) ✅ 2026-05-15
+- [x] **Paso 5** — `apps/modules/financiero/`: FinancialDashboard + 5 vistas ✅ 2026-05-16
+- [x] **Paso 6** — `apps/modules/proyectos/`: dashboard + detalle por proyecto ✅ 2026-05-16
+- [x] **Paso 7** — `apps/modules/facturas/`: lista + filtros + KPIs ✅ 2026-05-16
+- [x] **Paso 8** — Verificación, type-check limpio, docs actualizados ✅ 2026-05-16
+
+**Resultado:** la app actual vive en el monorepo con arquitectura correcta.
+Los 3 módulos (financiero, proyectos, facturas) pasan type-check estricto e integran
+en el Host OS vía `transpilePackages`. CF Worker sigue en `localhost:8787`
+(sin cambios funcionales — Fase 1 era solo estructura).
 
 ---
 
