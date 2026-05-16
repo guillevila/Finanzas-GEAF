@@ -1,0 +1,1 @@
+export { ProyectosDashboard } from './App';

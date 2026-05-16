@@ -9,8 +9,51 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+> **Fase 1 completada** — Los 8 pasos de migración de la app actual al monorepo
+> están terminados. Siguiente fase: Supabase + autenticación real.
+
 ### Added
-- (Vacío — añadir aquí los cambios que se mergeen antes de la próxima release)
+
+#### Paso 8 — Verificación, docs y cierre de Fase 1
+- Documentación actualizada: `ARQUITECTURA.md`, `CHANGELOG.md`, `ROADMAP.md`.
+- ADR 0002 marcado como completado.
+- Type-check limpio en todos los módulos y en host (`@alsari/proyectos`,
+  `@alsari/facturas`, `@alsari/host`).
+
+#### Paso 7 — `@alsari/facturas`
+- **`@alsari/facturas`** (`apps/modules/facturas/`, puerto 5176) — módulo de
+  gestión de facturas del holding (Fase 1).
+  - Lista de facturas con búsqueda por texto libre y filtros por estado.
+  - Estados: `pending`, `en_propiedad`, `en_finanzas`, `paid`, `paid_archived`, `rejected`.
+  - KPIs: total facturas, pendientes de pago, importe pendiente, pagadas este mes.
+  - Detalle de factura en panel lateral.
+  - Consume `@alsari/types` (`Invoice`, `InvoiceStatus`), `@alsari/ui`, `@alsari/utils`.
+- **`apps/host/src/app/facturas/page.tsx`** y `FacturasAppClient.tsx` — integración
+  en host con wrapper `'use client'`.
+
+#### Paso 6 — `@alsari/proyectos`
+- **`@alsari/proyectos`** (`apps/modules/proyectos/`, puerto 5175) — dashboard de
+  proyectos del holding (Fase 1).
+  - Grid de tarjetas con capital expuesto, valoración y margen por proyecto.
+  - Vista de detalle con Recharts (gráfico de barras inversión vs valoración).
+  - Enriquecimiento de datos: `cleanProjects` une `Project` + `FinancialProject`.
+  - Consume `@alsari/types` (`Project`, `FinancialProject`), `@alsari/ui`, `@alsari/utils`.
+- **`apps/host/src/app/proyectos/page.tsx`** y `ProyectosDashboardClient.tsx` — integración
+  en host con wrapper `'use client'`.
+
+#### Paso 5 — `@alsari/financiero`
+- **`@alsari/financiero`** (`apps/modules/financiero/`) — migración completa del
+  dashboard financiero SPA standalone al monorepo (Fase 1).
+  - Vistas: Overview (KPIs + cartera), CorporateMap (SVG interactivo), ProjectView
+    (detalle + Recharts), Contabilidad (libro mayor), Workspace (semanas).
+  - Consume `@alsari/ui`, `@alsari/utils`, `@alsari/types`.
+  - Modo privado (`isPrivateMode`) implementado en KPIs y tablas.
+  - Type-check estricto (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`).
+  - `/// <reference types="vite/client" />` en App.tsx para compatibilidad con host.
+- **`apps/host/src/app/financiero/page.tsx`** y `FinancieroDashboardClient.tsx` —
+  conectado via wrapper `'use client'`.
+- **`packages/ui/KPICard`** — `secondaryValue?: T | undefined` para compatibilidad
+  con `exactOptionalPropertyTypes`.
 
 ---
 

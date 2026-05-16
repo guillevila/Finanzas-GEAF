@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.2 · Refactor estructural completo
+**Última actualización:** v0.2 · Fase 1 completada (2026-05-16)
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -90,16 +90,26 @@ de cada dominio.
 - Un módulo NO accede al `apps/host`.
 - Si dos módulos necesitan compartir lógica, esa lógica va a `packages/*`.
 
-**Módulos planificados:**
-- `financiero` — Dashboard financiero consolidado, KPIs por entidad, cash flow.
-- `facturas` — Gestión de facturas emitidas/recibidas, conciliación.
-- `proyectos` — Tracking de proyectos inmobiliarios.
+**Módulos activos:**
+- `financiero` ✅ — Dashboard financiero (migrado Fase 1). KPIs por sociedad,
+  mapa corporativo SVG, vista de proyectos, contabilidad (libro mayor), workspace
+  semanal. Consume CF Worker en `localhost:8787`. Exporta `FinancieroDashboard`.
+- `proyectos` ✅ — Dashboard de proyectos del holding (migrado Fase 1). Vista de
+  tarjetas por proyecto con KPIs (capital expuesto, valoración, margen) y detalle
+  individual. Puerto 5175. Exporta `ProyectosDashboard`.
+- `facturas` ✅ — Gestión de facturas (migrado Fase 1). Lista con filtros por
+  estado (pending → paid_archived), búsqueda, KPIs totales y detalle por factura.
+  Puerto 5176. Exporta `FacturasApp`.
 
 **Módulos futuros (roadmap):**
 - `tesoreria` — Posición de tesorería en tiempo real.
 - `contratos` — Repositorio y vencimientos.
 - `socios` — Reportes a socios (Reporte de Semana automatizado).
 - `salud` (CENS) — Si el proyecto de salud requiere herramienta dedicada.
+
+_Nota: los 3 módulos de Fase 1 (financiero, proyectos, facturas) consumen datos
+del CF Worker en `localhost:8787` y de `@alsari/types`. La conexión a Supabase
+es trabajo de Fase 2._
 
 ### Packages (`packages/*`)
 
@@ -211,14 +221,15 @@ Guille abre Antigravity en la carpeta del proyecto
 | Hooks de Claude | ✅ Creado | 4 scripts shell activos |
 | Subagents | ✅ Creado | 4 agents listos para invocar |
 | Slash commands | ✅ Creado | 4 commands disponibles |
-| `apps/host` | 🚧 Pendiente | Migrar desde app actual (3 páginas existentes) |
-| `apps/modules/financiero` | 🚧 Pendiente | Migrar `FinancialDashboard.tsx` actual |
-| `apps/modules/facturas` | 🚧 Pendiente | Migrar `InvoicesPage.tsx` actual |
-| `apps/modules/proyectos` | 🚧 Pendiente | Migrar `WorkspacePage.tsx` actual |
-| `packages/ui` | 🚧 Pendiente | Extraer componentes comunes |
-| `packages/utils` | 🚧 Pendiente | `formatCurrency`, `cn`, helpers |
-| `packages/types` | 🚧 Pendiente | Schemas Zod de entidades del holding |
-| Supabase: schema inicial | 🚧 Pendiente | Tablas: entidades, transacciones, proyectos |
+| `packages/utils` | ✅ Completo | `cn`, `formatCurrency`, `formatPercent`, helpers financieros |
+| `packages/types` | ✅ Completo | Tipos del holding: entidades, proyectos, facturas, workspace |
+| `packages/ui` | ✅ Completo | GlassPanel, KPICard, Button, Sidebar — Quiet Luxury Dark |
+| `apps/host` | ✅ Completo | Shell Next.js 15: boot, sidebar, routing, Error Boundaries |
+| `apps/modules/financiero` | ✅ Completo | 5 vistas migradas, modo privado, recharts, CF Worker |
+| `apps/modules/proyectos` | ✅ Completo | Dashboard + detalle por proyecto, recharts |
+| `apps/modules/facturas` | ✅ Completo | Lista + filtros + KPIs por estado |
+| Supabase: schema inicial | 🚧 Pendiente | Fase 2 — tablas, RLS, tipos autogenerados |
+| Autenticación | 🚧 Pendiente | Fase 2 — Supabase Auth en el Host |
 | CI/CD | ✅ Configurado | Workflow `.github/workflows/ci.yml` listo |
 | Deploy a producción | ❌ No iniciado | Vercel pendiente de configurar |
 
@@ -245,8 +256,7 @@ Detalle en `.claude/docs/ways-of-working/05-seguridad.md`.
 | ADR | Título | Estado |
 |-----|--------|--------|
 | 0001 | Stack tecnológico inicial | ✅ Aceptado |
-
-(Se irán añadiendo conforme tomemos decisiones.)
+| 0002 | Plan de migración Fase 1 | ✅ Completado (2026-05-16) |
 
 ---
 

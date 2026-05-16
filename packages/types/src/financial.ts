@@ -1,0 +1,108 @@
+// any-justificado: datos crudos de CSV vía CF Worker. Schema tipado en Fase 2 con Zod + Supabase.
+
+export type EntityType = 'TOTAL' | 'HOLDING' | 'FILIAL';
+
+export type Society = {
+  'Nombre de la Sociedad': string;
+  'ID-Ref': string;
+  CIF?: string;
+  '% Pavier': number;
+  '% Armia': number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [key: string]: any;
+};
+
+export type Project = {
+  Nombre: string;
+  'ID-Ref': string;
+  'Sociedad-Ref': string;
+  'Inversión inicial'?: number;
+  Valoración?: number;
+  'Margen latente de salida'?: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [key: string]: any;
+};
+
+export type FinancialSociety = {
+  Nombre: string;
+  'Caja Disponible': number;
+  'Deuda Bancaria'?: number;
+  'Deuda Bancaria L/P'?: number;
+  'Deuda Bancaria C/P'?: number;
+  'Deuda de socios'?: number;
+  'Fondo de maniobra'?: number;
+  'Activo Corriente'?: number;
+  'Pasivo Corriente'?: number;
+  'Patrimonio neto'?: number;
+  'Activo Total'?: number;
+  'Pasivo Total'?: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [key: string]: any;
+};
+
+export type FinancialProject = {
+  Nombre: string;
+  'ID-Ref': string;
+  'Sociedad-Ref': string;
+  'Capital Expuesto'?: number;
+  'Beneficio Acumulado'?: number;
+  'Margen Latente'?: number;
+  'Margen latente de salida'?: number;
+  'Margen Latente %'?: number;
+  Valoración?: number;
+  'Inversión inicial'?: number;
+  'ReCapex Acumulado'?: number;
+  Presupuesto?: number;
+  'Sociedad tenedora'?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [key: string]: any;
+};
+
+export type FichaRecord = {
+  Subcuenta: string;
+  Nombre: string;
+  Debe: number;
+  Haber: number;
+  Saldo: number;
+};
+
+export type ConsolidatedData = {
+  propio: FinancialSociety;
+  consolidated: FinancialSociety;
+  type: EntityType;
+  hasProjects: boolean;
+  projects: FinancialProject[];
+};
+
+export type DashboardData = {
+  sociedades: Society[];
+  proyectos: Project[];
+  finanzas_sociedades: FinancialSociety[];
+  finanzas_proyectos: FinancialProject[];
+  fichas: Record<string, FichaRecord[]>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ponderados?: Record<string, any[]>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  bancos?: Record<string, any[]>;
+};
+
+export type SelectionState = {
+  type: EntityType;
+  id: string;
+  name: string;
+};
+
+export type SocietyOption = {
+  id: string;
+  nombre: string;
+  idRef: string | null;
+  cif?: string;
+  variant: 'primary' | 'secondary' | 'neutral';
+  badge?: string;
+  showCrown?: boolean;
+};
+
+export type ViewOption = {
+  id: string;
+  nombre: string;
+};
