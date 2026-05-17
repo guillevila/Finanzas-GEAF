@@ -39,6 +39,7 @@
   "workspaces": [
     "apps/host",
     "apps/modules/*",
+    "!apps/modules/_template",
     "packages/*"
   ]
 }

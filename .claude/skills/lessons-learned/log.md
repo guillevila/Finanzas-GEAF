@@ -83,8 +83,8 @@ Además, los patrones Bash usaban `:*` como sufijo (`"Bash(git status:*)"`) en v
 **Acciones tomadas:**
 - [x] Añadido `'../modules/*/src/**/*.{ts,tsx}'` al `content` de `apps/host/tailwind.config.ts`
 - [x] Borrado `apps/host/.next` para forzar regeneración del CSS
-- [ ] Aplicar el mismo patrón a cualquier nuevo host/app que consuma módulos workspace
-- [ ] Documentar este requisito en `ways-of-working` o en el README del `_template` de módulos
+- [x] Documentado en `apps/modules/_template/ways-of-working-local/README.md` para nuevos módulos
+- [x] Documentado en `apps/host/tailwind.config.ts` como comentario de contexto
 
 **Tags:** #tailwind #monorepo #pnpm #nextjs #vite #build #css #workspace
 <!--

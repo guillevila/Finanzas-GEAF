@@ -66,6 +66,9 @@ $RECYCLE.BIN/
 .claude/cache/
 .claude/.tmp/
 
+# ─── Carpetas legacy (migradas al monorepo) ───────────────────────────────────
+IGNORE/
+
 # ─── Misc ──────────────────────────────────────────────
 *.tgz
 *.tar.gz

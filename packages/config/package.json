@@ -1,0 +1,11 @@
+{
+  "name": "@alsari/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Configs compartidas del monorepo: TS base, ESLint, Tailwind preset, env Zod.",
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "clean": "rimraf dist .turbo"
+  }
+}

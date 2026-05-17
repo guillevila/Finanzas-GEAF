@@ -15,6 +15,19 @@
 
 ---
 
+## ⚠️ Requisito crítico — Tailwind del host
+
+Cuando se añade un módulo nuevo, **hay que añadir su ruta** al array `content` de
+`apps/host/tailwind.config.ts`. El patrón ya está puesto como
+`'../modules/*/src/**/*.{ts,tsx}'` — mientras se respete la convención de carpetas
+(`apps/modules/<nombre>/src/`) no hay que hacer nada adicional.
+
+Si se añade un host alternativo o un segundo nivel de módulos, repetir el patrón.
+No usar `'../modules/**/*'` sin restringir a `src/` — escaneará `node_modules/`
+de cada módulo y colgará el dev server.
+
+---
+
 ## 🧭 Cuándo añadir reglas locales
 
 ✅ SÍ:
