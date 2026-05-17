@@ -35,7 +35,7 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
   const margen = parseCurrency(projectFinancial['Margen latente de salida'] ?? projectFinancial['Margen Latente']);
   const beneficio = parseCurrency(projectFinancial['Beneficio Acumulado']);
 
-  let margenStr = (projectFinancial['Margen latente de salida %']?.toString() ?? projectFinancial['Margen Latente %']?.toString() ?? '0')
+  const margenStr = (projectFinancial['Margen latente de salida %']?.toString() ?? projectFinancial['Margen Latente %']?.toString() ?? '0')
     .replace(/[%€\s]/g, '').replace(',', '.');
   let margenPorcentaje = parseFloat(margenStr);
   if (margenPorcentaje > 10000) margenPorcentaje /= 100;

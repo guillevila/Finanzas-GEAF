@@ -264,7 +264,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
                       );
                       const capitalExpuesto = parseCurrency(projectFinancial?.['Capital Expuesto'] ?? projectFinancial?.['Capital expuesto']);
                       const valoracion = parseCurrency(projectFinancial?.['Valoración']);
-                      let margenStr = (projectFinancial?.['Margen latente de salida %']?.toString() ?? projectFinancial?.['Margen Latente %']?.toString() ?? '0')
+                      const margenStr = (projectFinancial?.['Margen latente de salida %']?.toString() ?? projectFinancial?.['Margen Latente %']?.toString() ?? '0')
                         .replace(/[%€\s]/g, '').replace(',', '.');
                       let margenPct = parseFloat(margenStr);
                       if (margenPct > 1000) margenPct /= 100;

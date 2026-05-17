@@ -55,7 +55,6 @@ export function FinancialSidebar({
   return (
     <div className="w-72 h-screen fixed left-0 top-0 bg-zinc-950 border-r border-white/5 flex flex-col z-50 overflow-hidden">
       <div className="p-8 border-b border-white/5 flex items-center justify-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt="Alsari Capital" className="h-10 w-auto object-contain hover:opacity-80 transition-opacity" />
       </div>
 

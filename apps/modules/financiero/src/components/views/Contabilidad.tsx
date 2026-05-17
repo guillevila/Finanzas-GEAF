@@ -38,15 +38,10 @@ export function Contabilidad({ fichas, selectedEntityName, isPrivateMode = false
 
   const data = rawData.map(row => ({
     ...row,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     Debe: parseCurrency(row.Debe ?? row.DEBE),
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     Haber: parseCurrency(row.Haber ?? row.HABER),
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     Saldo: parseCurrency(row.Saldo ?? row.SALDO),
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     Subcuenta: row.Subcuenta ?? row.SUBCUENTA ?? '',
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     NombreSubcuenta: row['Nombre de la subcuenta'] ?? row.Nombre ?? row['NOMBRE DE LA SUBCUENTA'] ?? '',
   }));
 

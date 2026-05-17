@@ -24,7 +24,7 @@ type EnrichedProject = Project & {
 };
 
 function parseMargenPct(raw: unknown): number {
-  let s = String(raw ?? '0').replace(/[%€\s]/g, '').replace(',', '.');
+  const s = String(raw ?? '0').replace(/[%€\s]/g, '').replace(',', '.');
   let n = parseFloat(s);
   if (n > 10000) n /= 100;
   return isNaN(n) ? 0 : n;
@@ -197,7 +197,6 @@ export function ProyectosDashboard() {
   if (loading) {
     return (
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt="Cargando..." className="h-20 w-auto animate-pulse object-contain" />
       </div>
     );
