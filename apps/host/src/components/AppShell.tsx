@@ -25,9 +25,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (booting) return <BootScreen />;
 
   return (
-    <div className="flex min-h-screen bg-zinc-950">
+    <div className="min-h-screen bg-zinc-950">
       <OSSidebar onLogout={handleLogout} />
-      <main className="flex-1 overflow-auto">{children}</main>
+      <main className="ml-16 min-h-screen overflow-auto">{children}</main>
     </div>
   );
 }
