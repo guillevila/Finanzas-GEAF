@@ -8,8 +8,8 @@
 
 ## 📊 Estadísticas rápidas
 
-- **Total de lecciones:** 2
-- **Última actualización:** 2026-05-15
+- **Total de lecciones:** 3
+- **Última actualización:** 2026-05-17
 - **Lecciones promovidas a ways-of-working:** 0
 
 ---
@@ -63,6 +63,30 @@ Además, los patrones Bash usaban `:*` como sufijo (`"Bash(git status:*)"`) en v
 
 **Tags:** #config #hooks #settings #claude-code #schema
 
+---
+
+## 2026-05-17 — Tailwind del host NO escanea `apps/modules/` por defecto: el CSS de los módulos no se genera y el layout se rompe sin error visible
+
+**Contexto:** Tras montar el módulo `financiero` (Vite + React) dentro del host (Next.js) como dependencia workspace (`@alsari/financiero`), el sidebar del módulo se renderizaba en flujo normal en vez de como overlay/fixed: el dropdown del selector de sociedad se mezclaba con la Vista Operativa y el Terminal Status, el icono de Layers caía debajo del select en vez de dentro, el sidebar no se quedaba pegado a la izquierda. Visualmente parecía un problema de JSX/estructura.
+
+**Error:** Asumí que el problema era de markup y reescribí el JSX del `FinancialSidebar` **cinco veces** probando `sticky top-0`, `fixed left-16`, restructurando la jerarquía DOM, moviendo el dropdown fuera del scroll, cambiando `overflow-hidden` por `overflow-visible`, etc. Nada funcionaba porque la causa real era otra: **las clases Tailwind del módulo simplemente no existían como CSS**.
+
+**Corrección de Guille:** "porque no copias el formato de la original exacto?" — al releer el original y comparar con mi código, eran idénticos en JSX. Eso me forzó a mirar la cadena de build, donde encontré que `apps/host/tailwind.config.ts` solo escaneaba `./src/**/*` y `../../packages/ui/src/**/*`. El módulo `financiero` no estaba en el `content` array.
+
+**Causa raíz:** Tailwind v3 genera CSS solo para las clases que detecta vía glob en `content`. Cuando Next.js (host) transpila e importa un módulo workspace cuyas fuentes están fuera de la carpeta del host, esas fuentes **no se escanean automáticamente** — pnpm las symlinkea, no las copia. Resultado: las clases que solo se usan en el módulo (`absolute`, `fixed`, `z-50`, `left-16`, `top-full`, `appearance-none`, etc.) se omiten del CSS generado, y el componente renderiza sin estilos críticos. Sin error visible: solo "se ve mal".
+
+**Lección:**
+1. Cuando un proyecto Next.js consume módulos workspace con sus propios componentes, el `content` de Tailwind del host **debe** incluir explícitamente las fuentes de esos módulos: `'../modules/*/src/**/*.{ts,tsx}'`.
+2. Importante: **NO** uses `'../modules/**/*.{ts,tsx}'` sin restringir a `src/` — escaneará `node_modules/` y `dist/` de cada módulo, lo que cuelga el dev server o provoca Internal Server Error.
+3. Heurística de diagnóstico: si el JSX "parece bien" pero el resultado visual es desastroso (especialmente posicionamiento y layout), **antes de tocar el JSX**, comprueba que las clases Tailwind se están generando — abre devtools y mira si el elemento tiene `position: absolute` aplicado de verdad.
+
+**Acciones tomadas:**
+- [x] Añadido `'../modules/*/src/**/*.{ts,tsx}'` al `content` de `apps/host/tailwind.config.ts`
+- [x] Borrado `apps/host/.next` para forzar regeneración del CSS
+- [ ] Aplicar el mismo patrón a cualquier nuevo host/app que consuma módulos workspace
+- [ ] Documentar este requisito en `ways-of-working` o en el README del `_template` de módulos
+
+**Tags:** #tailwind #monorepo #pnpm #nextjs #vite #build #css #workspace
 <!--
 
 Plantilla para copiar:

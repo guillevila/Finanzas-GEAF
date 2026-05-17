@@ -24,7 +24,7 @@ export function FinancieroDashboard() {
     setLoading(true);
     setError(false);
     try {
-      const apiUrl = import.meta.env['VITE_API_URL'] as string | undefined ?? 'http://127.0.0.1:8787';
+      const apiUrl = (import.meta.env?.['VITE_API_URL'] as string | undefined) ?? 'http://127.0.0.1:8787';
       const response = await fetch(apiUrl);
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       const result = await response.json() as { success: boolean; data: DashboardData };

@@ -9,8 +9,68 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+> **Fase 2 en progreso** — Autenticación con Supabase, reorganización de servicios
+> al monorepo, y fix crítico de Tailwind para módulos workspace.
+
+### Added
+
+#### Fase 2 — Autenticación con Supabase (rama `feat/fase2-reorganizacion-servicios`)
+- **`apps/host/src/lib/supabase/client.ts`** — cliente browser con `@supabase/ssr`.
+- **`apps/host/src/lib/supabase/server.ts`** — cliente server-side con cookies.
+- **`apps/host/src/middleware.ts`** — protege todas las rutas; redirige a `/login`
+  si no hay sesión y de `/login` a `/financiero` si ya autenticado.
+- **`apps/host/src/app/login/page.tsx` + `LoginForm.tsx`** — formulario Quiet
+  Luxury con email/password, `signInWithPassword` y redirección post-login.
+- **`apps/host/src/app/(app)/`** — route group para rutas autenticadas; `layout.tsx`
+  envuelve el contenido en `AppShell`, dejando `/login` sin shell.
+- **`apps/host/src/components/AppShell.tsx`** — añadido `signOut` con redirección
+  a `/login` y `router.refresh()`.
+
+#### Fase 2 — Reorganización de servicios al monorepo
+- **`services/workers/cf-api/`** — CF Worker (Wrangler v3) migrado desde la carpeta
+  legacy `App financiera, control de facturas/backend/`. Incluye `worker.ts`,
+  `auth.ts` (JWT Google), `sheets.ts`, `transform.ts`, `services/imap-ingestion.ts`,
+  `services/email-service.ts`, `services/drive-service.ts`, `email-server.ts`.
+  - **`.dev.vars`** local (gitignored) con `GCP_PRIVATE_KEY` real.
+  - **`.dev.vars.example`** documenta los secrets necesarios.
+  - `wrangler.toml` sanitizado: clave privada movida a `.dev.vars`.
+- **`services/python/`** — Sistema RAG Python (Alsari Database) migrado desde
+  `Alsari Database/`. Incluye `app.py` (Streamlit), `src/`, `scripts/`,
+  `scheduler/`, `pages/`, `static/`, `pyproject.toml`.
+  - **`.env`** local (gitignored) con credenciales Supabase + OpenAI.
+  - **`.env.example`** documenta variables necesarias.
+
+#### Fase 2 — Fix crítico de Tailwind para módulos workspace
+- **`apps/host/tailwind.config.ts`** — añadido `'../modules/*/src/**/*.{ts,tsx}'`
+  al `content`. Sin esto, las clases Tailwind usadas exclusivamente en los módulos
+  (`absolute`, `fixed`, `z-50`, `top-full`, etc.) no se generaban como CSS y los
+  componentes renderizaban sin estilos críticos (dropdowns en flujo normal,
+  sidebars sin posicionamiento).
+  - Restringido a `*/src/**/*` para no escanear `node_modules/` ni `dist/` de
+    cada módulo (causaba Internal Server Error).
+- **`apps/modules/{financiero,proyectos,facturas}/src/App.tsx`** —
+  `import.meta.env['VITE_API_URL']` → `import.meta.env?.['VITE_API_URL']` con
+  optional chaining; Next.js no inyecta `import.meta.env` al transpilar módulos
+  Vite, así que sin el `?.` crasheaba en runtime.
+
+#### Fase 2 — Ajustes de layout para integración Host + módulos
+- **`apps/host/src/components/OSSidebar.tsx`** — siempre `w-16` (icon-only); ya no
+  se expande a `w-56` en pantallas grandes. Solo iconos con `title` tooltip.
+- **`apps/modules/financiero/src/components/FinancialSidebar.tsx`** —
+  `fixed left-0 top-0` → `fixed left-16 top-0` para hacer hueco al rail de 64px
+  del OSSidebar. Resto idéntico al original.
+
+### Lessons Learned
+- **Lección 3** (`2026-05-17`) — Tailwind del host no escanea `apps/modules/`
+  automáticamente; debe añadirse explícitamente al `content` con path restringido
+  a `src/`. Ver `.claude/skills/lessons-learned/log.md` para detalle completo.
+
+---
+
+## [0.3.0-pre] — Fase 1 (consolidado)
+
 > **Fase 1 completada** — Los 8 pasos de migración de la app actual al monorepo
-> están terminados. Siguiente fase: Supabase + autenticación real.
+> están terminados.
 
 ### Added
 

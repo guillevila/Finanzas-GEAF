@@ -8,7 +8,7 @@ import {
   FileText, Building2, Calendar,
 } from 'lucide-react';
 
-const API_URL = (import.meta.env['VITE_API_URL'] as string | undefined ?? 'http://127.0.0.1:8787') + '/api/facturas';
+const API_URL = ((import.meta.env?.['VITE_API_URL'] as string | undefined) ?? 'http://127.0.0.1:8787') + '/api/invoices';
 
 const STATUS_CONFIG: Record<InvoiceStatus, { label: string; color: string; badge: string; icon: typeof Clock }> = {
   pending: { label: 'Pendiente', color: 'text-amber-400', badge: 'bg-amber-500/15 border-amber-500/30 text-amber-400', icon: Clock },

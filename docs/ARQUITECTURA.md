@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.2 · Fase 1 completada (2026-05-16)
+**Última actualización:** v0.2 · Fase 2 en progreso (2026-05-17) — Supabase Auth + reorganización de servicios
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -90,6 +90,18 @@ de cada dominio.
 - Un módulo NO accede al `apps/host`.
 - Si dos módulos necesitan compartir lógica, esa lógica va a `packages/*`.
 
+**⚠️ Gotcha crítico — Tailwind y módulos workspace:**
+El `content` de Tailwind del host **DEBE** incluir `'../modules/*/src/**/*.{ts,tsx}'`.
+Sin esto, las clases Tailwind usadas exclusivamente en los módulos (`absolute`,
+`fixed`, `z-50`, etc.) **no se generan como CSS** y los componentes renderizan
+sin estilos de posicionamiento. **NO** usar `'../modules/**/*.{ts,tsx}'` sin
+restringir a `src/` — escanea `node_modules/` de cada módulo y cuelga el dev
+server. Ver lección 3 en `.claude/skills/lessons-learned/log.md`.
+
+**Gotcha de runtime:**
+Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
+`undefined`. Usar siempre optional chaining: `import.meta.env?.['VITE_API_URL']`.
+
 **Módulos activos:**
 - `financiero` ✅ — Dashboard financiero (migrado Fase 1). KPIs por sociedad,
   mapa corporativo SVG, vista de proyectos, contabilidad (libro mayor), workspace
@@ -125,9 +137,11 @@ es trabajo de Fase 2._
 
 | Carpeta | Propósito |
 |---------|-----------|
-| `supabase/migrations/` | Migraciones SQL versionadas |
-| `supabase/functions/` | Edge Functions (TypeScript, Deno runtime) |
-| `integrations/` | MCPs, conectores externos (Gmail, Drive, etc.) |
+| `workers/cf-api/` | **CF Worker (Wrangler v3)** — backend operativo de Fase 2. Lee Google Sheets vía JWT de service account, gestiona ingesta IMAP de facturas con Gemini, sube a Drive, envía emails vía sidecar. Puerto `8787` en local. `GCP_PRIVATE_KEY` en `.dev.vars` (gitignored). |
+| `python/` | **Sistema RAG (Streamlit + LangChain + OpenAI + pgvector)** — base de conocimiento vectorial del holding sobre Supabase. Scheduler para ingestas periódicas, scripts de mantenimiento. `.env` local (gitignored) con credenciales. |
+| `supabase/migrations/` | Migraciones SQL versionadas (vacío en Fase 2: Supabase se usa solo para Auth + pgvector de Alsari Database). |
+| `supabase/functions/` | Edge Functions (TypeScript, Deno runtime) — pendiente de uso. |
+| `integrations/` | MCPs, conectores externos (Gmail, Drive, etc.) — pendiente. |
 
 ### Capa Claude (`.claude/`)
 
@@ -147,15 +161,27 @@ Esta capa hace que Claude Code opere de forma consistente:
 
 ## 🔄 Flujos clave
 
-### 1. Arranque y autenticación
+### 1. Arranque y autenticación (Fase 2)
 
 ```
-Usuario abre la app
-  → apps/host carga el boot screen (logo animado + "NEURAL FINANCE V3.0")
-  → Supabase Auth comprueba sesión persistida
-  → Si hay sesión → carga sidebar y módulo por defecto (financiero)
-  → Si no → redirige a /login
+Usuario abre la app en /
+  → middleware.ts intercepta la request
+  → createServerClient(@supabase/ssr) lee cookies de sesión
+  → Si NO hay sesión → redirect a /login
+      → /login renderiza fuera del route group (app) → sin AppShell
+      → LoginForm.tsx llama supabase.auth.signInWithPassword()
+      → On success → router.push('/financiero') + router.refresh()
+  → Si HAY sesión y el usuario va a /login → redirect a /financiero
+  → Si HAY sesión → route group (app)/layout.tsx envuelve en <AppShell>
+      → AppShell muestra BootScreen 2.5s, luego sidebar + main
+      → OSSidebar siempre w-16 (icon-only): Financiero, Proyectos, Facturas + Salir
 ```
+
+**Logout:** `AppShell.handleLogout()` llama `supabase.auth.signOut()` y empuja a `/login`.
+
+**Clientes Supabase:**
+- `lib/supabase/client.ts` — browser (`createBrowserClient`).
+- `lib/supabase/server.ts` — server-side, cookies de Next.js (`createServerClient`).
 
 ### 2. Carga de un módulo
 

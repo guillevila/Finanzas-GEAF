@@ -11,7 +11,7 @@ import {
   Tooltip, ResponsiveContainer, Cell,
 } from 'recharts';
 
-const API_URL = import.meta.env['VITE_API_URL'] as string | undefined ?? 'http://127.0.0.1:8787';
+const API_URL = (import.meta.env?.['VITE_API_URL'] as string | undefined) ?? 'http://127.0.0.1:8787';
 
 type EnrichedProject = Project & {
   clean_id: string;
