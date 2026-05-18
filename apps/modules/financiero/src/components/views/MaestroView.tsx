@@ -45,6 +45,15 @@ export function MaestroView({ onRefresh }: Props) {
 
   const refresh = () => { void loadData(); onRefresh?.(); };
 
+  // Limpiar detail si la entidad ya no existe tras un refresco (nunca durante render)
+  useEffect(() => {
+    if (loading || detail === null) return;
+    const found = detail.type === 'sociedad'
+      ? sociedades.some(s => s.id_ref === detail.idRef)
+      : proyectos.some(p => p.id_ref === detail.idRef);
+    if (!found) setDetail(null);
+  }, [loading, detail, sociedades, proyectos]);
+
   if (!loading && detail !== null) {
     if (detail.type === 'sociedad') {
       const soc = sociedades.find(s => s.id_ref === detail.idRef);
@@ -54,7 +63,6 @@ export function MaestroView({ onRefresh }: Props) {
       const proj = proyectos.find(p => p.id_ref === detail.idRef);
       if (proj) return <ProyectoDetail proyecto={proj} sociedades={sociedades} onBack={() => setDetail(null)} onRefresh={refresh} />;
     }
-    setDetail(null);
   }
 
   return (
