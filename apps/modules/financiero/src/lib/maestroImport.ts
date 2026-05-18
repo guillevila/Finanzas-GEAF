@@ -1,4 +1,4 @@
-import type { SociedadRow, ProyectoRow, MaestroParseResult } from './maestroParser';
+import type { SociedadRow, ProyectoRow, KpisSocRow, KpisProjRow, MaestroParseResult } from './maestroParser';
 
 const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
@@ -56,6 +56,42 @@ export async function updateProyecto(idRef: string, data: Partial<Omit<ProyectoR
 
 export async function deleteProyecto(idRef: string): Promise<void> {
   await req('DELETE', `proyectos?id_ref=eq.${encodeURIComponent(idRef)}`);
+}
+
+// ── KPIs por sociedad ─────────────────────────────────────────────────────────
+
+export async function getKpisSociedad(idRef: string, nombre: string): Promise<KpisSocRow | null> {
+  // intenta por id_ref; si no hay, cae al nombre (cubre discrepancias históricas como S-002 vs S-006)
+  const r1 = await req('GET', `kpis_sociedades?id_ref=eq.${encodeURIComponent(idRef)}&limit=1`);
+  const d1 = await r1.json() as KpisSocRow[];
+  if (d1.length) return d1[0] ?? null;
+  const r2 = await req('GET', `kpis_sociedades?nombre=ilike.${encodeURIComponent(nombre)}&limit=1`);
+  const d2 = await r2.json() as KpisSocRow[];
+  return d2.length ? (d2[0] ?? null) : null;
+}
+
+export async function saveKpisSociedad(data: KpisSocRow): Promise<void> {
+  await fetch(`${SB_URL}/rest/v1/kpis_sociedades`, {
+    method: 'POST',
+    headers: h({ Prefer: 'resolution=merge-duplicates' }),
+    body: JSON.stringify(data),
+  }).then(async r => { if (!r.ok) throw new Error(`saveKpis: ${r.status} — ${(await r.text()).slice(0, 200)}`); });
+}
+
+// ── KPIs por proyecto ─────────────────────────────────────────────────────────
+
+export async function getKpisProyecto(idRef: string): Promise<KpisProjRow | null> {
+  const r = await req('GET', `kpis_proyectos?id_ref=eq.${encodeURIComponent(idRef)}&limit=1`);
+  const d = await r.json() as KpisProjRow[];
+  return d.length ? (d[0] ?? null) : null;
+}
+
+export async function saveKpisProyecto(data: KpisProjRow): Promise<void> {
+  await fetch(`${SB_URL}/rest/v1/kpis_proyectos`, {
+    method: 'POST',
+    headers: h({ Prefer: 'resolution=merge-duplicates' }),
+    body: JSON.stringify(data),
+  }).then(async r => { if (!r.ok) throw new Error(`saveKpisProj: ${r.status} — ${(await r.text()).slice(0, 200)}`); });
 }
 
 // ── Sincronización desde Excel (upsert bulk) ──────────────────────────────────

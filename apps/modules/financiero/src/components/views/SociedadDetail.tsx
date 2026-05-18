@@ -1,0 +1,185 @@
+import { useState, useEffect } from 'react';
+import { ArrowLeft, Building2, BarChart3, BookOpen, Check, RefreshCw, AlertTriangle } from 'lucide-react';
+import type { SociedadRow, KpisSocRow } from '../../lib/maestroParser';
+import { updateSociedad, getKpisSociedad, saveKpisSociedad } from '../../lib/maestroImport';
+import { BalanceView } from './BalanceView';
+
+type Props = { sociedad: SociedadRow; onBack: () => void; onRefresh?: () => void };
+
+const EMPTY_KPIS = (idRef: string, nombre: string): KpisSocRow => ({
+  id_ref: idRef, nombre, tipo: 'Sociedad',
+  caja_disponible: null, deuda_bancaria_cp: null, deuda_bancaria_lp: null,
+  deuda_bancaria: null, deuda_socios: null, deuda_financiera_neta: null,
+  activo_corriente: null, activo_no_corriente: null, activo_total: null,
+  pasivo_corriente: null, pasivo_no_corriente: null, pasivo_total: null,
+  fondo_maniobra: null, patrimonio_neto: null, fecha_actualizacion: null,
+});
+
+export function SociedadDetail({ sociedad, onBack, onRefresh }: Props) {
+  const [info, setInfo]         = useState<SociedadRow>({ ...sociedad });
+  const [savingInfo, setSavingInfo]   = useState(false);
+  const [savedInfo, setSavedInfo]     = useState(false);
+  const [errorInfo, setErrorInfo]     = useState<string | null>(null);
+
+  const [kpis, setKpis]         = useState<KpisSocRow>(EMPTY_KPIS(sociedad.id_ref, sociedad.nombre));
+  const [loadingKpis, setLoadingKpis] = useState(true);
+  const [savingKpis, setSavingKpis]   = useState(false);
+  const [savedKpis, setSavedKpis]     = useState(false);
+  const [errorKpis, setErrorKpis]     = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      setLoadingKpis(true);
+      try {
+        const found = await getKpisSociedad(sociedad.id_ref, sociedad.nombre);
+        setKpis(found ?? EMPTY_KPIS(sociedad.id_ref, sociedad.nombre));
+      } finally { setLoadingKpis(false); }
+    })();
+  }, [sociedad.id_ref, sociedad.nombre]);
+
+  const saveInfo = async () => {
+    setSavingInfo(true); setErrorInfo(null);
+    try {
+      const { id_ref: _, ...data } = info;
+      await updateSociedad(sociedad.id_ref, data);
+      setSavedInfo(true); setTimeout(() => setSavedInfo(false), 2500);
+      onRefresh?.();
+    } catch (e) { setErrorInfo(e instanceof Error ? e.message : 'Error'); }
+    finally { setSavingInfo(false); }
+  };
+
+  const saveKpis = async () => {
+    setSavingKpis(true); setErrorKpis(null);
+    try {
+      await saveKpisSociedad({ ...kpis, id_ref: sociedad.id_ref, nombre: info.nombre });
+      setSavedKpis(true); setTimeout(() => setSavedKpis(false), 2500);
+    } catch (e) { setErrorKpis(e instanceof Error ? e.message : 'Error'); }
+    finally { setSavingKpis(false); }
+  };
+
+  return (
+    <div className="p-8 max-w-4xl space-y-8">
+      {/* Cabecera */}
+      <div>
+        <button onClick={onBack} className="flex items-center gap-2 text-xs text-zinc-500 hover:text-zinc-300 transition-colors mb-5">
+          <ArrowLeft size={14} />Volver a Datos Maestros
+        </button>
+        <div className="flex items-center gap-4">
+          <div className="p-3 rounded-2xl bg-blue-500/15 text-blue-400 border border-blue-500/20">
+            <Building2 size={22} />
+          </div>
+          <div>
+            <h1 className="text-2xl font-black text-white tracking-tight">{sociedad.nombre}</h1>
+            <p className="text-xs text-zinc-500 font-mono mt-0.5">{sociedad.id_ref}{sociedad.cif ? ` · ${sociedad.cif}` : ''}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Datos básicos ─────────────────────────────────────────────────── */}
+      <Card icon={<Building2 size={15} />} title="Datos Básicos">
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Nombre" value={info.nombre} onChange={v => setInfo(f => ({ ...f, nombre: v }))} />
+          <Field label="CIF" value={info.cif ?? ''} onChange={v => setInfo(f => ({ ...f, cif: v || null }))} placeholder="B-00000000" />
+          <Field label="Holding Principal" value={info.holding_principal ?? ''} onChange={v => setInfo(f => ({ ...f, holding_principal: v || null }))} />
+          <div>
+            <label className="field-label">Estado</label>
+            <select value={info.estado ?? 'Activo'} onChange={e => setInfo(f => ({ ...f, estado: e.target.value }))}
+              className="field-input mt-1 w-full">
+              <option>Activo</option><option>Inactivo</option><option>Liquidada</option>
+            </select>
+          </div>
+          <Field label="% Pavier (0–1)" value={String(info.pct_pavier ?? '')} onChange={v => setInfo(f => ({ ...f, pct_pavier: v ? parseFloat(v) : null }))} type="number" placeholder="0.5" />
+          <Field label="% Armia (0–1)"  value={String(info.pct_armia  ?? '')} onChange={v => setInfo(f => ({ ...f, pct_armia:  v ? parseFloat(v) : null }))} type="number" placeholder="0.5" />
+        </div>
+        {errorInfo && <Err msg={errorInfo} />}
+        <SaveBtn onClick={saveInfo} saving={savingInfo} saved={savedInfo} />
+      </Card>
+
+      {/* ── KPIs financieros ───────────────────────────────────────────────── */}
+      <Card icon={<BarChart3 size={15} />} title="KPIs Financieros">
+        {loadingKpis ? <Spinner /> : (
+          <>
+            <p className="text-[10px] text-zinc-600 mb-4 uppercase tracking-widest font-bold">Posición de liquidez y deuda</p>
+            <div className="grid grid-cols-2 gap-4">
+              <NumField label="Caja Disponible (€)"    value={kpis.caja_disponible}    onChange={v => setKpis(k => ({ ...k, caja_disponible: v }))} />
+              <NumField label="Deuda de Socios (€)"    value={kpis.deuda_socios}        onChange={v => setKpis(k => ({ ...k, deuda_socios: v }))} />
+              <NumField label="Deuda Bancaria C/P (€)" value={kpis.deuda_bancaria_cp}   onChange={v => setKpis(k => ({ ...k, deuda_bancaria_cp: v }))} />
+              <NumField label="Deuda Bancaria L/P (€)" value={kpis.deuda_bancaria_lp}   onChange={v => setKpis(k => ({ ...k, deuda_bancaria_lp: v }))} />
+            </div>
+            <p className="text-[10px] text-zinc-600 mt-5 mb-4 uppercase tracking-widest font-bold">Balance simplificado</p>
+            <div className="grid grid-cols-2 gap-4">
+              <NumField label="Activo Corriente (€)"     value={kpis.activo_corriente}     onChange={v => setKpis(k => ({ ...k, activo_corriente: v }))} />
+              <NumField label="Activo No Corriente (€)"  value={kpis.activo_no_corriente}  onChange={v => setKpis(k => ({ ...k, activo_no_corriente: v }))} />
+              <NumField label="Pasivo Corriente (€)"     value={kpis.pasivo_corriente}     onChange={v => setKpis(k => ({ ...k, pasivo_corriente: v }))} />
+              <NumField label="Pasivo No Corriente (€)"  value={kpis.pasivo_no_corriente}  onChange={v => setKpis(k => ({ ...k, pasivo_no_corriente: v }))} />
+              <NumField label="Patrimonio Neto (€)"      value={kpis.patrimonio_neto}      onChange={v => setKpis(k => ({ ...k, patrimonio_neto: v }))} />
+              <div>
+                <label className="field-label">Fecha Actualización</label>
+                <input type="date" value={kpis.fecha_actualizacion ?? ''}
+                  onChange={e => setKpis(k => ({ ...k, fecha_actualizacion: e.target.value || null }))}
+                  className="field-input mt-1 w-full" />
+              </div>
+            </div>
+            {errorKpis && <Err msg={errorKpis} />}
+            <SaveBtn onClick={saveKpis} saving={savingKpis} saved={savedKpis} />
+          </>
+        )}
+      </Card>
+
+      {/* ── Libro Mayor ───────────────────────────────────────────────────── */}
+      <Card icon={<BookOpen size={15} />} title="Libro de Contabilidad — Balance PGC">
+        <p className="text-xs text-zinc-500 mb-4">Sube el libro mayor de esta sociedad para calcular el balance PGC completo y guardarlo en Supabase.</p>
+        <BalanceView {...(sociedad.id_ref ? { entityId: sociedad.id_ref } : {})} entityName={sociedad.nombre} />
+      </Card>
+    </div>
+  );
+}
+
+// ── Componentes compartidos ────────────────────────────────────────────────────
+
+function Card({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-white/5 bg-white/[0.02] overflow-hidden">
+      <div className="flex items-center gap-2.5 px-6 py-4 border-b border-white/5 bg-zinc-900/50">
+        <span className="text-blue-400">{icon}</span>
+        <h2 className="text-sm font-black text-white uppercase tracking-wider">{title}</h2>
+      </div>
+      <div className="p-6">{children}</div>
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, type = 'text', placeholder }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string }) {
+  return (
+    <div>
+      <label className="field-label">{label}</label>
+      <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+        className="field-input mt-1 w-full" />
+    </div>
+  );
+}
+
+function NumField({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number | null) => void }) {
+  return (
+    <div>
+      <label className="field-label">{label}</label>
+      <input type="number" value={value ?? ''} onChange={e => onChange(e.target.value ? parseFloat(e.target.value) : null)}
+        className="field-input mt-1 w-full" />
+    </div>
+  );
+}
+
+function SaveBtn({ onClick, saving, saved }: { onClick: () => void; saving: boolean; saved: boolean }) {
+  return (
+    <div className="flex justify-end mt-5">
+      <button onClick={onClick} disabled={saving}
+        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all disabled:opacity-50 ${saved ? 'bg-emerald-500/20 border border-emerald-500/30 text-emerald-300' : 'bg-blue-500/20 border border-blue-500/30 text-blue-200 hover:bg-blue-500/30'}`}>
+        {saving ? <RefreshCw size={14} className="animate-spin" /> : saved ? <Check size={14} /> : null}
+        {saved ? 'Guardado' : saving ? 'Guardando...' : 'Guardar cambios'}
+      </button>
+    </div>
+  );
+}
+
+function Spinner() { return <div className="flex items-center gap-2 text-zinc-500 text-xs py-4"><RefreshCw size={13} className="animate-spin" />Cargando...</div>; }
+function Err({ msg }: { msg: string }) { return <div className="flex items-center gap-2 text-red-400 text-xs mt-3"><AlertTriangle size={12} />{msg}</div>; }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, Pencil, Trash2, Check, X, Upload, RefreshCw, Database, Building2, FolderOpen, AlertTriangle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Check, X, Upload, RefreshCw, Database, Building2, FolderOpen, AlertTriangle, ChevronRight } from 'lucide-react';
 import type { SociedadRow, ProyectoRow } from '../../lib/maestroParser';
 import { parseMaestroDB } from '../../lib/maestroParser';
 import {
@@ -8,8 +8,11 @@ import {
   insertProyecto, updateProyecto, deleteProyecto,
   syncFromExcel,
 } from '../../lib/maestroImport';
+import { SociedadDetail } from './SociedadDetail';
+import { ProyectoDetail } from './ProyectoDetail';
 
 type Tab = 'sociedades' | 'proyectos' | 'sincronizar';
+type DetailState = { type: 'sociedad'; idRef: string } | { type: 'proyecto'; idRef: string } | null;
 
 const EMPTY_SOC: SociedadRow = { id_ref: '', nombre: '', cif: null, holding_principal: null, pct_pavier: null, pct_armia: null, estado: 'Activo' };
 const EMPTY_PROJ: ProyectoRow = { id_ref: '', nombre: '', sociedad_tenedora: null, estado: 'Activo' };
@@ -22,6 +25,7 @@ export function MaestroView({ onRefresh }: Props) {
   const [proyectos, setProyectos] = useState<ProyectoRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [detail, setDetail] = useState<DetailState>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -40,6 +44,18 @@ export function MaestroView({ onRefresh }: Props) {
   useEffect(() => { void loadData(); }, []);
 
   const refresh = () => { void loadData(); onRefresh?.(); };
+
+  if (!loading && detail !== null) {
+    if (detail.type === 'sociedad') {
+      const soc = sociedades.find(s => s.id_ref === detail.idRef);
+      if (soc) return <SociedadDetail sociedad={soc} onBack={() => setDetail(null)} onRefresh={refresh} />;
+    }
+    if (detail.type === 'proyecto') {
+      const proj = proyectos.find(p => p.id_ref === detail.idRef);
+      if (proj) return <ProyectoDetail proyecto={proj} sociedades={sociedades} onBack={() => setDetail(null)} onRefresh={refresh} />;
+    }
+    setDetail(null);
+  }
 
   return (
     <div className="p-8 max-w-6xl space-y-6">
@@ -77,8 +93,8 @@ export function MaestroView({ onRefresh }: Props) {
         </div>
       ) : (
         <>
-          {tab === 'sociedades' && <SociedadesTab sociedades={sociedades} onRefresh={refresh} />}
-          {tab === 'proyectos'  && <ProyectosTab  proyectos={proyectos} sociedades={sociedades} onRefresh={refresh} />}
+          {tab === 'sociedades' && <SociedadesTab sociedades={sociedades} onRefresh={refresh} onDetail={id => setDetail({ type: 'sociedad', idRef: id })} />}
+          {tab === 'proyectos'  && <ProyectosTab  proyectos={proyectos} sociedades={sociedades} onRefresh={refresh} onDetail={id => setDetail({ type: 'proyecto', idRef: id })} />}
           {tab === 'sincronizar' && <SincronizarTab onDone={refresh} />}
         </>
       )}
@@ -88,7 +104,7 @@ export function MaestroView({ onRefresh }: Props) {
 
 // ── Sociedades ────────────────────────────────────────────────────────────────
 
-function SociedadesTab({ sociedades, onRefresh }: { sociedades: SociedadRow[]; onRefresh: () => void }) {
+function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: SociedadRow[]; onRefresh: () => void; onDetail: (idRef: string) => void }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<SociedadRow>>({});
   const [addingNew, setAddingNew] = useState(false);
@@ -141,13 +157,13 @@ function SociedadesTab({ sociedades, onRefresh }: { sociedades: SociedadRow[]; o
 
       <div className="rounded-xl border border-white/5 overflow-hidden">
         {/* Header */}
-        <div className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px] gap-3 px-4 py-2.5 bg-zinc-900/80 text-[10px] font-bold text-zinc-500 uppercase tracking-widest border-b border-white/5">
-          <span>ID-Ref</span><span>Nombre</span><span>CIF</span><span>% Pavier</span><span>% Armia</span><span>Estado</span><span></span>
+        <div className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px_20px] gap-3 px-4 py-2.5 bg-zinc-900/80 text-[10px] font-bold text-zinc-500 uppercase tracking-widest border-b border-white/5">
+          <span>ID-Ref</span><span>Nombre</span><span>CIF</span><span>% Pavier</span><span>% Armia</span><span>Estado</span><span></span><span></span>
         </div>
 
         {/* Add new row */}
         {addingNew && (
-          <div className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px] gap-3 px-4 py-3 border-b border-blue-500/20 bg-blue-500/5 items-center">
+          <div className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px_20px] gap-3 px-4 py-3 border-b border-blue-500/20 bg-blue-500/5 items-center">
             <SocInput value={newForm.id_ref} onChange={v => setNewForm(f => ({ ...f, id_ref: v }))} placeholder="S-003" />
             <SocInput value={newForm.nombre} onChange={v => setNewForm(f => ({ ...f, nombre: v }))} placeholder="Nombre sociedad" />
             <SocInput value={newForm.cif ?? ''} onChange={v => setNewForm(f => ({ ...f, cif: v || null }))} placeholder="B-00000000" />
@@ -158,13 +174,14 @@ function SociedadesTab({ sociedades, onRefresh }: { sociedades: SociedadRow[]; o
               <ActionBtn onClick={saveNew} disabled={saving} icon={<Check size={13} />} color="green" />
               <ActionBtn onClick={() => { setAddingNew(false); setNewForm({ ...EMPTY_SOC }); }} icon={<X size={13} />} color="red" />
             </div>
+            <span />
           </div>
         )}
 
         {sociedades.map((s, i) => (
           <div key={s.id_ref} className={`border-b border-white/[0.03] last:border-0 ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}>
             {editingId === s.id_ref ? (
-              <div className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px] gap-3 px-4 py-3 items-center bg-blue-500/5 border-l-2 border-blue-500/50">
+              <div className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px_20px] gap-3 px-4 py-3 items-center bg-blue-500/5 border-l-2 border-blue-500/50">
                 <span className="text-xs font-mono text-zinc-400">{s.id_ref}</span>
                 <SocInput value={editForm.nombre ?? ''} onChange={v => setEditForm(f => ({ ...f, nombre: v }))} />
                 <SocInput value={editForm.cif ?? ''} onChange={v => setEditForm(f => ({ ...f, cif: v || null }))} />
@@ -175,9 +192,10 @@ function SociedadesTab({ sociedades, onRefresh }: { sociedades: SociedadRow[]; o
                   <ActionBtn onClick={saveEdit} disabled={saving} icon={<Check size={13} />} color="green" />
                   <ActionBtn onClick={cancelEdit} icon={<X size={13} />} color="red" />
                 </div>
+                <span />
               </div>
             ) : (
-              <div className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px] gap-3 px-4 py-3 items-center group hover:bg-white/[0.02] transition-colors">
+              <div onClick={() => onDetail(s.id_ref)} className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px_20px] gap-3 px-4 py-3 items-center group hover:bg-white/[0.03] cursor-pointer transition-colors">
                 <span className="text-xs font-mono text-zinc-400">{s.id_ref}</span>
                 <span className="text-sm font-semibold text-zinc-200 truncate">{s.nombre}</span>
                 <span className="text-xs font-mono text-zinc-500">{s.cif ?? '—'}</span>
@@ -185,16 +203,17 @@ function SociedadesTab({ sociedades, onRefresh }: { sociedades: SociedadRow[]; o
                 <span className="text-xs text-zinc-400">{s.pct_armia  != null ? `${(s.pct_armia  * 100).toFixed(0)}%` : '—'}</span>
                 <EstadoBadge estado={s.estado} />
                 {confirmDelete === s.id_ref ? (
-                  <div className="flex gap-1">
+                  <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                     <ActionBtn onClick={() => { void doDelete(s.id_ref); }} disabled={saving} icon={<Check size={13} />} color="red" />
                     <ActionBtn onClick={() => setConfirmDelete(null)} icon={<X size={13} />} color="zinc" />
                   </div>
                 ) : (
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
                     <ActionBtn onClick={() => startEdit(s)} icon={<Pencil size={13} />} color="zinc" />
                     <ActionBtn onClick={() => setConfirmDelete(s.id_ref)} icon={<Trash2 size={13} />} color="red" />
                   </div>
                 )}
+                <ChevronRight size={14} className="text-zinc-700 group-hover:text-zinc-400 transition-colors" />
               </div>
             )}
           </div>
@@ -206,7 +225,7 @@ function SociedadesTab({ sociedades, onRefresh }: { sociedades: SociedadRow[]; o
 
 // ── Proyectos ─────────────────────────────────────────────────────────────────
 
-function ProyectosTab({ proyectos, sociedades, onRefresh }: { proyectos: ProyectoRow[]; sociedades: SociedadRow[]; onRefresh: () => void }) {
+function ProyectosTab({ proyectos, sociedades, onRefresh, onDetail }: { proyectos: ProyectoRow[]; sociedades: SociedadRow[]; onRefresh: () => void; onDetail: (idRef: string) => void }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<ProyectoRow>>({});
   const [addingNew, setAddingNew] = useState(false);
@@ -260,12 +279,12 @@ function ProyectosTab({ proyectos, sociedades, onRefresh }: { proyectos: Proyect
       </div>
 
       <div className="rounded-xl border border-white/5 overflow-hidden">
-        <div className="grid grid-cols-[100px_1fr_1fr_80px_60px] gap-3 px-4 py-2.5 bg-zinc-900/80 text-[10px] font-bold text-zinc-500 uppercase tracking-widest border-b border-white/5">
-          <span>ID-Ref</span><span>Nombre</span><span>Sociedad Tenedora</span><span>Estado</span><span></span>
+        <div className="grid grid-cols-[100px_1fr_1fr_80px_60px_20px] gap-3 px-4 py-2.5 bg-zinc-900/80 text-[10px] font-bold text-zinc-500 uppercase tracking-widest border-b border-white/5">
+          <span>ID-Ref</span><span>Nombre</span><span>Sociedad Tenedora</span><span>Estado</span><span></span><span></span>
         </div>
 
         {addingNew && (
-          <div className="grid grid-cols-[100px_1fr_1fr_80px_60px] gap-3 px-4 py-3 border-b border-blue-500/20 bg-blue-500/5 items-center">
+          <div className="grid grid-cols-[100px_1fr_1fr_80px_60px_20px] gap-3 px-4 py-3 border-b border-blue-500/20 bg-blue-500/5 items-center">
             <SocInput value={newForm.id_ref} onChange={v => setNewForm(f => ({ ...f, id_ref: v }))} placeholder="P-005" />
             <SocInput value={newForm.nombre} onChange={v => setNewForm(f => ({ ...f, nombre: v }))} placeholder="Nombre proyecto" />
             <SociedadSelect value={newForm.sociedad_tenedora ?? ''} onChange={v => setNewForm(f => ({ ...f, sociedad_tenedora: v || null }))} options={socOptions} />
@@ -274,13 +293,14 @@ function ProyectosTab({ proyectos, sociedades, onRefresh }: { proyectos: Proyect
               <ActionBtn onClick={saveNew} disabled={saving} icon={<Check size={13} />} color="green" />
               <ActionBtn onClick={() => { setAddingNew(false); setNewForm({ ...EMPTY_PROJ }); }} icon={<X size={13} />} color="red" />
             </div>
+            <span />
           </div>
         )}
 
         {proyectos.map((p, i) => (
           <div key={p.id_ref} className={`border-b border-white/[0.03] last:border-0 ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}>
             {editingId === p.id_ref ? (
-              <div className="grid grid-cols-[100px_1fr_1fr_80px_60px] gap-3 px-4 py-3 items-center bg-blue-500/5 border-l-2 border-blue-500/50">
+              <div className="grid grid-cols-[100px_1fr_1fr_80px_60px_20px] gap-3 px-4 py-3 items-center bg-blue-500/5 border-l-2 border-blue-500/50">
                 <span className="text-xs font-mono text-zinc-400">{p.id_ref}</span>
                 <SocInput value={editForm.nombre ?? ''} onChange={v => setEditForm(f => ({ ...f, nombre: v }))} />
                 <SociedadSelect value={editForm.sociedad_tenedora ?? ''} onChange={v => setEditForm(f => ({ ...f, sociedad_tenedora: v || null }))} options={socOptions} />
@@ -289,24 +309,26 @@ function ProyectosTab({ proyectos, sociedades, onRefresh }: { proyectos: Proyect
                   <ActionBtn onClick={saveEdit} disabled={saving} icon={<Check size={13} />} color="green" />
                   <ActionBtn onClick={cancelEdit} icon={<X size={13} />} color="red" />
                 </div>
+                <span />
               </div>
             ) : (
-              <div className="grid grid-cols-[100px_1fr_1fr_80px_60px] gap-3 px-4 py-3 items-center group hover:bg-white/[0.02] transition-colors">
+              <div onClick={() => onDetail(p.id_ref)} className="grid grid-cols-[100px_1fr_1fr_80px_60px_20px] gap-3 px-4 py-3 items-center group hover:bg-white/[0.03] cursor-pointer transition-colors">
                 <span className="text-xs font-mono text-zinc-400">{p.id_ref}</span>
                 <span className="text-sm font-semibold text-zinc-200 truncate">{p.nombre}</span>
                 <span className="text-xs text-zinc-400 truncate">{p.sociedad_tenedora ?? '—'}</span>
                 <EstadoBadge estado={p.estado} />
                 {confirmDelete === p.id_ref ? (
-                  <div className="flex gap-1">
+                  <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                     <ActionBtn onClick={() => { void doDelete(p.id_ref); }} disabled={saving} icon={<Check size={13} />} color="red" />
                     <ActionBtn onClick={() => setConfirmDelete(null)} icon={<X size={13} />} color="zinc" />
                   </div>
                 ) : (
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
                     <ActionBtn onClick={() => startEdit(p)} icon={<Pencil size={13} />} color="zinc" />
                     <ActionBtn onClick={() => setConfirmDelete(p.id_ref)} icon={<Trash2 size={13} />} color="red" />
                   </div>
                 )}
+                <ChevronRight size={14} className="text-zinc-700 group-hover:text-zinc-400 transition-colors" />
               </div>
             )}
           </div>
