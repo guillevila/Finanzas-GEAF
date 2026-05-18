@@ -106,19 +106,19 @@ export function SociedadDetail({ sociedad, onBack, onRefresh }: Props) {
               <NumField label="Deuda Bancaria C/P (€)" value={kpis.deuda_bancaria_cp}   onChange={v => setKpis(k => ({ ...k, deuda_bancaria_cp: v }))} />
               <NumField label="Deuda Bancaria L/P (€)" value={kpis.deuda_bancaria_lp}   onChange={v => setKpis(k => ({ ...k, deuda_bancaria_lp: v }))} />
             </div>
-            <p className="text-[10px] text-zinc-600 mt-5 mb-4 uppercase tracking-widest font-bold">Balance simplificado</p>
+            <div className="flex items-center gap-2 mt-5 mb-4">
+              <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Balance simplificado</p>
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-800 border border-white/5 text-[9px] text-zinc-500 font-bold uppercase tracking-wider">
+                <BookOpen size={9} />Desde libro mayor
+              </span>
+            </div>
             <div className="grid grid-cols-2 gap-4">
-              <NumField label="Activo Corriente (€)"     value={kpis.activo_corriente}     onChange={v => setKpis(k => ({ ...k, activo_corriente: v }))} />
-              <NumField label="Activo No Corriente (€)"  value={kpis.activo_no_corriente}  onChange={v => setKpis(k => ({ ...k, activo_no_corriente: v }))} />
-              <NumField label="Pasivo Corriente (€)"     value={kpis.pasivo_corriente}     onChange={v => setKpis(k => ({ ...k, pasivo_corriente: v }))} />
-              <NumField label="Pasivo No Corriente (€)"  value={kpis.pasivo_no_corriente}  onChange={v => setKpis(k => ({ ...k, pasivo_no_corriente: v }))} />
-              <NumField label="Patrimonio Neto (€)"      value={kpis.patrimonio_neto}      onChange={v => setKpis(k => ({ ...k, patrimonio_neto: v }))} />
-              <div>
-                <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Fecha Actualización</label>
-                <input type="date" value={kpis.fecha_actualizacion ?? ''}
-                  onChange={e => setKpis(k => ({ ...k, fecha_actualizacion: e.target.value || null }))}
-                  className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors" />
-              </div>
+              <ReadField label="Activo Corriente (€)"    value={kpis.activo_corriente} />
+              <ReadField label="Activo No Corriente (€)" value={kpis.activo_no_corriente} />
+              <ReadField label="Pasivo Corriente (€)"    value={kpis.pasivo_corriente} />
+              <ReadField label="Pasivo No Corriente (€)" value={kpis.pasivo_no_corriente} />
+              <ReadField label="Patrimonio Neto (€)"     value={kpis.patrimonio_neto} />
+              <ReadField label="Fecha Actualización"     value={null} dateValue={kpis.fecha_actualizacion} />
             </div>
             {errorKpis && <Err msg={errorKpis} />}
             <SaveBtn onClick={saveKpis} saving={savingKpis} saved={savedKpis} />
@@ -177,6 +177,20 @@ function SaveBtn({ onClick, saving, saved }: { onClick: () => void; saving: bool
         {saving ? <RefreshCw size={14} className="animate-spin" /> : saved ? <Check size={14} /> : null}
         {saved ? 'Guardado' : saving ? 'Guardando...' : 'Guardar cambios'}
       </button>
+    </div>
+  );
+}
+
+function ReadField({ label, value, dateValue }: { label: string; value: number | null; dateValue?: string | null }) {
+  const display = dateValue !== undefined
+    ? (dateValue ?? '—')
+    : (value != null ? value.toLocaleString('es-ES', { maximumFractionDigits: 0 }) : '—');
+  return (
+    <div>
+      <label className="block text-[10px] font-bold text-zinc-600 uppercase tracking-widest">{label}</label>
+      <div className="mt-1 w-full bg-zinc-900/40 border border-white/[0.04] rounded-lg px-3 py-2 text-sm text-zinc-500 select-none">
+        {display}
+      </div>
     </div>
   );
 }
