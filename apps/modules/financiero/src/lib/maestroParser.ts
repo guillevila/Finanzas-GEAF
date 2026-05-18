@@ -8,6 +8,8 @@ export type SociedadRow = {
   pct_pavier: number | null;
   pct_armia: number | null;
   estado: string | null;
+  parent_sociedad_id: string | null;
+  pct_en_sociedad_padre: number | null;
 };
 
 export type ProyectoRow = {
@@ -105,7 +107,7 @@ export function parseMaestroDB(buffer: ArrayBuffer): MaestroParseResult {
     const id = toId(r[0]);
     const nombre = toStr(r[1]);
     if (!id || !nombre) continue;
-    sociedades.push({ id_ref: id, nombre, cif: toStr(r[2]), holding_principal: toStr(r[3]), pct_pavier: toNum(r[4]), pct_armia: toNum(r[5]), estado: toStr(r[6]) });
+    sociedades.push({ id_ref: id, nombre, cif: toStr(r[2]), holding_principal: toStr(r[3]), pct_pavier: toNum(r[4]), pct_armia: toNum(r[5]), estado: toStr(r[6]), parent_sociedad_id: null, pct_en_sociedad_padre: null });
   }
 
   // ── Proyectos ─────────────────────────────────────────────────────────────

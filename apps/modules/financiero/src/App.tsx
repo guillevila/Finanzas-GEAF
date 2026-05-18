@@ -54,7 +54,7 @@ async function sbGet<T>(table: string, params = ''): Promise<T[]> {
 
 // ── Row → DashboardData mappers ───────────────────────────────────────────────
 
-type SocRow = { id_ref: string; nombre: string; cif?: string; holding_principal?: string; pct_pavier?: number; pct_armia?: number; estado?: string };
+type SocRow = { id_ref: string; nombre: string; cif?: string; holding_principal?: string; pct_pavier?: number; pct_armia?: number; estado?: string; parent_sociedad_id?: string | null; pct_en_sociedad_padre?: number | null };
 type ProjRow = { id_ref: string; nombre: string; sociedad_tenedora?: string; estado?: string };
 type KpisSocRow = { id_ref: string; nombre?: string; tipo?: string; caja_disponible?: number; deuda_bancaria_cp?: number; deuda_bancaria_lp?: number; deuda_bancaria?: number; deuda_socios?: number; deuda_financiera_neta?: number; activo_corriente?: number; activo_no_corriente?: number; activo_total?: number; pasivo_corriente?: number; pasivo_no_corriente?: number; pasivo_total?: number; fondo_maniobra?: number; patrimonio_neto?: number; fecha_actualizacion?: string };
 type KpisProjRow = { id_ref: string; nombre?: string; tipo?: string; sociedad_tenedora?: string; presupuesto?: number; inversion_inicial?: number; recapex_acumulado?: number; capital_expuesto?: number; deuda?: number; beneficio_acumulado_bruto?: number; opex_acumulado?: number; valoracion?: number; margen_latente_salida?: number; margen_latente_salida_pct?: number; fecha_actualizacion?: string };
@@ -67,6 +67,8 @@ function mapSociedad(r: SocRow): Society {
     '% Pavier': r.pct_pavier ?? 0,
     '% Armia': r.pct_armia ?? 0,
     Estado: r.estado,
+    parent_sociedad_id: r.parent_sociedad_id ?? null,
+    pct_en_sociedad_padre: r.pct_en_sociedad_padre ?? null,
   };
 }
 

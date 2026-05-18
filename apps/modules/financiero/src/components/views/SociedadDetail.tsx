@@ -90,6 +90,13 @@ export function SociedadDetail({ sociedad, onBack, onRefresh }: Props) {
           </div>
           <Field label="% Pavier (0–1)" value={String(info.pct_pavier ?? '')} onChange={v => setInfo(f => ({ ...f, pct_pavier: v ? parseFloat(v) : null }))} type="number" placeholder="0.5" />
           <Field label="% Armia (0–1)"  value={String(info.pct_armia  ?? '')} onChange={v => setInfo(f => ({ ...f, pct_armia:  v ? parseFloat(v) : null }))} type="number" placeholder="0.5" />
+          <div className="col-span-2 border-t border-white/5 pt-4 mt-1">
+            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-3">Participación intermedia (si no es filial directa del holding)</p>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Sociedad Matriz (ID-Ref)" value={info.parent_sociedad_id ?? ''} onChange={v => setInfo(f => ({ ...f, parent_sociedad_id: v || null }))} placeholder="ej: S-PERISUR" />
+              <Field label="% Propiedad de la Matriz (0–1)" value={String(info.pct_en_sociedad_padre ?? '')} onChange={v => setInfo(f => ({ ...f, pct_en_sociedad_padre: v ? parseFloat(v) : null }))} type="number" placeholder="0.5" />
+            </div>
+          </div>
         </div>
         {errorInfo && <Err msg={errorInfo} />}
         <SaveBtn onClick={saveInfo} saving={savingInfo} saved={savedInfo} />

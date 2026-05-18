@@ -8,6 +8,8 @@ export type Society = {
   CIF?: string;
   '% Pavier': number;
   '% Armia': number;
+  parent_sociedad_id?: string | null;
+  pct_en_sociedad_padre?: number | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: any;
 };

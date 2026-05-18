@@ -14,7 +14,7 @@ import { ProyectoDetail } from './ProyectoDetail';
 type Tab = 'sociedades' | 'proyectos' | 'sincronizar';
 type DetailState = { type: 'sociedad'; idRef: string } | { type: 'proyecto'; idRef: string } | null;
 
-const EMPTY_SOC: SociedadRow = { id_ref: '', nombre: '', cif: null, holding_principal: null, pct_pavier: null, pct_armia: null, estado: 'Activo' };
+const EMPTY_SOC: SociedadRow = { id_ref: '', nombre: '', cif: null, holding_principal: null, pct_pavier: null, pct_armia: null, estado: 'Activo', parent_sociedad_id: null, pct_en_sociedad_padre: null };
 const EMPTY_PROJ: ProyectoRow = { id_ref: '', nombre: '', sociedad_tenedora: null, estado: 'Activo' };
 
 type Props = { onRefresh?: () => void };

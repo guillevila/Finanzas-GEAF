@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { TrendingUp, TrendingDown, Scale, BarChart3, PieChart } from 'lucide-react';
+import { TrendingUp, TrendingDown, Scale, BarChart3, PieChart, Layers } from 'lucide-react';
 import { KPICard } from '@alsari/ui';
 import { formatCurrency, parseCurrency } from '@alsari/utils';
 import type { DashboardData, SocietyOption } from '@alsari/types';
@@ -13,107 +13,210 @@ type Props = {
 type ProjectEntry = {
   id: string;
   nombre: string;
-  sociedadNombre: string;
+  origen: string;      // "Propio" | sociedad name for sub-contributions
   valoracion: number;
   capitalExpuesto: number;
   margenPct: number;
-  pctEfectivo: number;
+  pctEfectivo: number; // effective ownership from current node's perspective (0–1)
 };
 
-// Handles both DB formats: 0–1 fraction (e.g. 0.70) and 0–100 percentage (e.g. 70)
-function normPct(val: number): number {
+type NAVTotals = {
+  valoracion: number;
+  capital: number;
+  deuda: number;
+};
+
+// Handles both DB formats: 0–1 fraction (0.70) and 0–100 percentage (70)
+function normPct(val: number | null | undefined): number {
+  if (!val) return 0;
   return val > 1 ? val / 100 : val;
+}
+
+function findFin(finanzas: DashboardData['finanzas_proyectos'], projectId: string) {
+  return finanzas.find(f => f?.['ID-Ref']?.toString().trim() === projectId);
+}
+
+/**
+ * Returns the flat list of projects reachable from `societyId`, with effective
+ * ownership fractions already multiplied through the chain.
+ *
+ * For top-level holdings (S-001 / S-002): children are detected via pct_pavier / pct_armia.
+ *   Only societies WITHOUT a parent_sociedad_id are iterated (direct holdings),
+ *   so sub-chains are reached through recursion, not duplicated.
+ *
+ * For intermediate/leaf societies: children are detected via parent_sociedad_id.
+ *
+ * `effectivePct` = accumulated ownership from the viewing node down to this call.
+ * `visited` guards against circular references.
+ */
+function flattenProjects(
+  societyId: string,
+  data: DashboardData,
+  effectivePct: number,
+  origen: string,
+  visited: Set<string>,
+): ProjectEntry[] {
+  if (visited.has(societyId) || effectivePct <= 0) return [];
+  const next = new Set(visited);
+  next.add(societyId);
+
+  const results: ProjectEntry[] = [];
+
+  // Own projects
+  for (const project of data.proyectos ?? []) {
+    const tenedora = project.clean_tenedora ?? project['Sociedad-Ref'] ?? '';
+    if (tenedora !== societyId) continue;
+    const projectId = project.clean_id ?? project['ID-Ref']?.toString().trim() ?? '';
+    const fin = findFin(data.finanzas_proyectos ?? [], projectId);
+    const valoracion = parseCurrency(fin?.Valoración);
+    const capitalExpuesto = parseCurrency(fin?.['Capital Expuesto']);
+    if (valoracion === 0 && capitalExpuesto === 0) continue;
+    results.push({
+      id: projectId,
+      nombre: project.clean_nombre ?? project.Nombre ?? '',
+      origen,
+      valoracion,
+      capitalExpuesto,
+      margenPct: capitalExpuesto > 0 ? ((valoracion - capitalExpuesto) / capitalExpuesto) * 100 : 0,
+      pctEfectivo: effectivePct,
+    });
+  }
+
+  // Sub-societies via parent_sociedad_id (intermediate chains)
+  for (const soc of data.sociedades ?? []) {
+    if (soc.parent_sociedad_id !== societyId) continue;
+    const childPct = normPct(soc.pct_en_sociedad_padre);
+    if (childPct <= 0) continue;
+    const childOrigen = origen === 'Propio'
+      ? soc['Nombre de la Sociedad']
+      : `${origen} › ${soc['Nombre de la Sociedad']}`;
+    results.push(
+      ...flattenProjects(soc['ID-Ref'], data, effectivePct * childPct, childOrigen, next)
+    );
+  }
+
+  return results;
+}
+
+/**
+ * For top-level holdings (S-001 / S-002): iterate all directly-held societies
+ * (those with pct_pavier/pct_armia > 0 AND no parent_sociedad_id, meaning they
+ * are NOT an intermediate sub-chain). Sub-chains are then reached via recursion
+ * inside flattenProjects.
+ */
+function flattenHoldingProjects(
+  holdingId: string,
+  data: DashboardData,
+): ProjectEntry[] {
+  const weightCol = holdingId === 'S-002' ? '% Armia' : '% Pavier';
+  const results: ProjectEntry[] = [];
+  for (const soc of data.sociedades ?? []) {
+    if (soc['ID-Ref'] === holdingId) continue;
+    if (soc.parent_sociedad_id) continue; // handled via intermediate parent recursion
+    const pct = normPct(parseCurrency(soc[weightCol]));
+    if (pct <= 0) continue;
+    results.push(
+      ...flattenProjects(soc['ID-Ref'], data, pct, soc['Nombre de la Sociedad'], new Set([holdingId]))
+    );
+  }
+  return results;
+}
+
+function totals(entries: ProjectEntry[]): NAVTotals & { margenPct: number } {
+  const valoracion = entries.reduce((s, e) => s + e.valoracion * e.pctEfectivo, 0);
+  const capital = entries.reduce((s, e) => s + e.capitalExpuesto * e.pctEfectivo, 0);
+  const deuda = 0; // filled by caller from finanzas_sociedades
+  const margenPct = capital > 0 ? ((valoracion - capital) / capital) * 100 : 0;
+  return { valoracion, capital, deuda, margenPct };
+}
+
+function weightedDebt(societyId: string | null, isHolding: boolean, data: DashboardData): number {
+  const weightCol = societyId === 'S-002' ? '% Armia' : '% Pavier';
+  return (data.finanzas_sociedades ?? []).reduce((sum, fin) => {
+    const socId = fin['ID-Ref'] as string | undefined;
+    const deuda = parseCurrency(fin['Deuda Bancaria']);
+    if (societyId === null) return sum + deuda;
+    if (isHolding) {
+      const soc = data.sociedades?.find(s => s['ID-Ref'] === socId);
+      return sum + deuda * normPct(parseCurrency(soc?.[weightCol] ?? 0));
+    }
+    if (socId === societyId) return sum + deuda;
+    // sub-chain societies
+    if (isDescendant(socId ?? '', societyId, data)) return sum + deuda;
+    return sum;
+  }, 0);
+}
+
+/** Returns true if `candidateId` is a descendant (direct or indirect) of `ancestorId`. */
+function isDescendant(candidateId: string, ancestorId: string, data: DashboardData, visited = new Set<string>()): boolean {
+  if (visited.has(candidateId)) return false;
+  visited.add(candidateId);
+  const soc = data.sociedades?.find(s => s['ID-Ref'] === candidateId);
+  if (!soc?.parent_sociedad_id) return false;
+  if (soc.parent_sociedad_id === ancestorId) return true;
+  return isDescendant(soc.parent_sociedad_id, ancestorId, data, visited);
 }
 
 export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
   const nav = useMemo(() => {
     if (!data.proyectos?.length || !data.finanzas_proyectos?.length) return null;
 
-    const isGroup = selectedSociety.idRef === null;
+    const isGroup   = selectedSociety.idRef === null;
     const isHolding = selectedSociety.idRef === 'S-001' || selectedSociety.idRef === 'S-002';
-    const weightCol = selectedSociety.idRef === 'S-002' ? '% Armia' : '% Pavier';
 
-    const entries: ProjectEntry[] = [];
+    // ── Compute project entries ──────────────────────────────────────────────
+    let allEntries: ProjectEntry[];
 
-    for (const project of data.proyectos) {
-      const projectId = project?.clean_id ?? project?.['ID-Ref']?.toString().trim() ?? '';
-      const projectNombre = project?.clean_nombre ?? project?.Nombre ?? '';
-      const tenedoraId = project?.clean_tenedora ?? project?.['Sociedad-Ref'] ?? '';
-
-      if (!isGroup && !isHolding && tenedoraId !== selectedSociety.idRef) continue;
-
-      const fin = data.finanzas_proyectos.find(f =>
-        f?.['ID-Ref']?.toString().trim() === projectId
-      );
-      if (!fin) continue;
-
-      const valoracion = parseCurrency(fin['Valoración']);
-      const capitalExpuesto = parseCurrency(fin['Capital Expuesto']);
-      if (valoracion === 0 && capitalExpuesto === 0) continue;
-
-      let pctEfectivo = 1.0;
-      let sociedadNombre = '';
-
-      if (isGroup || isHolding) {
-        const soc = data.sociedades?.find(s => s['ID-Ref'] === tenedoraId);
-        sociedadNombre = soc?.['Nombre de la Sociedad'] ?? tenedoraId;
-        if (isHolding) {
-          pctEfectivo = normPct(parseCurrency(soc?.[weightCol] ?? 0));
-          if (pctEfectivo <= 0) continue;
-        }
+    if (isGroup) {
+      // AUM: each project at 100%, no weighting
+      allEntries = [];
+      for (const project of data.proyectos) {
+        const projectId = project.clean_id ?? project['ID-Ref']?.toString().trim() ?? '';
+        const fin = findFin(data.finanzas_proyectos ?? [], projectId);
+        const valoracion = parseCurrency(fin?.Valoración);
+        const capitalExpuesto = parseCurrency(fin?.['Capital Expuesto']);
+        if (valoracion === 0 && capitalExpuesto === 0) continue;
+        const soc = data.sociedades?.find(s => s['ID-Ref'] === (project.clean_tenedora ?? project['Sociedad-Ref'] ?? ''));
+        allEntries.push({
+          id: projectId,
+          nombre: project.clean_nombre ?? project.Nombre ?? '',
+          origen: soc?.['Nombre de la Sociedad'] ?? '',
+          valoracion,
+          capitalExpuesto,
+          margenPct: capitalExpuesto > 0 ? ((valoracion - capitalExpuesto) / capitalExpuesto) * 100 : 0,
+          pctEfectivo: 1.0,
+        });
       }
-
-      const margenPct = capitalExpuesto > 0
-        ? ((valoracion - capitalExpuesto) / capitalExpuesto) * 100
-        : 0;
-
-      entries.push({
-        id: projectId,
-        nombre: projectNombre,
-        sociedadNombre,
-        valoracion,
-        capitalExpuesto,
-        margenPct,
-        pctEfectivo,
-      });
+    } else if (isHolding) {
+      allEntries = flattenHoldingProjects(selectedSociety.idRef!, data);
+    } else {
+      // Individual society: propio (own only) + consolidated (own + children)
+      allEntries = flattenProjects(selectedSociety.idRef!, data, 1.0, 'Propio', new Set());
     }
 
-    if (entries.length === 0) return null;
+    if (allEntries.length === 0) return null;
 
-    // For holdings: weights are applied; for group/society: pctEfectivo = 1
-    const totalValoracionEfectiva = entries.reduce((s, e) => s + e.valoracion * e.pctEfectivo, 0);
-    const totalValoracionBruta = entries.reduce((s, e) => s + e.valoracion, 0);
-    const totalCapitalEfectivo = entries.reduce((s, e) => s + e.capitalExpuesto * e.pctEfectivo, 0);
-    const totalCapitalBruto = entries.reduce((s, e) => s + e.capitalExpuesto, 0);
-    const plusvalia = totalValoracionEfectiva - totalCapitalEfectivo;
-    const margenTotal = totalCapitalEfectivo > 0 ? (plusvalia / totalCapitalEfectivo) * 100 : 0;
+    // ── Propio vs consolidado ────────────────────────────────────────────────
+    const hasChildren = !isGroup && !isHolding &&
+      (data.sociedades ?? []).some(s => s.parent_sociedad_id === selectedSociety.idRef);
 
-    // Weighted bank debt across relevant societies
-    const totalDeuda = data.finanzas_sociedades?.reduce((sum, fin) => {
-      const socId = fin['ID-Ref'] as string | undefined;
-      const deuda = parseCurrency(fin['Deuda Bancaria']);
-      if (isGroup) return sum + deuda;
-      if (isHolding) {
-        const soc = data.sociedades?.find(s => s['ID-Ref'] === socId);
-        const pct = normPct(parseCurrency(soc?.[weightCol] ?? 0));
-        return sum + deuda * pct;
-      }
-      if (socId === selectedSociety.idRef) return sum + deuda;
-      return sum;
-    }, 0) ?? 0;
+    const propioEntries  = allEntries.filter(e => e.origen === 'Propio');
+    const allConsolidated = allEntries; // full set (includes sub-chains)
 
-    const navNeto = totalValoracionEfectiva - totalDeuda;
+    const tPropio = hasChildren ? totals(propioEntries)  : null;
+    const tConsolidado   = totals(allConsolidated);
+
+    const deuda = weightedDebt(selectedSociety.idRef, isHolding, data);
+    const navNeto = tConsolidado.valoracion - deuda;
 
     return {
-      entries: [...entries].sort((a, b) => b.valoracion * b.pctEfectivo - a.valoracion * a.pctEfectivo),
-      totalValoracionEfectiva,
-      totalValoracionBruta,
-      totalCapitalEfectivo,
-      totalCapitalBruto,
-      plusvalia,
-      margenTotal,
-      totalDeuda,
+      propioEntries,
+      allEntries: [...allConsolidated].sort((a, b) => b.valoracion * b.pctEfectivo - a.valoracion * a.pctEfectivo),
+      tPropio,
+      tConsolidado,
+      deuda,
       navNeto,
+      hasChildren,
       isHolding,
       isGroup,
     };
@@ -122,22 +225,26 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
   if (!nav) return null;
 
   const mask = (val: number) => isPrivateMode ? '••••' : formatCurrency(val);
-  const {
-    entries, totalValoracionEfectiva, totalValoracionBruta,
-    totalCapitalEfectivo, totalCapitalBruto,
-    plusvalia, margenTotal, totalDeuda, navNeto,
-    isHolding, isGroup,
-  } = nav;
+  const { allEntries, tPropio, tConsolidado, deuda, navNeto, hasChildren, isHolding, isGroup } = nav;
 
-  const showSociety = isGroup || isHolding;
-  const showPct = isHolding;
+  const showOrigen  = isGroup || isHolding || hasChildren;
+  const showPct     = isHolding || hasChildren;
 
-  const footerColSpan = 1 + (showSociety ? 1 : 0) + (showPct ? 1 : 0);
+  const footerCols = 1 + (showOrigen ? 1 : 0) + (showPct ? 1 : 0);
+
+  // ── KPI Cards ──────────────────────────────────────────────────────────────
+  // When a society has both propio and consolidated, show them split via secondaryValue
+  const valorKPI   = tConsolidado.valoracion;
+  const capitalKPI = tConsolidado.capital;
+  const plusvaliaKPI = valorKPI - capitalKPI;
+  const margenKPI  = tConsolidado.margenPct;
 
   const label = isGroup
-    ? 'Grupo Alsari Capital completo'
+    ? 'Grupo Alsari Capital — valoración bruta AUM'
     : isHolding
     ? `Cartera ${selectedSociety.nombre} — participación efectiva`
+    : hasChildren
+    ? `${selectedSociety.nombre} — consolidado`
     : selectedSociety.nombre;
 
   return (
@@ -148,92 +255,101 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
           Valor Neto de Activos (NAV)
         </h2>
         <p className="text-xs text-zinc-500 mt-1 font-medium">
-          Valoración a mercado actual · {label}
+          Valoración a mercado · {label}
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         <KPICard
-          title={isHolding ? 'Valor de Cartera Efectivo' : 'Valor de Cartera'}
-          value={mask(totalValoracionEfectiva)}
+          title={isGroup ? 'Valor de Cartera (AUM)' : hasChildren ? 'Valor Consolidado' : 'Valor de Cartera'}
+          value={mask(valorKPI)}
+          secondaryValue={tPropio ? mask(tPropio.valoracion) : undefined}
+          secondaryTitle={tPropio ? 'Propio' : undefined}
           icon={BarChart3}
           color="violet"
           tooltip={
-            isHolding
-              ? `Suma de valoraciones de mercado ponderadas por % de participación efectiva. Bruto 100%: ${formatCurrency(totalValoracionBruta)}`
-              : 'Suma de valoraciones de mercado actuales. No incluye precio de compra original.'
+            isGroup
+              ? 'Suma de valoraciones a mercado sin ponderar (AUM total gestionado)'
+              : isHolding
+              ? 'Suma de valoraciones ponderadas por % de participación efectiva'
+              : hasChildren
+              ? 'Consolidado incluye participaciones en filiales ponderadas'
+              : 'Valoración de mercado actual de los activos directos'
           }
         />
         <KPICard
           title="Capital Desplegado"
-          value={mask(totalCapitalEfectivo)}
-          icon={BarChart3}
+          value={mask(capitalKPI)}
+          secondaryValue={tPropio ? mask(tPropio.capital) : undefined}
+          secondaryTitle={tPropio ? 'Propio' : undefined}
+          icon={Layers}
           color="blue"
-          tooltip={
-            isHolding
-              ? `Capital invertido ponderado por participación. Bruto 100%: ${formatCurrency(totalCapitalBruto)}`
-              : 'Capital total invertido: inversión inicial + re-inversiones (ReCapex).'
-          }
+          tooltip="Capital total invertido: inversión inicial + ReCapex acumulado"
         />
         <KPICard
-          title={plusvalia >= 0 ? 'Plusvalía Latente' : 'Minusvalía Latente'}
-          value={mask(Math.abs(plusvalia))}
-          secondaryValue={`${plusvalia >= 0 ? '+' : ''}${margenTotal.toFixed(1)}%`}
+          title={plusvaliaKPI >= 0 ? 'Plusvalía Latente' : 'Minusvalía Latente'}
+          value={mask(Math.abs(plusvaliaKPI))}
+          secondaryValue={`${plusvaliaKPI >= 0 ? '+' : ''}${margenKPI.toFixed(1)}%`}
           secondaryTitle="sobre capital"
-          icon={plusvalia >= 0 ? TrendingUp : TrendingDown}
-          color={plusvalia >= 0 ? 'emerald' : 'rose'}
-          tooltip="Diferencia entre valor de mercado actual y capital invertido. No realizada hasta la venta."
+          icon={plusvaliaKPI >= 0 ? TrendingUp : TrendingDown}
+          color={plusvaliaKPI >= 0 ? 'emerald' : 'rose'}
+          tooltip="Diferencia entre valor de mercado y capital invertido. No realizada hasta la venta."
         />
         <KPICard
           title="NAV Neto de Deuda"
           value={mask(navNeto)}
           icon={Scale}
           color={navNeto >= 0 ? 'emerald' : 'rose'}
-          tooltip={`Valor de cartera (${isPrivateMode ? '••••' : formatCurrency(totalValoracionEfectiva)}) menos deuda bancaria (${isPrivateMode ? '••••' : formatCurrency(totalDeuda)}). Patrimonio neto a mercado.`}
+          tooltip={`Valor consolidado (${isPrivateMode ? '••••' : formatCurrency(valorKPI)}) menos deuda financiera (${isPrivateMode ? '••••' : formatCurrency(deuda)})`}
         />
       </div>
 
+      {/* ── Tabla de desglose ────────────────────────────────────────────── */}
       <div className="glass-panel overflow-hidden rounded-[2rem] border border-white/5 shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-white/[0.02] border-b border-white/5">
                 <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Proyecto</th>
-                {showSociety && (
-                  <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Sociedad</th>
+                {showOrigen && (
+                  <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Origen</th>
                 )}
                 {showPct && (
                   <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-center">Part.</th>
                 )}
                 <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Capital</th>
                 <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Valoración</th>
-                {isHolding && (
+                {(isHolding || hasChildren) && (
                   <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Val. Efectiva</th>
                 )}
                 <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Margen</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.02]">
-              {entries.map((e) => {
-                const mc = e.margenPct > 0
-                  ? 'text-emerald-400'
-                  : e.margenPct < 0
-                  ? 'text-rose-400'
-                  : 'text-zinc-400';
+              {allEntries.map((e) => {
+                const mc = e.margenPct > 0 ? 'text-emerald-400' : e.margenPct < 0 ? 'text-rose-400' : 'text-zinc-400';
+                const isOwn = e.origen === 'Propio';
                 return (
-                  <tr key={e.id} className="group hover:bg-white/[0.01] transition-colors">
+                  <tr key={`${e.id}-${e.origen}`} className="group hover:bg-white/[0.01] transition-colors">
                     <td className="px-8 py-5 text-sm text-white font-bold group-hover:text-violet-400 transition-colors">
                       {e.nombre}
                     </td>
-                    {showSociety && (
-                      <td className="px-8 py-5 text-xs text-zinc-500 font-medium">
-                        {e.sociedadNombre}
+                    {showOrigen && (
+                      <td className="px-8 py-5 text-xs font-medium">
+                        {isOwn
+                          ? <span className="text-zinc-400">Propio</span>
+                          : <span className="text-violet-400/80">{e.origen}</span>
+                        }
                       </td>
                     )}
                     {showPct && (
                       <td className="px-8 py-5 text-center">
-                        <span className="px-2 py-1 rounded-md bg-violet-500/10 border border-violet-500/20 text-violet-400 text-xs font-black">
-                          {(e.pctEfectivo * 100).toFixed(0)}%
+                        <span className={`px-2 py-1 rounded-md text-xs font-black ${
+                          isOwn
+                            ? 'bg-blue-500/10 border border-blue-500/20 text-blue-400'
+                            : 'bg-violet-500/10 border border-violet-500/20 text-violet-400'
+                        }`}>
+                          {e.pctEfectivo >= 0.999 ? '100%' : `${(e.pctEfectivo * 100).toFixed(1)}%`}
                         </span>
                       </td>
                     )}
@@ -243,7 +359,7 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
                     <td className={`px-8 py-5 text-right font-mono text-sm text-white font-bold ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                       {formatCurrency(e.valoracion)}
                     </td>
-                    {isHolding && (
+                    {(isHolding || hasChildren) && (
                       <td className={`px-8 py-5 text-right font-mono text-sm text-violet-300 font-bold ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                         {formatCurrency(e.valoracion * e.pctEfectivo)}
                       </td>
@@ -257,25 +373,22 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
             </tbody>
             <tfoot>
               <tr className="border-t border-white/10 bg-white/[0.02]">
-                <td
-                  className="px-8 py-5 text-xs font-black text-zinc-400 uppercase tracking-widest"
-                  colSpan={footerColSpan}
-                >
-                  TOTAL
+                <td className="px-8 py-5 text-xs font-black text-zinc-400 uppercase tracking-widest" colSpan={footerCols}>
+                  TOTAL CONSOLIDADO
                 </td>
                 <td className={`px-8 py-5 text-right font-mono text-sm text-zinc-300 font-black ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
-                  {mask(totalCapitalBruto)}
+                  {mask(allEntries.reduce((s, e) => s + e.capitalExpuesto, 0))}
                 </td>
                 <td className={`px-8 py-5 text-right font-mono text-sm text-white font-black ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
-                  {mask(totalValoracionBruta)}
+                  {mask(allEntries.reduce((s, e) => s + e.valoracion, 0))}
                 </td>
-                {isHolding && (
+                {(isHolding || hasChildren) && (
                   <td className={`px-8 py-5 text-right font-mono text-sm text-violet-300 font-black ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
-                    {mask(totalValoracionEfectiva)}
+                    {mask(tConsolidado.valoracion)}
                   </td>
                 )}
-                <td className={`px-8 py-5 text-right font-mono text-sm font-black ${margenTotal >= 0 ? 'text-emerald-400' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
-                  {margenTotal > 0 ? '+' : ''}{margenTotal.toFixed(1)}%
+                <td className={`px-8 py-5 text-right font-mono text-sm font-black ${tConsolidado.margenPct >= 0 ? 'text-emerald-400' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
+                  {tConsolidado.margenPct > 0 ? '+' : ''}{tConsolidado.margenPct.toFixed(1)}%
                 </td>
               </tr>
             </tfoot>
@@ -283,16 +396,12 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
         </div>
       </div>
 
-      {totalDeuda > 0 && (
+      {deuda > 0 && (
         <p className="text-xs text-zinc-600 text-right">
           Deuda financiera:{' '}
-          <span className={`font-bold text-zinc-400 ${isPrivateMode ? 'blur-sm' : ''}`}>
-            {formatCurrency(totalDeuda)}
-          </span>
+          <span className={`font-bold text-zinc-400 ${isPrivateMode ? 'blur-sm' : ''}`}>{formatCurrency(deuda)}</span>
           {' '}· NAV neto:{' '}
-          <span className={`font-bold ${navNeto >= 0 ? 'text-emerald-400' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm' : ''}`}>
-            {formatCurrency(navNeto)}
-          </span>
+          <span className={`font-bold ${navNeto >= 0 ? 'text-emerald-400' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm' : ''}`}>{formatCurrency(navNeto)}</span>
         </p>
       )}
     </div>
