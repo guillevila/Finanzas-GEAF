@@ -36,7 +36,9 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
       return { propio: total, consolidated: total, isHolding: false };
     }
 
-    const societyFinancial = data.finanzas_sociedades.find(s => s.Nombre === selectedSociety.nombre);
+    const societyFinancial = data.finanzas_sociedades.find(s =>
+      s['ID-Ref'] === selectedSociety.idRef || s.Nombre === selectedSociety.nombre
+    );
     if (!societyFinancial) return null;
 
     const propio = {
@@ -61,7 +63,9 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         if (soc['ID-Ref'] === selectedSociety.idRef) return acc;
         const weight = parseCurrency(soc[weightCol]) / 100;
         if (weight <= 0) return acc;
-        const filialFinancial = data.finanzas_sociedades.find(f => f.Nombre === soc['Nombre de la Sociedad']);
+        const filialFinancial = data.finanzas_sociedades.find(f =>
+          f['ID-Ref'] === soc['ID-Ref'] || f.Nombre === soc['Nombre de la Sociedad']
+        );
         if (!filialFinancial) return acc;
         return {
           caja: acc.caja + parseCurrency(filialFinancial['Caja Disponible']) * weight,
