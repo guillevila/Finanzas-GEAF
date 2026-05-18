@@ -310,6 +310,7 @@ export function FinancieroDashboard() {
         onSocietyChange={handleSocietyChange}
         onViewChange={setSelectedView}
         onTogglePrivacy={() => setIsPrivateMode(!isPrivateMode)}
+        onRefreshData={() => { void fetchData(); }}
       />
       <div className="fixed bottom-8 right-8 z-50">
         <div className="w-12 h-12 rounded-full bg-blue-500/20 border border-blue-500/40 backdrop-blur-xl flex items-center justify-center text-blue-400 hover:scale-110 active:scale-90 transition-all cursor-crosshair shadow-[0_0_30px_rgba(59,130,246,0.3)]">
