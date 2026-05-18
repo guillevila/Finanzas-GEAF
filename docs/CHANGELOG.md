@@ -9,10 +9,52 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+> **Fase 3 — Módulo Financiero: contabilidad + migración Supabase**
+> Motor PGC, parser libro mayor, persistencia de asientos, Balance PGC integrado
+> en el dashboard y migración completa de datos maestros del holding a Supabase.
+> El CF Worker y Google Sheets quedan eliminados del módulo financiero.
+
+### Added
+
+#### Migración datos maestros a Supabase (2026-05-18)
+- **`services/supabase/migrations/20260518120000_holding_structure.sql`** —
+  tablas `sociedades`, `proyectos`, `kpis_sociedades`, `kpis_proyectos` con RLS
+  `anon + authenticated`. Índices en `sociedad_tenedora` para filtrado en dashboard.
+- **`scripts/migrate_alsari_db.py`** — script Python que lee `Alsari_DB.xlsx`
+  (data_only=True), parsea las 4 hojas relevantes y hace upsert en Supabase via
+  REST API. Migra 12 sociedades, 4 proyectos, 10 KPIs de sociedad, 3 KPIs de
+  proyecto. Re-ejecutable (upsert idempotente).
+- **`apps/modules/financiero/src/App.tsx`** — reemplaza `fetch(CF Worker)` por
+  4 queries paralelas a Supabase (`Promise.all`). Mappers `mapSociedad`,
+  `mapProyecto`, `mapKpisSoc`, `mapKpisProj` convierten snake_case → claves
+  españolas que esperan los componentes downstream. Cache localStorage preservada
+  para modo offline.
+
+#### Módulo financiero — Balance PGC + libro mayor (2026-05-18)
+- **`services/supabase/migrations/20260518000000_financial_module.sql`** —
+  tablas `import_batches`, `journal_entries`, `account_mappings` con seed de
+  reglas PGC validadas por gestoría.
+- **`apps/modules/financiero/src/lib/mayorParser.ts`** — parser SheetJS del
+  libro mayor jerárquico. Auto-detecta fila de inicio (rows 2-20). Regex
+  `/^(\d{4,8})(?:\s+(.+))?$/` para código+nombre en misma celda. `isEmpty(0)`
+  correcto para celdas Excel con valor 0.
+- **`apps/modules/financiero/src/lib/pgcEngine.ts`** — motor de clasificación PGC.
+  Categorías: caja, deuda_bancaria_{cp,lp}, deuda_partes_vinc_{cp,lp},
+  patrimonio_neto, activo_{corriente,no_corriente}, pasivo_{corriente,no_corriente},
+  resultado_ejercicio (grupos 6+7). `patrimonioNeto = base + resultado`.
+- **`apps/modules/financiero/src/lib/supabaseImport.ts`** — `saveImport()` con
+  bulk-insert en chunks de 500, rollback de batch en fallo, detección de
+  duplicados (código 23505).
+- **`apps/modules/financiero/src/components/views/BalanceView.tsx`** — vista de
+  upload + balance PGC calculado. Props `entityId`/`entityName` opcionales.
+  DebugPanel cuando el parser devuelve 0 asientos. SavePanel con UUID de batch.
+- Vista "Balance PGC" integrada en `availableViews` (siempre disponible) y
+  enrutada en `DashboardLayout`. Degradación correcta cuando Supabase offline:
+  banner rojo + BalanceView standalone. Caché amber banner cuando hay datos.
+
+#### Anteriores (2026-05-17)
 > **Fase 2 parcial + cierre estructural** — Auth Supabase, reorganización de
 > servicios, home launcher, sidebar expandable, governance completa por módulo.
-> La conexión de datos a Supabase queda aplazada a Fase final por decisión
-> estratégica (los módulos siguen consumiendo CF Worker + Google Sheets).
 
 ### Added
 

@@ -20,7 +20,9 @@
     "@alsari/utils": "workspace:*",
     "@alsari/types": "workspace:*",
     "lucide-react": "^0.563.0",
-    "recharts": "^2.13.0"
+    "recharts": "^2.13.0",
+    "xlsx": "^0.18.5",
+    "@supabase/supabase-js": "^2.49.4"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",

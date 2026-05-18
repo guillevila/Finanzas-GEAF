@@ -4,6 +4,7 @@ import { Overview } from './views/Overview';
 import { ProjectView } from './views/ProjectView';
 import { CorporateMap } from './CorporateMap';
 import { Workspace } from './views/Workspace';
+import { BalanceView } from './views/BalanceView';
 import { ChevronRight } from 'lucide-react';
 
 type DashboardLayoutProps = {
@@ -86,6 +87,11 @@ export function DashboardLayout({
             <Overview data={data} selectedSociety={selectedSociety} isPrivateMode={isPrivateMode} />
           ) : selectedView === 'workspace' ? (
             <Workspace />
+          ) : selectedView === 'balance' ? (
+            <BalanceView
+              {...(selectedSociety.idRef ? { entityId: selectedSociety.idRef } : {})}
+              entityName={selectedSociety.nombre}
+            />
           ) : (
             <ProjectView data={data} projectId={selectedView} isPrivateMode={isPrivateMode} />
           )}

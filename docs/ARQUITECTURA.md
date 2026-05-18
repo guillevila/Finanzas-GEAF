@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.2 · cierre de sesión 2026-05-17 — Home launcher, sidebar expandable, governance completa por módulo. Datos Supabase aplazado a Fase final.
+**Última actualización:** v0.2 · 2026-05-18 — Módulo financiero completo: motor PGC, libro mayor, Balance PGC, migración datos maestros a Supabase. CF Worker eliminado.
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -106,9 +106,11 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
 `undefined`. Usar siempre optional chaining: `import.meta.env?.['VITE_API_URL']`.
 
 **Módulos activos:**
-- `financiero` ✅ — Dashboard financiero (migrado Fase 1). KPIs por sociedad,
-  mapa corporativo SVG, vista de proyectos, contabilidad (libro mayor), workspace
-  semanal. Consume CF Worker en `localhost:8787`. Exporta `FinancieroDashboard`.
+- `financiero` ✅ — Dashboard financiero completo (Fase 3). KPIs por sociedad,
+  mapa corporativo SVG, vista de proyectos, **Balance PGC** (upload libro mayor →
+  motor PGC → balance estructurado), workspace semanal. **Datos maestros en
+  Supabase** (tablas `sociedades`, `proyectos`, `kpis_sociedades`, `kpis_proyectos`).
+  CF Worker eliminado. Exporta `FinancieroDashboard`.
 - `proyectos` ✅ — Dashboard de proyectos del holding (migrado Fase 1). Vista de
   tarjetas por proyecto con KPIs (capital expuesto, valoración, margen) y detalle
   individual. Puerto 5175. Exporta `ProyectosDashboard`.
@@ -122,9 +124,9 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
 - `socios` — Reportes a socios (Reporte de Semana automatizado).
 - `salud` (CENS) — Si el proyecto de salud requiere herramienta dedicada.
 
-_Nota: los 3 módulos de Fase 1 (financiero, proyectos, facturas) consumen datos
-del CF Worker en `localhost:8787` y de `@alsari/types`. La conexión a Supabase
-es trabajo de Fase 2._
+_Nota: el módulo `financiero` (Fase 3) consume datos exclusivamente de Supabase.
+Los módulos `proyectos` y `facturas` aún consumen el CF Worker — su migración
+a Supabase es trabajo de Fases siguientes._
 
 ### Packages (`packages/*`)
 
@@ -142,7 +144,7 @@ es trabajo de Fase 2._
 |---------|-----------|
 | `workers/cf-api/` | **CF Worker (Wrangler v3)** — backend operativo de Fase 2. Lee Google Sheets vía JWT de service account, gestiona ingesta IMAP de facturas con Gemini, sube a Drive, envía emails vía sidecar. Puerto `8787` en local. `GCP_PRIVATE_KEY` en `.dev.vars` (gitignored). |
 | `python/` | **Sistema RAG (Streamlit + LangChain + OpenAI + pgvector)** — base de conocimiento vectorial del holding sobre Supabase. Scheduler para ingestas periódicas, scripts de mantenimiento. `.env` local (gitignored) con credenciales. |
-| `supabase/migrations/` | Migraciones SQL versionadas (vacío en Fase 2: Supabase se usa solo para Auth + pgvector de Alsari Database). |
+| `supabase/migrations/` | Migraciones SQL versionadas. `20260518000000_financial_module.sql`: tablas de libro mayor (import_batches, journal_entries, account_mappings). `20260518120000_holding_structure.sql`: datos maestros del holding (sociedades, proyectos, kpis_*). |
 | `supabase/functions/` | Edge Functions (TypeScript, Deno runtime) — pendiente de uso. |
 | `integrations/` | MCPs, conectores externos (Gmail, Drive, etc.) — pendiente. |
 

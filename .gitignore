@@ -69,6 +69,14 @@ $RECYCLE.BIN/
 # ─── Carpetas legacy (migradas al monorepo) ───────────────────────────────────
 IGNORE/
 
+# ─── Datos financieros sensibles ──────────────────────
+# Excluir cualquier Excel de libro mayor o base de datos
+# que pueda caer en la raíz durante desarrollo.
+*.xlsx
+*.xls
+*.XLSX
+*.XLS
+
 # ─── Misc ──────────────────────────────────────────────
 *.tgz
 *.tar.gz

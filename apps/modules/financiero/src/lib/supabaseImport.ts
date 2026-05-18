@@ -1,0 +1,93 @@
+import { createClient } from '@supabase/supabase-js'
+import type { ParsedMayor, ParsedEntry } from './mayorParser'
+
+function getClient() {
+  const url = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? ''
+  const key = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? ''
+  if (!url || !key) throw new Error('Supabase no configurado: falta VITE_SUPABASE_URL o VITE_SUPABASE_ANON_KEY en .env')
+  return createClient(url, key)
+}
+
+export interface SaveResult {
+  batchId: string
+  rowCount: number
+}
+
+export async function saveImport(
+  parsed: ParsedMayor,
+  entityId: string
+): Promise<SaveResult> {
+  const supabase = getClient()
+
+  // 1. Crear registro del batch (UNIQUE en entity_id + period — falla si ya existe)
+  const { data: batch, error: batchError } = await supabase
+    .from('import_batches')
+    .insert({
+      entity_id: entityId,
+      entity_name: parsed.entityName,
+      period_start: ddmmyyyyToISO(parsed.periodStart),
+      period_end: ddmmyyyyToISO(parsed.periodEnd),
+      row_count: parsed.entries.length,
+    })
+    .select('id')
+    .single()
+
+  if (batchError) {
+    if (batchError.code === '23505') {
+      throw new Error(
+        `Ya existe una importación para ${entityId} en el periodo ${parsed.periodStart}–${parsed.periodEnd}. ` +
+        `Elimina el batch anterior en Supabase antes de reimportar.`
+      )
+    }
+    throw new Error(`Error al crear batch: ${batchError.message}`)
+  }
+
+  const batchId = batch.id as string
+
+  // 2. Insertar asientos en chunks de 500 (evita límite de payload)
+  const CHUNK = 500
+  for (let i = 0; i < parsed.entries.length; i += CHUNK) {
+    const rows = parsed.entries.slice(i, i + CHUNK).map((e: ParsedEntry) => ({
+      batch_id: batchId,
+      entity_id: entityId,
+      subcuenta: e.subcuenta,
+      subcuenta_nombre: e.subcuentaNombre,
+      asiento: e.asiento || null,
+      fecha: e.fecha,
+      concepto: e.concepto || null,
+      debe: e.debe,
+      haber: e.haber,
+    }))
+
+    const { error } = await supabase.from('journal_entries').insert(rows)
+    if (error) {
+      // Limpiar el batch parcialmente insertado
+      await supabase.from('import_batches').delete().eq('id', batchId)
+      throw new Error(`Error insertando asientos (chunk ${i}–${i + CHUNK}): ${error.message}`)
+    }
+  }
+
+  return { batchId, rowCount: parsed.entries.length }
+}
+
+export async function listImports(entityId?: string) {
+  const supabase = getClient()
+  let query = supabase
+    .from('import_batches')
+    .select('id, entity_id, entity_name, period_start, period_end, row_count, imported_at')
+    .order('imported_at', { ascending: false })
+
+  if (entityId) query = query.eq('entity_id', entityId)
+
+  const { data, error } = await query
+  if (error) throw new Error(error.message)
+  return data ?? []
+}
+
+function ddmmyyyyToISO(ddmmyyyy: string): string {
+  const parts = ddmmyyyy.split('/')
+  if (parts.length === 3 && parts[2] && parts[1] && parts[0]) {
+    return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`
+  }
+  return ddmmyyyy
+}

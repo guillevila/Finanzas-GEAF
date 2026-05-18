@@ -145,6 +145,7 @@ export function FinancialSidebar({
               <span className="text-sm font-bold">Workspace</span>
             </div>
           </button>
+
         </div>
 
         <div className="glass-panel rounded-xl p-4 border border-white/5 bg-white/[0.02] shadow-inner">
