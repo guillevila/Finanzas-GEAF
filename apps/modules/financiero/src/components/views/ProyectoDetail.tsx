@@ -79,22 +79,22 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
       <Card icon={<FolderOpen size={15} />} title="Datos del Proyecto">
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
-            <label className="field-label">Nombre</label>
+            <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Nombre</label>
             <input value={info.nombre} onChange={e => setInfo(f => ({ ...f, nombre: e.target.value }))}
-              className="field-input mt-1 w-full" />
+              className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/50 transition-colors" />
           </div>
           <div>
-            <label className="field-label">Sociedad Tenedora</label>
+            <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Sociedad Tenedora</label>
             <select value={info.sociedad_tenedora ?? ''} onChange={e => setInfo(f => ({ ...f, sociedad_tenedora: e.target.value || null }))}
-              className="field-input mt-1 w-full">
+              className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors">
               <option value="">— Sin asignar —</option>
               {socOptions.map(s => <option key={s.id_ref} value={s.id_ref}>{s.id_ref} — {s.nombre}</option>)}
             </select>
           </div>
           <div>
-            <label className="field-label">Tipo</label>
+            <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Tipo</label>
             <select value={kpis.tipo ?? ''} onChange={e => setKpis(k => ({ ...k, tipo: e.target.value || null }))}
-              className="field-input mt-1 w-full">
+              className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors">
               <option value="">—</option>
               <option>Plusvalía</option>
               <option>Recurrencia</option>
@@ -102,9 +102,9 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
             </select>
           </div>
           <div>
-            <label className="field-label">Estado</label>
+            <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Estado</label>
             <select value={info.estado ?? 'Activo'} onChange={e => setInfo(f => ({ ...f, estado: e.target.value }))}
-              className="field-input mt-1 w-full">
+              className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors">
               <option>Activo</option><option>Inactivo</option><option>Cerrado</option>
             </select>
           </div>
@@ -132,10 +132,10 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
               <NumField label="Margen Latente Salida (€)"    value={kpis.margen_latente_salida}    onChange={v => setKpis(k => ({ ...k, margen_latente_salida: v }))} />
               <NumField label="Margen Latente Salida (%)"    value={kpis.margen_latente_salida_pct !== null ? kpis.margen_latente_salida_pct * 100 : null} onChange={v => setKpis(k => ({ ...k, margen_latente_salida_pct: v !== null ? v / 100 : null }))} />
               <div>
-                <label className="field-label">Fecha Actualización</label>
+                <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Fecha Actualización</label>
                 <input type="date" value={kpis.fecha_actualizacion ?? ''}
                   onChange={e => setKpis(k => ({ ...k, fecha_actualizacion: e.target.value || null }))}
-                  className="field-input mt-1 w-full" />
+                  className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors" />
               </div>
             </div>
             {errorKpis && <Err msg={errorKpis} />}
@@ -164,9 +164,9 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
 function NumField({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number | null) => void }) {
   return (
     <div>
-      <label className="field-label">{label}</label>
+      <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</label>
       <input type="number" value={value ?? ''} onChange={e => onChange(e.target.value ? parseFloat(e.target.value) : null)}
-        className="field-input mt-1 w-full" />
+        className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/50 transition-colors" />
     </div>
   );
 }
