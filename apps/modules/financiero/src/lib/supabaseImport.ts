@@ -18,6 +18,7 @@ function getClient() {
 export interface SaveResult {
   batchId: string
   rowCount: number
+  batchAlreadyExisted: boolean
 }
 
 export async function saveImport(
@@ -26,8 +27,10 @@ export async function saveImport(
   kpis?: BalanceKPIs
 ): Promise<SaveResult> {
   const supabase = getClient()
+  let batchId = ''
+  let batchAlreadyExisted = false
 
-  // 1. Crear registro del batch (UNIQUE en entity_id + period — falla si ya existe)
+  // 1. Intentar crear batch — si ya existe para este periodo, lo ignoramos y seguimos
   const { data: batch, error: batchError } = await supabase
     .from('import_batches')
     .insert({
@@ -42,40 +45,38 @@ export async function saveImport(
 
   if (batchError) {
     if (batchError.code === '23505') {
-      throw new Error(
-        `Ya existe una importación para ${entityId} en el periodo ${parsed.periodStart}–${parsed.periodEnd}. ` +
-        `Elimina el batch anterior en Supabase antes de reimportar.`
-      )
+      // Batch duplicado: los asientos ya están guardados, pero los KPIs hay que actualizarlos igualmente
+      batchAlreadyExisted = true
+    } else {
+      throw new Error(`Error al crear batch: ${batchError.message}`)
     }
-    throw new Error(`Error al crear batch: ${batchError.message}`)
-  }
+  } else {
+    batchId = batch.id as string
 
-  const batchId = batch.id as string
+    // 2. Insertar asientos en chunks de 500 (solo cuando el batch es nuevo)
+    const CHUNK = 500
+    for (let i = 0; i < parsed.entries.length; i += CHUNK) {
+      const rows = parsed.entries.slice(i, i + CHUNK).map((e: ParsedEntry) => ({
+        batch_id: batchId,
+        entity_id: entityId,
+        subcuenta: e.subcuenta,
+        subcuenta_nombre: e.subcuentaNombre,
+        asiento: e.asiento || null,
+        fecha: e.fecha,
+        concepto: e.concepto || null,
+        debe: e.debe,
+        haber: e.haber,
+      }))
 
-  // 2. Insertar asientos en chunks de 500 (evita límite de payload)
-  const CHUNK = 500
-  for (let i = 0; i < parsed.entries.length; i += CHUNK) {
-    const rows = parsed.entries.slice(i, i + CHUNK).map((e: ParsedEntry) => ({
-      batch_id: batchId,
-      entity_id: entityId,
-      subcuenta: e.subcuenta,
-      subcuenta_nombre: e.subcuentaNombre,
-      asiento: e.asiento || null,
-      fecha: e.fecha,
-      concepto: e.concepto || null,
-      debe: e.debe,
-      haber: e.haber,
-    }))
-
-    const { error } = await supabase.from('journal_entries').insert(rows)
-    if (error) {
-      // Limpiar el batch parcialmente insertado
-      await supabase.from('import_batches').delete().eq('id', batchId)
-      throw new Error(`Error insertando asientos (chunk ${i}–${i + CHUNK}): ${error.message}`)
+      const { error } = await supabase.from('journal_entries').insert(rows)
+      if (error) {
+        await supabase.from('import_batches').delete().eq('id', batchId)
+        throw new Error(`Error insertando asientos (chunk ${i}–${i + CHUNK}): ${error.message}`)
+      }
     }
   }
 
-  // 3. Actualizar kpis_sociedades con los valores calculados del balance
+  // 3. Siempre actualizar kpis_sociedades (independientemente de si el batch era nuevo)
   if (kpis) {
     const today = new Date().toISOString().split('T')[0] ?? '';
     const { error: kpisError } = await supabase
@@ -103,7 +104,7 @@ export async function saveImport(
     if (kpisError) throw new Error(`Error actualizando KPIs de sociedad: ${kpisError.message}`);
   }
 
-  return { batchId, rowCount: parsed.entries.length }
+  return { batchId, rowCount: parsed.entries.length, batchAlreadyExisted }
 }
 
 export async function listImports(entityId?: string) {
