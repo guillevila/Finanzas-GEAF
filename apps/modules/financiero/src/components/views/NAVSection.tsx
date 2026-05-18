@@ -99,20 +99,19 @@ function flattenProjects(
 }
 
 /**
- * For top-level holdings (S-001 / S-002): iterate all directly-held societies
- * (those with pct_pavier/pct_armia > 0 AND no parent_sociedad_id, meaning they
- * are NOT an intermediate sub-chain). Sub-chains are then reached via recursion
- * inside flattenProjects.
+ * For top-level holdings: iterate directly-held societies
+ * (pct > 0 in the relevant weight column AND no parent_sociedad_id —
+ * meaning they are NOT intermediate sub-chains that reach through recursion).
  */
 function flattenHoldingProjects(
   holdingId: string,
+  weightCol: '% Pavier' | '% Armia',
   data: DashboardData,
 ): ProjectEntry[] {
-  const weightCol = holdingId === 'S-002' ? '% Armia' : '% Pavier';
   const results: ProjectEntry[] = [];
   for (const soc of data.sociedades ?? []) {
     if (soc['ID-Ref'] === holdingId) continue;
-    if (soc.parent_sociedad_id) continue; // handled via intermediate parent recursion
+    if (soc.parent_sociedad_id) continue; // reached via recursion from intermediate parent
     const pct = normPct(parseCurrency(soc[weightCol]));
     if (pct <= 0) continue;
     results.push(
@@ -130,8 +129,7 @@ function totals(entries: ProjectEntry[]): NAVTotals & { margenPct: number } {
   return { valoracion, capital, deuda, margenPct };
 }
 
-function weightedDebt(societyId: string | null, isHolding: boolean, data: DashboardData): number {
-  const weightCol = societyId === 'S-002' ? '% Armia' : '% Pavier';
+function weightedDebt(societyId: string | null, isHolding: boolean, weightCol: '% Pavier' | '% Armia', data: DashboardData): number {
   return (data.finanzas_sociedades ?? []).reduce((sum, fin) => {
     const socId = fin['ID-Ref'] as string | undefined;
     const deuda = parseCurrency(fin['Deuda Bancaria']);
@@ -161,14 +159,29 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
   const nav = useMemo(() => {
     if (!data.proyectos?.length || !data.finanzas_proyectos?.length) return null;
 
-    const isGroup   = selectedSociety.idRef === null;
-    const isHolding = selectedSociety.idRef === 'S-001' || selectedSociety.idRef === 'S-002';
+    const isGroup = selectedSociety.idRef === null;
+
+    // Detect top-level holdings dynamically by name — same logic as App.tsx sidebar
+    const pavierSoc = data.sociedades?.find(s =>
+      s?.['Nombre de la Sociedad']?.toString().toLowerCase().includes('pavier')
+    );
+    const armiaSoc = data.sociedades?.find(s =>
+      s?.['Nombre de la Sociedad']?.toString().toLowerCase().includes('armia')
+    );
+    const PAVIER_ID = pavierSoc?.['ID-Ref'] ?? '';
+    const ARMIA_ID  = armiaSoc?.['ID-Ref'] ?? '';
+
+    const isHolding = !!selectedSociety.idRef && (
+      selectedSociety.idRef === PAVIER_ID || selectedSociety.idRef === ARMIA_ID
+    );
+    const weightCol: '% Pavier' | '% Armia' =
+      selectedSociety.idRef === ARMIA_ID ? '% Armia' : '% Pavier';
 
     // ── Compute project entries ──────────────────────────────────────────────
     let allEntries: ProjectEntry[];
 
     if (isGroup) {
-      // AUM: each project at 100%, no weighting
+      // AUM: each project at 100% — total portfolio under management without weighting
       allEntries = [];
       for (const project of data.proyectos) {
         const projectId = project.clean_id ?? project['ID-Ref']?.toString().trim() ?? '';
@@ -188,9 +201,9 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
         });
       }
     } else if (isHolding) {
-      allEntries = flattenHoldingProjects(selectedSociety.idRef!, data);
+      allEntries = flattenHoldingProjects(selectedSociety.idRef!, weightCol, data);
     } else {
-      // Individual society: propio (own only) + consolidated (own + children)
+      // Individual / intermediate society: own + sub-chain via parent_sociedad_id
       allEntries = flattenProjects(selectedSociety.idRef!, data, 1.0, 'Propio', new Set());
     }
 
@@ -200,13 +213,13 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
     const hasChildren = !isGroup && !isHolding &&
       (data.sociedades ?? []).some(s => s.parent_sociedad_id === selectedSociety.idRef);
 
-    const propioEntries  = allEntries.filter(e => e.origen === 'Propio');
-    const allConsolidated = allEntries; // full set (includes sub-chains)
+    const propioEntries   = allEntries.filter(e => e.origen === 'Propio');
+    const allConsolidated = allEntries;
 
-    const tPropio = hasChildren ? totals(propioEntries)  : null;
-    const tConsolidado   = totals(allConsolidated);
+    const tPropio      = hasChildren ? totals(propioEntries) : null;
+    const tConsolidado = totals(allConsolidated);
 
-    const deuda = weightedDebt(selectedSociety.idRef, isHolding, data);
+    const deuda = weightedDebt(selectedSociety.idRef, isHolding, weightCol, data);
     const navNeto = tConsolidado.valoracion - deuda;
 
     return {
