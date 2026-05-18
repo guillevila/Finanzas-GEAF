@@ -22,7 +22,7 @@ interface State {
   savedBatchId: string | null
 }
 
-export function BalanceView({ entityId, entityName }: { entityId?: string; entityName?: string } = {}) {
+export function BalanceView({ entityId, entityName, onSaved }: { entityId?: string; entityName?: string; onSaved?: () => void } = {}) {
   const [state, setState] = useState<State>({
     phase: 'idle',
     parsed: null,
@@ -77,12 +77,13 @@ export function BalanceView({ entityId, entityName }: { entityId?: string; entit
     if (!state.parsed) return;
     setState(s => ({ ...s, savePhase: 'saving', saveError: null }));
     try {
-      const result = await saveImport(state.parsed, targetEntityId);
+      const result = await saveImport(state.parsed, targetEntityId, state.kpis ?? undefined);
       setState(s => ({ ...s, savePhase: 'saved', savedBatchId: result.batchId }));
+      onSaved?.();
     } catch (err) {
       setState(s => ({ ...s, savePhase: 'error', saveError: String(err instanceof Error ? err.message : err) }));
     }
-  }, [state.parsed]);
+  }, [state.parsed, state.kpis, onSaved]);
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">

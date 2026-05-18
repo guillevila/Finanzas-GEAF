@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { ParsedMayor, ParsedEntry } from './mayorParser'
+import type { BalanceKPIs } from './pgcEngine'
 
 const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
@@ -21,7 +22,8 @@ export interface SaveResult {
 
 export async function saveImport(
   parsed: ParsedMayor,
-  entityId: string
+  entityId: string,
+  kpis?: BalanceKPIs
 ): Promise<SaveResult> {
   const supabase = getClient()
 
@@ -71,6 +73,34 @@ export async function saveImport(
       await supabase.from('import_batches').delete().eq('id', batchId)
       throw new Error(`Error insertando asientos (chunk ${i}–${i + CHUNK}): ${error.message}`)
     }
+  }
+
+  // 3. Actualizar kpis_sociedades con los valores calculados del balance
+  if (kpis) {
+    const today = new Date().toISOString().split('T')[0] ?? '';
+    const { error: kpisError } = await supabase
+      .from('kpis_sociedades')
+      .upsert({
+        id_ref: entityId,
+        nombre: parsed.entityName,
+        tipo: 'Sociedad',
+        caja_disponible:       kpis.caja,
+        deuda_bancaria_cp:     kpis.deudaBancariaCp,
+        deuda_bancaria_lp:     kpis.deudaBancariaLp,
+        deuda_bancaria:        kpis.deudaBancaria,
+        deuda_socios:          kpis.deudaPartesVinculadas,
+        deuda_financiera_neta: kpis.deudaFinancieraNeta,
+        activo_corriente:      kpis.activoCorriente,
+        activo_no_corriente:   kpis.activoNoCorriente,
+        activo_total:          kpis.activoTotal,
+        pasivo_corriente:      kpis.pasivoCorriente,
+        pasivo_no_corriente:   kpis.pasivoNoCorriente,
+        pasivo_total:          kpis.pasivoTotal,
+        fondo_maniobra:        kpis.fondoManiobra,
+        patrimonio_neto:       kpis.patrimonioNeto,
+        fecha_actualizacion:   today,
+      }, { onConflict: 'id_ref' });
+    if (kpisError) throw new Error(`Error actualizando KPIs de sociedad: ${kpisError.message}`);
   }
 
   return { batchId, rowCount: parsed.entries.length }

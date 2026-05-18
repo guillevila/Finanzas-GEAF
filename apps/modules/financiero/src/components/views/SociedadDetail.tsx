@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, Building2, BarChart3, BookOpen, Check, RefreshCw, AlertTriangle } from 'lucide-react';
 import type { SociedadRow, KpisSocRow } from '../../lib/maestroParser';
 import { updateSociedad, getKpisSociedad, saveKpisSociedad } from '../../lib/maestroImport';
@@ -27,15 +27,15 @@ export function SociedadDetail({ sociedad, onBack, onRefresh }: Props) {
   const [savedKpis, setSavedKpis]     = useState(false);
   const [errorKpis, setErrorKpis]     = useState<string | null>(null);
 
-  useEffect(() => {
-    void (async () => {
-      setLoadingKpis(true);
-      try {
-        const found = await getKpisSociedad(sociedad.id_ref, sociedad.nombre);
-        setKpis(found ?? EMPTY_KPIS(sociedad.id_ref, sociedad.nombre));
-      } finally { setLoadingKpis(false); }
-    })();
+  const reloadKpis = useCallback(async () => {
+    setLoadingKpis(true);
+    try {
+      const found = await getKpisSociedad(sociedad.id_ref, sociedad.nombre);
+      setKpis(found ?? EMPTY_KPIS(sociedad.id_ref, sociedad.nombre));
+    } finally { setLoadingKpis(false); }
   }, [sociedad.id_ref, sociedad.nombre]);
+
+  useEffect(() => { void reloadKpis(); }, [reloadKpis]);
 
   const saveInfo = async () => {
     setSavingInfo(true); setErrorInfo(null);
@@ -129,7 +129,11 @@ export function SociedadDetail({ sociedad, onBack, onRefresh }: Props) {
       {/* ── Libro Mayor ───────────────────────────────────────────────────── */}
       <Card icon={<BookOpen size={15} />} title="Libro de Contabilidad — Balance PGC">
         <p className="text-xs text-zinc-500 mb-4">Sube el libro mayor de esta sociedad para calcular el balance PGC completo y guardarlo en Supabase.</p>
-        <BalanceView {...(sociedad.id_ref ? { entityId: sociedad.id_ref } : {})} entityName={sociedad.nombre} />
+        <BalanceView
+          {...(sociedad.id_ref ? { entityId: sociedad.id_ref } : {})}
+          entityName={sociedad.nombre}
+          onSaved={() => { void reloadKpis(); onRefresh?.(); }}
+        />
       </Card>
     </div>
   );
