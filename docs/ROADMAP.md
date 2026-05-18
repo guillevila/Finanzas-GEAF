@@ -4,7 +4,7 @@
 > **No es un compromiso de fechas.** Es el orden actual en el que queremos avanzar.
 > Guille marca prioridades; Claude propone detalles técnicos.
 
-**Última revisión:** 2026-05-16 · Fase 1 completada
+**Última revisión:** 2026-05-17 · Fase 2 parcial + cierre estructural
 
 ---
 
@@ -54,11 +54,28 @@ en el Host OS vía `transpilePackages`. CF Worker sigue en `localhost:8787`
 
 ---
 
-### Fase 2 — Backend real con Supabase
+### Fase 2 — Autenticación + reorganización + UX del Host ⚡ PARCIAL (2026-05-17)
 
-Objetivo: conectar los módulos a datos reales del holding (hasta ahora probablemente
-mock o estáticos).
+Objetivo original: backend completo en Supabase. **Pivote estratégico:** Auth y
+estructura sí; datos en Supabase se aplazan a Fase final. Los módulos siguen
+consumiendo CF Worker + Google Sheets (que ya funciona).
 
+#### Completado
+- [x] Autenticación en el Host OS (Supabase Auth + middleware + route group `(app)`)
+- [x] Login page Quiet Luxury con `signInWithPassword`
+- [x] Reorganización de servicios al monorepo (`services/workers/cf-api/`,
+      `services/python/`)
+- [x] CF Worker como backend operativo (lee Google Sheets, gestiona facturas,
+      Drive, IMAP/SMTP)
+- [x] Home launcher en `/` con grid de módulos
+- [x] Sidebar expandable con logo Alsari Capital
+- [x] Governance docs por módulo (CLAUDE.md, README.md, ARQUITECTURA.md,
+      CHANGELOG.md, ways-of-working-local/)
+- [x] Limpieza estructural: `packages/config` y `supabase-client` con package.json,
+      workspaces consistentes, npm lockfile eliminado, carpetas legacy aisladas
+      en `IGNORE/`
+
+#### Aplazado a Fase final (Fase N)
 - [ ] Schema inicial en Supabase: `entidades`, `transacciones`, `proyectos`,
       `facturas`, `usuarios`
 - [ ] RLS en todas las tablas (con tests de políticas)
@@ -66,9 +83,11 @@ mock o estáticos).
 - [ ] Tipos TypeScript autogenerados desde Supabase
 - [ ] Cliente Supabase compartido en `packages/supabase-client`
 - [ ] Seed de datos (entidades reales: Pavier, Armia, Alsari Inversiones, …)
-- [ ] Autenticación en el Host OS (Supabase Auth + MFA para admins)
+- [ ] MFA para admins
 
-**Resultado esperado:** los módulos leen y escriben en BD real, con permisos correctos.
+**Razón del aplazamiento:** priorizar funcionalidad nueva sobre migración de
+infraestructura. El stack CF Worker + Sheets ya funciona; cambiar la capa de
+datos antes de construir las herramientas reales sería trabajo desechable.
 
 ---
 
@@ -122,6 +141,29 @@ Objetivo: dashboard financiero útil para el día a día.
 - [ ] **Contratos** — Repositorio y alertas de vencimientos.
 - [ ] **Socios** — Portal con Reporte de Semana y métricas clave.
 - [ ] **CENS / Antifrágil** — Si requieren herramienta dedicada.
+
+---
+
+### Fase N — Migración de datos a Supabase (al final de todo)
+
+Objetivo: sustituir CF Worker + Google Sheets como capa de datos por Supabase
+nativo. Solo se aborda **cuando todos los módulos del OS están consolidados** y
+las features están construidas. La idea es no rehacer la capa de datos a
+mitad del camino.
+
+- [ ] Schema completo en Supabase con todas las entidades del holding
+- [ ] RLS en todas las tablas + tests de políticas
+- [ ] Migraciones SQL versionadas
+- [ ] Tipos TypeScript autogenerados
+- [ ] `packages/supabase-client` operativo
+- [ ] Seed de datos reales
+- [ ] Adaptadores en cada módulo: dejan de consumir CF Worker, pasan a Supabase
+- [ ] MFA para admins
+- [ ] Decommission del CF Worker (o lo mantenemos solo para IMAP/Drive)
+
+**Razón:** durante el desarrollo de Fases 3-7, los módulos siguen apuntando al
+CF Worker. Esto permite iterar rápido sobre Sheets sin tener que mantener un
+schema SQL en paralelo. La migración es trabajo mecánico al final.
 
 ---
 

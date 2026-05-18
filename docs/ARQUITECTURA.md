@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.2 · Fase 2 en progreso (2026-05-17) — Supabase Auth + reorganización de servicios
+**Última actualización:** v0.2 · cierre de sesión 2026-05-17 — Home launcher, sidebar expandable, governance completa por módulo. Datos Supabase aplazado a Fase final.
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -67,12 +67,15 @@ holding Alsari Capital. Está compuesto por:
 ### Host OS (`apps/host/`)
 **Stack:** Next.js 15 (App Router) · React 19 · TypeScript estricto · Tailwind CSS.
 **Responsabilidades:**
-- Autenticación de usuarios (Supabase Auth).
-- Navegación entre módulos (sidebar persistente).
-- Routing top-level (`/financiero`, `/facturas`, `/proyectos`, …).
+- Autenticación de usuarios (Supabase Auth + middleware).
+- **Home launcher** (`/`): grid de cards por módulo activo con icono, descripción y CTA.
+- Navegación entre módulos vía sidebar expandable (overlay `fixed z-50`).
+  - Colapsado (`w-16`): solo iconos.
+  - Expandido (`w-56`): logo Alsari + nombres. Auto-colapsa al navegar.
+- Routing top-level (`/`, `/financiero`, `/facturas`, `/proyectos`).
 - Carga lazy de módulos envueltos en Error Boundaries.
 - Theming global (Dark Mode, tokens de Quiet Luxury).
-- Boot screen unificado (logo + tagline "NEURAL FINANCE V3.0").
+- Boot screen unificado.
 
 **No hace:** lógica interna de módulos, cálculos financieros, queries específicas
 de cada dominio.
@@ -186,8 +189,10 @@ Usuario abre la app en /
 ### 2. Carga de un módulo
 
 ```
-Usuario hace click en "Financiero" en sidebar
+Usuario está en / (home launcher) o expande sidebar
+  → Click en card "Financiero" (home) o item del sidebar
   → apps/host navega a /financiero
+  → Sidebar se auto-colapsa (overlay desaparece)
   → Lazy load del módulo (code split)
   → Suspense muestra skeleton mientras carga
   → Error Boundary envuelve el módulo
@@ -250,16 +255,17 @@ Guille abre Antigravity en la carpeta del proyecto
 | `packages/utils` | ✅ Completo | `cn`, `formatCurrency`, `formatPercent`, helpers financieros |
 | `packages/types` | ✅ Completo | Tipos del holding: entidades, proyectos, facturas, workspace |
 | `packages/ui` | ✅ Completo | GlassPanel, KPICard, Button, Sidebar — Quiet Luxury Dark |
-| `apps/host` | ✅ Completo | Shell Next.js 15: boot, sidebar, routing, Error Boundaries |
-| `apps/modules/financiero` | ✅ Completo | 5 vistas migradas, modo privado, recharts, CF Worker |
-| `apps/modules/proyectos` | ✅ Completo | Dashboard + detalle por proyecto, recharts |
-| `apps/modules/facturas` | ✅ Completo | Lista + filtros + KPIs por estado |
-| Supabase: schema inicial | 🚧 Pendiente | Fase 2 — tablas, RLS, tipos autogenerados |
-| Autenticación | 🚧 Pendiente | Fase 2 — Supabase Auth en el Host |
+| `apps/host` | ✅ Completo | Next.js 15: boot, home launcher, sidebar expandable, login, middleware |
+| `apps/host/public/logo.png` | ✅ Añadido | Logo crema Alsari Capital (sidebar + home) |
+| `apps/modules/financiero` | ✅ Completo | 5 vistas, modo privado, recharts, governance docs |
+| `apps/modules/proyectos` | ✅ Completo | Dashboard + detalle por proyecto, governance docs |
+| `apps/modules/facturas` | ✅ Completo | Lista + filtros + KPIs, governance docs |
+| Autenticación | ✅ Completo | Supabase Auth: middleware + login + route group (app) |
+| Supabase: schema de datos | ⏸️ Aplazado | Decisión: migración al final. Por ahora CF Worker + Sheets |
 | CI/CD | ✅ Configurado | Workflow `.github/workflows/ci.yml` listo |
 | Deploy a producción | ❌ No iniciado | Vercel pendiente de configurar |
 
-**Leyenda:** ✅ Completo · 🚧 En curso o pendiente · ❌ No iniciado.
+**Leyenda:** ✅ Completo · 🚧 En curso · ⏸️ Aplazado · ❌ No iniciado.
 
 ---
 

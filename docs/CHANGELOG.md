@@ -9,10 +9,45 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-> **Fase 2 en progreso** — Autenticación con Supabase, reorganización de servicios
-> al monorepo, y fix crítico de Tailwind para módulos workspace.
+> **Fase 2 parcial + cierre estructural** — Auth Supabase, reorganización de
+> servicios, home launcher, sidebar expandable, governance completa por módulo.
+> La conexión de datos a Supabase queda aplazada a Fase final por decisión
+> estratégica (los módulos siguen consumiendo CF Worker + Google Sheets).
 
 ### Added
+
+#### Home page + sidebar expandable (2026-05-17)
+- **`apps/host/src/app/(app)/page.tsx`** — home page tipo launcher. Grid de cards
+  por módulo activo (Financiero, Proyectos, Facturas) con icono grande,
+  descripción, indicador de estado y CTA. Logo "ALSARI CAPITAL" sobre el saludo.
+- **`apps/host/src/components/OSSidebar.tsx`** — sidebar overlay `fixed z-50`
+  con toggle de expansión animado (w-16 ↔ w-56). Expandido muestra logo + nombres
+  de módulos; colapsado solo iconos. Auto-colapsa al navegar. Añadido item "Inicio".
+- **`apps/host/public/logo.png`** — logo Alsari Capital crema (recuperado del
+  proyecto legacy `Alsari Database/`).
+- **`apps/host/src/components/AppShell.tsx`** — `main` con `ml-16` fijo porque
+  el sidebar es overlay (no empuja el layout, no desalinea `FinancialSidebar`).
+- Eliminado `apps/host/src/app/page.tsx` raíz que conflictaba con `(app)/page.tsx`
+  para la ruta `/`.
+
+#### Limpieza estructural del monorepo (2026-05-17)
+- **Capa de gobernanza por módulo** — `CLAUDE.md`, `README.md`, `ARQUITECTURA.md`,
+  `CHANGELOG.md` y `ways-of-working-local/README.md` añadidos a los tres módulos
+  activos (`financiero`, `facturas`, `proyectos`) con contenido específico real
+  (no plantillas).
+- **`packages/config/package.json`** y **`packages/supabase-client/package.json`** —
+  placeholders mínimos para que pnpm resuelva el glob `packages/*` correctamente.
+- **`services/workers/cf-api/package-lock.json`** eliminado (archivo `npm` en
+  monorepo `pnpm`).
+- **Root `package.json`** — añadido `!apps/modules/_template` a `workspaces` para
+  consistencia con `pnpm-workspace.yaml`.
+- **`apps/host/tailwind.config.ts`** — comentario explicativo del requisito de
+  escanear `../modules/*/src/`.
+- **`apps/modules/_template/ways-of-working-local/README.md`** — documentado el
+  patrón Tailwind para futuros módulos.
+- **`apps/host/next-env.d.ts`** añadido al repo (generado por Next.js).
+- **`IGNORE/`** — carpeta consolidada para legacy (`Alsari Database/`,
+  `App financiera/`). Añadida al `.gitignore`.
 
 #### Fase 2 — Autenticación con Supabase (rama `feat/fase2-reorganizacion-servicios`)
 - **`apps/host/src/lib/supabase/client.ts`** — cliente browser con `@supabase/ssr`.
