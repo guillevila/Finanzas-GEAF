@@ -1,11 +1,17 @@
 import { createClient } from '@supabase/supabase-js'
 import type { ParsedMayor, ParsedEntry } from './mayorParser'
 
+const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
+
 function getClient() {
-  const url = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? ''
-  const key = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? ''
-  if (!url || !key) throw new Error('Supabase no configurado: falta VITE_SUPABASE_URL o VITE_SUPABASE_ANON_KEY en .env')
-  return createClient(url, key)
+  const url = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined)
+    ?? (typeof process !== 'undefined' ? (process.env['NEXT_PUBLIC_SUPABASE_URL'] ?? '') : '')
+    ?? SB_URL;
+  const key = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined)
+    ?? (typeof process !== 'undefined' ? (process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] ?? '') : '')
+    ?? SB_KEY;
+  return createClient(url || SB_URL, key || SB_KEY);
 }
 
 export interface SaveResult {
