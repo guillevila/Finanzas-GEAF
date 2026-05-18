@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { KPICard } from '@alsari/ui';
 import { formatCurrency, parseCurrency } from '@alsari/utils';
-import { Wallet, Landmark, Briefcase, Scale, Banknote } from 'lucide-react';
+import { Wallet, Landmark, Briefcase, Scale, Banknote, BookOpen } from 'lucide-react';
 import type { DashboardData, SocietyOption } from '@alsari/types';
 import { Contabilidad } from './Contabilidad';
+import { NAVSection } from './NAVSection';
 
 type OverviewProps = {
   data: DashboardData;
@@ -87,17 +88,21 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     return { propio, consolidated: propio, isHolding: false };
   }, [data, selectedSociety]);
 
+  const mask = (val: number) => isPrivateMode ? '••••' : formatCurrency(val);
+
   if (!kpis) {
     return (
-      <div className="text-center py-20 text-zinc-600">
-        <p className="text-lg font-bold">No hay datos financieros disponibles</p>
-        <p className="text-sm">Sociedad: {selectedSociety.nombre}</p>
+      <div className="space-y-12">
+        <NAVSection data={data} selectedSociety={selectedSociety} isPrivateMode={isPrivateMode} />
+        <div className="text-center py-12 text-zinc-600">
+          <p className="text-sm font-bold">Sin datos contables · {selectedSociety.nombre}</p>
+          <p className="text-xs mt-1">Sube el libro mayor desde Datos Maestros para ver el balance.</p>
+        </div>
       </div>
     );
   }
 
   const { propio, consolidated, isHolding } = kpis;
-  const mask = (val: number) => isPrivateMode ? '••••' : formatCurrency(val);
 
   const primaryVal = (propioVal: number, consolidatedVal: number) =>
     mask(isHolding ? propioVal : consolidatedVal);
@@ -107,6 +112,19 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
 
   return (
     <div className="space-y-12">
+      <NAVSection data={data} selectedSociety={selectedSociety} isPrivateMode={isPrivateMode} />
+
+      <div className="space-y-6">
+        <h2 className="text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+          <BookOpen className="text-blue-400" size={24} />
+          Balance Contable
+        </h2>
+        <p className="text-xs text-zinc-500 -mt-4 font-medium">
+          Posición de liquidez y deuda a valor contable ·{' '}
+          {isHolding ? 'Propio + consolidado ponderado' : selectedSociety.nombre}
+        </p>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
         <KPICard
           title="Caja Disponible"

@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-type KPICardColor = 'blue' | 'emerald' | 'amber' | 'rose';
+type KPICardColor = 'blue' | 'emerald' | 'amber' | 'rose' | 'violet';
 
 type KPICardProps = {
   title: string;
@@ -20,6 +20,7 @@ const colorBorder: Record<KPICardColor, string> = {
   emerald: 'border-emerald-500/10 text-emerald-400 group-hover:border-emerald-500/30',
   amber: 'border-amber-500/10 text-amber-400 group-hover:border-amber-500/30',
   rose: 'border-rose-500/10 text-rose-400 group-hover:border-rose-500/30',
+  violet: 'border-violet-500/10 text-violet-400 group-hover:border-violet-500/30',
 };
 
 const colorGlow: Record<KPICardColor, string> = {
@@ -27,6 +28,7 @@ const colorGlow: Record<KPICardColor, string> = {
   emerald: 'bg-emerald-500/5 group-hover:bg-emerald-500/10',
   amber: 'bg-amber-500/5 group-hover:bg-amber-500/10',
   rose: 'bg-rose-500/5 group-hover:bg-rose-500/10',
+  violet: 'bg-violet-500/5 group-hover:bg-violet-500/10',
 };
 
 export function KPICard({
