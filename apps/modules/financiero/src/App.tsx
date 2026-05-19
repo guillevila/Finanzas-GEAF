@@ -13,7 +13,7 @@ import type {
 import { AlertTriangle, RefreshCw, Layers } from 'lucide-react';
 import { BalanceView } from './components/views/BalanceView';
 
-const CACHE_KEY = 'alsari_dashboard_cache';
+const CACHE_KEY = 'alsari_dashboard_cache_v2';
 
 function loadCache(): DashboardData | null {
   try {
