@@ -40,7 +40,8 @@ export function SociedadDetail({ sociedad, onBack, onRefresh }: Props) {
   const saveInfo = async () => {
     setSavingInfo(true); setErrorInfo(null);
     try {
-      const { id_ref: _, ...data } = info;
+      const { id_ref, ...data } = info;
+      void id_ref;
       await updateSociedad(sociedad.id_ref, data);
       setSavedInfo(true); setTimeout(() => setSavedInfo(false), 2500);
       onRefresh?.();

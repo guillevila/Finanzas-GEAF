@@ -1,27 +1,17 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { BarChart2, Building2, Receipt, ChevronRight, Activity } from 'lucide-react';
+import { BarChart2, Receipt, ChevronRight, Activity } from 'lucide-react';
 
 const modules = [
   {
     href: '/financiero',
     label: 'Financiero',
-    description: 'KPIs del holding, mapa corporativo, contabilidad y workspace semanal.',
+    description: 'KPIs del holding, proyectos, mapa corporativo, contabilidad y workspace semanal.',
     icon: BarChart2,
     color: 'text-blue-400',
     bg: 'bg-blue-500/10',
     border: 'border-blue-500/20',
     dot: 'bg-blue-400',
-  },
-  {
-    href: '/proyectos',
-    label: 'Proyectos',
-    description: 'Portfolio inmobiliario, capital expuesto, valoraciones y rentabilidad.',
-    icon: Building2,
-    color: 'text-emerald-400',
-    bg: 'bg-emerald-500/10',
-    border: 'border-emerald-500/20',
-    dot: 'bg-emerald-400',
   },
   {
     href: '/facturas',

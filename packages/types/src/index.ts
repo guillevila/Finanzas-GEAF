@@ -10,6 +10,10 @@ export type {
   SelectionState,
   SocietyOption,
   ViewOption,
+  TipoFlujo,
+  FlujoCajaRow,
+  MetricasProyecto,
+  ProyectoDetalle,
 } from './financial';
 
 export type {

@@ -130,6 +130,8 @@ Tu entorno tiene activadas estas capacidades (configuradas en
 - `test-runner` → ejecuta tests y reporta resultado.
 - `migration-checker` → valida migraciones SQL.
 - `architecture-explorer` → mapea zonas del monorepo.
+- `financial-analyst` → valida lógica financiera y aplicabilidad de KPIs al negocio.
+- `ui-reviewer` → revisa componentes contra el design system Quiet Luxury.
 
 ### Slash commands (atajos)
 - `/nueva-leccion` → añadir entrada a lessons-learned.

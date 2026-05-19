@@ -1,1 +1,0 @@
-export { ProyectosDashboard } from './App';

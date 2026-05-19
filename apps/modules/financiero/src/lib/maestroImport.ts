@@ -1,4 +1,5 @@
 import type { SociedadRow, ProyectoRow, KpisSocRow, KpisProjRow, MaestroParseResult } from './maestroParser';
+import type { FlujoCajaRow, ProyectoDetalle } from '@alsari/types';
 
 const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
@@ -92,6 +93,45 @@ export async function saveKpisProyecto(data: KpisProjRow): Promise<void> {
     headers: h({ Prefer: 'resolution=merge-duplicates' }),
     body: JSON.stringify(data),
   }).then(async r => { if (!r.ok) throw new Error(`saveKpisProj: ${r.status} — ${(await r.text()).slice(0, 200)}`); });
+}
+
+// ── Detalle de proyecto (campos descriptivos) ─────────────────────────────────
+
+export async function getProyectoDetalle(idRef: string): Promise<ProyectoDetalle | null> {
+  const r = await req('GET', `proyectos?id_ref=eq.${encodeURIComponent(idRef)}&select=id_ref,nombre,sociedad_tenedora,estado,fecha_inicio,fecha_prevista_salida,fecha_salida_real,tipo_activo,ubicacion,superficie_m2&limit=1`);
+  const d = await r.json() as ProyectoDetalle[];
+  return d.length ? (d[0] ?? null) : null;
+}
+
+export async function updateProyectoDetalle(idRef: string, data: Partial<Omit<ProyectoDetalle, 'id_ref'>>): Promise<void> {
+  await req('PATCH', `proyectos?id_ref=eq.${encodeURIComponent(idRef)}`, data);
+}
+
+// ── Flujos de caja ────────────────────────────────────────────────────────────
+
+export async function getFlujosCajaProyecto(proyectoId: string): Promise<FlujoCajaRow[]> {
+  const r = await req('GET', `flujos_caja_proyectos?proyecto_id=eq.${encodeURIComponent(proyectoId)}&order=fecha`);
+  return r.json() as Promise<FlujoCajaRow[]>;
+}
+
+export async function insertFlujoCaja(data: Omit<FlujoCajaRow, 'id' | 'created_at' | 'updated_at'>): Promise<FlujoCajaRow> {
+  const res = await fetch(`${SB_URL}/rest/v1/flujos_caja_proyectos`, {
+    method: 'POST',
+    headers: h({ Prefer: 'return=representation' }),
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(`insertFlujoCaja: ${res.status} — ${(await res.text()).slice(0, 200)}`);
+  const rows = await res.json() as FlujoCajaRow[];
+  if (!rows[0]) throw new Error('insertFlujoCaja: respuesta vacía de Supabase');
+  return rows[0];
+}
+
+export async function updateFlujoCaja(id: string, data: Partial<Omit<FlujoCajaRow, 'id' | 'proyecto_id'>>): Promise<void> {
+  await req('PATCH', `flujos_caja_proyectos?id=eq.${encodeURIComponent(id)}`, data);
+}
+
+export async function deleteFlujoCaja(id: string): Promise<void> {
+  await req('DELETE', `flujos_caja_proyectos?id=eq.${encodeURIComponent(id)}`);
 }
 
 // ── Sincronización desde Excel (upsert bulk) ──────────────────────────────────

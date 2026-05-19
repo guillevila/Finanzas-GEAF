@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Configs compartidas del monorepo: TS base, ESLint, Tailwind preset, env Zod.",
   "scripts": {
-    "type-check": "tsc --noEmit",
+    "type-check": "echo 'config: no TS sources, skipping'",
     "clean": "rimraf dist .turbo"
   }
 }
