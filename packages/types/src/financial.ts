@@ -108,3 +108,47 @@ export type ViewOption = {
   id: string;
   nombre: string;
 };
+
+// ── Flujos de caja y métricas de proyecto ─────────────────────────────────────
+
+export type TipoFlujo =
+  | 'inversion'
+  | 'recapex'
+  | 'venta'
+  | 'dividendo'
+  | 'ingreso_operativo'
+  | 'gasto_operativo'
+  | 'otro';
+
+export type FlujoCajaRow = {
+  id: string;
+  proyecto_id: string;
+  fecha: string;
+  importe: number;
+  tipo_flujo: TipoFlujo;
+  concepto: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type MetricasProyecto = {
+  tir: number | null;
+  van: number | null;
+  moic: number | null;
+  dias_desde_inicio: number | null;
+  periodo_inversion_dias: number | null;
+  tasa_descuento_van: number;
+};
+
+export type ProyectoDetalle = {
+  id_ref: string;
+  nombre: string;
+  sociedad_tenedora: string | null;
+  estado: string | null;
+  fecha_inicio: string | null;
+  fecha_prevista_salida: string | null;
+  fecha_salida_real: string | null;
+  tipo_activo: string | null;
+  ubicacion: string | null;
+  superficie_m2: number | null;
+};
