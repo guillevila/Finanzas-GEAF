@@ -4,7 +4,6 @@ import { Overview } from './views/Overview';
 import { ProjectView } from './views/ProjectView';
 import { CorporateMap } from './CorporateMap';
 import { Workspace } from './views/Workspace';
-import { BalanceView } from './views/BalanceView';
 import { MaestroView } from './views/MaestroView';
 import { PatrimonioView } from './views/PatrimonioView';
 import { PersonaView, ActivosSociedadSection } from './views/PersonaView';
@@ -117,11 +116,6 @@ export function DashboardLayout({
             </div>
           ) : selectedView === 'workspace' ? (
             <Workspace />
-          ) : selectedView === 'balance' ? (
-            <BalanceView
-              {...(selectedSociety.idRef ? { entityId: selectedSociety.idRef } : {})}
-              entityName={selectedSociety.nombre}
-            />
           ) : selectedView === 'maestro' ? (
             <MaestroView
               {...(onRefreshData ? { onRefresh: onRefreshData } : {})}

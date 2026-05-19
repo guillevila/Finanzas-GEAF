@@ -243,7 +243,6 @@ export function FinancieroDashboard() {
           if (projectId && projectName) views.push({ id: projectId, nombre: projectName });
         });
     }
-    views.push({ id: 'balance', nombre: 'Balance PGC' });
     return views;
   }, [selectedSociety, data?.proyectos]);
 
