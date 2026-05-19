@@ -7,7 +7,13 @@ import { Workspace } from './views/Workspace';
 import { BalanceView } from './views/BalanceView';
 import { MaestroView } from './views/MaestroView';
 import { PatrimonioView } from './views/PatrimonioView';
+import { PersonaView, ActivosSociedadSection } from './views/PersonaView';
 import { ChevronRight } from 'lucide-react';
+
+const PERSONA_IDS: Record<string, string> = {
+  javier_alarcon: 'Javier',
+  ivan_alarcon: 'Iván',
+};
 
 type DashboardLayoutProps = {
   data: DashboardData;
@@ -63,7 +69,18 @@ export function DashboardLayout({
           )}
         </header>
         <div className="px-10 py-8">
-          {selectedView === 'map' ? (
+          {/* Vista persona física (Javier / Iván personal) */}
+          {selectedView === 'overview' && selectedSociety.id in PERSONA_IDS ? (
+            <PersonaView
+              personaNombre={PERSONA_IDS[selectedSociety.id] ?? selectedSociety.nombre}
+              holdingNombre={selectedSociety.nombre}
+              isPrivateMode={isPrivateMode}
+              onViewHolding={() => {
+                const holding = availableSocieties.find(s => s.idRef === selectedSociety.idRef && s.id !== selectedSociety.id);
+                if (holding) { onSocietyChange(holding); }
+              }}
+            />
+          ) : selectedView === 'map' ? (
             <CorporateMap
               data={data}
               onSelectSociety={(id) => {
@@ -88,7 +105,16 @@ export function DashboardLayout({
               onClose={() => onViewChange('overview')}
             />
           ) : selectedView === 'overview' ? (
-            <Overview data={data} selectedSociety={selectedSociety} isPrivateMode={isPrivateMode} />
+            <div className="space-y-12">
+              <Overview data={data} selectedSociety={selectedSociety} isPrivateMode={isPrivateMode} />
+              {selectedSociety.idRef && (
+                <ActivosSociedadSection
+                  sociedadIdRef={selectedSociety.idRef}
+                  isPrivateMode={isPrivateMode}
+                  onNavigateToPatrimonio={() => onViewChange('patrimonio')}
+                />
+              )}
+            </div>
           ) : selectedView === 'workspace' ? (
             <Workspace />
           ) : selectedView === 'balance' ? (
