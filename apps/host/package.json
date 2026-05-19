@@ -13,7 +13,6 @@
   "dependencies": {
     "@alsari/facturas": "workspace:*",
     "@alsari/financiero": "workspace:*",
-    "@alsari/proyectos": "workspace:*",
     "@alsari/types": "workspace:*",
     "@alsari/ui": "workspace:*",
     "@alsari/utils": "workspace:*",
