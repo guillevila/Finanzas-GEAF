@@ -62,6 +62,21 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
     [flujos, detalle],
   );
 
+  const flujosChartData = useMemo(() => {
+    if (!flujos.length) return [];
+    let acumulado = 0;
+    return [...flujos]
+      .sort((a, b) => a.fecha.localeCompare(b.fecha))
+      .map(f => {
+        acumulado += f.importe;
+        return {
+          fecha: new Date(f.fecha).toLocaleDateString('es-ES', { month: 'short', year: '2-digit' }),
+          importe: f.importe,
+          acumulado,
+        };
+      });
+  }, [flujos]);
+
   if (!project || !projectFinancial) {
     return (
       <div className="flex items-center justify-center py-32 text-zinc-600">
@@ -92,22 +107,6 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
     { name: 'Coste', valor: capitalExpuesto, fill: '#3b82f6' },
     { name: 'Valor', valor: valoracion, fill: '#10b981' },
   ];
-
-  // Gráfico de flujos acumulados
-  const flujosChartData = useMemo(() => {
-    if (!flujos.length) return [];
-    let acumulado = 0;
-    return [...flujos]
-      .sort((a, b) => a.fecha.localeCompare(b.fecha))
-      .map(f => {
-        acumulado += f.importe;
-        return {
-          fecha: new Date(f.fecha).toLocaleDateString('es-ES', { month: 'short', year: '2-digit' }),
-          importe: f.importe,
-          acumulado,
-        };
-      });
-  }, [flujos]);
 
   const totalEntradas = flujos.filter(f => f.importe > 0).reduce((s, f) => s + f.importe, 0);
   const totalSalidas  = flujos.filter(f => f.importe < 0).reduce((s, f) => s + f.importe, 0);

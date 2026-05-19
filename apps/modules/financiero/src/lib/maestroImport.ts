@@ -122,7 +122,8 @@ export async function insertFlujoCaja(data: Omit<FlujoCajaRow, 'id' | 'created_a
   });
   if (!res.ok) throw new Error(`insertFlujoCaja: ${res.status} — ${(await res.text()).slice(0, 200)}`);
   const rows = await res.json() as FlujoCajaRow[];
-  return rows[0]!;
+  if (!rows[0]) throw new Error('insertFlujoCaja: respuesta vacía de Supabase');
+  return rows[0];
 }
 
 export async function updateFlujoCaja(id: string, data: Partial<Omit<FlujoCajaRow, 'id' | 'proyecto_id'>>): Promise<void> {

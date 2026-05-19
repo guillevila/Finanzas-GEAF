@@ -127,7 +127,8 @@ function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: Socied
     if (!editingId) return;
     setSaving(true);
     try {
-      const { id_ref: _, ...data } = editForm as SociedadRow;
+      const { id_ref, ...data } = editForm as SociedadRow;
+      void id_ref;
       await updateSociedad(editingId, data);
       cancelEdit();
       onRefresh();
@@ -248,7 +249,8 @@ function ProyectosTab({ proyectos, sociedades, onRefresh, onDetail }: { proyecto
     if (!editingId) return;
     setSaving(true);
     try {
-      const { id_ref: _, ...data } = editForm as ProyectoRow;
+      const { id_ref, ...data } = editForm as ProyectoRow;
+      void id_ref;
       await updateProyecto(editingId, data);
       cancelEdit();
       onRefresh();

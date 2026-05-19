@@ -114,8 +114,11 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
   const saveInfo = async () => {
     setSavingInfo(true); setErrorInfo(null);
     try {
-      const { id_ref: _, ...data } = info;
-      await updateProyecto(proyecto.id_ref, data);
+      await updateProyecto(proyecto.id_ref, {
+        nombre: info.nombre,
+        sociedad_tenedora: info.sociedad_tenedora,
+        estado: info.estado,
+      });
       setSavedInfo(true); setTimeout(() => setSavedInfo(false), 2500);
       onRefresh?.();
     } catch (e) { setErrorInfo(e instanceof Error ? e.message : 'Error'); }
@@ -125,8 +128,14 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
   const saveDetalle = async () => {
     setSavingDetalle(true); setErrorDetalle(null);
     try {
-      const { id_ref: _, nombre: __, sociedad_tenedora: ___, estado: ____, ...campos } = detalle;
-      await updateProyectoDetalle(proyecto.id_ref, campos);
+      await updateProyectoDetalle(proyecto.id_ref, {
+        fecha_inicio: detalle.fecha_inicio,
+        fecha_prevista_salida: detalle.fecha_prevista_salida,
+        fecha_salida_real: detalle.fecha_salida_real,
+        tipo_activo: detalle.tipo_activo,
+        ubicacion: detalle.ubicacion,
+        superficie_m2: detalle.superficie_m2,
+      });
       setSavedDetalle(true); setTimeout(() => setSavedDetalle(false), 2500);
     } catch (e) { setErrorDetalle(e instanceof Error ? e.message : 'Error'); }
     finally { setSavingDetalle(false); }
