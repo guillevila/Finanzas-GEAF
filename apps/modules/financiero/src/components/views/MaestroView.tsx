@@ -17,9 +17,9 @@ type DetailState = { type: 'sociedad'; idRef: string } | { type: 'proyecto'; idR
 const EMPTY_SOC: SociedadRow = { id_ref: '', nombre: '', cif: null, holding_principal: null, pct_pavier: null, pct_armia: null, estado: 'Activo', parent_sociedad_id: null, pct_en_sociedad_padre: null };
 const EMPTY_PROJ: ProyectoRow = { id_ref: '', nombre: '', sociedad_tenedora: null, estado: 'Activo' };
 
-type Props = { onRefresh?: () => void };
+type Props = { onRefresh?: () => void; onNavigateToPatrimonio?: () => void };
 
-export function MaestroView({ onRefresh }: Props) {
+export function MaestroView({ onRefresh, onNavigateToPatrimonio }: Props) {
   const [tab, setTab] = useState<Tab>('sociedades');
   const [sociedades, setSociedades] = useState<SociedadRow[]>([]);
   const [proyectos, setProyectos] = useState<ProyectoRow[]>([]);
@@ -57,7 +57,7 @@ export function MaestroView({ onRefresh }: Props) {
   if (!loading && detail !== null) {
     if (detail.type === 'sociedad') {
       const soc = sociedades.find(s => s.id_ref === detail.idRef);
-      if (soc) return <SociedadDetail sociedad={soc} onBack={() => setDetail(null)} onRefresh={refresh} />;
+      if (soc) return <SociedadDetail sociedad={soc} onBack={() => setDetail(null)} onRefresh={refresh} {...(onNavigateToPatrimonio ? { onNavigateToPatrimonio } : {})} />;
     }
     if (detail.type === 'proyecto') {
       const proj = proyectos.find(p => p.id_ref === detail.idRef);

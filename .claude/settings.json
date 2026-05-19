@@ -43,7 +43,11 @@
       "Bash(pnpm --filter @alsari/financiero lint)",
       "Bash(pnpm --filter @alsari/utils lint)",
       "Bash(pnpm --filter @alsari/host lint)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(pnpm --filter @alsari/host dev)",
+      "Bash(node -e ' *)",
+      "Bash(taskkill /PID 18020 /F)",
+      "PowerShell(Stop-Process -Id 18020 -Force -ErrorAction SilentlyContinue)"
     ],
     "deny": [
       "Bash(rm -rf /)",

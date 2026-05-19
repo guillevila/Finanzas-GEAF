@@ -152,3 +152,50 @@ export type ProyectoDetalle = {
   ubicacion: string | null;
   superficie_m2: number | null;
 };
+
+// ── Patrimonio personal y societario ─────────────────────────────────────────
+
+export type CategoriaActivo = 'inmobiliario' | 'fondo' | 'cotizado' | 'bien_valor';
+
+export type PersonaPatrimonio = {
+  id: string;
+  nombre: string;
+};
+
+export type ActivoPatrimonio = {
+  id: string;
+  titular_tipo: 'persona' | 'sociedad';
+  titular_persona_id: string | null;
+  titular_sociedad_id: string | null;
+  titular_nombre?: string;
+
+  categoria: CategoriaActivo;
+  subcategoria: string | null;
+  nombre: string;
+
+  valor_adquisicion: number | null;
+  valor_actual: number;
+  deuda_viva: number;
+  porcentaje_propiedad: number;
+  moneda: string;
+  fecha_valoracion: string | null;
+  notas: string | null;
+
+  // Inmobiliario
+  cuota_mensual: number | null;
+  renta_mensual: number | null;
+
+  // Fondo / Cotizado
+  isin: string | null;
+  ticker: string | null;
+  gestora_broker: string | null;
+  num_unidades: number | null;
+  precio_coste_medio: number | null;
+  dividendo_anual_por_unidad: number | null;
+
+  // Bien de valor
+  coste_mantenimiento_anual: number | null;
+
+  created_at?: string;
+  updated_at?: string;
+};

@@ -1,10 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, Building2, BarChart3, BookOpen, Check, RefreshCw, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Building2, BarChart3, BookOpen, Check, RefreshCw, AlertTriangle, Wallet, ExternalLink } from 'lucide-react';
 import type { SociedadRow, KpisSocRow } from '../../lib/maestroParser';
+import type { ActivoPatrimonio } from '@alsari/types';
 import { updateSociedad, getKpisSociedad, saveKpisSociedad } from '../../lib/maestroImport';
+import { getActivosBySociedad } from '../../lib/patrimonioImport';
 import { BalanceView } from './BalanceView';
+import { formatCurrency } from '@alsari/utils';
 
-type Props = { sociedad: SociedadRow; onBack: () => void; onRefresh?: () => void };
+type Props = { sociedad: SociedadRow; onBack: () => void; onRefresh?: () => void; onNavigateToPatrimonio?: () => void };
 
 const EMPTY_KPIS = (idRef: string, nombre: string): KpisSocRow => ({
   id_ref: idRef, nombre, tipo: 'Sociedad',
@@ -15,11 +18,14 @@ const EMPTY_KPIS = (idRef: string, nombre: string): KpisSocRow => ({
   fondo_maniobra: null, patrimonio_neto: null, fecha_actualizacion: null,
 });
 
-export function SociedadDetail({ sociedad, onBack, onRefresh }: Props) {
+export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrimonio }: Props) {
   const [info, setInfo]         = useState<SociedadRow>({ ...sociedad });
   const [savingInfo, setSavingInfo]   = useState(false);
   const [savedInfo, setSavedInfo]     = useState(false);
   const [errorInfo, setErrorInfo]     = useState<string | null>(null);
+
+  const [activos, setActivos]     = useState<ActivoPatrimonio[]>([]);
+  const [loadingActivos, setLoadingActivos] = useState(true);
 
   const [kpis, setKpis]         = useState<KpisSocRow>(EMPTY_KPIS(sociedad.id_ref, sociedad.nombre));
   const [loadingKpis, setLoadingKpis] = useState(true);
@@ -36,6 +42,14 @@ export function SociedadDetail({ sociedad, onBack, onRefresh }: Props) {
   }, [sociedad.id_ref, sociedad.nombre]);
 
   useEffect(() => { void reloadKpis(); }, [reloadKpis]);
+
+  useEffect(() => {
+    setLoadingActivos(true);
+    getActivosBySociedad(sociedad.id_ref)
+      .then(setActivos)
+      .catch(() => setActivos([]))
+      .finally(() => setLoadingActivos(false));
+  }, [sociedad.id_ref]);
 
   const saveInfo = async () => {
     setSavingInfo(true); setErrorInfo(null);
@@ -131,6 +145,62 @@ export function SociedadDetail({ sociedad, onBack, onRefresh }: Props) {
             {errorKpis && <Err msg={errorKpis} />}
             <SaveBtn onClick={saveKpis} saving={savingKpis} saved={savedKpis} />
           </>
+        )}
+      </Card>
+
+      {/* ── Activos Patrimoniales ─────────────────────────────────────────── */}
+      <Card icon={<Wallet size={15} />} title="Activos Patrimoniales">
+        {loadingActivos ? <Spinner /> : activos.length === 0 ? (
+          <div className="flex flex-col items-center py-8 gap-3 text-zinc-600">
+            <Wallet size={32} className="text-zinc-700" />
+            <p className="text-xs font-bold uppercase tracking-widest">Sin activos registrados</p>
+            {onNavigateToPatrimonio && (
+              <button onClick={onNavigateToPatrimonio}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold hover:bg-emerald-500/20 transition-all">
+                <ExternalLink size={12} /> Añadir en Patrimonio
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="grid grid-cols-3 gap-4 pb-3 border-b border-white/5">
+              <div className="rounded-xl bg-white/[0.02] border border-white/5 p-3 text-center">
+                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Activos totales</p>
+                <p className="text-lg font-black text-white mt-1">
+                  {formatCurrency(activos.reduce((s, a) => s + (a.valor_actual * a.porcentaje_propiedad / 100), 0))}
+                </p>
+              </div>
+              <div className="rounded-xl bg-white/[0.02] border border-white/5 p-3 text-center">
+                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Deuda viva</p>
+                <p className="text-lg font-black text-rose-400 mt-1">
+                  {formatCurrency(activos.reduce((s, a) => s + (a.deuda_viva ?? 0), 0))}
+                </p>
+              </div>
+              <div className="rounded-xl bg-white/[0.02] border border-white/5 p-3 text-center">
+                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Valor neto</p>
+                <p className="text-lg font-black text-emerald-400 mt-1">
+                  {formatCurrency(activos.reduce((s, a) => s + (a.valor_actual * a.porcentaje_propiedad / 100) - (a.deuda_viva ?? 0), 0))}
+                </p>
+              </div>
+            </div>
+            <div className="space-y-2">
+              {activos.map(a => (
+                <div key={a.id} className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.02] border border-white/[0.04] hover:border-white/10 transition-all">
+                  <div>
+                    <span className="text-sm font-bold text-white">{a.nombre}</span>
+                    {a.subcategoria && <span className="ml-2 text-[9px] font-black uppercase tracking-widest text-zinc-500">{a.subcategoria}</span>}
+                  </div>
+                  <span className="text-sm font-black text-zinc-300">{formatCurrency(a.valor_actual)}</span>
+                </div>
+              ))}
+            </div>
+            {onNavigateToPatrimonio && (
+              <button onClick={onNavigateToPatrimonio}
+                className="flex items-center gap-2 mt-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold hover:bg-emerald-500/20 transition-all">
+                <ExternalLink size={12} /> Gestionar en Patrimonio
+              </button>
+            )}
+          </div>
         )}
       </Card>
 

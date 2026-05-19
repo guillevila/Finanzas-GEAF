@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Building2, Globe, ChevronDown, Crown, Check, Layers, Eye, EyeOff, LayoutGrid, Database } from 'lucide-react';
+import { Building2, Globe, ChevronDown, Crown, Check, Layers, Eye, EyeOff, LayoutGrid, Database, Wallet } from 'lucide-react';
 import type { SocietyOption, ViewOption } from '@alsari/types';
 
 type FinancialSidebarProps = {
@@ -150,6 +150,13 @@ export function FinancialSidebar({
             <div className="flex items-center gap-3">
               <div className={`p-1.5 rounded-lg ${selectedView === 'maestro' ? 'bg-violet-600/20 text-violet-400' : 'bg-zinc-800 text-zinc-500'}`}><Database size={16} /></div>
               <span className="text-sm font-bold">Datos Maestros</span>
+            </div>
+          </button>
+
+          <button onClick={() => onViewChange('patrimonio')} className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all ${selectedView === 'patrimonio' ? 'bg-emerald-600/10 border-emerald-500/30 text-emerald-200' : 'bg-white/[0.03] border-white/5 text-zinc-400 hover:border-white/20'}`}>
+            <div className="flex items-center gap-3">
+              <div className={`p-1.5 rounded-lg ${selectedView === 'patrimonio' ? 'bg-emerald-600/20 text-emerald-400' : 'bg-zinc-800 text-zinc-500'}`}><Wallet size={16} /></div>
+              <span className="text-sm font-bold">Patrimonio</span>
             </div>
           </button>
 

@@ -14,6 +14,9 @@ export type {
   FlujoCajaRow,
   MetricasProyecto,
   ProyectoDetalle,
+  CategoriaActivo,
+  PersonaPatrimonio,
+  ActivoPatrimonio,
 } from './financial';
 
 export type {

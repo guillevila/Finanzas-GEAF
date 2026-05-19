@@ -6,6 +6,7 @@ import { CorporateMap } from './CorporateMap';
 import { Workspace } from './views/Workspace';
 import { BalanceView } from './views/BalanceView';
 import { MaestroView } from './views/MaestroView';
+import { PatrimonioView } from './views/PatrimonioView';
 import { ChevronRight } from 'lucide-react';
 
 type DashboardLayoutProps = {
@@ -96,7 +97,15 @@ export function DashboardLayout({
               entityName={selectedSociety.nombre}
             />
           ) : selectedView === 'maestro' ? (
-            <MaestroView {...(onRefreshData ? { onRefresh: onRefreshData } : {})} />
+            <MaestroView
+              {...(onRefreshData ? { onRefresh: onRefreshData } : {})}
+              onNavigateToPatrimonio={() => onViewChange('patrimonio')}
+            />
+          ) : selectedView === 'patrimonio' ? (
+            <PatrimonioView
+              isPrivateMode={isPrivateMode}
+              sociedadOptions={data.sociedades.map(s => ({ id: s['ID-Ref'], nombre: s['Nombre de la Sociedad'] }))}
+            />
           ) : (
             <ProjectView data={data} projectId={selectedView} isPrivateMode={isPrivateMode} />
           )}
