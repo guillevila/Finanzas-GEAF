@@ -35,7 +35,15 @@
       "Bash(taskkill /PID 25548 /F)",
       "PowerShell(Stop-Process -Id 25548 -Force)",
       "Bash(pnpm --filter @alsari/ui type-check)",
-      "Bash(pnpm --filter @alsari/types type-check)"
+      "Bash(pnpm --filter @alsari/types type-check)",
+      "Bash(gh run *)",
+      "Bash(git stash *)",
+      "Bash(pnpm --filter @alsari/utils type-check)",
+      "Bash(git rm *)",
+      "Bash(pnpm --filter @alsari/financiero lint)",
+      "Bash(pnpm --filter @alsari/utils lint)",
+      "Bash(pnpm --filter @alsari/host lint)",
+      "Bash(git commit *)"
     ],
     "deny": [
       "Bash(rm -rf /)",
