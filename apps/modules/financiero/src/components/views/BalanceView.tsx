@@ -20,9 +20,10 @@ interface State {
   savePhase: SavePhase
   saveError: string | null
   savedBatchId: string | null
+  batchAlreadyExisted: boolean
 }
 
-export function BalanceView({ entityId, entityName }: { entityId?: string; entityName?: string } = {}) {
+export function BalanceView({ entityId, entityName, onSaved }: { entityId?: string; entityName?: string; onSaved?: () => void } = {}) {
   const [state, setState] = useState<State>({
     phase: 'idle',
     parsed: null,
@@ -32,6 +33,7 @@ export function BalanceView({ entityId, entityName }: { entityId?: string; entit
     savePhase: 'idle',
     saveError: null,
     savedBatchId: null,
+    batchAlreadyExisted: false,
   });
 
   const handleFile = useCallback(async (file: File) => {
@@ -70,19 +72,20 @@ export function BalanceView({ entityId, entityName }: { entityId?: string; entit
   };
 
   const handleReset = () => {
-    setState({ phase: 'idle', parsed: null, kpis: null, error: null, showUnclassified: false, savePhase: 'idle', saveError: null, savedBatchId: null });
+    setState({ phase: 'idle', parsed: null, kpis: null, error: null, showUnclassified: false, savePhase: 'idle', saveError: null, savedBatchId: null, batchAlreadyExisted: false });
   };
 
   const handleSave = useCallback(async (targetEntityId: string) => {
     if (!state.parsed) return;
     setState(s => ({ ...s, savePhase: 'saving', saveError: null }));
     try {
-      const result = await saveImport(state.parsed, targetEntityId);
-      setState(s => ({ ...s, savePhase: 'saved', savedBatchId: result.batchId }));
+      const result = await saveImport(state.parsed, targetEntityId, state.kpis ?? undefined);
+      setState(s => ({ ...s, savePhase: 'saved', savedBatchId: result.batchId, batchAlreadyExisted: result.batchAlreadyExisted }));
+      onSaved?.();
     } catch (err) {
       setState(s => ({ ...s, savePhase: 'error', saveError: String(err instanceof Error ? err.message : err) }));
     }
-  }, [state.parsed]);
+  }, [state.parsed, state.kpis, onSaved]);
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">
@@ -128,6 +131,7 @@ export function BalanceView({ entityId, entityName }: { entityId?: string; entit
             savePhase={state.savePhase}
             saveError={state.saveError}
             savedBatchId={state.savedBatchId}
+            batchAlreadyExisted={state.batchAlreadyExisted}
             onSave={handleSave}
           />
         </>
@@ -380,6 +384,7 @@ function SavePanel({
   savePhase,
   saveError,
   savedBatchId,
+  batchAlreadyExisted,
   onSave,
 }: {
   entityId?: string;
@@ -388,6 +393,7 @@ function SavePanel({
   savePhase: SavePhase;
   saveError: string | null;
   savedBatchId: string | null;
+  batchAlreadyExisted: boolean;
   onSave: (entityId: string) => void;
 }) {
   const [customId, setCustomId] = useState(entityId ?? '');
@@ -397,8 +403,15 @@ function SavePanel({
     return (
       <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-emerald-950/20 border border-emerald-500/20 text-emerald-400 text-sm">
         <CheckCircle size={16} className="shrink-0" />
-        <span className="font-bold">Guardado en Supabase</span>
-        <span className="text-zinc-500 font-mono text-xs">{savedBatchId}</span>
+        <div>
+          <span className="font-bold">
+            {batchAlreadyExisted ? 'KPIs actualizados en el dashboard' : 'Guardado en Supabase'}
+          </span>
+          {batchAlreadyExisted
+            ? <p className="text-xs text-zinc-500 mt-0.5">Los asientos de este periodo ya estaban guardados — solo se han actualizado los KPIs.</p>
+            : <span className="text-zinc-500 font-mono text-xs ml-2">{savedBatchId}</span>
+          }
+        </div>
       </div>
     );
   }

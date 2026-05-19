@@ -5,6 +5,7 @@ import { ProjectView } from './views/ProjectView';
 import { CorporateMap } from './CorporateMap';
 import { Workspace } from './views/Workspace';
 import { BalanceView } from './views/BalanceView';
+import { MaestroView } from './views/MaestroView';
 import { ChevronRight } from 'lucide-react';
 
 type DashboardLayoutProps = {
@@ -17,6 +18,7 @@ type DashboardLayoutProps = {
   onSocietyChange: (society: SocietyOption) => void;
   onViewChange: (viewId: string) => void;
   onTogglePrivacy: () => void;
+  onRefreshData?: () => void;
 };
 
 export function DashboardLayout({
@@ -29,6 +31,7 @@ export function DashboardLayout({
   onSocietyChange,
   onViewChange,
   onTogglePrivacy,
+  onRefreshData,
 }: DashboardLayoutProps) {
   return (
     <div className="flex h-screen overflow-hidden bg-zinc-950 text-zinc-100 font-sans">
@@ -92,6 +95,8 @@ export function DashboardLayout({
               {...(selectedSociety.idRef ? { entityId: selectedSociety.idRef } : {})}
               entityName={selectedSociety.nombre}
             />
+          ) : selectedView === 'maestro' ? (
+            <MaestroView {...(onRefreshData ? { onRefresh: onRefreshData } : {})} />
           ) : (
             <ProjectView data={data} projectId={selectedView} isPrivateMode={isPrivateMode} />
           )}
