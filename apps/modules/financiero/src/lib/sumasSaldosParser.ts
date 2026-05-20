@@ -246,8 +246,9 @@ function deriveKpis(rows: BalanceLine[]): DerivedKpis {
   // Deuda bancaria LP: 17x
   const deuda_bancaria_lp = sumA(pre(['170', '171', '172', '173', '174', '175', '176', '177']));
 
-  // Deuda bancaria CP: 520-527
-  const deuda_bancaria_cp = sumA(pre(['520', '521', '522', '523', '524', '525', '526', '527']));
+  // Deuda bancaria CP: solo entidades de crédito (520x) e intereses bancarios (527x)
+  // 523 = Proveedores inmovilizado CP, 524 = Leasing CP, 525-526 = otros → NO son bancarias
+  const deuda_bancaria_cp = sumA(pre(['520', '527']));
   const deuda_bancaria    = deuda_bancaria_lp + deuda_bancaria_cp;
 
   // Deuda socios CP: 550-553, 555
