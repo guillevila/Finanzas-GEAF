@@ -146,7 +146,7 @@ export function FinancieroDashboard() {
     badge: 'Holding principal',
   });
 
-  const [selectedView, setSelectedView] = useState('overview');
+  const [selectedView, setSelectedView] = useState('entidades');
   const [isPrivateMode, setIsPrivateMode] = useState(false);
 
   const fetchFromSupabase = async (): Promise<DashboardData> => {
@@ -217,14 +217,24 @@ export function FinancieroDashboard() {
     const societies: SocietyOption[] = [];
     const pavier_raw = data.sociedades.find(s => s?.['Nombre de la Sociedad']?.toLowerCase().includes('pavier'));
     const armia_raw  = data.sociedades.find(s => s?.['Nombre de la Sociedad']?.toLowerCase().includes('armia'));
+    // Filas de personas físicas en la tabla de sociedades (con DNI, no CIF de holding)
+    const javier_persona = data.sociedades.find(s =>
+      s !== pavier_raw &&
+      (s?.['Nombre de la Sociedad']?.toLowerCase().includes('javier') || s?.['ID-Ref']?.toLowerCase().includes('javier'))
+    );
+    const ivan_persona = data.sociedades.find(s =>
+      s !== armia_raw &&
+      (s?.['Nombre de la Sociedad']?.toLowerCase().includes('iván') || s?.['Nombre de la Sociedad']?.toLowerCase().includes('ivan') || s?.['ID-Ref']?.toLowerCase().includes('ivan'))
+    );
     const cif = (raw: typeof pavier_raw) => raw?.['CIF'] ? { cif: raw['CIF'] } : {};
-    if (pavier_raw) societies.push({ id: 'javier_alarcon', nombre: 'Javier Alarcón', idRef: pavier_raw['ID-Ref'], ...cif(pavier_raw), variant: 'primary', showCrown: true });
-    if (armia_raw)  societies.push({ id: 'ivan_alarcon',   nombre: 'Iván Alarcón',   idRef: armia_raw['ID-Ref'],  ...cif(armia_raw),  variant: 'primary', showCrown: true });
+    // Personas físicas: sin CIF (tienen DNI, no CIF de sociedad)
+    if (pavier_raw) societies.push({ id: 'javier_alarcon', nombre: 'Javier Alarcón', idRef: pavier_raw['ID-Ref'], variant: 'primary', showCrown: true });
+    if (armia_raw)  societies.push({ id: 'ivan_alarcon',   nombre: 'Iván Alarcón',   idRef: armia_raw['ID-Ref'],  variant: 'primary', showCrown: true });
     societies.push({ id: 'alsari_capital', nombre: 'Alsari Capital', idRef: null, variant: 'secondary', badge: 'Consolidado Total' });
     if (pavier_raw) societies.push({ id: pavier_raw['ID-Ref'], nombre: pavier_raw['Nombre de la Sociedad'], idRef: pavier_raw['ID-Ref'], ...cif(pavier_raw), variant: 'secondary', badge: 'Holding Principal' });
     if (armia_raw)  societies.push({ id: armia_raw['ID-Ref'],  nombre: armia_raw['Nombre de la Sociedad'],  idRef: armia_raw['ID-Ref'],  ...cif(armia_raw),  variant: 'secondary', badge: 'Holding Principal' });
     const filiales = data.sociedades
-      .filter(s => s !== pavier_raw && s !== armia_raw)
+      .filter(s => s !== pavier_raw && s !== armia_raw && s !== javier_persona && s !== ivan_persona)
       .sort((a, b) => (a?.['Nombre de la Sociedad'] || '').localeCompare(b?.['Nombre de la Sociedad'] || ''))
       .map(s => ({ id: s['ID-Ref'], nombre: s['Nombre de la Sociedad'], idRef: s['ID-Ref'], ...(s['CIF'] ? { cif: s['CIF'] } : {}), variant: 'neutral' as const, badge: 'Filial' }));
     societies.push(...filiales);

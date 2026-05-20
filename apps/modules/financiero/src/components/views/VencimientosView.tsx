@@ -1,0 +1,294 @@
+import { useState, useEffect, useMemo } from 'react';
+import { formatCurrency } from '@alsari/utils';
+import { Calendar, AlertTriangle, Clock, CheckCircle2, RefreshCw, Plus, X, ChevronDown } from 'lucide-react';
+import {
+  getVencimientos, insertVencimiento, updateVencimiento, deleteVencimiento,
+} from '../../lib/vencimientosImport';
+import type { Vencimiento, TipoVencimiento, EstadoVencimiento, VencimientoInput } from '../../lib/vencimientosImport';
+
+type Props = {
+  isPrivateMode: boolean;
+  sociedadOptions: { id: string; nombre: string }[];
+};
+
+const TIPO_CONFIG: Record<TipoVencimiento, { label: string; color: string; bg: string }> = {
+  seguro:      { label: 'Seguro',      color: 'text-blue-400',    bg: 'bg-blue-500/15 border-blue-500/20' },
+  deuda:       { label: 'Deuda',       color: 'text-rose-400',    bg: 'bg-rose-500/15 border-rose-500/20' },
+  contrato:    { label: 'Contrato',    color: 'text-violet-400',  bg: 'bg-violet-500/15 border-violet-500/20' },
+  impuesto:    { label: 'Impuesto',    color: 'text-amber-400',   bg: 'bg-amber-500/15 border-amber-500/20' },
+  compromiso:  { label: 'Compromiso',  color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/20' },
+  otro:        { label: 'Otro',        color: 'text-zinc-400',    bg: 'bg-zinc-500/15 border-zinc-500/20' },
+};
+
+const RECURRENCIA_LABELS: Record<string, string> = {
+  anual: 'Anual', semestral: 'Semestral', trimestral: 'Trimestral', mensual: 'Mensual',
+};
+
+function diasHasta(fecha: string): number {
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const d = new Date(fecha);
+  return Math.round((d.getTime() - hoy.getTime()) / 86400000);
+}
+
+function urgencyStyle(dias: number, estado: EstadoVencimiento) {
+  if (estado === 'gestionado') return { dot: 'bg-zinc-500', text: 'text-zinc-500', badge: 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20' };
+  if (dias < 0)  return { dot: 'bg-rose-500 animate-pulse', text: 'text-rose-400', badge: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
+  if (dias <= 30) return { dot: 'bg-amber-500 animate-pulse', text: 'text-amber-400', badge: 'text-amber-400 bg-amber-500/10 border-amber-500/20' };
+  return { dot: 'bg-emerald-500', text: 'text-zinc-400', badge: 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20' };
+}
+
+const EMPTY_FORM: VencimientoInput = {
+  titulo: '', tipo: 'seguro', fecha_vencimiento: '',
+  importe: null, sociedad_id: null, notas: null,
+  estado: 'pendiente', recurrencia: null,
+};
+
+export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
+  const [items, setItems] = useState<Vencimiento[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState<VencimientoInput>(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+  const [filterTipo, setFilterTipo] = useState<TipoVencimiento | 'todos'>('todos');
+
+  const load = async () => {
+    setLoading(true); setError(null);
+    try { setItems(await getVencimientos()); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Error'); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { void load(); }, []);
+
+  const filtered = useMemo(() =>
+    filterTipo === 'todos' ? items : items.filter(i => i.tipo === filterTipo),
+  [items, filterTipo]);
+
+  const upcoming = useMemo(() => filtered.filter(i => i.estado !== 'gestionado' && diasHasta(i.fecha_vencimiento) <= 90).length, [filtered]);
+
+  const v = (n: number | null) => {
+    if (n === null) return '—';
+    return isPrivateMode ? '••••' : formatCurrency(n);
+  };
+
+  const handleSave = async () => {
+    if (!form.titulo || !form.fecha_vencimiento) return;
+    setSaving(true);
+    try {
+      await insertVencimiento(form);
+      setForm(EMPTY_FORM);
+      setShowForm(false);
+      void load();
+    } finally { setSaving(false); }
+  };
+
+  const handleToggleEstado = async (item: Vencimiento) => {
+    const nuevoEstado: EstadoVencimiento = item.estado === 'gestionado' ? 'pendiente' : 'gestionado';
+    await updateVencimiento(item.id, { estado: nuevoEstado });
+    void load();
+  };
+
+  const handleDelete = async (id: string) => {
+    await deleteVencimiento(id);
+    void load();
+  };
+
+  const formatDate = (iso: string) => {
+    const d = new Date(iso);
+    return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  return (
+    <div className="space-y-10">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+            <Calendar className="text-amber-400" size={22} />
+            Vencimientos y Compromisos
+          </h2>
+          <p className="text-xs text-zinc-500 mt-1">Seguros, deuda, contratos, impuestos y compromisos</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {upcoming > 0 && (
+            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 text-[11px] font-black uppercase tracking-widest">
+              <AlertTriangle size={11} /> {upcoming} próximos
+            </span>
+          )}
+          <button onClick={() => { void load(); }} className="p-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all">
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          </button>
+          <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600/20 border border-amber-500/30 text-amber-300 text-xs font-bold hover:bg-amber-600/30 transition-all">
+            <Plus size={13} /> Añadir
+          </button>
+        </div>
+      </div>
+
+      {/* Add form */}
+      {showForm && (
+        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.03] p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-black text-amber-300 uppercase tracking-widest">Nuevo Vencimiento</p>
+            <button onClick={() => setShowForm(false)} className="text-zinc-600 hover:text-zinc-400"><X size={16} /></button>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="col-span-2">
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Título</label>
+              <input type="text" placeholder="Ej: Seguro multirriesgo Nave Industrial" value={form.titulo}
+                onChange={e => setForm(f => ({ ...f, titulo: e.target.value }))}
+                className="w-full mt-1.5 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50" />
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Tipo</label>
+              <div className="relative mt-1.5">
+                <select value={form.tipo} onChange={e => setForm(f => ({ ...f, tipo: e.target.value as TipoVencimiento }))}
+                  className="w-full appearance-none bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 pr-8">
+                  {Object.entries(TIPO_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                </select>
+                <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
+              </div>
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Fecha de vencimiento</label>
+              <input type="date" value={form.fecha_vencimiento}
+                onChange={e => setForm(f => ({ ...f, fecha_vencimiento: e.target.value }))}
+                className="w-full mt-1.5 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50" />
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Importe (€, opcional)</label>
+              <input type="number" placeholder="0" value={form.importe ?? ''}
+                onChange={e => setForm(f => ({ ...f, importe: e.target.value ? parseFloat(e.target.value) : null }))}
+                className="w-full mt-1.5 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50" />
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Sociedad (opcional)</label>
+              <div className="relative mt-1.5">
+                <select value={form.sociedad_id ?? ''} onChange={e => setForm(f => ({ ...f, sociedad_id: e.target.value || null }))}
+                  className="w-full appearance-none bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 pr-8">
+                  <option value="">Sin sociedad asignada</option>
+                  {sociedadOptions.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+                </select>
+                <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
+              </div>
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Recurrencia (opcional)</label>
+              <div className="relative mt-1.5">
+                <select value={form.recurrencia ?? ''} onChange={e => setForm(f => ({ ...f, recurrencia: (e.target.value || null) as typeof form.recurrencia }))}
+                  className="w-full appearance-none bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 pr-8">
+                  <option value="">Sin recurrencia</option>
+                  {Object.entries(RECURRENCIA_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                </select>
+                <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
+              </div>
+            </div>
+            <div className="col-span-2">
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Notas (opcional)</label>
+              <textarea placeholder="Detalles adicionales..." value={form.notas ?? ''}
+                onChange={e => setForm(f => ({ ...f, notas: e.target.value || null }))}
+                rows={2}
+                className="w-full mt-1.5 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 resize-none" />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 text-sm font-bold hover:border-white/20 transition-all">Cancelar</button>
+            <button onClick={() => { void handleSave(); }} disabled={saving || !form.titulo || !form.fecha_vencimiento}
+              className="px-6 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold hover:bg-amber-500 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+              {saving ? 'Guardando...' : 'Guardar'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Error */}
+      {error && (
+        <div className="flex items-center gap-3 p-4 rounded-2xl border border-rose-500/20 bg-rose-500/[0.03] text-rose-400 text-sm">
+          <AlertTriangle size={16} /> {error}
+        </div>
+      )}
+
+      {/* Filter */}
+      {items.length > 0 && (
+        <div className="flex items-center gap-2 flex-wrap">
+          {(['todos', ...Object.keys(TIPO_CONFIG)] as (TipoVencimiento | 'todos')[]).map(t => (
+            <button key={t} onClick={() => setFilterTipo(t)}
+              className={`text-[11px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border transition-all
+                ${filterTipo === t
+                  ? t === 'todos' ? 'bg-white/10 border-white/20 text-white' : `${TIPO_CONFIG[t as TipoVencimiento].bg} ${TIPO_CONFIG[t as TipoVencimiento].color}`
+                  : 'border-white/5 text-zinc-600 hover:text-zinc-400'
+                }`}>
+              {t === 'todos' ? 'Todos' : TIPO_CONFIG[t as TipoVencimiento].label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* List */}
+      {!loading && filtered.length === 0 ? (
+        <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-12 text-center space-y-3">
+          <Calendar size={36} className="text-zinc-700 mx-auto" />
+          <p className="text-sm font-black uppercase tracking-widest text-zinc-600">Sin vencimientos registrados</p>
+          <p className="text-xs text-zinc-600">Añade seguros, vencimientos de deuda, contratos e impuestos</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map(item => {
+            const dias = diasHasta(item.fecha_vencimiento);
+            const urg = urgencyStyle(dias, item.estado);
+            const tipoCfg = TIPO_CONFIG[item.tipo];
+            const sociedad = sociedadOptions.find(s => s.id === item.sociedad_id);
+            return (
+              <div key={item.id}
+                className={`rounded-xl border bg-white/[0.02] px-5 py-4 flex items-center gap-4 group transition-all hover:bg-white/[0.03]
+                  ${item.estado === 'gestionado' ? 'border-white/[0.04] opacity-60' : 'border-white/[0.07]'}`}>
+
+                {/* Urgency dot */}
+                <div className={`w-2 h-2 rounded-full shrink-0 ${urg.dot}`} />
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`text-sm font-bold ${item.estado === 'gestionado' ? 'text-zinc-500 line-through' : 'text-white'}`}>{item.titulo}</span>
+                    <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${tipoCfg.bg} ${tipoCfg.color}`}>{tipoCfg.label}</span>
+                    {item.recurrencia && <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">{RECURRENCIA_LABELS[item.recurrencia]}</span>}
+                  </div>
+                  <div className="flex items-center gap-3 mt-1">
+                    <span className={`text-xs font-bold ${urg.text}`}>
+                      {item.estado === 'gestionado'
+                        ? 'Gestionado'
+                        : dias < 0
+                          ? `Vencido hace ${Math.abs(dias)} días`
+                          : dias === 0 ? 'Vence hoy'
+                          : `${dias} días`}
+                    </span>
+                    <span className="text-xs text-zinc-600">{formatDate(item.fecha_vencimiento)}</span>
+                    {sociedad && <span className="text-xs text-zinc-600">{sociedad.nombre}</span>}
+                    {item.notas && <span className="text-xs text-zinc-700 truncate max-w-[200px]">{item.notas}</span>}
+                  </div>
+                </div>
+
+                {/* Amount */}
+                {item.importe !== null && (
+                  <p className={`text-sm font-black text-zinc-300 shrink-0 ${isPrivateMode ? 'blur-sm' : ''}`}>{v(item.importe)}</p>
+                )}
+
+                {/* Actions */}
+                <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                  <button onClick={() => { void handleToggleEstado(item); }}
+                    className={`p-1.5 rounded-lg transition-all ${item.estado === 'gestionado' ? 'text-zinc-500 hover:text-amber-400 bg-zinc-800' : 'text-zinc-500 hover:text-emerald-400 bg-zinc-800'}`}>
+                    {item.estado === 'gestionado' ? <Clock size={13} /> : <CheckCircle2 size={13} />}
+                  </button>
+                  <button onClick={() => { void handleDelete(item.id); }} className="p-1.5 rounded-lg bg-zinc-800 text-zinc-500 hover:text-rose-400 transition-all">
+                    <X size={13} />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

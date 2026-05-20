@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, Pencil, Trash2, Check, X, Upload, RefreshCw, Database, Building2, FolderOpen, AlertTriangle, ChevronRight } from 'lucide-react';
+import { Plus, Pencil, Trash2, Check, X, Upload, RefreshCw, Database, Building2, FolderOpen, AlertTriangle, ChevronRight, BookOpen, Trash } from 'lucide-react';
 import type { SociedadRow, ProyectoRow } from '../../lib/maestroParser';
 import { parseMaestroDB } from '../../lib/maestroParser';
 import {
@@ -8,10 +8,14 @@ import {
   insertProyecto, updateProyecto, deleteProyecto,
   syncFromExcel,
 } from '../../lib/maestroImport';
+import { parseSumasSaldos } from '../../lib/sumasSaldosParser';
+import type { BalanceParseResult } from '../../lib/sumasSaldosParser';
+import { uploadSumasSaldos, getPeriodosImportados, deletePeriodo } from '../../lib/sumasSaldosImport';
+import type { PeriodoImportado } from '../../lib/sumasSaldosImport';
 import { SociedadDetail } from './SociedadDetail';
 import { ProyectoDetail } from './ProyectoDetail';
 
-type Tab = 'sociedades' | 'proyectos' | 'sincronizar';
+type Tab = 'sociedades' | 'proyectos' | 'contabilidad' | 'sincronizar';
 type DetailState = { type: 'sociedad'; idRef: string } | { type: 'proyecto'; idRef: string } | null;
 
 const EMPTY_SOC: SociedadRow = { id_ref: '', nombre: '', cif: null, holding_principal: null, pct_pavier: null, pct_armia: null, estado: 'Activo', parent_sociedad_id: null, pct_en_sociedad_padre: null };
@@ -82,7 +86,7 @@ export function MaestroView({ onRefresh, onNavigateToPatrimonio }: Props) {
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 bg-zinc-900 rounded-xl border border-white/5 w-fit">
-        {([['sociedades', Building2, 'Sociedades'], ['proyectos', FolderOpen, 'Proyectos'], ['sincronizar', Upload, 'Sincronizar Excel']] as const).map(([id, Icon, label]) => (
+        {([['sociedades', Building2, 'Sociedades'], ['proyectos', FolderOpen, 'Proyectos'], ['contabilidad', BookOpen, 'Contabilidad'], ['sincronizar', Upload, 'Sincronizar Excel']] as const).map(([id, Icon, label]) => (
           <button key={id} onClick={() => setTab(id)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${tab === id ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' : 'text-zinc-500 hover:text-zinc-300'}`}>
             <Icon size={14} />{label}
           </button>
@@ -101,9 +105,10 @@ export function MaestroView({ onRefresh, onNavigateToPatrimonio }: Props) {
         </div>
       ) : (
         <>
-          {tab === 'sociedades' && <SociedadesTab sociedades={sociedades} onRefresh={refresh} onDetail={id => setDetail({ type: 'sociedad', idRef: id })} />}
-          {tab === 'proyectos'  && <ProyectosTab  proyectos={proyectos} sociedades={sociedades} onRefresh={refresh} onDetail={id => setDetail({ type: 'proyecto', idRef: id })} />}
-          {tab === 'sincronizar' && <SincronizarTab onDone={refresh} />}
+          {tab === 'sociedades'   && <SociedadesTab sociedades={sociedades} onRefresh={refresh} onDetail={id => setDetail({ type: 'sociedad', idRef: id })} />}
+          {tab === 'proyectos'    && <ProyectosTab  proyectos={proyectos} sociedades={sociedades} onRefresh={refresh} onDetail={id => setDetail({ type: 'proyecto', idRef: id })} />}
+          {tab === 'contabilidad' && <ContabilidadTab sociedades={sociedades} onDone={refresh} />}
+          {tab === 'sincronizar'  && <SincronizarTab onDone={refresh} />}
         </>
       )}
     </div>
@@ -462,6 +467,239 @@ function SincronizarTab({ onDone }: { onDone: () => void }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// ── Contabilidad (Sumas y Saldos) ─────────────────────────────────────────────
+
+type SSPhase = 'idle' | 'parsing' | 'preview' | 'uploading' | 'done' | 'error';
+
+function lastDayOfMonth(yyyyMM: string): string {
+  const [y, m] = yyyyMM.split('-').map(Number);
+  return new Date(y!, m!, 0).toISOString().split('T')[0]!;
+}
+
+function fmtPeriodo(iso: string): string {
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+}
+
+function KpiMini({ label, value, color }: { label: string; value: number; color?: string }) {
+  const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+  return (
+    <div className="px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">{label}</p>
+      <p className={`text-sm font-black mt-0.5 ${color ?? 'text-white'}`}>{fmt(value)}</p>
+    </div>
+  );
+}
+
+function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; onDone: () => void }) {
+  const [phase, setPhase] = useState<SSPhase>('idle');
+  const [selectedId, setSelectedId] = useState('');
+  const [periodo, setPeriodo] = useState('');   // 'YYYY-MM'
+  const [parsed, setParsed] = useState<BalanceParseResult | null>(null);
+  const [periodos, setPeriodos] = useState<PeriodoImportado[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const loadPeriodos = async () => {
+    try { setPeriodos(await getPeriodosImportados()); } catch { /* silently ignore */ }
+  };
+
+  useEffect(() => { void loadPeriodos(); }, []);
+
+  const handleFile = async (file: File) => {
+    if (!file.name.match(/\.(xlsx|xls)$/i)) { setError('Solo se aceptan archivos .xlsx o .xls'); return; }
+    setPhase('parsing');
+    setError(null);
+    try {
+      const buf = await file.arrayBuffer();
+      setParsed(parseSumasSaldos(buf));
+      setPhase('preview');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error analizando el archivo');
+      setPhase('error');
+    }
+  };
+
+  const doUpload = async () => {
+    if (!parsed || !selectedId || !periodo) return;
+    const soc = sociedades.find(s => s.id_ref === selectedId);
+    if (!soc) return;
+    setPhase('uploading');
+    try {
+      await uploadSumasSaldos(selectedId, soc.nombre, lastDayOfMonth(periodo), parsed.lines, parsed.kpis);
+      setPhase('done');
+      onDone();
+      await loadPeriodos();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error subiendo a Supabase');
+      setPhase('error');
+    }
+  };
+
+  const doDelete = async (sId: string, per: string) => {
+    const key = `${sId}|${per}`;
+    setDeleting(key);
+    try {
+      await deletePeriodo(sId, per);
+      await loadPeriodos();
+    } catch (e) { alert(e instanceof Error ? e.message : 'Error eliminando'); }
+    finally { setDeleting(null); }
+  };
+
+  const reset = () => { setPhase('idle'); setParsed(null); setError(null); };
+
+  const canUpload = selectedId && periodo;
+
+  return (
+    <div className="space-y-6 max-w-2xl">
+      <div>
+        <p className="text-sm font-bold text-zinc-200 mb-1">Importar Balance de Sumas y Saldos</p>
+        <p className="text-xs text-zinc-500">Sube el export de tu software contable (Sage, A3, ContaPlus…). Los KPIs se calculan automáticamente y se actualizan en todas las vistas.</p>
+      </div>
+
+      {/* Selectores */}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Sociedad</p>
+          <select
+            value={selectedId}
+            onChange={e => setSelectedId(e.target.value)}
+            className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500/50"
+          >
+            <option value="">— Selecciona sociedad —</option>
+            {sociedades.map(s => (
+              <option key={s.id_ref} value={s.id_ref}>{s.id_ref} — {s.nombre}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Período (mes/año)</p>
+          <input
+            type="month"
+            value={periodo}
+            onChange={e => setPeriodo(e.target.value)}
+            className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500/50"
+          />
+        </div>
+      </div>
+
+      {/* Upload area */}
+      <div className="rounded-xl border border-white/5 bg-white/[0.02] p-5 space-y-4">
+        {(phase === 'idle' || phase === 'error') && (
+          <>
+            <label
+              onDragOver={e => e.preventDefault()}
+              onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void handleFile(f); }}
+              className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-white/10 rounded-xl p-8 cursor-pointer hover:border-blue-500/40 hover:bg-blue-500/5 transition-all group"
+            >
+              <BookOpen size={26} className="text-zinc-600 group-hover:text-blue-400 transition-colors" />
+              <div className="text-center">
+                <p className="text-sm font-bold text-zinc-400 group-hover:text-zinc-200">Suelta el balance de sumas y saldos aquí</p>
+                <p className="text-xs text-zinc-600 mt-1">o haz clic · formatos .xlsx / .xls</p>
+              </div>
+              <input ref={inputRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void handleFile(f); }} />
+            </label>
+            {!canUpload && (
+              <p className="text-[11px] text-amber-500/70 flex items-center gap-1.5"><AlertTriangle size={11} />Selecciona sociedad y período antes de subir el archivo.</p>
+            )}
+            {error && <p className="text-xs text-red-400 flex items-start gap-2 whitespace-pre-line"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{error}</p>}
+          </>
+        )}
+
+        {phase === 'parsing' && (
+          <div className="flex items-center gap-3 py-8 justify-center text-zinc-400 text-sm">
+            <RefreshCw size={15} className="animate-spin" />Analizando archivo…
+          </div>
+        )}
+
+        {phase === 'preview' && parsed && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-zinc-300">
+                {parsed.lines.length} cuentas detectadas
+                <span className="ml-2 text-zinc-600 font-normal">· hoja "{parsed.sheetUsed}"</span>
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <KpiMini label="Caja disponible"  value={parsed.kpis.caja_disponible}  color="text-emerald-400" />
+              <KpiMini label="Deuda bancaria"   value={parsed.kpis.deuda_bancaria}   color="text-rose-400" />
+              <KpiMini label="Patrimonio neto"  value={parsed.kpis.patrimonio_neto}  color={parsed.kpis.patrimonio_neto >= 0 ? 'text-emerald-400' : 'text-rose-400'} />
+              <KpiMini label="Activo total"     value={parsed.kpis.activo_total} />
+              <KpiMini label="Pasivo total"     value={parsed.kpis.pasivo_total} />
+              <KpiMini label="Fondo de maniobra" value={parsed.kpis.fondo_maniobra} color={parsed.kpis.fondo_maniobra >= 0 ? 'text-emerald-400' : 'text-rose-400'} />
+            </div>
+            {!canUpload && (
+              <p className="text-[11px] text-amber-500/70 flex items-center gap-1.5"><AlertTriangle size={11} />Selecciona sociedad y período antes de confirmar.</p>
+            )}
+            <div className="flex gap-2">
+              <button
+                onClick={() => { void doUpload(); }}
+                disabled={!canUpload}
+                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-500/20 border border-blue-500/40 text-blue-200 font-bold hover:bg-blue-500/30 transition-all text-sm disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Upload size={15} />Subir a Supabase
+              </button>
+              <button onClick={reset} className="px-4 py-3 rounded-xl bg-white/[0.03] border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all text-sm">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {phase === 'uploading' && (
+          <div className="flex items-center gap-3 py-8 justify-center text-blue-400 text-sm">
+            <RefreshCw size={15} className="animate-spin" />Subiendo a Supabase…
+          </div>
+        )}
+
+        {phase === 'done' && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 px-4 py-4 bg-emerald-950/40 border border-emerald-500/20 rounded-xl text-emerald-400">
+              <Check size={18} />
+              <div>
+                <p className="font-bold text-sm">Balance importado correctamente</p>
+                <p className="text-xs opacity-70 mt-0.5">KPIs actualizados · {parsed?.lines.length ?? 0} cuentas</p>
+              </div>
+            </div>
+            <button onClick={reset} className="w-full py-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all text-xs">
+              Importar otro balance
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Historial de períodos importados */}
+      {periodos.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Historial importado</p>
+          <div className="rounded-xl border border-white/5 overflow-hidden">
+            {periodos.map((p, i) => {
+              const soc = sociedades.find(s => s.id_ref === p.sociedad_id);
+              const key = `${p.sociedad_id}|${p.periodo}`;
+              return (
+                <div key={key} className={`flex items-center justify-between px-4 py-2.5 border-b border-white/[0.03] last:border-0 ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}>
+                  <div>
+                    <p className="text-xs font-semibold text-zinc-300">{soc?.nombre ?? p.sociedad_id}</p>
+                    <p className="text-[10px] text-zinc-600">{fmtPeriodo(p.periodo)} · {p.lineas} cuentas</p>
+                  </div>
+                  <button
+                    onClick={() => { void doDelete(p.sociedad_id, p.periodo); }}
+                    disabled={deleting === key}
+                    className="p-1.5 rounded-lg text-zinc-700 hover:text-red-400 hover:bg-red-500/10 transition-all disabled:opacity-40"
+                  >
+                    {deleting === key ? <RefreshCw size={12} className="animate-spin" /> : <Trash size={12} />}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

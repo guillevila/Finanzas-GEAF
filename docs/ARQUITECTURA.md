@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.2 · 2026-05-18 — Módulo financiero completo: motor PGC, libro mayor, Balance PGC, migración datos maestros a Supabase. CF Worker eliminado.
+**Última actualización:** v0.2 · 2026-05-20 — Navegación Entidades, Cashflow, Vencimientos, importación Sumas y Saldos con derivación automática de KPIs PGC.
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -106,11 +106,15 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
 `undefined`. Usar siempre optional chaining: `import.meta.env?.['VITE_API_URL']`.
 
 **Módulos activos:**
-- `financiero` ✅ — Dashboard financiero completo (Fase 3). KPIs por sociedad,
-  mapa corporativo SVG, vista de proyectos, **Balance PGC** (upload libro mayor →
-  motor PGC → balance estructurado), workspace semanal. **Datos maestros en
-  Supabase** (tablas `sociedades`, `proyectos`, `kpis_sociedades`, `kpis_proyectos`).
-  CF Worker eliminado. Exporta `FinancieroDashboard`.
+- `financiero` ✅ — Dashboard financiero completo (Fase 3). Navegación por **galería
+  Entidades** (personas, holding, filiales). Módulos globales: **Cashflow**,
+  **Vencimientos**, **Patrimonio**, **Workspace**, **Mapa corporativo**.
+  Vistas por entidad: Overview, detalle de proyecto. **Importación Sumas y Saldos**
+  (tab Contabilidad en Maestro): sube Excel contable → parser PGC → KPIs derivados
+  automáticamente en `kpis_sociedades`. Sin dependencia de Excel externo ni CF Worker.
+  **Datos 100% en Supabase**: `sociedades`, `proyectos`, `kpis_sociedades`,
+  `kpis_proyectos`, `balance_sumas_saldos`, `vencimientos`, `flujos_caja_proyectos`.
+  Exporta `FinancieroDashboard`.
 - `proyectos` ✅ — Dashboard de proyectos del holding (migrado Fase 1). Vista de
   tarjetas por proyecto con KPIs (capital expuesto, valoración, margen) y detalle
   individual. Puerto 5175. Exporta `ProyectosDashboard`.
@@ -144,7 +148,7 @@ a Supabase es trabajo de Fases siguientes._
 |---------|-----------|
 | `workers/cf-api/` | **CF Worker (Wrangler v3)** — backend operativo de Fase 2. Lee Google Sheets vía JWT de service account, gestiona ingesta IMAP de facturas con Gemini, sube a Drive, envía emails vía sidecar. Puerto `8787` en local. `GCP_PRIVATE_KEY` en `.dev.vars` (gitignored). |
 | `python/` | **Sistema RAG (Streamlit + LangChain + OpenAI + pgvector)** — base de conocimiento vectorial del holding sobre Supabase. Scheduler para ingestas periódicas, scripts de mantenimiento. `.env` local (gitignored) con credenciales. |
-| `supabase/migrations/` | Migraciones SQL versionadas. `20260518000000_financial_module.sql`: tablas de libro mayor (import_batches, journal_entries, account_mappings). `20260518120000_holding_structure.sql`: datos maestros del holding (sociedades, proyectos, kpis_*). |
+| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros del holding. `20260519*`: detalle de proyecto y patrimonio. `20260520100000`: tabla `vencimientos` + `flujos_caja_proyectos`. `20260520130000`: tabla `balance_sumas_saldos` + vista `v_balance_periodos`. |
 | `supabase/functions/` | Edge Functions (TypeScript, Deno runtime) — pendiente de uso. |
 | `integrations/` | MCPs, conectores externos (Gmail, Drive, etc.) — pendiente. |
 

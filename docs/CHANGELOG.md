@@ -9,10 +9,73 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-> **Fase 3 — Módulo Financiero: contabilidad + migración Supabase**
-> Motor PGC, parser libro mayor, persistencia de asientos, Balance PGC integrado
-> en el dashboard y migración completa de datos maestros del holding a Supabase.
-> El CF Worker y Google Sheets quedan eliminados del módulo financiero.
+> **Fase 3 — Módulo Financiero: navegación Entidades, Cashflow, Vencimientos, Sumas y Saldos**
+> Arquitectura de navegación refactorizada (galería Entidades + módulos globales),
+> nuevas vistas Cashflow y Vencimientos, e importación de Sumas y Saldos contables
+> para derivar KPIs automáticamente desde el PGC — eliminando dependencia de Excel.
+
+### Added
+
+#### Importación Sumas y Saldos + derivación KPIs PGC (2026-05-20)
+- **`services/supabase/migrations/20260520130000_balance_sumas_saldos.sql`** —
+  tabla `balance_sumas_saldos` con UNIQUE(sociedad_id, periodo, cuenta), índice
+  parcial e índice de búsqueda. Vista `v_balance_periodos` (GROUP BY) para listar
+  períodos importados sin traer miles de filas al cliente. RLS anon read/insert/delete.
+- **`apps/modules/financiero/src/lib/sumasSaldosParser.ts`** — parser SheetJS
+  flexible: detecta columnas por fuzzy matching (normaliza acentos, mayúsculas).
+  Compatible con Sage, A3, ContaPlus y formatos genéricos. Maneja formatos
+  numéricos españoles ("1.234,56"). Derivación de 14 KPIs por códigos PGC:
+  caja (57x), deuda bancaria LP (17x) y CP (52x), deuda socios (55x),
+  patrimonio neto (10-14x), activo/pasivo corriente y no corriente, fondo de maniobra.
+- **`apps/modules/financiero/src/lib/sumasSaldosImport.ts`** — operaciones Supabase:
+  `uploadSumasSaldos()` (delete período → insert en chunks → upsert kpis_sociedades),
+  `getPeriodosImportados()` (vía v_balance_periodos), `deletePeriodo()`.
+- **`MaestroView.tsx` — tab "Contabilidad"**: selector sociedad + período (type="month"),
+  drag & drop Excel, preview con 6 KPI cards calculados antes de confirmar, historial
+  de períodos importados con opción de borrar. KPIs fluyen automáticamente a
+  EntidadesView, Overview y CashflowView sin configuración adicional.
+
+#### Arquitectura de navegación — galería Entidades (2026-05-20)
+- **Eliminado dropdown de sociedades del sidebar.** La sociedad activa ya no se
+  selecciona en la barra lateral, evitando la confusión de ver "Pavier S.L." en
+  el header al ver Cashflow global.
+- **`EntidadesView.tsx`** (nuevo) — galería de cards por entidad, agrupada en
+  Personas / Consolidado / Holdings / Filiales. Cada card muestra KPIs (caja,
+  deuda, neto) y contador de proyectos. Clic en card navega a `overview` de
+  esa entidad.
+- **`FinancialSidebar.tsx`** (reescrito) — secciones agrupadas: GENERAL
+  (Entidades, Mapa), FINANZAS (Cashflow, Workspace), PATRIMONIO (Activos,
+  Vencimientos), GESTIÓN (Maestro). Sección "Entidad activa" aparece solo
+  cuando se está dentro del contexto de una entidad (overview o proyecto).
+- **`DashboardLayout.tsx`** — `GLOBAL_VIEWS` set distingue módulos globales de
+  vistas de entidad. Header muestra nombre del módulo en vistas globales y nombre
+  de la entidad en vistas de entidad. Breadcrumb con link clicable a Entidades.
+  Vista por defecto: `'entidades'`.
+- **`App.tsx`** — filtrado mejorado de personas físicas: detecta filas `javier_persona`
+  e `ivan_persona` para excluirlas de Filiales. Personas aparecen una sola vez.
+  KPIs consolidados para Alsari Capital (idRef === null) sumando todas las sociedades.
+
+#### Módulo Cashflow (2026-05-20)
+- **`services/supabase/migrations/20260520100000_vencimientos.sql`** — tabla
+  `vencimientos` (titulo, tipo, fecha_vencimiento, importe, sociedad_id, estado,
+  recurrencia) con RLS. Tabla `flujos_caja_proyectos` con tipos de flujo tipados.
+- **`CashflowView.tsx`** (nuevo) — posición actual (caja/deuda desde kpis_sociedades),
+  flujos agrupados por mes con CRUD. Vista consolidada cuando idRef === null.
+- **`cashflowImport.ts`** (nuevo) — CRUD sobre `flujos_caja_proyectos`.
+
+#### Módulo Vencimientos (2026-05-20)
+- **`VencimientosView.tsx`** (nuevo) — CRUD completo de vencimientos. Código de
+  color por urgencia (rojo = vencido, ámbar ≤ 30 días, verde > 30 días).
+  Filtro por tipo. Toggle estado pendiente ↔ gestionado on hover. Badge con
+  count de próximos vencimientos.
+- **`vencimientosImport.ts`** (nuevo) — CRUD sobre `vencimientos`.
+
+#### Overview + PersonaView (2026-05-20)
+- **`PersonaView.tsx`** — vista dedicada para Javier/Iván Alarcón como personas
+  físicas. Muestra patrimonio personal sin KPIs societarios.
+- **`Overview.tsx`** — eliminada sección duplicada "Cartera de Proyectos" y
+  sección Contabilidad (movida a ficha de sociedad). Solo muestra NAVSection +
+  Balance Contable KPI cards.
 
 ### Added
 

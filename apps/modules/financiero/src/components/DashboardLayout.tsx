@@ -1,17 +1,34 @@
 import type { DashboardData, SocietyOption, ViewOption } from '@alsari/types';
 import { FinancialSidebar } from './FinancialSidebar';
+import { EntidadesView } from './views/EntidadesView';
 import { Overview } from './views/Overview';
 import { ProjectView } from './views/ProjectView';
 import { CorporateMap } from './CorporateMap';
 import { Workspace } from './views/Workspace';
 import { MaestroView } from './views/MaestroView';
 import { PatrimonioView } from './views/PatrimonioView';
+import { CashflowView } from './views/CashflowView';
+import { VencimientosView } from './views/VencimientosView';
 import { PersonaView, ActivosSociedadSection } from './views/PersonaView';
 import { ChevronRight } from 'lucide-react';
 
 const PERSONA_IDS: Record<string, string> = {
   javier_alarcon: 'Javier',
   ivan_alarcon: 'Iván',
+};
+
+// Global modules: header shows module name, not entity name
+const GLOBAL_VIEWS = new Set(['entidades', 'map', 'cashflow', 'workspace', 'patrimonio', 'vencimientos', 'maestro']);
+
+const VIEW_NAMES: Record<string, string> = {
+  entidades:    'Entidades',
+  map:          'Mapa Corporativo',
+  cashflow:     'Cashflow',
+  workspace:    'Workspace',
+  patrimonio:   'Activos Patrimoniales',
+  vencimientos: 'Vencimientos',
+  maestro:      'Datos Maestros',
+  overview:     'Vista Global',
 };
 
 type DashboardLayoutProps = {
@@ -39,15 +56,17 @@ export function DashboardLayout({
   onTogglePrivacy,
   onRefreshData,
 }: DashboardLayoutProps) {
+  const isGlobalView = GLOBAL_VIEWS.has(selectedView);
+  const viewLabel    = VIEW_NAMES[selectedView] ?? availableViews.find(v => v.id === selectedView)?.nombre ?? selectedView;
+  const headerTitle  = isGlobalView ? viewLabel : selectedSociety.nombre;
+
   return (
     <div className="flex h-screen overflow-hidden bg-zinc-950 text-zinc-100 font-sans">
       <FinancialSidebar
         selectedSociety={selectedSociety}
         selectedView={selectedView}
-        availableSocieties={availableSocieties}
         availableViews={availableViews}
         isPrivateMode={isPrivateMode}
-        onSocietyChange={onSocietyChange}
         onViewChange={onViewChange}
         onTogglePrivacy={onTogglePrivacy}
       />
@@ -55,29 +74,32 @@ export function DashboardLayout({
         <header className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-xl border-b border-white/5 px-10 py-6">
           <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
             <span>ALSARI CAPITAL</span>
+            {!isGlobalView && (
+              <>
+                <ChevronRight size={10} className="text-zinc-700" />
+                <button onClick={() => onViewChange('entidades')} className="text-zinc-400 hover:text-zinc-200 transition-colors">
+                  Entidades
+                </button>
+                <ChevronRight size={10} className="text-zinc-700" />
+                <span className="text-zinc-400">{selectedSociety.nombre}</span>
+              </>
+            )}
             <ChevronRight size={10} className="text-zinc-700" />
-            <span className="text-zinc-400">{selectedSociety.nombre}</span>
-            <ChevronRight size={10} className="text-zinc-700" />
-            <span className="text-blue-400 uppercase">
-              {availableViews.find(v => v.id === selectedView)?.nombre ?? selectedView}
-            </span>
+            <span className="text-blue-400 uppercase">{viewLabel}</span>
           </div>
-          <h1 className="text-4xl font-black tracking-tighter text-white">{selectedSociety.nombre}</h1>
-          {selectedSociety.cif && (
+          <h1 className="text-4xl font-black tracking-tighter text-white">{headerTitle}</h1>
+          {!isGlobalView && selectedSociety.cif && (
             <p className="text-sm font-medium text-zinc-500 mt-1 tracking-wider">CIF: {selectedSociety.cif}</p>
           )}
         </header>
+
         <div className="px-10 py-8">
-          {/* Vista persona física (Javier / Iván personal) */}
-          {selectedView === 'overview' && selectedSociety.id in PERSONA_IDS ? (
-            <PersonaView
-              personaNombre={PERSONA_IDS[selectedSociety.id] ?? selectedSociety.nombre}
-              holdingNombre={selectedSociety.nombre}
+          {selectedView === 'entidades' ? (
+            <EntidadesView
+              data={data}
+              availableSocieties={availableSocieties}
               isPrivateMode={isPrivateMode}
-              onViewHolding={() => {
-                const holding = availableSocieties.find(s => s.idRef === selectedSociety.idRef && s.id !== selectedSociety.id);
-                if (holding) { onSocietyChange(holding); }
-              }}
+              onSelectSociety={(s) => { onSocietyChange(s); onViewChange('overview'); }}
             />
           ) : selectedView === 'map' ? (
             <CorporateMap
@@ -101,7 +123,17 @@ export function DashboardLayout({
                 onSocietyChange(parentSociety);
                 setTimeout(() => { onViewChange(projectId); }, 100);
               }}
-              onClose={() => onViewChange('overview')}
+              onClose={() => onViewChange('entidades')}
+            />
+          ) : selectedView === 'overview' && selectedSociety.id in PERSONA_IDS ? (
+            <PersonaView
+              personaNombre={PERSONA_IDS[selectedSociety.id] ?? selectedSociety.nombre}
+              holdingNombre={selectedSociety.nombre}
+              isPrivateMode={isPrivateMode}
+              onViewHolding={() => {
+                const holding = availableSocieties.find(s => s.idRef === selectedSociety.idRef && s.id !== selectedSociety.id);
+                if (holding) { onSocietyChange(holding); }
+              }}
             />
           ) : selectedView === 'overview' ? (
             <div className="space-y-12">
@@ -114,6 +146,13 @@ export function DashboardLayout({
                 />
               )}
             </div>
+          ) : selectedView === 'cashflow' ? (
+            <CashflowView data={data} selectedSociety={selectedSociety} isPrivateMode={isPrivateMode} />
+          ) : selectedView === 'vencimientos' ? (
+            <VencimientosView
+              isPrivateMode={isPrivateMode}
+              sociedadOptions={data.sociedades.map(s => ({ id: s['ID-Ref'], nombre: s['Nombre de la Sociedad'] }))}
+            />
           ) : selectedView === 'workspace' ? (
             <Workspace />
           ) : selectedView === 'maestro' ? (

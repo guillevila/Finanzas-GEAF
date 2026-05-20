@@ -3,7 +3,6 @@ import { KPICard } from '@alsari/ui';
 import { formatCurrency, parseCurrency } from '@alsari/utils';
 import { Wallet, Landmark, Briefcase, Scale, Banknote, BookOpen } from 'lucide-react';
 import type { DashboardData, SocietyOption } from '@alsari/types';
-import { Contabilidad } from './Contabilidad';
 import { NAVSection } from './NAVSection';
 
 type OverviewProps = {
@@ -248,88 +247,6 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         />
       </div>
 
-      {selectedSociety.idRef && data.proyectos && (() => {
-        const societyProjects = data.proyectos.filter(p =>
-          p?.clean_tenedora === selectedSociety.idRef
-        );
-        if (societyProjects.length === 0) return null;
-
-        return (
-          <div className="space-y-6 mt-12">
-            <div>
-              <h3 className="text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-                <Briefcase className="text-blue-500" size={24} />
-                Cartera de Proyectos
-              </h3>
-              <p className="text-xs text-zinc-500 mt-1 font-medium">
-                Proyectos participados por {selectedSociety.nombre}
-              </p>
-            </div>
-
-            <div className="glass-panel overflow-hidden rounded-[2rem] border border-white/5 shadow-2xl">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-white/[0.02] border-b border-white/5">
-                      <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Proyecto</th>
-                      <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Capital Expuesto</th>
-                      <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Valoración Actual</th>
-                      <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Margen %</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.02]">
-                    {societyProjects.map((project, idx) => {
-                      const projectId = project?.clean_id ?? project?.['ID-Ref'];
-                      const projectName = project?.clean_nombre ?? project?.Nombre ?? project?.['Nombre del proyecto'];
-                      const projectFinancial = data.finanzas_proyectos?.find(f =>
-                        f?.['ID-Ref']?.toString().trim() === projectId
-                      );
-                      const capitalExpuesto = parseCurrency(projectFinancial?.['Capital Expuesto'] ?? projectFinancial?.['Capital expuesto']);
-                      const valoracion = parseCurrency(projectFinancial?.['Valoración']);
-                      const margenStr = (projectFinancial?.['Margen latente de salida %']?.toString() ?? projectFinancial?.['Margen Latente %']?.toString() ?? '0')
-                        .replace(/[%€\s]/g, '').replace(',', '.');
-                      let margenPct = parseFloat(margenStr);
-                      if (margenPct > 1000) margenPct /= 100;
-                      if (isNaN(margenPct)) margenPct = 0;
-                      const margenColor = margenPct > 0 ? 'text-emerald-400' : margenPct < 0 ? 'text-rose-400' : 'text-zinc-400';
-
-                      return (
-                        <tr key={idx} className="group hover:bg-white/[0.01] transition-colors">
-                          <td className="px-8 py-5 text-sm text-white font-bold group-hover:text-blue-400 transition-colors">
-                            {projectName}
-                          </td>
-                          <td className={`px-8 py-5 text-right font-mono text-sm text-zinc-300 ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
-                            {formatCurrency(capitalExpuesto)}
-                          </td>
-                          <td className={`px-8 py-5 text-right font-mono text-sm text-white font-bold ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
-                            {formatCurrency(valoracion)}
-                          </td>
-                          <td className={`px-8 py-5 text-right font-mono text-sm font-black ${margenColor} ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
-                            {margenPct > 0 ? '+' : ''}{margenPct.toFixed(2)}%
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
-
-      {data.fichas && (
-        <div className="mt-12">
-          <h2 className="text-2xl font-black text-white mb-6 uppercase tracking-tight">
-            Contabilidad
-          </h2>
-          <Contabilidad
-            fichas={data.fichas}
-            selectedEntityName={selectedSociety.nombre}
-            isPrivateMode={isPrivateMode}
-          />
-        </div>
-      )}
     </div>
   );
 }
