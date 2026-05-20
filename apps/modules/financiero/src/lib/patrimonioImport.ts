@@ -55,7 +55,10 @@ export async function insertActivo(data: Omit<ActivoPatrimonio, 'id' | 'created_
 }
 
 export async function updateActivo(id: string, data: Partial<Omit<ActivoPatrimonio, 'id' | 'created_at' | 'updated_at' | 'titular_nombre'>>): Promise<void> {
-  await req('PATCH', `activos_patrimonio?id=eq.${encodeURIComponent(id)}`, { ...data, updated_at: new Date().toISOString() });
+  // Eliminar campos virtuales/computados que no existen en la tabla antes de enviar
+  const { titular_nombre: _tn, id: _id, created_at: _ca, updated_at: _ua, ...clean } = data as ActivoPatrimonio;
+  void _tn; void _id; void _ca; void _ua;
+  await req('PATCH', `activos_patrimonio?id=eq.${encodeURIComponent(id)}`, { ...clean, updated_at: new Date().toISOString() });
 }
 
 export async function deleteActivo(id: string): Promise<void> {
