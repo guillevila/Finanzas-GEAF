@@ -40,7 +40,6 @@ function parseNum(v: unknown): number {
     const s = v.trim().replace(/\s/g, '');
     if (!s || s === '-' || s === '—') return 0;
     if (s.includes(',') && s.includes('.')) {
-      // Spanish "1.234,56" vs American "1,234.56"
       return s.lastIndexOf(',') > s.lastIndexOf('.')
         ? parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0
         : parseFloat(s.replace(/,/g, '')) || 0;
@@ -51,7 +50,7 @@ function parseNum(v: unknown): number {
   return 0;
 }
 
-// ── Detección de columnas ─────────────────────────────────────────────────────
+// ── Normalización ─────────────────────────────────────────────────────────────
 
 function norm(v: unknown): string {
   if (typeof v !== 'string' && typeof v !== 'number') return '';
@@ -62,6 +61,8 @@ function norm(v: unknown): string {
     .trim();
 }
 
+// ── Detección de columnas ─────────────────────────────────────────────────────
+
 type ColMap = {
   cuenta: number;
   desc: number;
@@ -69,48 +70,65 @@ type ColMap = {
   haber: number;
   saldo_deudor: number;
   saldo_acreedor: number;
+  saldo_final: number;   // columna única con saldo positivo/negativo (ej. A3/Sage ES)
 };
 
 function detectHeader(rows: unknown[][]): { rowIdx: number; cols: ColMap } | null {
   for (let i = 0; i < Math.min(rows.length, 25); i++) {
     const cells = (rows[i] ?? []).map(norm);
 
+    // Acepta: 'cuenta', 'subcuenta', 'cta', 'cod', 'codigo'
     const cuentaIdx = cells.findIndex(c =>
-      c === 'cuenta' || c === 'cta' || c === 'cod' || c === 'codigo' ||
-      c.startsWith('cta.') || c.startsWith('cod.')
+      c === 'cuenta' || c === 'subcuenta' || c === 'cta' || c === 'cod' ||
+      c === 'codigo' || c.startsWith('cta.') || c.startsWith('cod.') ||
+      c.includes('subcuenta')
     );
     if (cuentaIdx < 0) continue;
 
     const descIdx = cells.findIndex(c =>
       c.includes('desc') || c.includes('denominac') || c === 'nombre'
     );
+
+    // Debe/Haber: acepta 'importe debe', 'mov. debe', 'debe', etc.
     const debeIdx = cells.findIndex(c =>
-      c === 'debe' || (c.includes('debe') && (c.includes('mov') || c.includes('total') || c.includes('acum')))
+      c === 'debe' || (c.includes('debe') && !c.includes('saldo'))
     );
     const haberIdx = cells.findIndex(c =>
-      c === 'haber' || (c.includes('haber') && (c.includes('mov') || c.includes('total') || c.includes('acum')))
-    );
-    // "Saldo Final Deudor" / "Saldo Deudor" / "S.Deudor" / "SD"
-    const sdIdx = cells.findIndex(c =>
-      (c.includes('deudor') && (c.includes('saldo') || c.includes('final') || c.includes('sdo'))) ||
-      c === 'sd' || c === 's.deudor' || c === 'saldo d'
-    );
-    const saIdx = cells.findIndex(c =>
-      (c.includes('acreedor') && (c.includes('saldo') || c.includes('final') || c.includes('sdo'))) ||
-      c === 'sa' || c === 's.acreedor' || c === 'saldo a'
+      c === 'haber' || (c.includes('haber') && !c.includes('saldo'))
     );
 
-    if (debeIdx < 0 && sdIdx < 0) continue; // need at least one numeric column
+    // Saldo Deudor / Saldo Acreedor (formato estándar con dos columnas)
+    const sdIdx = cells.findIndex(c =>
+      c.includes('deudor') || c === 'sd' || c === 's.deudor'
+    );
+    const saIdx = cells.findIndex(c =>
+      c.includes('acreedor') || c === 'sa' || c === 's.acreedor'
+    );
+
+    // Saldo único positivo/negativo (formato A3/Sage ES: última columna 'Saldo')
+    // Solo se usa si NO hay columnas separadas de deudor/acreedor
+    const saldoFinalIdx = (sdIdx < 0 && saIdx < 0)
+      ? cells.findIndex(c =>
+          c === 'saldo' ||
+          (c.includes('saldo') && !c.includes('inicial') && !c.includes('anterior') &&
+           !c.includes('deudor') && !c.includes('acreedor'))
+        )
+      : -1;
+
+    // Necesita al menos: cuenta + (debe/haber ó saldo deudor/acreedor ó saldo único)
+    const hasNumbers = debeIdx >= 0 || sdIdx >= 0 || saldoFinalIdx >= 0;
+    if (!hasNumbers) continue;
 
     return {
       rowIdx: i,
       cols: {
-        cuenta: cuentaIdx,
-        desc: descIdx >= 0 ? descIdx : -1,
-        debe: debeIdx >= 0 ? debeIdx : -1,
-        haber: haberIdx >= 0 ? haberIdx : -1,
-        saldo_deudor: sdIdx >= 0 ? sdIdx : -1,
+        cuenta:         cuentaIdx,
+        desc:           descIdx >= 0 ? descIdx : -1,
+        debe:           debeIdx >= 0 ? debeIdx : -1,
+        haber:          haberIdx >= 0 ? haberIdx : -1,
+        saldo_deudor:   sdIdx >= 0 ? sdIdx : -1,
         saldo_acreedor: saIdx >= 0 ? saIdx : -1,
+        saldo_final:    saldoFinalIdx >= 0 ? saldoFinalIdx : -1,
       },
     };
   }
@@ -124,16 +142,27 @@ function isAccountRow(row: unknown[], cuentaCol: number): boolean {
   return /^\d{3,10}$/.test(val);
 }
 
+// ── Eliminación de filas de resumen (padres con hijos en el mismo archivo) ───
+// Evita doble conteo cuando el archivo incluye tanto cuentas de 4 dígitos (resumen)
+// como de 8 dígitos (detalle). Solo se conservan las cuentas hoja (sin hijos).
+
+function filterLeaves(lines: BalanceLine[]): BalanceLine[] {
+  const codes = new Set(lines.map(l => l.cuenta));
+  return lines.filter(l =>
+    !Array.from(codes).some(other => other !== l.cuenta && other.startsWith(l.cuenta))
+  );
+}
+
 // ── Parser principal ──────────────────────────────────────────────────────────
 
 export function parseSumasSaldos(buffer: ArrayBuffer): BalanceParseResult {
   const wb = XLSX.read(buffer, { type: 'array' });
 
-  // Elegir la hoja más probable
+  // Elegir la hoja más probable (busca 'sumas', 'saldos', 'balance')
   let sheetName = wb.SheetNames[0] ?? '';
   for (const name of wb.SheetNames) {
     const n = norm(name);
-    if (n.includes('sumas') || n.includes('saldos') || n.includes('balance') || n.includes('mayor')) {
+    if (n.includes('sumas') || n.includes('saldos') || n.includes('balance')) {
       sheetName = name;
       break;
     }
@@ -148,44 +177,55 @@ export function parseSumasSaldos(buffer: ArrayBuffer): BalanceParseResult {
   if (!found) {
     throw new Error(
       'No se pudo detectar el formato del balance.\n' +
-      'El archivo debe tener columnas: Cuenta | Descripción | Debe | Haber | Saldo Deudor | Saldo Acreedor.\n' +
-      'Exporta el balance de sumas y saldos en formato Excel desde tu software contable.'
+      'Asegúrate de exportar el Balance de Sumas y Saldos en Excel desde tu software contable.\n' +
+      'Columnas esperadas: Subcuenta / Descripción / Debe / Haber / Saldo\n' +
+      '(o variantes con Saldo Deudor / Saldo Acreedor separados)'
     );
   }
 
   const { rowIdx, cols } = found;
-  const lines: BalanceLine[] = [];
+  const allLines: BalanceLine[] = [];
 
   for (let i = rowIdx + 1; i < raw.length; i++) {
     const row = raw[i] ?? [];
     if (!isAccountRow(row, cols.cuenta)) continue;
 
-    const cuenta = String(row[cols.cuenta] ?? '').trim().replace(/\.$/, '');
+    const cuenta      = String(row[cols.cuenta] ?? '').trim().replace(/\.$/, '');
     const descripcion = cols.desc >= 0 ? String(row[cols.desc] ?? '').trim() : '';
-    const debe = cols.debe >= 0 ? parseNum(row[cols.debe]) : 0;
-    const haber = cols.haber >= 0 ? parseNum(row[cols.haber]) : 0;
+    const debe        = cols.debe >= 0 ? parseNum(row[cols.debe]) : 0;
+    const haber       = cols.haber >= 0 ? parseNum(row[cols.haber]) : 0;
 
     let saldo_deudor: number;
     let saldo_acreedor: number;
 
     if (cols.saldo_deudor >= 0 && cols.saldo_acreedor >= 0) {
-      saldo_deudor = parseNum(row[cols.saldo_deudor]);
+      // Formato con columnas separadas (Saldo Deudor | Saldo Acreedor)
+      saldo_deudor   = parseNum(row[cols.saldo_deudor]);
       saldo_acreedor = parseNum(row[cols.saldo_acreedor]);
+    } else if (cols.saldo_final >= 0) {
+      // Formato A3/Sage ES: una columna 'Saldo' con signo (positivo = deudor, negativo = acreedor)
+      const saldo    = parseNum(row[cols.saldo_final]);
+      saldo_deudor   = saldo > 0 ? saldo : 0;
+      saldo_acreedor = saldo < 0 ? -saldo : 0;
     } else {
-      const net = debe - haber;
-      saldo_deudor = net > 0 ? net : 0;
+      // Fallback: derivar del movimiento debe/haber del período
+      const net      = debe - haber;
+      saldo_deudor   = net > 0 ? net : 0;
       saldo_acreedor = net < 0 ? -net : 0;
     }
 
-    lines.push({ cuenta, descripcion, debe, haber, saldo_deudor, saldo_acreedor });
+    allLines.push({ cuenta, descripcion, debe, haber, saldo_deudor, saldo_acreedor });
   }
 
-  if (lines.length === 0) {
+  if (allLines.length === 0) {
     throw new Error(
       'No se encontraron líneas de cuenta válidas.\n' +
-      'Comprueba que los códigos de cuenta son numéricos (ej. 570, 17200).'
+      'Verifica que los códigos de cuenta son numéricos (ej. 5720000, 17000001).'
     );
   }
+
+  // Eliminar filas de resumen para evitar doble conteo
+  const lines = filterLeaves(allLines);
 
   return { lines, kpis: deriveKpis(lines), sheetUsed: sheetName };
 }
@@ -207,17 +247,15 @@ function deriveKpis(rows: BalanceLine[]): DerivedKpis {
   const deuda_bancaria_lp = sumA(pre(['170', '171', '172', '173', '174', '175', '176', '177']));
 
   // Deuda bancaria CP: 520-527
-  const deuda_bancaria_cp = sumA(
-    pre(['520', '521', '522', '523', '524', '525', '526', '527'])
-  );
-  const deuda_bancaria = deuda_bancaria_lp + deuda_bancaria_cp;
+  const deuda_bancaria_cp = sumA(pre(['520', '521', '522', '523', '524', '525', '526', '527']));
+  const deuda_bancaria    = deuda_bancaria_lp + deuda_bancaria_cp;
 
-  // Deuda socios: 550-553, 555
+  // Deuda socios CP: 550-553, 555
   const deuda_socios = sumA(pre(['550', '551', '552', '553', '555']));
 
   const deuda_financiera_neta = deuda_bancaria - caja_disponible;
 
-  // Patrimonio neto: grupos 10-14 (crédito neto)
+  // Patrimonio neto: grupos 10-14 (saldo neto acreedor)
   const patrimonio_neto = netA(pre(['10', '11', '12', '13', '14']));
 
   // Activo no corriente: grupo 2
@@ -225,24 +263,24 @@ function deriveKpis(rows: BalanceLine[]): DerivedKpis {
     .filter(r => /^2/.test(r.cuenta))
     .reduce((s, r) => s + Math.max(0, r.saldo_deudor - r.saldo_acreedor), 0);
 
-  // Activo corriente: grupos 3, 4, 5 (posición deudora)
+  // Activo corriente: grupos 3, 4, 5 (posición deudora neta)
   const activo_corriente = rows
     .filter(r => /^[345]/.test(r.cuenta))
     .reduce((s, r) => s + Math.max(0, r.saldo_deudor - r.saldo_acreedor), 0);
 
   const activo_total = activo_no_corriente + activo_corriente;
 
-  // Pasivo no corriente: 15x, 16x, 17x, 18x (posición acreedora)
+  // Pasivo no corriente: 15x, 16x, 17x, 18x (posición acreedora neta)
   const pasivo_no_corriente = rows
     .filter(r => /^1[5678]/.test(r.cuenta))
     .reduce((s, r) => s + Math.max(0, r.saldo_acreedor - r.saldo_deudor), 0);
 
-  // Pasivo corriente: grupos 4, 5 excepto 57x (posición acreedora)
+  // Pasivo corriente: grupos 4, 5 excepto 57x (posición acreedora neta)
   const pasivo_corriente = rows
     .filter(r => /^[45]/.test(r.cuenta) && !r.cuenta.startsWith('57'))
     .reduce((s, r) => s + Math.max(0, r.saldo_acreedor - r.saldo_deudor), 0);
 
-  const pasivo_total = pasivo_no_corriente + pasivo_corriente;
+  const pasivo_total   = pasivo_no_corriente + pasivo_corriente;
   const fondo_maniobra = activo_corriente - pasivo_corriente;
 
   return {
