@@ -86,7 +86,8 @@ function detectHeader(rows: unknown[][]): { rowIdx: number; cols: ColMap } | nul
     if (cuentaIdx < 0) continue;
 
     const descIdx = cells.findIndex(c =>
-      c.includes('desc') || c.includes('denominac') || c === 'nombre'
+      c.includes('desc') || c.includes('denominac') || c === 'nombre' ||
+      c === 'titulo' || c === 'title'
     );
 
     // Debe/Haber: acepta 'importe debe', 'mov. debe', 'debe', etc.
@@ -139,7 +140,10 @@ function detectHeader(rows: unknown[][]): { rowIdx: number; cols: ColMap } | nul
 
 function isAccountRow(row: unknown[], cuentaCol: number): boolean {
   const val = String(row[cuentaCol] ?? '').trim().replace(/\.$/, '');
-  return /^\d{3,10}$/.test(val);
+  if (/^\d{3,10}$/.test(val)) return true;
+  // Formato punto: XXXX.NNNNNNN con parte decimal toda dígitos (p.ej. ContaPlus/ERP)
+  // Excluye filas de resumen como "1000.      " (espacios tras el punto)
+  return /^\d{3,4}\.\d+$/.test(val);
 }
 
 // ── Eliminación de filas de resumen (padres con hijos en el mismo archivo) ───
@@ -158,21 +162,31 @@ function filterLeaves(lines: BalanceLine[]): BalanceLine[] {
 export function parseSumasSaldos(buffer: ArrayBuffer): BalanceParseResult {
   const wb = XLSX.read(buffer, { type: 'array' });
 
-  // Elegir la hoja más probable (busca 'sumas', 'saldos', 'balance')
+  // Intentar todas las hojas hasta encontrar una con cabecera detectable.
+  // Primero se prueban las hojas con nombre relevante ('sumas', 'saldos', 'balance'),
+  // luego el resto — necesario para formatos multi-hoja como ContaPlus/ERP donde
+  // la hoja principal no tiene cabecera parseable pero hay una hoja "CSV" auxiliar.
+  const orderedNames = [...wb.SheetNames].sort((a, b) => {
+    const score = (n: string) => {
+      const nn = norm(n);
+      if (nn.includes('sumas') || nn.includes('saldos') || nn.includes('balance')) return 0;
+      if (nn.includes('csv')) return 1;
+      return 2;
+    };
+    return score(a) - score(b);
+  });
+
   let sheetName = wb.SheetNames[0] ?? '';
-  for (const name of wb.SheetNames) {
-    const n = norm(name);
-    if (n.includes('sumas') || n.includes('saldos') || n.includes('balance')) {
-      sheetName = name;
-      break;
-    }
+  let raw: unknown[][] = [];
+  let found: ReturnType<typeof detectHeader> = null;
+
+  for (const name of orderedNames) {
+    const ws = wb.Sheets[name];
+    if (!ws) continue;
+    const candidate = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
+    const h = detectHeader(candidate);
+    if (h) { sheetName = name; raw = candidate; found = h; break; }
   }
-
-  const ws = wb.Sheets[sheetName];
-  if (!ws) throw new Error('El archivo no contiene hojas válidas.');
-
-  const raw = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
-  const found = detectHeader(raw);
 
   if (!found) {
     throw new Error(
@@ -191,7 +205,8 @@ export function parseSumasSaldos(buffer: ArrayBuffer): BalanceParseResult {
     if (!isAccountRow(row, cols.cuenta)) continue;
 
     const cuenta      = String(row[cols.cuenta] ?? '').trim().replace(/\.$/, '');
-    const descripcion = cols.desc >= 0 ? String(row[cols.desc] ?? '').trim() : '';
+    // Algunos exports Excel añaden ' inicial para evitar que la celda se interprete como fórmula
+    const descripcion = cols.desc >= 0 ? String(row[cols.desc] ?? '').trim().replace(/^'/, '') : '';
     const debe        = cols.debe >= 0 ? parseNum(row[cols.debe]) : 0;
     const haber       = cols.haber >= 0 ? parseNum(row[cols.haber]) : 0;
 
