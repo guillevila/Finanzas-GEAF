@@ -240,15 +240,17 @@ function BssCard({ sociedadId }: { sociedadId: string }) {
   const [lines, setLines] = useState<BalanceSumasSaldosRow[]>([]);
   const [loadingPeriodos, setLoadingPeriodos] = useState(true);
   const [loadingLines, setLoadingLines] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     setLoadingPeriodos(true);
+    setErrorMsg(null);
     getPeriodosBySociedad(sociedadId)
       .then(ps => {
         setPeriodos(ps);
         if (ps.length > 0) setSelectedPeriodo(ps[0]!.periodo);
       })
-      .catch(() => setPeriodos([]))
+      .catch(e => setErrorMsg(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoadingPeriodos(false));
   }, [sociedadId]);
 
@@ -256,8 +258,13 @@ function BssCard({ sociedadId }: { sociedadId: string }) {
     if (!selectedPeriodo) { setLines([]); return; }
     setLoadingLines(true);
     getLineasBSS(sociedadId, selectedPeriodo)
-      .then(setLines)
-      .catch(() => setLines([]))
+      .then(rows => setLines(rows.map(r => ({
+        ...r,
+        // Supabase devuelve NUMERIC como string en algunos entornos
+        saldo_deudor:   Number(r.saldo_deudor),
+        saldo_acreedor: Number(r.saldo_acreedor),
+      }))))
+      .catch(e => setErrorMsg(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoadingLines(false));
   }, [sociedadId, selectedPeriodo]);
 
@@ -266,13 +273,14 @@ function BssCard({ sociedadId }: { sociedadId: string }) {
 
   return (
     <Card icon={<Table2 size={15} />} title="Balance de Sumas y Saldos">
-      {loadingPeriodos ? <Spinner /> : periodos.length === 0 ? (
+      {errorMsg && <Err msg={errorMsg} />}
+      {loadingPeriodos ? <Spinner /> : periodos.length === 0 && !errorMsg ? (
         <div className="flex flex-col items-center py-10 gap-3 text-zinc-600">
           <Table2 size={32} className="text-zinc-700" />
           <p className="text-xs font-bold uppercase tracking-widest">Sin datos importados</p>
           <p className="text-[11px] text-zinc-600">Sube el BSS desde Datos Maestros → Contabilidad</p>
         </div>
-      ) : (
+      ) : periodos.length > 0 ? (
         <div className="space-y-4">
           {/* Selector de período */}
           <div className="flex items-center gap-3">
@@ -330,7 +338,7 @@ function BssCard({ sociedadId }: { sociedadId: string }) {
             </div>
           )}
         </div>
-      )}
+      ) : null}
     </Card>
   );
 }

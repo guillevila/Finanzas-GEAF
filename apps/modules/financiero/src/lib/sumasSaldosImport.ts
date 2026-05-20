@@ -115,11 +115,25 @@ export type BalanceSumasSaldosRow = {
 };
 
 export async function getPeriodosBySociedad(sociedadId: string): Promise<PeriodoImportado[]> {
+  // Consulta la tabla directamente (la vista v_balance_periodos requiere GRANT adicional sobre anon)
   const res = await req(
     'GET',
-    `v_balance_periodos?sociedad_id=eq.${encodeURIComponent(sociedadId)}&select=sociedad_id,periodo,lineas,importado_en&order=periodo.desc`,
+    `balance_sumas_saldos?sociedad_id=eq.${encodeURIComponent(sociedadId)}&select=periodo,created_at&order=periodo.desc`,
   );
-  return res.json() as Promise<PeriodoImportado[]>;
+  const rows = await res.json() as { periodo: string; created_at: string }[];
+  // Agregar por período en cliente (evita depender de la vista)
+  const map = new Map<string, { count: number; latest: string }>();
+  for (const r of rows) {
+    const cur = map.get(r.periodo);
+    if (cur) { cur.count++; }
+    else { map.set(r.periodo, { count: 1, latest: r.created_at }); }
+  }
+  return Array.from(map.entries()).map(([periodo, { count, latest }]) => ({
+    sociedad_id: sociedadId,
+    periodo,
+    lineas: count,
+    importado_en: latest,
+  }));
 }
 
 export async function getLineasBSS(sociedadId: string, periodo: string): Promise<BalanceSumasSaldosRow[]> {
