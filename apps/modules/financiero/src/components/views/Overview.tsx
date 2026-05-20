@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { KPICard } from '@alsari/ui';
 import { formatCurrency, parseCurrency } from '@alsari/utils';
-import { Wallet, Landmark, Briefcase, Scale, Banknote, BookOpen } from 'lucide-react';
+import { Wallet, Landmark, Briefcase, Scale, Banknote, BookOpen, Table2 } from 'lucide-react';
 import type { DashboardData, SocietyOption } from '@alsari/types';
 import { NAVSection } from './NAVSection';
+import { BssSaldosSection } from './BssSaldosSection';
 
 type OverviewProps = {
   data: DashboardData;
@@ -246,6 +247,22 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
           }
         />
       </div>
+
+      {/* ── Sumas y Saldos ─────────────────────────────────────────────── */}
+      {selectedSociety.idRef !== null && (
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+              <Table2 className="text-blue-400" size={24} />
+              Sumas y Saldos
+            </h2>
+            <p className="text-xs text-zinc-500 mt-2 font-medium">
+              Detalle de cuentas PGC del último balance importado
+            </p>
+          </div>
+          <BssSaldosSection societyIdRef={selectedSociety.idRef} />
+        </div>
+      )}
 
     </div>
   );

@@ -4,8 +4,7 @@ import type { SociedadRow, KpisSocRow } from '../../lib/maestroParser';
 import type { ActivoPatrimonio } from '@alsari/types';
 import { updateSociedad, getKpisSociedad, saveKpisSociedad } from '../../lib/maestroImport';
 import { getActivosBySociedad } from '../../lib/patrimonioImport';
-import { getPeriodosBySociedad, getLineasBSS } from '../../lib/sumasSaldosImport';
-import type { PeriodoImportado, BalanceSumasSaldosRow } from '../../lib/sumasSaldosImport';
+import { BssSaldosSection } from './BssSaldosSection';
 import { BalanceView } from './BalanceView';
 import { formatCurrency } from '@alsari/utils';
 
@@ -217,129 +216,10 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
       </Card>
 
       {/* ── Balance de Sumas y Saldos ─────────────────────────────────────── */}
-      <BssCard sociedadId={sociedad.id_ref} />
+      <Card icon={<Table2 size={15} />} title="Balance de Sumas y Saldos">
+        <BssSaldosSection societyIdRef={sociedad.id_ref} />
+      </Card>
     </div>
-  );
-}
-
-// ── BSS Card ───────────────────────────────────────────────────────────────────
-
-function fmtPeriodoBss(iso: string): string {
-  const d = new Date(iso + 'T00:00:00');
-  return d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-}
-
-function fmtEur(n: number): string {
-  if (n === 0) return '—';
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
-}
-
-function BssCard({ sociedadId }: { sociedadId: string }) {
-  const [periodos, setPeriodos] = useState<PeriodoImportado[]>([]);
-  const [selectedPeriodo, setSelectedPeriodo] = useState('');
-  const [lines, setLines] = useState<BalanceSumasSaldosRow[]>([]);
-  const [loadingPeriodos, setLoadingPeriodos] = useState(true);
-  const [loadingLines, setLoadingLines] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    setLoadingPeriodos(true);
-    setErrorMsg(null);
-    getPeriodosBySociedad(sociedadId)
-      .then(ps => {
-        setPeriodos(ps);
-        if (ps.length > 0) setSelectedPeriodo(ps[0]!.periodo);
-      })
-      .catch(e => setErrorMsg(e instanceof Error ? e.message : String(e)))
-      .finally(() => setLoadingPeriodos(false));
-  }, [sociedadId]);
-
-  useEffect(() => {
-    if (!selectedPeriodo) { setLines([]); return; }
-    setLoadingLines(true);
-    getLineasBSS(sociedadId, selectedPeriodo)
-      .then(rows => setLines(rows.map(r => ({
-        ...r,
-        // Supabase devuelve NUMERIC como string en algunos entornos
-        saldo_deudor:   Number(r.saldo_deudor),
-        saldo_acreedor: Number(r.saldo_acreedor),
-      }))))
-      .catch(e => setErrorMsg(e instanceof Error ? e.message : String(e)))
-      .finally(() => setLoadingLines(false));
-  }, [sociedadId, selectedPeriodo]);
-
-  const totalD = lines.reduce((s, l) => s + l.saldo_deudor, 0);
-  const totalA = lines.reduce((s, l) => s + l.saldo_acreedor, 0);
-
-  return (
-    <Card icon={<Table2 size={15} />} title="Balance de Sumas y Saldos">
-      {errorMsg && <Err msg={errorMsg} />}
-      {loadingPeriodos ? <Spinner /> : periodos.length === 0 && !errorMsg ? (
-        <div className="flex flex-col items-center py-10 gap-3 text-zinc-600">
-          <Table2 size={32} className="text-zinc-700" />
-          <p className="text-xs font-bold uppercase tracking-widest">Sin datos importados</p>
-          <p className="text-[11px] text-zinc-600">Sube el BSS desde Datos Maestros → Contabilidad</p>
-        </div>
-      ) : periodos.length > 0 ? (
-        <div className="space-y-4">
-          {/* Selector de período */}
-          <div className="flex items-center gap-3">
-            <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest shrink-0">Período</p>
-            <select
-              value={selectedPeriodo}
-              onChange={e => setSelectedPeriodo(e.target.value)}
-              className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500/50"
-            >
-              {periodos.map(p => (
-                <option key={p.periodo} value={p.periodo}>
-                  {fmtPeriodoBss(p.periodo)} · {p.lineas} cuentas
-                </option>
-              ))}
-            </select>
-            {loadingLines && <RefreshCw size={12} className="animate-spin text-zinc-500" />}
-          </div>
-
-          {/* Tabla */}
-          {!loadingLines && lines.length > 0 && (
-            <div className="rounded-xl border border-white/5 overflow-hidden">
-              {/* Cabecera */}
-              <div className="grid grid-cols-[110px_1fr_140px_140px] gap-3 px-4 py-2.5 bg-zinc-900/80 text-[9px] font-black text-zinc-500 uppercase tracking-widest border-b border-white/5">
-                <span>Cuenta</span>
-                <span>Descripción</span>
-                <span className="text-right">Saldo Deudor</span>
-                <span className="text-right">Saldo Acreedor</span>
-              </div>
-
-              {/* Filas */}
-              <div className="divide-y divide-white/[0.03] max-h-[520px] overflow-y-auto">
-                {lines.map((l, i) => (
-                  <div
-                    key={l.cuenta}
-                    className={`grid grid-cols-[110px_1fr_140px_140px] gap-3 px-4 py-2 items-center text-xs ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}
-                  >
-                    <span className="font-mono text-zinc-400 text-[11px]">{l.cuenta}</span>
-                    <span className="text-zinc-300 truncate" title={l.descripcion ?? ''}>{l.descripcion ?? '—'}</span>
-                    <span className="text-right font-mono text-[11px] text-zinc-300">
-                      {l.saldo_deudor > 0 ? fmtEur(l.saldo_deudor) : <span className="text-zinc-700">—</span>}
-                    </span>
-                    <span className="text-right font-mono text-[11px] text-zinc-300">
-                      {l.saldo_acreedor > 0 ? fmtEur(l.saldo_acreedor) : <span className="text-zinc-700">—</span>}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Totales */}
-              <div className="grid grid-cols-[110px_1fr_140px_140px] gap-3 px-4 py-3 bg-zinc-900/60 border-t border-white/10 text-xs font-black">
-                <span className="col-span-2 text-zinc-500 uppercase tracking-widest text-[9px] self-center">Total</span>
-                <span className="text-right font-mono text-white">{fmtEur(totalD)}</span>
-                <span className="text-right font-mono text-white">{fmtEur(totalA)}</span>
-              </div>
-            </div>
-          )}
-        </div>
-      ) : null}
-    </Card>
   );
 }
 
