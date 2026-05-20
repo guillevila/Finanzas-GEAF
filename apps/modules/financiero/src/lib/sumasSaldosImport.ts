@@ -104,3 +104,28 @@ export async function uploadSumasSaldos(
 export async function deletePeriodo(sociedadId: string, periodo: string): Promise<void> {
   await req('DELETE', `balance_sumas_saldos?sociedad_id=eq.${encodeURIComponent(sociedadId)}&periodo=eq.${periodo}`);
 }
+
+// ── Consulta por sociedad ─────────────────────────────────────────────────────
+
+export type BalanceSumasSaldosRow = {
+  cuenta: string;
+  descripcion: string | null;
+  saldo_deudor: number;
+  saldo_acreedor: number;
+};
+
+export async function getPeriodosBySociedad(sociedadId: string): Promise<PeriodoImportado[]> {
+  const res = await req(
+    'GET',
+    `v_balance_periodos?sociedad_id=eq.${encodeURIComponent(sociedadId)}&select=sociedad_id,periodo,lineas,importado_en&order=periodo.desc`,
+  );
+  return res.json() as Promise<PeriodoImportado[]>;
+}
+
+export async function getLineasBSS(sociedadId: string, periodo: string): Promise<BalanceSumasSaldosRow[]> {
+  const res = await req(
+    'GET',
+    `balance_sumas_saldos?sociedad_id=eq.${encodeURIComponent(sociedadId)}&periodo=eq.${periodo}&select=cuenta,descripcion,saldo_deudor,saldo_acreedor&order=cuenta.asc`,
+  );
+  return res.json() as Promise<BalanceSumasSaldosRow[]>;
+}
