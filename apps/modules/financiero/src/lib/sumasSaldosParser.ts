@@ -243,8 +243,9 @@ function deriveKpis(rows: BalanceLine[]): DerivedKpis {
   // Tesorería: 57x
   const caja_disponible = sumD(pre(['570', '571', '572', '573', '574', '575', '576']));
 
-  // Deuda bancaria LP: 17x
-  const deuda_bancaria_lp = sumA(pre(['170', '171', '172', '173', '174', '175', '176', '177']));
+  // Deuda bancaria LP: solo 170x (Deudas con entidades de crédito LP)
+  // 171-177 son deuda financiera genérica, leasing, proveedores inmovilizado LP, etc. → van al pasivo_no_corriente pero no son "bancarias"
+  const deuda_bancaria_lp = sumA(pre(['170']));
 
   // Deuda bancaria CP: solo entidades de crédito (520x) e intereses bancarios (527x)
   // 523 = Proveedores inmovilizado CP, 524 = Leasing CP, 525-526 = otros → NO son bancarias
