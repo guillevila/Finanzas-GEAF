@@ -255,24 +255,32 @@ function deriveKpis(rows: BalanceLine[]): DerivedKpis {
 
   const deuda_financiera_neta = deuda_bancaria - caja_disponible;
 
-  // Patrimonio neto: grupos 10-14 (saldo neto acreedor)
-  const patrimonio_neto = netA(pre(['10', '11', '12', '13', '14']));
+  // Patrimonio neto: grupos 10-13 (saldo neto acreedor) + resultado del período
+  // El grupo 14 (provisiones LP) NO es PN, va a pasivo no corriente.
+  // Durante el año, la 12900000 no está cerrada: hay que sumar 7xx ingresos - 6xx gastos.
+  const pn_balance = netA(pre(['10', '11', '12', '13']));
+  const resultado_periodo =
+    rows.filter(r => /^7/.test(r.cuenta)).reduce((s, r) => s + r.saldo_acreedor, 0) -
+    rows.filter(r => /^6/.test(r.cuenta)).reduce((s, r) => s + r.saldo_deudor, 0);
+  const patrimonio_neto = pn_balance + resultado_periodo;
 
-  // Activo no corriente: grupo 2
+  // Activo no corriente: grupo 2 — suma con SIGNO para netear amortización acumulada (28x)
+  // y deterioros (29x) que tienen saldo acreedor y reducen el valor contable neto.
   const activo_no_corriente = rows
     .filter(r => /^2/.test(r.cuenta))
-    .reduce((s, r) => s + Math.max(0, r.saldo_deudor - r.saldo_acreedor), 0);
+    .reduce((s, r) => s + r.saldo_deudor - r.saldo_acreedor, 0);
 
-  // Activo corriente: grupos 3, 4, 5 (posición deudora neta)
+  // Activo corriente: grupos 3, 4, 5 — posición deudora (Max evita que pasivos del grupo
+  // 4-5 aporten negativamente; los deterioros de existencias 39x se netean correctamente)
   const activo_corriente = rows
     .filter(r => /^[345]/.test(r.cuenta))
     .reduce((s, r) => s + Math.max(0, r.saldo_deudor - r.saldo_acreedor), 0);
 
   const activo_total = activo_no_corriente + activo_corriente;
 
-  // Pasivo no corriente: 15x, 16x, 17x, 18x (posición acreedora neta)
+  // Pasivo no corriente: 14x (provisiones), 15x, 16x, 17x, 18x (posición acreedora neta)
   const pasivo_no_corriente = rows
-    .filter(r => /^1[5678]/.test(r.cuenta))
+    .filter(r => /^1[45678]/.test(r.cuenta))
     .reduce((s, r) => s + Math.max(0, r.saldo_acreedor - r.saldo_deudor), 0);
 
   // Pasivo corriente: grupos 4, 5 excepto 57x (posición acreedora neta)
