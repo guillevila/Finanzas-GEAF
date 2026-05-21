@@ -101,6 +101,7 @@ export type FacturaRecibida = {
   proyecto_id_ref: string | null;
   estado: EstadoFacturaRecibida;
   movimiento_id: string | null;
+  cuenta_gasto: string | null;
   ocr_raw: Record<string, unknown> | null;
   ocr_confianza: OcrConfianza | null;
   archivo_url: string | null;
