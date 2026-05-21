@@ -8,11 +8,13 @@ type Props = {
   config: ConfiguracionContabilidad | null;
   userEmail: string | null;
   isPrivateMode: boolean;
+  sessionPdfUrl?: string | undefined;   // ObjectURL del PDF subido en esta sesión
   onClose: () => void;
   onUpdate: (f: FacturaRecibida) => void;
 };
 
-export function FacturaModal({ factura, config, userEmail, isPrivateMode, onClose, onUpdate }: Props) {
+export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessionPdfUrl, onClose, onUpdate }: Props) {
+  // localPdfUrl: URL arrastrada manualmente por el usuario (solo si no hay otra)
   const [localPdfUrl, setLocalPdfUrl] = useState<string | null>(null);
   const [dragging, setDragging]       = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -24,7 +26,7 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, onClos
     return () => document.removeEventListener('keydown', handler);
   }, [onClose]);
 
-  // Limpiar ObjectURL al desmontar
+  // Limpiar ObjectURL manual al desmontar (el sessionPdfUrl lo gestiona el padre)
   useEffect(() => {
     return () => { if (localPdfUrl) URL.revokeObjectURL(localPdfUrl); };
   }, [localPdfUrl]);
@@ -49,7 +51,8 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, onClos
     if (f) handleFile(f);
   };
 
-  const pdfUrl = factura.archivo_url ?? localPdfUrl;
+  // Prioridad: URL persistida en BD > PDF de esta sesión > PDF arrastrado manualmente
+  const pdfUrl = factura.archivo_url ?? sessionPdfUrl ?? localPdfUrl;
 
   return (
     // Overlay full-screen
@@ -135,10 +138,12 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, onClos
               </div>
             )}
 
-            {/* Barra de ruta cuando ya hay PDF local */}
-            {localPdfUrl && !factura.archivo_url && (
+            {/* Barra inferior — solo cuando el PDF no está en BD */}
+            {!factura.archivo_url && pdfUrl && (
               <div className="flex items-center gap-2 px-4 py-2 border-t border-white/[0.06] bg-zinc-900/60 shrink-0">
-                <span className="text-[10px] text-zinc-600 flex-1">Vista local — no persistida</span>
+                <span className="text-[10px] text-zinc-600 flex-1">
+                  {sessionPdfUrl && !localPdfUrl ? 'PDF de la sesión actual' : 'Vista local — no persistida'}
+                </span>
                 <button
                   onClick={() => fileRef.current?.click()}
                   className="text-[10px] font-bold text-zinc-500 hover:text-zinc-300 transition-colors"

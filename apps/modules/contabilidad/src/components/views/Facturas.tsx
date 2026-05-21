@@ -41,7 +41,7 @@ function UploadZone({
   sociedades, onCreated,
 }: {
   sociedades: { id: string; nombre: string }[];
-  onCreated: (f: FacturaRecibida) => void;
+  onCreated: (f: FacturaRecibida, file: File) => void;
 }) {
   const [state, setState]       = useState<UploadState>('idle');
   const [sociedad, setSociedad] = useState(sociedades[0]?.id ?? '');
@@ -55,7 +55,7 @@ function UploadZone({
     setErr('');
     try {
       const factura = await procesarFacturaPdf(file, sociedad);
-      onCreated(factura);
+      onCreated(factura, file);
       setState('done');
       setTimeout(() => setState('idle'), 2000);
     } catch (e) {
@@ -274,6 +274,8 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
   const [selected, setSelected]       = useState<FacturaRecibida | null>(null);
   const [showConfig, setShowConfig]   = useState(false);
   const [showUpload, setShowUpload]   = useState(true);
+  // URLs locales de PDFs subidos en esta sesión (factura.id → objectURL)
+  const [sessionPdfUrls, setSessionPdfUrls] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -300,7 +302,10 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
       return acc;
     }, {});
 
-  const handleCreated = (f: FacturaRecibida) => {
+  const handleCreated = (f: FacturaRecibida, file: File) => {
+    // Guardamos ObjectURL del PDF para mostrarlo en el modal sin volver a subirlo
+    const objectUrl = URL.createObjectURL(file);
+    setSessionPdfUrls(prev => ({ ...prev, [f.id]: objectUrl }));
     setFacturas(prev => [f, ...prev]);
     setSelected(f);
     setFiltro('borrador_ocr');
@@ -424,6 +429,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
           config={config}
           userEmail={userEmail}
           isPrivateMode={isPrivateMode}
+          sessionPdfUrl={sessionPdfUrls[selected.id]}
           onClose={() => setSelected(null)}
           onUpdate={updated => {
             handleUpdate(updated);
