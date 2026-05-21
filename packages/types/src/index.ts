@@ -17,6 +17,7 @@ export type {
   CategoriaActivo,
   PersonaPatrimonio,
   ActivoPatrimonio,
+  CapexActivo,
 } from './financial';
 
 export type {
@@ -27,3 +28,26 @@ export type {
 } from './workspace';
 
 export type { InvoiceStatus, UserRole, Invoice } from './invoices';
+
+export type {
+  BancoOrigen,
+  CategoriaMovimiento,
+  MovimientoBancario,
+  LineaFactura,
+  EstadoFacturaRecibida,
+  FacturaRecibida,
+  EstadoFacturaEmitida,
+  FacturaEmitida,
+  LineaAsiento,
+  EstadoAsientoBorrador,
+  AsientoBorrador,
+  FuenteAsientoOficial,
+  EstadoReconciliacion,
+  AsientoOficial,
+  PlanCuenta,
+  ReglaCategorizacion,
+  TipoReconciliacion,
+  ReconciliacionItem,
+  MovimientoCsvRaw,
+  ResultadoImportacion,
+} from './contabilidad';

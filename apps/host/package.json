@@ -11,6 +11,7 @@
     "clean": "rimraf .next .turbo"
   },
   "dependencies": {
+    "@alsari/contabilidad": "workspace:*",
     "@alsari/facturas": "workspace:*",
     "@alsari/financiero": "workspace:*",
     "@alsari/types": "workspace:*",

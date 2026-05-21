@@ -1,0 +1,108 @@
+import {
+  LayoutDashboard, ArrowUpDown, FileText,
+  BookOpen, GitMerge, Eye, EyeOff,
+} from 'lucide-react';
+
+export type ContabilidadView =
+  | 'dashboard' | 'movimientos' | 'facturas' | 'diario' | 'reconciliacion';
+
+type NavItem = {
+  id: ContabilidadView;
+  label: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  on: string;
+  ico: string;
+};
+
+const SECTIONS: { label: string; items: NavItem[] }[] = [
+  {
+    label: 'CONTABILIDAD',
+    items: [
+      { id: 'dashboard',   label: 'Dashboard',      icon: LayoutDashboard, on: 'bg-blue-600/10 border-blue-500/30 text-blue-200',       ico: 'bg-blue-600/20 text-blue-400' },
+      { id: 'movimientos', label: 'Movimientos',    icon: ArrowUpDown,     on: 'bg-violet-600/10 border-violet-500/30 text-violet-200', ico: 'bg-violet-600/20 text-violet-400' },
+      { id: 'facturas',    label: 'Facturas',       icon: FileText,        on: 'bg-emerald-600/10 border-emerald-500/30 text-emerald-200', ico: 'bg-emerald-600/20 text-emerald-400' },
+    ],
+  },
+  {
+    label: 'LIBRO CONTABLE',
+    items: [
+      { id: 'diario',         label: 'Diario Borrador', icon: BookOpen,  on: 'bg-amber-600/10 border-amber-500/30 text-amber-200', ico: 'bg-amber-600/20 text-amber-400' },
+      { id: 'reconciliacion', label: 'Reconciliación',  icon: GitMerge,  on: 'bg-rose-600/10 border-rose-500/30 text-rose-200',    ico: 'bg-rose-600/20 text-rose-400' },
+    ],
+  },
+];
+
+type Props = {
+  selectedView: ContabilidadView;
+  isPrivateMode: boolean;
+  onViewChange: (v: ContabilidadView) => void;
+  onTogglePrivacy: () => void;
+};
+
+export function ContabilidadSidebar({
+  selectedView, isPrivateMode, onViewChange, onTogglePrivacy,
+}: Props) {
+  return (
+    <div className="w-72 h-screen fixed left-16 top-0 bg-zinc-950 border-r border-white/5 flex flex-col z-50 overflow-hidden">
+
+      <div className="h-16 flex items-center justify-center border-b border-white/5 shrink-0">
+        <img
+          src="/logo.png" alt="Alsari Capital"
+          className="h-8 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
+          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+        />
+      </div>
+
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {SECTIONS.map(section => (
+          <div key={section.label}>
+            <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-2 mb-1.5">
+              {section.label}
+            </p>
+            <div className="space-y-0.5">
+              {section.items.map(item => {
+                const active = selectedView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onViewChange(item.id)}
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-[13px] font-bold
+                      ${active
+                        ? `${item.on} border`
+                        : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'
+                      }`}
+                  >
+                    <div className={`p-1.5 rounded-md transition-all ${active ? item.ico : 'text-zinc-600'}`}>
+                      <item.icon size={13} />
+                    </div>
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="px-3 py-3 border-t border-white/5 shrink-0 space-y-1">
+        <button
+          onClick={onTogglePrivacy}
+          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-[13px] font-bold
+            ${isPrivateMode
+              ? 'bg-amber-500/10 border-amber-500/20 text-amber-200'
+              : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'
+            }`}
+        >
+          <div className={`p-1.5 rounded-md ${isPrivateMode ? 'bg-amber-500/20 text-amber-400' : 'text-zinc-600'}`}>
+            {isPrivateMode ? <EyeOff size={13} /> : <Eye size={13} />}
+          </div>
+          Modo Privado
+        </button>
+        <div className="flex items-center justify-center gap-2 py-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <p className="text-[8px] text-zinc-700 font-mono uppercase tracking-[0.2em]">System Online</p>
+        </div>
+      </div>
+    </div>
+  );
+}

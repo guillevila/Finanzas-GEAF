@@ -16,6 +16,23 @@
   .glass-header {
     @apply bg-zinc-950/80 backdrop-blur-xl border-b border-white/5;
   }
+
+  /* Shared form utilities — used by embedded modules (contabilidad, etc.) */
+  .field-label {
+    @apply block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1;
+  }
+  .field-input {
+    @apply w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white
+           placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors;
+    color-scheme: dark;
+  }
+}
+
+/* Force dark color-scheme on all native form controls — prevents white backgrounds on Windows Chrome */
+select,
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+textarea {
+  color-scheme: dark;
 }
 
 /* Custom scrollbar — Quiet Luxury dark theme */
