@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { BarChart2, Receipt, ChevronRight, Activity } from 'lucide-react';
+import { BarChart2, BookOpen, ChevronRight, Activity } from 'lucide-react';
 
 const modules = [
   {
@@ -14,10 +14,10 @@ const modules = [
     dot: 'bg-blue-400',
   },
   {
-    href: '/facturas',
-    label: 'Facturas',
-    description: 'Gestión del ciclo de facturas: pendientes, en revisión y pagadas.',
-    icon: Receipt,
+    href: '/contabilidad',
+    label: 'Contabilidad',
+    description: 'Facturas con OCR, movimientos bancarios, asientos PGC y reconciliación.',
+    icon: BookOpen,
     color: 'text-purple-400',
     bg: 'bg-purple-500/10',
     border: 'border-purple-500/20',
