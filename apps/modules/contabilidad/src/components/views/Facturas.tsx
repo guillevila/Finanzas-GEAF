@@ -17,20 +17,20 @@ import type {
 const ESTADO_META: Record<EstadoFacturaRecibida, {
   label: string; color: string; icon: React.ComponentType<{ size?: number }>;
 }> = {
-  borrador_ocr:   { label: 'Por revisar',    color: 'text-amber-300   bg-amber-500/15   border-amber-500/20',  icon: AlertTriangle },
-  revision_javi:  { label: 'Pendiente Javi', color: 'text-blue-300    bg-blue-500/15    border-blue-500/20',   icon: Clock },
-  pendiente_pago: { label: 'Pendiente pago', color: 'text-violet-300  bg-violet-500/15  border-violet-500/20', icon: CreditCard },
-  pagada:         { label: 'Pagada',         color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/20',icon: CheckCircle },
-  rechazada:      { label: 'Rechazada',      color: 'text-red-400     bg-red-500/15     border-red-500/20',    icon: XCircle },
+  validacion: { label: 'Por validar',    color: 'text-amber-300   bg-amber-500/15   border-amber-500/20',  icon: AlertTriangle },
+  revision:   { label: 'En revisión',    color: 'text-blue-300    bg-blue-500/15    border-blue-500/20',   icon: Clock },
+  pago:       { label: 'Pendiente pago', color: 'text-violet-300  bg-violet-500/15  border-violet-500/20', icon: CreditCard },
+  pagada:     { label: 'Pagada',         color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/20',icon: CheckCircle },
+  rechazada:  { label: 'Rechazada',      color: 'text-red-400     bg-red-500/15     border-red-500/20',    icon: XCircle },
 };
 
 const FILTROS: Array<{ key: EstadoFacturaRecibida | 'todas'; label: string }> = [
-  { key: 'todas',         label: 'Todas' },
-  { key: 'borrador_ocr',  label: 'Por revisar' },
-  { key: 'revision_javi', label: 'Pend. Javi' },
-  { key: 'pendiente_pago',label: 'Pend. pago' },
-  { key: 'pagada',        label: 'Pagadas' },
-  { key: 'rechazada',     label: 'Rechazadas' },
+  { key: 'todas',      label: 'Todas' },
+  { key: 'validacion', label: 'Por validar' },
+  { key: 'revision',   label: 'En revisión' },
+  { key: 'pago',       label: 'Pend. pago' },
+  { key: 'pagada',     label: 'Pagadas' },
+  { key: 'rechazada',  label: 'Rechazadas' },
 ];
 
 // ── UploadZone ────────────────────────────────────────────────────────────────
@@ -294,7 +294,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
     ? facturas
     : facturas.filter(f => f.estado === filtro);
 
-  const counts = (['borrador_ocr', 'revision_javi', 'pendiente_pago'] as EstadoFacturaRecibida[])
+  const counts = (['validacion', 'revision', 'pago'] as EstadoFacturaRecibida[])
     .reduce<Partial<Record<EstadoFacturaRecibida, number>>>((acc, e) => {
       acc[e] = facturas.filter(f => f.estado === e).length;
       return acc;
@@ -303,7 +303,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
   const handleCreated = (f: FacturaRecibida) => {
     setFacturas(prev => [f, ...prev]);
     setSelected(f);
-    setFiltro('borrador_ocr');
+    setFiltro('validacion');
     setShowUpload(false);
   };
 

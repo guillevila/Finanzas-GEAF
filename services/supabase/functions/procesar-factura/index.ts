@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
       .from('facturas_recibidas')
       .insert({
         sociedad_id_ref:  sociedadId,
-        estado:           'borrador_ocr',
+        estado:           'validacion',
         proveedor_nombre: (extracted.proveedor_nombre as string) || 'Proveedor desconocido',
         proveedor_nif:    (extracted.proveedor_nif    as string | null)  ?? null,
         numero_factura:   (extracted.numero_factura   as string | null)  ?? null,
@@ -166,7 +166,27 @@ Deno.serve(async (req) => {
       });
     }
 
-    return new Response(JSON.stringify({ factura: data }), {
+    // ── 5. Subir PDF a Storage y guardar URL ──────────────────────────────────
+    let archivoUrl: string | null = null;
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storageKey = `recibidas/${data.id}/${safeName}`;
+      const { error: storageErr } = await supabase.storage
+        .from('facturas')
+        .upload(storageKey, bytes, {
+          contentType: file.type || 'application/pdf',
+          upsert: true,
+        });
+      if (!storageErr) {
+        const { data: urlData } = supabase.storage.from('facturas').getPublicUrl(storageKey);
+        archivoUrl = urlData.publicUrl;
+        await supabase.from('facturas_recibidas')
+          .update({ archivo_url: archivoUrl })
+          .eq('id', data.id);
+      }
+    } catch { /* Storage es opcional; no bloquea la respuesta */ }
+
+    return new Response(JSON.stringify({ factura: { ...data, archivo_url: archivoUrl } }), {
       headers: { ...CORS, 'Content-Type': 'application/json' },
     });
 
