@@ -7,7 +7,7 @@ import {
   avanzarEstadoFactura, registrarCorreccionOcr, insertAsientoBorrador,
 } from '../lib/contabilidadApi';
 
-// ── PGC accounts catalog ──────────────────────────────────────────────────────
+// ── PGC catalog ───────────────────────────────────────────────────────────────
 
 const CUENTAS_GASTO = [
   { codigo: '600', descripcion: 'Compras de mercancías' },
@@ -26,40 +26,36 @@ const CUENTAS_GASTO = [
 
 function sugerirCuenta(concepto: string, proveedor: string): string {
   const t = (concepto + ' ' + proveedor).toLowerCase();
-  if (/arrendamiento|alquiler/.test(t))              return '621';
-  if (/reparaci|reforma|obra|mantenimiento/.test(t)) return '622';
+  if (/arrendamiento|alquiler/.test(t))                        return '621';
+  if (/reparaci|reforma|obra|mantenimiento/.test(t))           return '622';
   if (/notari|abogad|asesor|gestor|consultor|honorario/.test(t)) return '623';
-  if (/seguro/.test(t))                              return '625';
-  if (/banco|comisi[oó]n|custodia/.test(t))         return '626';
-  if (/publicidad|marketing/.test(t))               return '627';
-  if (/agua|luz|electricidad|gas|suministro/.test(t)) return '628';
-  if (/material|construcci|sanitar/.test(t))         return '600';
-  if (/impuesto|tasa|tributo/.test(t))               return '631';
-  if (/sueldo|n[oó]mina|salario/.test(t))           return '641';
+  if (/seguro/.test(t))                                         return '625';
+  if (/banco|comisi[oó]n|custodia/.test(t))                    return '626';
+  if (/publicidad|marketing/.test(t))                          return '627';
+  if (/agua|luz|electricidad|gas|suministro/.test(t))          return '628';
+  if (/material|construcci|sanitar/.test(t))                   return '600';
+  if (/impuesto|tasa|tributo/.test(t))                         return '631';
+  if (/sueldo|n[oó]mina|salario/.test(t))                     return '641';
   return '629';
 }
 
-// ── Accounting entry builder ──────────────────────────────────────────────────
-
 function buildLineasAsiento(
-  cuentaGasto: string,
-  base: number,
-  cuotaIva: number,
-  retencion: number,
-  totalPagar: number,
+  cuentaGasto: string, base: number, cuotaIva: number,
+  retencion: number, totalPagar: number,
 ): LineaAsiento[] {
   const desc = CUENTAS_GASTO.find(c => c.codigo === cuentaGasto)?.descripcion ?? 'Gasto';
-  const lineas: LineaAsiento[] = [];
-  lineas.push({ cuenta_codigo: cuentaGasto, cuenta_descripcion: desc,  debe: base,     haber: 0 });
+  const lineas: LineaAsiento[] = [
+    { cuenta_codigo: cuentaGasto, cuenta_descripcion: desc, debe: base, haber: 0 },
+  ];
   if (cuotaIva > 0)
     lineas.push({ cuenta_codigo: '472', cuenta_descripcion: 'H.P. IVA soportado', debe: cuotaIva, haber: 0 });
   if (retencion > 0)
-    lineas.push({ cuenta_codigo: '4751', cuenta_descripcion: 'H.P. acreedora retenciones', debe: 0, haber: retencion });
-  lineas.push({ cuenta_codigo: '400',  cuenta_descripcion: 'Proveedores',         debe: 0,        haber: totalPagar });
+    lineas.push({ cuenta_codigo: '4751', cuenta_descripcion: 'H.P. retenciones IRPF', debe: 0, haber: retencion });
+  lineas.push({ cuenta_codigo: '400', cuenta_descripcion: 'Proveedores', debe: 0, haber: totalPagar });
   return lineas;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Auth helpers ──────────────────────────────────────────────────────────────
 
 function detectarRol(email: string | null, config: ConfiguracionContabilidad | null): RolAprobacion | null {
   if (!email || !config) return null;
@@ -74,12 +70,16 @@ function esTestMode(config: ConfiguracionContabilidad | null): boolean {
   return config.email_guille === config.email_javi && config.email_guille === config.email_alicia;
 }
 
-function dot(c: number | undefined): string {
+// ── OCR dot ───────────────────────────────────────────────────────────────────
+
+function dot(c: number | undefined) {
   if (c === undefined) return 'bg-zinc-600';
-  if (c >= 0.85) return 'bg-emerald-500';
+  if (c >= 0.85) return 'bg-emerald-400';
   if (c >= 0.50) return 'bg-amber-400';
-  return 'bg-red-500';
+  return 'bg-red-400';
 }
+
+// ── Estado badge ──────────────────────────────────────────────────────────────
 
 const ESTADO_LABEL: Record<FacturaRecibida['estado'], string> = {
   borrador_ocr:   'Por revisar',
@@ -90,19 +90,14 @@ const ESTADO_LABEL: Record<FacturaRecibida['estado'], string> = {
 };
 
 const ESTADO_COLOR: Record<FacturaRecibida['estado'], string> = {
-  borrador_ocr:   'bg-amber-500/15 text-amber-300 border border-amber-500/20',
-  revision_javi:  'bg-blue-500/15 text-blue-300 border border-blue-500/20',
-  pendiente_pago: 'bg-violet-500/15 text-violet-300 border border-violet-500/20',
-  pagada:         'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20',
-  rechazada:      'bg-red-500/15 text-red-400 border border-red-500/20',
+  borrador_ocr:   'bg-amber-500/20 text-amber-300',
+  revision_javi:  'bg-blue-500/20 text-blue-300',
+  pendiente_pago: 'bg-violet-500/20 text-violet-300',
+  pagada:         'bg-emerald-500/20 text-emerald-300',
+  rechazada:      'bg-red-500/20 text-red-400',
 };
 
-function fmt(n: number, priv: boolean) {
-  if (priv) return '****';
-  return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-}
-
-// ── Field component ───────────────────────────────────────────────────────────
+// ── Field ─────────────────────────────────────────────────────────────────────
 
 function Field({
   label, value, onChange, confianza, type = 'text', disabled = false, required = false,
@@ -111,25 +106,25 @@ function Field({
   confianza?: number; type?: string; disabled?: boolean; required?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
-  const isHigh = confianza !== undefined && confianza >= 0.85 && !editing;
+  const isStatic = confianza !== undefined && confianza >= 0.85 && !editing;
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5">
-        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+    <div>
+      <div className="flex items-center gap-1.5 mb-1">
+        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">
           {label}{required && <span className="text-red-400 ml-0.5">*</span>}
         </span>
         {confianza !== undefined && (
-          <span className={`inline-block h-1.5 w-1.5 rounded-full shrink-0 ${dot(confianza)}`} />
+          <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dot(confianza)}`} />
         )}
       </div>
-      {isHigh ? (
-        <div className="flex items-center gap-2 group min-h-[32px]">
-          <span className="flex-1 text-sm text-white font-medium">
-            {value || <span className="text-zinc-600">—</span>}
+      {isStatic ? (
+        <div className="flex items-center gap-2 group h-8">
+          <span className="flex-1 text-sm font-medium text-white">
+            {value || <span className="text-zinc-600 font-normal">—</span>}
           </span>
           <button type="button" onClick={() => setEditing(true)} disabled={disabled}
-            className="opacity-0 group-hover:opacity-100 text-[10px] text-zinc-600 hover:text-zinc-400 transition-all">
+            className="opacity-0 group-hover:opacity-100 text-[9px] text-zinc-600 hover:text-zinc-400 transition-all shrink-0">
             editar
           </button>
         </div>
@@ -140,9 +135,22 @@ function Field({
           disabled={disabled}
           onBlur={() => setEditing(false)}
           autoFocus={editing}
-          className="w-full bg-zinc-800/60 border border-white/8 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/40 transition-colors [color-scheme:dark] disabled:opacity-40"
+          className="w-full h-8 bg-zinc-700/50 border border-white/10 rounded-lg px-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors [color-scheme:dark] disabled:opacity-40"
         />
       )}
+    </div>
+  );
+}
+
+// ── Section card ──────────────────────────────────────────────────────────────
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl bg-zinc-800/50 border border-white/[0.06] overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-white/[0.06]">
+        <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">{title}</p>
+      </div>
+      <div className="p-4">{children}</div>
     </div>
   );
 }
@@ -183,8 +191,8 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
   const c = factura.ocr_confianza as OcrConfianza | null;
 
   const [saving, setSaving] = useState(false);
-
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
+
   const [form, setForm] = useState<DraftForm>({
     proveedor_nombre:  factura.proveedor_nombre,
     proveedor_nif:     factura.proveedor_nif     ?? '',
@@ -203,7 +211,6 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
   });
 
   const set = (k: keyof DraftForm) => (v: string) => setForm(f => ({ ...f, [k]: v }));
-
   const isReadOnly = factura.estado === 'pagada' || factura.estado === 'rechazada';
 
   const cf = (campo: keyof OcrConfianza) => {
@@ -211,17 +218,25 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
     return v !== undefined ? ({ confianza: v } as const) : ({} as const);
   };
 
-  // Live accounting preview
-  const asientoPreview = useMemo(() => {
-    const base   = parseFloat(form.base_imponible)   || 0;
-    const cuota  = parseFloat(form.cuota_iva)         || 0;
-    const ret    = parseFloat(form.retencion_importe) || 0;
-    const total  = parseFloat(form.total)             || 0;
-    const pagar  = total - ret;
-    return buildLineasAsiento(form.cuenta_gasto, base, cuota, ret, pagar);
-  }, [form.base_imponible, form.cuota_iva, form.retencion_importe, form.total, form.cuenta_gasto]);
+  // Live totals
+  const base     = parseFloat(form.base_imponible)    || 0;
+  const cuotaIva = parseFloat(form.cuota_iva)          || 0;
+  const ret      = parseFloat(form.retencion_importe)  || 0;
+  const total    = parseFloat(form.total)              || 0;
+  const totalPagar = total - ret;
 
-  async function registrarCorrecciones(formFinal: DraftForm) {
+  // Live asiento preview
+  const asientoLineas = useMemo(
+    () => buildLineasAsiento(form.cuenta_gasto, base, cuotaIva, ret, totalPagar),
+    [form.cuenta_gasto, base, cuotaIva, ret, totalPagar],
+  );
+
+  const fmt = (n: number) => isPrivateMode ? '****'
+    : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+
+  // ── Actions ────────────────────────────────────────────────────────────────
+
+  async function registrarCorrecciones(f: DraftForm) {
     const raw = factura.ocr_raw as Record<string, unknown> | null;
     if (!raw) return;
     const campos: (keyof DraftForm)[] = [
@@ -231,17 +246,11 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
     ];
     await Promise.allSettled(campos.map(campo => {
       const ocrVal = String(raw[campo] ?? '');
-      return registrarCorreccionOcr(campo, ocrVal === formFinal[campo] || (!ocrVal && !formFinal[campo]));
+      return registrarCorreccionOcr(campo, ocrVal === f[campo] || (!ocrVal && !f[campo]));
     }));
   }
 
   function buildUpdates() {
-    const base  = parseFloat(form.base_imponible)    || 0;
-    const tiva  = parseFloat(form.tipo_iva)           || 21;
-    const civa  = parseFloat(form.cuota_iva)          || 0;
-    const rpct  = parseFloat(form.retencion_pct)      || 0;
-    const rimp  = parseFloat(form.retencion_importe)  || 0;
-    const total = parseFloat(form.total)              || 0;
     return {
       proveedor_nombre:  form.proveedor_nombre.trim() || 'Desconocido',
       ...(form.proveedor_nif    ? { proveedor_nif:     form.proveedor_nif }    : {}),
@@ -250,14 +259,10 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
       ...(form.concepto         ? { concepto:          form.concepto }         : {}),
       ...(form.notas            ? { notas:             form.notas }            : {}),
       fecha_factura:    form.fecha_factura,
-      base_imponible:   base,
-      tipo_iva:         tiva,
-      cuota_iva:        civa,
-      retencion_pct:    rpct,
-      retencion_importe:rimp,
-      total,
-      total_a_pagar:    total - rimp,
-      cuenta_gasto:     form.cuenta_gasto || null,
+      base_imponible:   base, tipo_iva: parseFloat(form.tipo_iva) || 21,
+      cuota_iva: cuotaIva, retencion_pct: parseFloat(form.retencion_pct) || 0,
+      retencion_importe: ret, total, total_a_pagar: totalPagar,
+      cuenta_gasto: form.cuenta_gasto || null,
     } as Partial<Omit<FacturaRecibida, 'id' | 'created_at' | 'updated_at'>>;
   }
 
@@ -266,7 +271,6 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
     try {
       await registrarCorrecciones(form);
       const updates = buildUpdates();
-      const total   = parseFloat(form.total) || 0;
       const umbral  = config?.umbral_aprobacion_javi ?? 1000;
       const nuevoEstado = factura.estado === 'revision_javi'
         ? 'pendiente_pago'
@@ -274,29 +278,24 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
 
       await avanzarEstadoFactura(factura.id, nuevoEstado, updates);
 
-      // Crear asiento borrador automáticamente
-      const base  = parseFloat(form.base_imponible)   || 0;
-      const cuota = parseFloat(form.cuota_iva)         || 0;
-      const ret   = parseFloat(form.retencion_importe) || 0;
-      const lineas = buildLineasAsiento(form.cuenta_gasto, base, cuota, ret, total - ret);
-      const totalDebe  = lineas.reduce((s, l) => s + l.debe,  0);
-      const totalHaber = lineas.reduce((s, l) => s + l.haber, 0);
+      const totalDebe  = asientoLineas.reduce((s, l) => s + l.debe,  0);
+      const totalHaber = asientoLineas.reduce((s, l) => s + l.haber, 0);
       await insertAsientoBorrador({
-        sociedad_id_ref:   factura.sociedad_id_ref,
-        fecha:             form.fecha_factura,
-        numero:            null,
-        concepto:          `Factura ${form.numero_factura || factura.id.slice(0, 8)} — ${form.proveedor_nombre}`,
-        lineas,
-        total_debe:        totalDebe,
-        total_haber:       totalHaber,
-        estado:            'borrador',
-        movimiento_id:     null,
-        factura_recibida_id: factura.id,
-        factura_emitida_id:  null,
+        sociedad_id_ref: factura.sociedad_id_ref,
+        fecha:           form.fecha_factura,
+        numero:          null,
+        concepto:        `Fra. ${form.numero_factura || factura.id.slice(0, 8)} — ${form.proveedor_nombre}`,
+        lineas:          asientoLineas,
+        total_debe:      totalDebe,
+        total_haber:     totalHaber,
+        estado:          'borrador',
+        movimiento_id:        null,
+        factura_recibida_id:  factura.id,
+        factura_emitida_id:   null,
       });
 
       onUpdate({ ...factura, ...updates, estado: nuevoEstado });
-    } catch { /* silently fail */ }
+    } catch { /* silently */ }
     setSaving(false);
   }
 
@@ -305,7 +304,7 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
     try {
       await avanzarEstadoFactura(factura.id, 'pagada');
       onUpdate({ ...factura, estado: 'pagada' });
-    } catch { /* silently fail */ }
+    } catch { /* silently */ }
     setSaving(false);
   }
 
@@ -314,96 +313,88 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
     try {
       await avanzarEstadoFactura(factura.id, 'rechazada');
       onUpdate({ ...factura, estado: 'rechazada' });
-    } catch { /* silently fail */ }
+    } catch { /* silently */ }
     setSaving(false);
   }
 
   const puedeAprobar =
     (factura.estado === 'borrador_ocr'  && (rol === 'guille' || test)) ||
     (factura.estado === 'revision_javi' && (rol === 'javi'   || test));
-  const puedePagar   = factura.estado === 'pendiente_pago' && (rol === 'alicia' || test);
+  const puedePagar    = factura.estado === 'pendiente_pago' && (rol === 'alicia' || test);
   const puedeRechazar = !isReadOnly && (puedeAprobar || puedePagar);
 
   const labelAprobar = factura.estado === 'revision_javi' ? 'Aprobar' :
-    (() => {
-      const total  = parseFloat(form.total) || 0;
-      const umbral = config?.umbral_aprobacion_javi ?? 1000;
-      return total > umbral ? 'Dar visto bueno → Javi' : 'Dar visto bueno';
-    })();
+    total > (config?.umbral_aprobacion_javi ?? 1000) ? 'Dar visto bueno → Javi' : 'Dar visto bueno';
 
-  const totalPagar = (parseFloat(form.total) || 0) - (parseFloat(form.retencion_importe) || 0);
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col h-full bg-zinc-950">
+    <div className="flex flex-col h-full bg-zinc-900">
 
-      {/* Header */}
-      <div className="flex items-start justify-between px-6 pt-6 pb-5 border-b border-white/5 shrink-0">
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest truncate">
-            {factura.proveedor_nif ?? 'Sin NIF'}
-          </p>
-          <p className="text-lg font-black text-white leading-tight truncate">{factura.proveedor_nombre}</p>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="text-3xl font-black text-white tracking-tight">
-              {isPrivateMode ? '€ ****' : fmt(factura.total, false)}
-            </span>
-            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${ESTADO_COLOR[factura.estado]}`}>
-              {ESTADO_LABEL[factura.estado]}
-            </span>
+      {/* ── Header ── */}
+      <div className="px-5 py-4 border-b border-white/[0.06] shrink-0 bg-zinc-900">
+        <div className="flex items-start justify-between">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold text-zinc-500 mb-0.5 font-mono">{factura.proveedor_nif ?? '—'}</p>
+            <p className="text-base font-black text-white leading-tight mb-2">{factura.proveedor_nombre}</p>
+            <div className="flex items-baseline gap-2.5 flex-wrap">
+              <span className="text-2xl font-black text-white tracking-tight">
+                {isPrivateMode ? '€ ****' : fmt(factura.total)}
+              </span>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${ESTADO_COLOR[factura.estado]}`}>
+                {ESTADO_LABEL[factura.estado]}
+              </span>
+            </div>
+            <p className="text-[11px] text-zinc-600 mt-1">{factura.fecha_factura}</p>
           </div>
-          <p className="text-xs text-zinc-500">{factura.fecha_factura}</p>
+          <button onClick={onClose} className="ml-3 p-1 text-zinc-600 hover:text-zinc-300 transition-colors shrink-0 -mt-0.5">
+            <X size={15} />
+          </button>
         </div>
-        <button onClick={onClose} className="ml-4 p-1 text-zinc-600 hover:text-zinc-300 transition-colors shrink-0">
-          <X size={16} />
-        </button>
+
+        {/* OCR badge row */}
+        {c && !isReadOnly && (
+          <div className="flex items-center gap-3 mt-3 text-[9px] text-zinc-600 font-bold uppercase tracking-widest">
+            <span>OCR</span>
+            <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400 inline-block" />Alta ≥85%</span>
+            <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-amber-400 inline-block" />Media</span>
+            <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-red-400 inline-block" />Baja</span>
+          </div>
+        )}
       </div>
 
-      {/* OCR confidence legend */}
-      {c && !isReadOnly && (
-        <div className="px-6 py-2 border-b border-white/5 flex items-center gap-4 text-[10px] text-zinc-600">
-          <span className="font-bold uppercase tracking-widest">OCR</span>
-          <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500 inline-block" />Alta ≥85%</span>
-          <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-amber-400 inline-block" />Media</span>
-          <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-red-500 inline-block" />Baja</span>
-        </div>
-      )}
+      {/* ── Scrollable body ── */}
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
 
-      {/* Scrollable body */}
-      <div className="flex-1 overflow-y-auto">
-
-        {/* Proveedor */}
-        <section className="px-6 py-5 border-b border-white/5">
-          <h3 className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-4">Proveedor</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Nombre" value={form.proveedor_nombre} onChange={set('proveedor_nombre')}
-              {...cf('proveedor_nombre')} required disabled={isReadOnly} />
-            <Field label="NIF / CIF" value={form.proveedor_nif} onChange={set('proveedor_nif')}
-              {...cf('proveedor_nif')} disabled={isReadOnly} />
+        {/* Proveedor + Factura */}
+        <Card title="Datos de la factura">
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Nombre proveedor" value={form.proveedor_nombre} onChange={set('proveedor_nombre')}
+                {...cf('proveedor_nombre')} required disabled={isReadOnly} />
+              <Field label="NIF / CIF" value={form.proveedor_nif} onChange={set('proveedor_nif')}
+                {...cf('proveedor_nif')} disabled={isReadOnly} />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label="Nº factura" value={form.numero_factura} onChange={set('numero_factura')}
+                {...cf('numero_factura')} disabled={isReadOnly} />
+              <Field label="Fecha emisión" value={form.fecha_factura} onChange={set('fecha_factura')}
+                {...cf('fecha_factura')} type="date" required disabled={isReadOnly} />
+              <Field label="Vencimiento" value={form.fecha_vencimiento} onChange={set('fecha_vencimiento')}
+                {...cf('fecha_vencimiento')} type="date" disabled={isReadOnly} />
+            </div>
+            <Field label="Concepto / descripción" value={form.concepto} onChange={set('concepto')}
+              {...cf('concepto')} disabled={isReadOnly} />
           </div>
-        </section>
+        </Card>
 
-        {/* Factura */}
-        <section className="px-6 py-5 border-b border-white/5">
-          <h3 className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-4">Factura</h3>
-          <div className="grid grid-cols-3 gap-4">
-            <Field label="Número" value={form.numero_factura} onChange={set('numero_factura')}
-              {...cf('numero_factura')} disabled={isReadOnly} />
-            <Field label="Fecha emisión" value={form.fecha_factura} onChange={set('fecha_factura')}
-              {...cf('fecha_factura')} type="date" required disabled={isReadOnly} />
-            <Field label="Vencimiento" value={form.fecha_vencimiento} onChange={set('fecha_vencimiento')}
-              {...cf('fecha_vencimiento')} type="date" disabled={isReadOnly} />
-          </div>
-        </section>
-
-        {/* Importes */}
-        <section className="px-6 py-5 border-b border-white/5">
-          <h3 className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-4">Importes</h3>
-          <div className="grid grid-cols-3 gap-4 mb-4">
+        {/* Importes + total pagar */}
+        <Card title="Importes">
+          <div className="grid grid-cols-3 gap-3 mb-3">
             <Field label="Base imponible" value={form.base_imponible} onChange={set('base_imponible')}
               {...cf('base_imponible')} type="number" required disabled={isReadOnly} />
             <Field label="IVA %" value={form.tipo_iva} onChange={v => {
               const tiva = parseFloat(v) || 0;
-              const base = parseFloat(form.base_imponible) || 0;
               set('tipo_iva')(v);
               set('cuota_iva')(String(+(base * tiva / 100).toFixed(2)));
             }} {...cf('tipo_iva')} type="number" disabled={isReadOnly} />
@@ -411,7 +402,6 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
               {...cf('cuota_iva')} type="number" disabled={isReadOnly} />
             <Field label="Retención %" value={form.retencion_pct} onChange={v => {
               const rpct = parseFloat(v) || 0;
-              const base = parseFloat(form.base_imponible) || 0;
               set('retencion_pct')(v);
               set('retencion_importe')(String(+(base * rpct / 100).toFixed(2)));
             }} {...cf('retencion_pct')} type="number" disabled={isReadOnly} />
@@ -420,115 +410,105 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
             <Field label="Total factura" value={form.total} onChange={set('total')}
               {...cf('total')} type="number" required disabled={isReadOnly} />
           </div>
-          {/* Total a pagar highlight */}
-          <div className="rounded-xl bg-white/[0.03] border border-white/5 px-4 py-3 flex items-center justify-between">
-            <span className="text-xs text-zinc-500 font-bold uppercase tracking-widest">Total a pagar</span>
-            <span className="text-base font-black text-white">{fmt(totalPagar, isPrivateMode)}</span>
+          {/* Total a pagar pill */}
+          <div className="flex items-center justify-between bg-zinc-700/40 rounded-lg px-3 py-2.5 border border-white/[0.05]">
+            <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Total a pagar</span>
+            <span className="text-sm font-black text-white">{fmt(totalPagar)}</span>
           </div>
-        </section>
+        </Card>
 
-        {/* Contabilidad */}
-        <section className="px-6 py-5 border-b border-white/5">
-          <h3 className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-4">Contabilidad</h3>
-
-          {/* Cuenta gasto selector */}
-          <div className="space-y-1.5 mb-4">
-            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
-              Cuenta de gasto
-            </span>
+        {/* Contabilidad — asiento automático */}
+        <Card title="Asiento contable">
+          {/* Cuenta selector */}
+          <div className="mb-3">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Cuenta de gasto</span>
+              {form.cuenta_gasto === sugerida && (
+                <span className="text-[9px] text-blue-400 font-bold uppercase tracking-widest">Sugerida por OCR</span>
+              )}
+            </div>
             <div className="relative">
               <select
                 value={form.cuenta_gasto}
                 onChange={e => set('cuenta_gasto')(e.target.value)}
                 disabled={isReadOnly}
-                className="w-full appearance-none bg-zinc-800/60 border border-white/8 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/40 transition-colors [color-scheme:dark] disabled:opacity-40 pr-8"
+                className="w-full appearance-none bg-zinc-700/50 border border-white/10 rounded-lg px-2.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500/40 transition-colors [color-scheme:dark] disabled:opacity-40 pr-7"
               >
-                {CUENTAS_GASTO.map(c => (
-                  <option key={c.codigo} value={c.codigo}>
-                    {c.codigo} — {c.descripcion}
-                    {c.codigo === sugerida ? ' (sugerida)' : ''}
+                {CUENTAS_GASTO.map(cc => (
+                  <option key={cc.codigo} value={cc.codigo}>
+                    {cc.codigo} — {cc.descripcion}
                   </option>
                 ))}
               </select>
-              <ChevronDown size={12} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
+              <ChevronDown size={11} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
             </div>
           </div>
 
-          {/* Asiento preview */}
-          <div className="rounded-xl border border-white/5 overflow-hidden">
-            <div className="px-4 py-2.5 bg-white/[0.02] border-b border-white/5">
-              <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Vista previa del asiento</p>
-            </div>
+          {/* Asiento preview table */}
+          <div className="rounded-lg border border-white/[0.06] overflow-hidden">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-white/5">
-                  <th className="text-left px-4 py-2 text-[9px] font-bold text-zinc-600 uppercase tracking-widest">Cuenta</th>
-                  <th className="text-right px-4 py-2 text-[9px] font-bold text-zinc-600 uppercase tracking-widest">Debe</th>
-                  <th className="text-right px-4 py-2 text-[9px] font-bold text-zinc-600 uppercase tracking-widest">Haber</th>
+                <tr className="bg-zinc-700/30">
+                  <th className="text-left px-3 py-2 text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Cuenta</th>
+                  <th className="text-right px-3 py-2 text-[9px] font-bold text-zinc-500 uppercase tracking-widest w-20">Debe</th>
+                  <th className="text-right px-3 py-2 text-[9px] font-bold text-zinc-500 uppercase tracking-widest w-20">Haber</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.03]">
-                {asientoPreview.map((l, i) => (
-                  <tr key={i} className={l.debe > 0 ? '' : 'text-zinc-500'}>
-                    <td className="px-4 py-2.5 font-mono">
-                      <span className="text-zinc-400">{l.cuenta_codigo}</span>
-                      <span className="text-zinc-600 ml-2">{l.cuenta_descripcion}</span>
+              <tbody className="divide-y divide-white/[0.04]">
+                {asientoLineas.map((l, i) => (
+                  <tr key={i}>
+                    <td className="px-3 py-2">
+                      <span className="font-mono text-zinc-300 font-bold">{l.cuenta_codigo}</span>
+                      <span className="text-zinc-500 ml-2">{l.cuenta_descripcion}</span>
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-zinc-200">
-                      {l.debe > 0 ? fmt(l.debe, isPrivateMode) : ''}
+                    <td className="px-3 py-2 text-right font-mono text-zinc-200">
+                      {l.debe > 0 ? fmt(l.debe) : <span className="text-zinc-700">—</span>}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-zinc-400">
-                      {l.haber > 0 ? fmt(l.haber, isPrivateMode) : ''}
+                    <td className="px-3 py-2 text-right font-mono text-zinc-400">
+                      {l.haber > 0 ? fmt(l.haber) : <span className="text-zinc-700">—</span>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </section>
+          <p className="text-[9px] text-zinc-600 mt-2">Se creará en Diario Borrador al dar visto bueno.</p>
+        </Card>
 
-        {/* Concepto y notas */}
-        <section className="px-6 py-5">
-          <h3 className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-4">Descripción</h3>
-          <div className="space-y-4">
-            <Field label="Concepto" value={form.concepto} onChange={set('concepto')}
-              {...cf('concepto')} disabled={isReadOnly} />
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Notas internas</span>
-              <textarea
-                value={form.notas}
-                onChange={e => set('notas')(e.target.value)}
-                disabled={isReadOnly}
-                rows={2}
-                className="w-full bg-zinc-800/60 border border-white/8 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/40 transition-colors resize-none disabled:opacity-40"
-                placeholder="Observaciones, instrucciones de pago…"
-              />
-            </div>
-          </div>
-        </section>
+        {/* Notas */}
+        <Card title="Notas internas">
+          <textarea
+            value={form.notas}
+            onChange={e => set('notas')(e.target.value)}
+            disabled={isReadOnly}
+            rows={2}
+            className="w-full bg-zinc-700/50 border border-white/10 rounded-lg px-2.5 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/40 transition-colors resize-none disabled:opacity-40"
+            placeholder="Observaciones, instrucciones de pago…"
+          />
+        </Card>
       </div>
 
-      {/* Actions */}
+      {/* ── Actions bar ── */}
       {!isReadOnly && (
-        <div className="px-6 py-4 border-t border-white/5 flex items-center justify-between gap-3 shrink-0 bg-zinc-950">
+        <div className="px-4 py-3 border-t border-white/[0.06] flex items-center justify-between gap-3 shrink-0 bg-zinc-900">
           {puedeRechazar && (
             <button onClick={() => { void handleRechazar(); }} disabled={saving}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-red-400 hover:text-red-300 border border-red-500/20 hover:border-red-400/30 rounded-xl transition-all disabled:opacity-50">
-              <XCircle size={13} />Rechazar
+              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-red-400 hover:text-red-300 border border-red-500/20 hover:border-red-400/30 rounded-xl transition-all disabled:opacity-50">
+              <XCircle size={12} />Rechazar
             </button>
           )}
           <div className="ml-auto flex items-center gap-2">
             {puedeAprobar && (
               <button onClick={() => { void handleAprobar(); }} disabled={saving}
-                className="flex items-center gap-1.5 px-5 py-2.5 text-xs font-black uppercase tracking-widest bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors disabled:opacity-50">
-                {saving ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
+                className="flex items-center gap-1.5 px-5 py-2 text-xs font-black uppercase tracking-widest bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors disabled:opacity-50">
+                {saving ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle size={12} />}
                 {labelAprobar}
               </button>
             )}
             {puedePagar && (
               <button onClick={() => { void handlePagar(); }} disabled={saving}
-                className="flex items-center gap-1.5 px-5 py-2.5 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50">
-                {saving ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
+                className="flex items-center gap-1.5 px-5 py-2 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50">
+                {saving ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle size={12} />}
                 Marcar pagada
               </button>
             )}
@@ -537,7 +517,7 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
       )}
 
       {isReadOnly && (
-        <div className="px-6 py-4 border-t border-white/5 shrink-0">
+        <div className="px-4 py-3 border-t border-white/[0.06] shrink-0 bg-zinc-900">
           <p className="text-xs text-zinc-600 text-center">
             {factura.estado === 'pagada' ? 'Factura pagada — solo lectura' : 'Factura rechazada — solo lectura'}
           </p>
