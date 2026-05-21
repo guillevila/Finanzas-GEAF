@@ -90,7 +90,7 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
           <div className="flex-1 border-r border-white/[0.06] bg-zinc-950 min-w-0 flex flex-col">
             {pdfUrl ? (
               <iframe
-                src={pdfUrl}
+                src={`${pdfUrl}#navpanes=0&toolbar=0&view=FitH`}
                 title="Documento original"
                 className="w-full h-full border-0"
               />
