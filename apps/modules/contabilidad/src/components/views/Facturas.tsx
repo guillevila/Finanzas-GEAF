@@ -7,7 +7,7 @@ import {
   getFacturasRecibidas, procesarFacturaPdf, getConfiguracion,
   deleteFacturaRecibida,
 } from '../../lib/contabilidadApi';
-import { FacturaReviewPanel } from '../FacturaReviewPanel';
+import { FacturaModal } from '../FacturaModal';
 import type {
   FacturaRecibida, EstadoFacturaRecibida, ConfiguracionContabilidad,
 } from '@alsari/types';
@@ -321,124 +321,117 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
   };
 
   return (
-    <div className={`flex gap-6 items-start ${selected ? 'flex-row' : ''}`}>
+    <div className="space-y-5">
 
-      {/* ── Main list ──────────────────────────────────────────────────────── */}
-      <div className={`${selected ? 'w-[420px] shrink-0' : 'flex-1'} min-w-0 space-y-5`}>
-
-        {/* Toolbar */}
-        <div className="flex items-center gap-3 flex-wrap">
-          <button
-            onClick={() => setShowUpload(v => !v)}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-black uppercase tracking-widest rounded-xl border transition-all
-              ${showUpload ? 'bg-blue-600 text-white border-blue-600' : 'border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/20'}`}
-          >
-            <Upload size={13} />Subir PDF
-          </button>
-          <button
-            onClick={() => setShowConfig(v => !v)}
-            className={`flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border transition-all
-              ${showConfig ? 'bg-white/5 border-white/10 text-zinc-200' : 'border-white/5 text-zinc-500 hover:text-zinc-300'}`}
-          >
-            Configuración
-          </button>
-          <button onClick={() => { void load(); }} className="ml-auto text-zinc-600 hover:text-zinc-300 transition-colors" title="Recargar">
-            <RefreshCw size={14} />
-          </button>
-        </div>
-
-        {/* Upload zone */}
-        {showUpload && <UploadZone sociedades={sociedades} onCreated={handleCreated} />}
-
-        {/* Config panel */}
-        {showConfig && config && (
-          <ConfigPanel config={config} onSave={c => { setConfig(c); setShowConfig(false); }} />
-        )}
-
-        {/* Status filter tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto">
-          {FILTROS.map(({ key, label }) => {
-            const count = key !== 'todas' ? counts[key as EstadoFacturaRecibida] : undefined;
-            return (
-              <button
-                key={key}
-                onClick={() => setFiltro(key)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap transition-all
-                  ${filtro === key ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'}`}
-              >
-                {label}
-                {count !== undefined && count > 0 && (
-                  <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">{count}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Table */}
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 size={20} className="animate-spin text-zinc-600" />
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="py-20 flex flex-col items-center gap-3 text-zinc-600">
-            <FileText size={32} className="opacity-30" />
-            <p className="text-sm">
-              {filtro === 'todas'
-                ? 'No hay facturas. Sube un PDF para empezar.'
-                : `Sin facturas en "${ESTADO_META[filtro as EstadoFacturaRecibida]?.label ?? filtro}".`}
-            </p>
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-white/5 overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-white/5 bg-zinc-900/60">
-                  {['Fecha', 'Proveedor', 'Concepto', 'Total', 'Estado', ''].map(h => (
-                    <th key={h} className={`text-[10px] font-black text-zinc-500 uppercase tracking-widest px-4 py-3
-                      ${h === 'Total' ? 'text-right' : h === '' ? 'text-center w-8' : 'text-left'}`}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.04]">
-                {visible.map(f => (
-                  <FacturaRow
-                    key={f.id}
-                    factura={f}
-                    isSelected={selected?.id === f.id}
-                    isPrivateMode={isPrivateMode}
-                    onClick={() => setSelected(prev => prev?.id === f.id ? null : f)}
-                    onDelete={id => { void handleDelete(id); }}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <p className="text-[11px] text-zinc-600 text-right">{visible.length} facturas</p>
+      {/* ── Toolbar ── */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <button
+          onClick={() => setShowUpload(v => !v)}
+          className={`flex items-center gap-2 px-4 py-2 text-xs font-black uppercase tracking-widest rounded-xl border transition-all
+            ${showUpload ? 'bg-blue-600 text-white border-blue-600' : 'border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/20'}`}
+        >
+          <Upload size={13} />Subir PDF
+        </button>
+        <button
+          onClick={() => setShowConfig(v => !v)}
+          className={`flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border transition-all
+            ${showConfig ? 'bg-white/5 border-white/10 text-zinc-200' : 'border-white/5 text-zinc-500 hover:text-zinc-300'}`}
+        >
+          Configuración
+        </button>
+        <button onClick={() => { void load(); }} className="ml-auto text-zinc-600 hover:text-zinc-300 transition-colors" title="Recargar">
+          <RefreshCw size={14} />
+        </button>
       </div>
 
-      {/* ── Review panel ───────────────────────────────────────────────────── */}
-      {selected && (
-        <div className="flex-1 min-w-0 rounded-2xl border border-white/5 overflow-hidden flex flex-col"
-             style={{ height: 'calc(100vh - 140px)', position: 'sticky', top: '1rem' }}>
-          <FacturaReviewPanel
-            factura={selected}
-            config={config}
-            userEmail={userEmail}
-            isPrivateMode={isPrivateMode}
-            onClose={() => setSelected(null)}
-            onUpdate={updated => {
-              handleUpdate(updated);
-              if (updated.estado === 'pagada' || updated.estado === 'rechazada') {
-                setTimeout(() => setSelected(null), 1500);
-              }
-            }}
-          />
+      {/* Upload zone */}
+      {showUpload && <UploadZone sociedades={sociedades} onCreated={handleCreated} />}
+
+      {/* Config panel */}
+      {showConfig && config && (
+        <ConfigPanel config={config} onSave={c => { setConfig(c); setShowConfig(false); }} />
+      )}
+
+      {/* Status filter tabs */}
+      <div className="flex items-center gap-1 overflow-x-auto">
+        {FILTROS.map(({ key, label }) => {
+          const count = key !== 'todas' ? counts[key as EstadoFacturaRecibida] : undefined;
+          return (
+            <button
+              key={key}
+              onClick={() => setFiltro(key)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap transition-all
+                ${filtro === key ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'}`}
+            >
+              {label}
+              {count !== undefined && count > 0 && (
+                <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">{count}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Table */}
+      {loading ? (
+        <div className="flex justify-center py-20">
+          <Loader2 size={20} className="animate-spin text-zinc-600" />
         </div>
+      ) : visible.length === 0 ? (
+        <div className="py-20 flex flex-col items-center gap-3 text-zinc-600">
+          <FileText size={32} className="opacity-30" />
+          <p className="text-sm">
+            {filtro === 'todas'
+              ? 'No hay facturas. Sube un PDF para empezar.'
+              : `Sin facturas en "${ESTADO_META[filtro as EstadoFacturaRecibida]?.label ?? filtro}".`}
+          </p>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-white/5 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-white/5 bg-zinc-900/60">
+                {['Fecha', 'Proveedor', 'Concepto', 'Total', 'Estado', ''].map(h => (
+                  <th key={h} className={`text-[10px] font-black text-zinc-500 uppercase tracking-widest px-4 py-3
+                    ${h === 'Total' ? 'text-right' : h === '' ? 'text-center w-8' : 'text-left'}`}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.04]">
+              {visible.map(f => (
+                <FacturaRow
+                  key={f.id}
+                  factura={f}
+                  isSelected={selected?.id === f.id}
+                  isPrivateMode={isPrivateMode}
+                  onClick={() => setSelected(prev => prev?.id === f.id ? null : f)}
+                  onDelete={id => { void handleDelete(id); }}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <p className="text-[11px] text-zinc-600 text-right">{visible.length} facturas</p>
+
+      {/* ── Modal full-screen (PDF + OCR) ── */}
+      {selected && (
+        <FacturaModal
+          factura={selected}
+          config={config}
+          userEmail={userEmail}
+          isPrivateMode={isPrivateMode}
+          onClose={() => setSelected(null)}
+          onUpdate={updated => {
+            handleUpdate(updated);
+            if (updated.estado === 'pagada' || updated.estado === 'rechazada') {
+              setTimeout(() => setSelected(null), 1500);
+            }
+          }}
+        />
       )}
     </div>
   );
