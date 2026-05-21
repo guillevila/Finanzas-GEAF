@@ -321,10 +321,10 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
   };
 
   return (
-    <div className="flex gap-6 items-start">
+    <div className={`flex gap-6 items-start ${selected ? 'flex-row' : ''}`}>
 
       {/* ── Main list ──────────────────────────────────────────────────────── */}
-      <div className="flex-1 min-w-0 space-y-5">
+      <div className={`${selected ? 'w-[420px] shrink-0' : 'flex-1'} min-w-0 space-y-5`}>
 
         {/* Toolbar */}
         <div className="flex items-center gap-3 flex-wrap">
@@ -423,8 +423,8 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
 
       {/* ── Review panel ───────────────────────────────────────────────────── */}
       {selected && (
-        <div className="w-[460px] shrink-0 rounded-2xl border border-white/5 bg-zinc-950 overflow-hidden flex flex-col"
-             style={{ maxHeight: 'calc(100vh - 200px)', position: 'sticky', top: '1rem' }}>
+        <div className="flex-1 min-w-0 rounded-2xl border border-white/5 overflow-hidden flex flex-col"
+             style={{ height: 'calc(100vh - 140px)', position: 'sticky', top: '1rem' }}>
           <FacturaReviewPanel
             factura={selected}
             config={config}
