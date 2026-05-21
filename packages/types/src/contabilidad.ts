@@ -51,7 +51,34 @@ export type LineaFactura = {
   subtotal: number;
 };
 
-export type EstadoFacturaRecibida = 'recibida' | 'pendiente_pago' | 'pagada' | 'vencida' | 'anulada';
+// Workflow: borrador_ocr → revision_javi? → pendiente_pago → pagada
+//           any estado → rechazada
+export type EstadoFacturaRecibida =
+  | 'borrador_ocr'      // procesada por OCR, pendiente revisión Guille
+  | 'revision_javi'     // aprobada por Guille (>umbral), pendiente Javi
+  | 'pendiente_pago'    // aprobada, en cola de pago (Alicia)
+  | 'pagada'            // pagada
+  | 'rechazada';        // rechazada en cualquier punto
+
+// Confianza OCR por campo (0–1). Ausente = sin dato OCR.
+export type OcrConfianza = Partial<Record<
+  | 'proveedor_nombre' | 'proveedor_nif' | 'numero_factura'
+  | 'fecha_factura' | 'fecha_vencimiento'
+  | 'base_imponible' | 'tipo_iva' | 'cuota_iva'
+  | 'retencion_pct' | 'retencion_importe' | 'total' | 'concepto',
+  number
+>>;
+
+export type RolAprobacion = 'guille' | 'javi' | 'alicia';
+
+export type ConfiguracionContabilidad = {
+  id: string;
+  umbral_aprobacion_javi: number;
+  email_guille: string;
+  email_javi: string;
+  email_alicia: string;
+  updated_at: string;
+};
 
 export type FacturaRecibida = {
   id: string;
@@ -75,6 +102,7 @@ export type FacturaRecibida = {
   estado: EstadoFacturaRecibida;
   movimiento_id: string | null;
   ocr_raw: Record<string, unknown> | null;
+  ocr_confianza: OcrConfianza | null;
   archivo_url: string | null;
   notas: string | null;
   created_at: string;

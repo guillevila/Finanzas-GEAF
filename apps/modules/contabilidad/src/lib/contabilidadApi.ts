@@ -3,6 +3,7 @@ import type {
   MovimientoBancario, FacturaRecibida, FacturaEmitida,
   AsientoBorrador, AsientoOficial, PlanCuenta,
   ReglaCategorizacion, ReconciliacionItem,
+  EstadoFacturaRecibida, ConfiguracionContabilidad,
 } from '@alsari/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
@@ -228,4 +229,101 @@ export async function insertReconciliacionItems(
 export async function resolverItem(id: string, notas: string): Promise<void> {
   await req<void>('PATCH', `reconciliacion_log?id=eq.${encodeURIComponent(id)}`,
     { resuelto: true, resolucion_notas: notas });
+}
+
+// ── OCR + Workflow ────────────────────────────────────────────────────────────
+
+export async function procesarFacturaPdf(
+  file: File,
+  sociedadId: string,
+): Promise<FacturaRecibida> {
+  const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
+  const key  = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
+
+  const form = new FormData();
+  form.append('file', file);
+  form.append('sociedad_id', sociedadId);
+
+  const res = await fetch(`${base}/functions/v1/procesar-factura`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+    body: form,
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`procesarFactura: ${res.status} — ${txt.slice(0, 300)}`);
+  }
+  const data = await res.json() as { factura: FacturaRecibida };
+  return data.factura;
+}
+
+export async function avanzarEstadoFactura(
+  id: string,
+  nuevoEstado: EstadoFacturaRecibida,
+  updates?: Partial<Omit<FacturaRecibida, 'id' | 'created_at' | 'updated_at'>>,
+): Promise<void> {
+  await req<void>('PATCH', `facturas_recibidas?id=eq.${encodeURIComponent(id)}`, {
+    ...updates,
+    estado: nuevoEstado,
+    updated_at: new Date().toISOString(),
+  });
+}
+
+// ── Configuración ─────────────────────────────────────────────────────────────
+
+export async function getConfiguracion(): Promise<ConfiguracionContabilidad> {
+  const rows = await req<ConfiguracionContabilidad[]>('GET', 'configuracion_contabilidad?id=eq.default&select=*');
+  if (!rows[0]) throw new Error('No hay configuración en BD');
+  return rows[0];
+}
+
+export async function updateConfiguracion(
+  data: Partial<Omit<ConfiguracionContabilidad, 'id' | 'updated_at'>>,
+): Promise<void> {
+  await req<void>('PATCH', 'configuracion_contabilidad?id=eq.default', {
+    ...data,
+    updated_at: new Date().toISOString(),
+  });
+}
+
+// ── Aprendizaje OCR ───────────────────────────────────────────────────────────
+
+export async function registrarCorreccionOcr(
+  campo: string,
+  esCorrecta: boolean,
+): Promise<void> {
+  await fetch(url('rpc/registrar_correccion_ocr'), {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ p_campo: campo, p_correcta: esCorrecta }),
+  });
+}
+
+// ── Auth: usuario actual ──────────────────────────────────────────────────────
+
+export async function getCurrentUserEmail(): Promise<string | null> {
+  const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
+  const key  = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
+
+  // Intentar leer token de sesión del localStorage (Supabase JS SDK format)
+  let token = key;
+  try {
+    const ref = new URL(base).hostname.split('.')[0] ?? '';
+    const stored = localStorage.getItem(`sb-${ref}-auth-token`);
+    if (stored) {
+      const parsed = JSON.parse(stored) as { access_token?: string };
+      if (parsed.access_token) token = parsed.access_token;
+    }
+  } catch { /* ignore */ }
+
+  try {
+    const res = await fetch(`${base}/auth/v1/user`, {
+      headers: { apikey: key, Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const user = await res.json() as { email?: string };
+    return user.email ?? null;
+  } catch {
+    return null;
+  }
 }

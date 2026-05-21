@@ -1,4 +1,4 @@
-import type { PersonaPatrimonio, ActivoPatrimonio } from '@alsari/types';
+import type { PersonaPatrimonio, ActivoPatrimonio, CapexActivo } from '@alsari/types';
 
 const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
@@ -63,4 +63,27 @@ export async function updateActivo(id: string, data: Partial<Omit<ActivoPatrimon
 
 export async function deleteActivo(id: string): Promise<void> {
   await req('DELETE', `activos_patrimonio?id=eq.${encodeURIComponent(id)}`);
+}
+
+// ── CAPEX ─────────────────────────────────────────────────────────────────────
+
+export async function getCapexByActivo(activoId: string): Promise<CapexActivo[]> {
+  const res = await req('GET', `capex_activos?activo_id=eq.${encodeURIComponent(activoId)}&select=*&order=fecha.desc`);
+  return res.json() as Promise<CapexActivo[]>;
+}
+
+export async function insertCapex(data: Omit<CapexActivo, 'id' | 'created_at'>): Promise<CapexActivo> {
+  const res = await fetch(`${SB_URL}/rest/v1/capex_activos`, {
+    method: 'POST',
+    headers: h({ Prefer: 'return=representation' }),
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(`insertCapex: ${res.status} — ${(await res.text()).slice(0, 200)}`);
+  const rows = await res.json() as CapexActivo[];
+  if (!rows[0]) throw new Error('insertCapex: respuesta vacía');
+  return rows[0];
+}
+
+export async function deleteCapex(id: string): Promise<void> {
+  await req('DELETE', `capex_activos?id=eq.${encodeURIComponent(id)}`);
 }

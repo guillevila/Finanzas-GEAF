@@ -199,3 +199,12 @@ export type ActivoPatrimonio = {
   created_at?: string;
   updated_at?: string;
 };
+
+export type CapexActivo = {
+  id: string;
+  activo_id: string;
+  descripcion: string;
+  importe: number;
+  fecha: string;
+  created_at?: string;
+};

@@ -147,8 +147,16 @@ export function DashboardContabilidad({ isPrivateMode, onNavigate }: Props) {
   }
 
   const pendientesRevision = movimientos.filter(m => !m.revisado).length;
-  const facturasPendientes = facturas.filter(f => f.estado === 'pendiente_pago' || f.estado === 'vencida');
+  const facturasPendientes = facturas.filter(f =>
+    f.estado === 'pendiente_pago' || f.estado === 'revision_javi' || f.estado === 'borrador_ocr'
+  );
   const totalPendientePago = facturasPendientes.reduce((s, f) => s + (f.total_a_pagar ?? 0), 0);
+
+  // Facturas en pendiente_pago con fecha_vencimiento pasada
+  const hoy = new Date().toISOString().slice(0, 10);
+  const facturasVencidas = facturas.filter(f =>
+    f.estado === 'pendiente_pago' && f.fecha_vencimiento && f.fecha_vencimiento < hoy
+  );
   const asientosBorrador   = asientos.filter(a => a.estado === 'borrador').length;
   const recent             = movimientos.slice(0, 10);
 
@@ -258,15 +266,15 @@ export function DashboardContabilidad({ isPrivateMode, onNavigate }: Props) {
         </div>
       </div>
 
-      {/* Facturas vencidas */}
-      {facturasPendientes.filter(f => f.estado === 'vencida').length > 0 && (
+      {/* Facturas vencidas (pendiente pago con fecha_vencimiento pasada) */}
+      {facturasVencidas.length > 0 && (
         <div className="rounded-2xl border border-red-500/20 bg-red-950/10 p-5">
           <div className="flex items-center gap-2 mb-3">
             <AlertTriangle size={14} className="text-red-400" />
             <p className="text-xs font-black text-red-400 uppercase tracking-widest">Facturas vencidas</p>
           </div>
           <div className="space-y-2">
-            {facturasPendientes.filter(f => f.estado === 'vencida').map(f => (
+            {facturasVencidas.map(f => (
               <div key={f.id} className="flex items-center justify-between text-xs">
                 <span className="text-zinc-300">{f.proveedor_nombre}</span>
                 <span className="font-bold font-mono text-red-300">{fmt(f.total_a_pagar, isPrivateMode)}</span>

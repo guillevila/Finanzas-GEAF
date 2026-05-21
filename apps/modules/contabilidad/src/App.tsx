@@ -7,7 +7,7 @@ import { MovimientosBancarios } from './components/views/MovimientosBancarios';
 import { Facturas } from './components/views/Facturas';
 import { DiarioBorrador } from './components/views/DiarioBorrador';
 import { Reconciliacion } from './components/views/Reconciliacion';
-import { getReglas } from './lib/contabilidadApi';
+import { getReglas, getCurrentUserEmail } from './lib/contabilidadApi';
 import type { ReglaCategorizacion } from '@alsari/types';
 
 // Supabase — anon key pública por diseño; RLS controla acceso real.
@@ -34,13 +34,15 @@ export function ContabilidadDashboard() {
   const [isPrivateMode, setPrivate]   = useState(false);
   const [sociedades, setSociedades]   = useState<{ id: string; nombre: string }[]>([]);
   const [reglas, setReglas]           = useState<ReglaCategorizacion[]>([]);
+  const [userEmail, setUserEmail]     = useState<string | null>(null);
 
   useEffect(() => {
     void getSociedades().then(setSociedades).catch(() => {});
     void getReglas().then(setReglas).catch(() => {});
+    void getCurrentUserEmail().then(setUserEmail).catch(() => {});
   }, []);
 
-  const shared = { isPrivateMode, sociedades, reglas };
+  const shared = { isPrivateMode, sociedades, reglas, userEmail };
 
   return (
     <ContabilidadLayout

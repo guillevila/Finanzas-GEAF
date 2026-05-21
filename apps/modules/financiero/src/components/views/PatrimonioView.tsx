@@ -1,12 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
 import { formatCurrency } from '@alsari/utils';
-import type { ActivoPatrimonio, CategoriaActivo, PersonaPatrimonio } from '@alsari/types';
+import type { ActivoPatrimonio, CategoriaActivo, PersonaPatrimonio, CapexActivo } from '@alsari/types';
 import {
   getPersonas, getActivos, insertActivo, updateActivo, deleteActivo,
+  getCapexByActivo, insertCapex, deleteCapex,
 } from '../../lib/patrimonioImport';
 import {
   Plus, Pencil, Trash2, RefreshCw, Building2, TrendingUp, BarChart2,
-  Anchor, ChevronDown, ChevronUp, Check, X, AlertTriangle,
+  Anchor, ChevronDown, ChevronUp, Check, X, AlertTriangle, Hammer,
 } from 'lucide-react';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
@@ -57,6 +58,41 @@ function plusvaliaLatente(a: ActivoPatrimonio): number | null {
 function diasDesdeValoracion(fecha: string | null): number | null {
   if (!fecha) return null;
   return Math.floor((Date.now() - new Date(fecha).getTime()) / 86400000);
+}
+
+function capitalExpuesto(a: ActivoPatrimonio): number {
+  return a.valor_actual * a.porcentaje_propiedad / 100;
+}
+
+function rendimientoBruto(a: ActivoPatrimonio): number | null {
+  const ce = capitalExpuesto(a);
+  if (ce <= 0 || !a.renta_mensual) return null;
+  return (a.renta_mensual * 12 / ce) * 100;
+}
+
+function rendimientoNeto(a: ActivoPatrimonio): number | null {
+  const ce = capitalExpuesto(a);
+  if (ce <= 0 || !a.renta_mensual) return null;
+  return ((a.renta_mensual * 12 - (a.coste_mantenimiento_anual ?? 0)) / ce) * 100;
+}
+
+function cashFlowMensual(a: ActivoPatrimonio): number | null {
+  if (!a.renta_mensual) return null;
+  return a.renta_mensual - (a.cuota_mensual ?? 0);
+}
+
+function plusvaliaPct(a: ActivoPatrimonio, pv: number | null): number | null {
+  if (pv == null || !a.valor_adquisicion) return null;
+  if (a.categoria === 'cotizado' || a.categoria === 'fondo') {
+    const coste = (a.num_unidades ?? 0) * (a.precio_coste_medio ?? 0);
+    return coste > 0 ? (pv / coste) * 100 : null;
+  }
+  return a.valor_adquisicion > 0 ? (pv / a.valor_adquisicion) * 100 : null;
+}
+
+function dividendoAnual(a: ActivoPatrimonio): number | null {
+  if (!a.num_unidades || !a.dividendo_anual_por_unidad) return null;
+  return a.num_unidades * a.dividendo_anual_por_unidad;
 }
 
 // ── Formulario de activo ──────────────────────────────────────────────────────
@@ -169,12 +205,29 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
             </div>
           </div>
 
-          {/* Nombre */}
-          <div>
-            <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Nombre / Descripción *</label>
-            <input value={form.nombre} onChange={e => f('nombre', e.target.value)} placeholder='Ej: "Piso Barcelona calle Mayor", "Fondo Vanguard Global", "Lancha Sunseeker"'
-              className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors placeholder:text-zinc-600" />
-          </div>
+          {/* Nombre — para financieros: entidad + producto en 2 columnas */}
+          {(form.categoria === 'fondo' || form.categoria === 'cotizado') ? (
+            <div className="grid grid-cols-2 gap-4">
+              <Str
+                label="Entidad bancaria / Broker *"
+                value={form.gestora_broker}
+                onChange={v => f('gestora_broker', v || null)}
+                placeholder="BBVA, Vanguard, IBKR..."
+              />
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Nombre del producto *</label>
+                <input value={form.nombre} onChange={e => f('nombre', e.target.value)}
+                  placeholder='Ej: "Fondo Indexado Global Amundi", "Apple Inc."'
+                  className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors placeholder:text-zinc-600" />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Nombre / Descripción *</label>
+              <input value={form.nombre} onChange={e => f('nombre', e.target.value)} placeholder='Ej: "Piso Barcelona calle Mayor", "Lancha Sunseeker"'
+                className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors placeholder:text-zinc-600" />
+            </div>
+          )}
 
           {/* Valores */}
           <div className="grid grid-cols-2 gap-4">
@@ -212,7 +265,6 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
               <div className="grid grid-cols-2 gap-4">
                 {form.categoria === 'cotizado' && <Str label="Ticker" value={form.ticker} onChange={v => f('ticker', v || null)} placeholder="AAPL, SAN.MC..." />}
                 {form.categoria === 'fondo'    && <Str label="ISIN" value={form.isin} onChange={v => f('isin', v || null)} placeholder="IE00B4L5Y983" />}
-                <Str label="Gestora / Broker" value={form.gestora_broker} onChange={v => f('gestora_broker', v || null)} placeholder="Vanguard, IBKR..." />
                 <Num label="Nº unidades / participaciones" value={form.num_unidades} onChange={v => fNum('num_unidades', v)} />
                 <Num label="Coste medio por unidad (€)" value={form.precio_coste_medio} onChange={v => fNum('precio_coste_medio', v)} />
                 {form.categoria === 'cotizado' && <Num label="Dividendo anual por título (€)" value={form.dividendo_anual_por_unidad} onChange={v => fNum('dividendo_anual_por_unidad', v)} />}
@@ -294,6 +346,12 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
   const [saving, setSaving]       = useState(false);
   const [deleting, setDeleting]   = useState<string | null>(null);
 
+  const [expanded, setExpanded]         = useState<Set<string>>(new Set());
+  const [capexByActivo, setCapexByActivo] = useState<Record<string, CapexActivo[]>>({});
+  const [capexLoadedFor, setCapexLoadedFor] = useState<Set<string>>(new Set());
+  const [capexLoading, setCapexLoading]   = useState<Set<string>>(new Set());
+  const [capexForm, setCapexForm]         = useState<{ activoId: string; descripcion: string; importe: string; fecha: string } | null>(null);
+
   const load = async () => {
     setLoading(true); setError(null);
     try {
@@ -325,15 +383,73 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
 
   // KPIs consolidados
   const kpis = useMemo(() => {
-    const neto = activosFiltrados.reduce((s, a) => s + valorNeto(a), 0);
-    const bycat = Object.fromEntries(CATEGORIAS.map(c => [
-      c.id,
-      activosFiltrados.filter(a => a.categoria === c.id).reduce((s, a) => s + valorNeto(a), 0),
-    ])) as Record<CategoriaActivo, number>;
-    return { neto, bycat };
+    const neto  = activosFiltrados.reduce((s, a) => s + valorNeto(a), 0);
+    const bruto = activosFiltrados.reduce((s, a) => s + a.valor_actual * a.porcentaje_propiedad / 100, 0);
+    const deuda = activosFiltrados.reduce((s, a) => s + (a.deuda_viva ?? 0), 0);
+    const apalancamiento = bruto > 0 ? (deuda / bruto) * 100 : null;
+
+    const rentaMensualTotal = activosFiltrados.reduce((s, a) => s + (a.renta_mensual ?? 0), 0);
+    const cashFlowMensual   = activosFiltrados.reduce((s, a) =>
+      s + (a.renta_mensual ? a.renta_mensual - (a.cuota_mensual ?? 0) : 0), 0);
+    const costesAnuales     = activosFiltrados.filter(a => a.renta_mensual && a.renta_mensual > 0)
+      .reduce((s, a) => s + (a.coste_mantenimiento_anual ?? 0), 0);
+    const capitalConRenta   = activosFiltrados.filter(a => (a.renta_mensual ?? 0) > 0)
+      .reduce((s, a) => s + capitalExpuesto(a), 0);
+    const rentabilidadBruta = capitalConRenta > 0 ? (rentaMensualTotal * 12 / capitalConRenta) * 100 : null;
+    const rentabilidadNeta  = capitalConRenta > 0 ? ((rentaMensualTotal * 12 - costesAnuales) / capitalConRenta) * 100 : null;
+
+    const pvItems = activosFiltrados.map(a => plusvaliaLatente(a)).filter((p): p is number => p != null);
+    const plusvaliaTotal = pvItems.length > 0 ? pvItems.reduce((s, p) => s + p, 0) : null;
+
+    const dividendoTotal = activosFiltrados.reduce((s, a) => { const d = dividendoAnual(a); return d != null ? s + d : s; }, 0);
+
+    const bycat = Object.fromEntries(CATEGORIAS.map(cat => {
+      const items = activosFiltrados.filter(a => a.categoria === cat.id);
+      const catNeto     = items.reduce((s, a) => s + valorNeto(a), 0);
+      const catDeuda    = items.reduce((s, a) => s + (a.deuda_viva ?? 0), 0);
+      const catRenta    = items.reduce((s, a) => s + (a.renta_mensual ?? 0), 0);
+      const catPvItems  = items.map(a => plusvaliaLatente(a)).filter((p): p is number => p != null);
+      const catPv       = catPvItems.length > 0 ? catPvItems.reduce((s, p) => s + p, 0) : null;
+      const catDiv      = items.reduce((s, a) => { const d = dividendoAnual(a); return d != null ? s + d : s; }, 0);
+      return [cat.id, { neto: catNeto, deuda: catDeuda, renta: catRenta, plusvalia: catPv, dividendo: catDiv, count: items.length }];
+    })) as Record<CategoriaActivo, { neto: number; deuda: number; renta: number; plusvalia: number | null; dividendo: number; count: number }>;
+
+    return { neto, bruto, deuda, apalancamiento, rentaMensualTotal, cashFlowMensual, rentabilidadBruta, rentabilidadNeta, plusvaliaTotal, dividendoTotal, bycat };
   }, [activosFiltrados]);
 
   const v = (n: number) => isPrivateMode ? '****' : formatCurrency(n);
+
+  const loadCapex = async (activoId: string) => {
+    if (capexLoadedFor.has(activoId)) return;
+    setCapexLoading(s => { const n = new Set(s); n.add(activoId); return n; });
+    try {
+      const items = await getCapexByActivo(activoId);
+      setCapexByActivo(prev => ({ ...prev, [activoId]: items }));
+      setCapexLoadedFor(s => { const n = new Set(s); n.add(activoId); return n; });
+    } catch { /* silently */ }
+    finally { setCapexLoading(s => { const n = new Set(s); n.delete(activoId); return n; }); }
+  };
+
+  const handleAddCapex = async (activoId: string) => {
+    if (!capexForm || !capexForm.descripcion.trim() || !capexForm.importe) return;
+    try {
+      const item = await insertCapex({ activo_id: activoId, descripcion: capexForm.descripcion.trim(), importe: parseFloat(capexForm.importe), fecha: capexForm.fecha });
+      setCapexByActivo(prev => ({ ...prev, [activoId]: [...(prev[activoId] ?? []), item] }));
+      setCapexForm(null);
+    } catch { /* silently */ }
+  };
+
+  const handleDeleteCapex = async (capexId: string, activoId: string) => {
+    try {
+      await deleteCapex(capexId);
+      setCapexByActivo(prev => ({ ...prev, [activoId]: (prev[activoId] ?? []).filter(c => c.id !== capexId) }));
+    } catch { /* silently */ }
+  };
+
+  const toggleExpand = (id: string) => {
+    if (!expanded.has(id)) void loadCapex(id);
+    setExpanded(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  };
 
   const handleSave = async (data: FormState) => {
     setSaving(true);
@@ -422,21 +538,70 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
         ))}
       </div>
 
-      {/* KPI Cards */}
+      {/* KPIs globales — 4-5 métricas clave */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="col-span-2 lg:col-span-1 rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-1">
+        {/* 1. Patrimonio Neto */}
+        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
           <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Patrimonio Neto</p>
-          <p className="text-2xl font-black text-white">{v(kpis.neto)}</p>
+          <p className="text-2xl font-black text-white mt-2">{v(kpis.neto)}</p>
+          <p className="text-[10px] text-zinc-600 font-bold mt-2">Bruto {v(kpis.bruto)}</p>
         </div>
-        {CATEGORIAS.map(cat => (
-          <div key={cat.id} className={`rounded-2xl border p-5 space-y-1 ${cat.color}`}>
-            <div className="flex items-center gap-2">
-              {cat.icon}
-              <p className="text-[10px] font-black uppercase tracking-widest">{cat.label}</p>
-            </div>
-            <p className="text-xl font-black text-white">{v(kpis.bycat[cat.id])}</p>
-          </div>
-        ))}
+
+        {/* 2. Deuda Total */}
+        <div className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.03] p-5">
+          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Deuda Total</p>
+          <p className="text-2xl font-black text-rose-400 mt-2">{kpis.deuda > 0 ? v(kpis.deuda) : '—'}</p>
+          <p className="text-[10px] text-zinc-600 font-bold mt-2">
+            {kpis.apalancamiento != null && kpis.deuda > 0 ? `Apal. ${kpis.apalancamiento.toFixed(1)}% s/bruto` : 'Sin deuda'}
+          </p>
+        </div>
+
+        {/* 3. Cash Flow mensual */}
+        <div className={`rounded-2xl border p-5 ${kpis.rentaMensualTotal > 0
+          ? kpis.cashFlowMensual >= 0 ? 'border-blue-500/15 bg-blue-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'
+          : 'border-white/5 bg-white/[0.01] opacity-50'}`}>
+          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Cash Flow</p>
+          <p className={`text-2xl font-black mt-2 ${kpis.rentaMensualTotal > 0
+            ? kpis.cashFlowMensual >= 0 ? 'text-blue-400' : 'text-rose-400'
+            : 'text-zinc-600'}`}>
+            {kpis.rentaMensualTotal > 0 ? `${v(kpis.cashFlowMensual)}/mes` : '—'}
+          </p>
+          <p className="text-[10px] text-zinc-600 font-bold mt-2">
+            {kpis.rentaMensualTotal > 0 ? `Renta ${v(kpis.rentaMensualTotal)} · ${v(kpis.rentaMensualTotal * 12)}/año` : 'Sin ingresos'}
+          </p>
+        </div>
+
+        {/* 4. Rentabilidad */}
+        <div className={`rounded-2xl border p-5 ${kpis.rentabilidadBruta != null
+          ? 'border-emerald-500/15 bg-emerald-500/[0.03]'
+          : 'border-white/5 bg-white/[0.01] opacity-50'}`}>
+          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Rentabilidad</p>
+          <p className={`text-2xl font-black mt-2 ${kpis.rentabilidadBruta != null ? 'text-emerald-400' : 'text-zinc-600'}`}>
+            {kpis.rentabilidadBruta != null ? `${kpis.rentabilidadBruta.toFixed(2)}%` : '—'}
+          </p>
+          <p className="text-[10px] text-zinc-600 font-bold mt-2">
+            {kpis.rentabilidadBruta != null && kpis.rentabilidadNeta != null
+              ? `bruta · ${kpis.rentabilidadNeta.toFixed(2)}% neta`
+              : 'Sin activos con renta'}
+          </p>
+        </div>
+
+        {/* 5. Plusvalía latente */}
+        <div className={`rounded-2xl border p-5 ${kpis.plusvaliaTotal != null
+          ? kpis.plusvaliaTotal >= 0 ? 'border-emerald-500/15 bg-emerald-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'
+          : 'border-white/5 bg-white/[0.01] opacity-50'}`}>
+          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Plusvalía Latente</p>
+          <p className={`text-2xl font-black mt-2 ${kpis.plusvaliaTotal != null
+            ? kpis.plusvaliaTotal >= 0 ? 'text-emerald-400' : 'text-rose-400'
+            : 'text-zinc-600'}`}>
+            {kpis.plusvaliaTotal != null ? `${kpis.plusvaliaTotal >= 0 ? '+' : ''}${v(kpis.plusvaliaTotal)}` : '—'}
+          </p>
+          <p className="text-[10px] text-zinc-600 font-bold mt-2">
+            {kpis.plusvaliaTotal != null && kpis.bruto > 0
+              ? `${((kpis.plusvaliaTotal / kpis.bruto) * 100).toFixed(1)}% s/ cartera`
+              : 'Sin precio de coste'}
+          </p>
+        </div>
       </div>
 
       {/* Activos por categoría */}
@@ -471,63 +636,176 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
               {!isCollapsed && (
                 <div className="space-y-2">
                   {items.map(activo => {
-                    const neto = valorNeto(activo);
-                    const pv = plusvaliaLatente(activo);
-                    const dias = diasDesdeValoracion(activo.fecha_valoracion);
+                    const neto  = valorNeto(activo);
+                    const dias  = diasDesdeValoracion(activo.fecha_valoracion);
                     const stale = dias != null && dias > 180;
+                    const isOpen = expanded.has(activo.id);
+                    const pv     = isOpen ? plusvaliaLatente(activo) : null;
+                    const pvPct  = isOpen ? plusvaliaPct(activo, pv) : null;
+                    const ce     = capitalExpuesto(activo);
+                    const rb     = isOpen ? rendimientoBruto(activo) : null;
+                    const rn     = isOpen ? rendimientoNeto(activo) : null;
+                    const cf     = isOpen ? cashFlowMensual(activo) : null;
+                    const divAnual = isOpen ? dividendoAnual(activo) : null;
                     return (
-                      <div key={activo.id} className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 hover:border-white/10 transition-all">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-black text-white text-sm">{activo.nombre}</span>
-                              {activo.subcategoria && (
-                                <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-white/5 text-zinc-500">
-                                  {SUBCATEGORIA_LABELS[activo.subcategoria] ?? activo.subcategoria}
-                                </span>
-                              )}
-                              {filtro === 'todos' && (
-                                <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400">
-                                  {activo.titular_nombre}
-                                </span>
-                              )}
-                              {stale && (
-                                <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400">
-                                  Valoración &gt;6m
-                                </span>
-                              )}
+                      <div key={activo.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
+                        {/* Fila cabecera */}
+                        <div className="flex items-center gap-2 px-4 py-3 hover:bg-white/[0.02] transition-all">
+                          <button onClick={() => toggleExpand(activo.id)} className="flex-1 flex items-center gap-2 flex-wrap min-w-0 text-left">
+                            <span className="text-sm font-bold text-white truncate">{activo.nombre}</span>
+                            {activo.subcategoria && (
+                              <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-white/5 text-zinc-500 shrink-0">
+                                {SUBCATEGORIA_LABELS[activo.subcategoria] ?? activo.subcategoria}
+                              </span>
+                            )}
+                            {filtro === 'todos' && (
+                              <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 shrink-0">
+                                {activo.titular_nombre}
+                              </span>
+                            )}
+                            {stale && (
+                              <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 shrink-0">
+                                Val. &gt;6m
+                              </span>
+                            )}
+                            {activo.deuda_viva > 0 && !isOpen && (
+                              <span className="text-[9px] font-black text-rose-400/70 shrink-0">· Deuda {v(activo.deuda_viva)}</span>
+                            )}
+                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="text-right mr-1">
+                              <p className="text-sm font-black text-emerald-400">{v(neto)}</p>
+                              <p className="text-[9px] text-zinc-600">neto</p>
                             </div>
-                            <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <button onClick={() => { setEditTarget(activo); setFormOpen(true); }}
+                              className="p-1.5 rounded-lg text-zinc-600 hover:text-zinc-300 hover:bg-white/5 transition-all">
+                              <Pencil size={13} />
+                            </button>
+                            <button onClick={() => { void handleDelete(activo.id); }} disabled={deleting === activo.id}
+                              className="p-1.5 rounded-lg text-zinc-600 hover:text-rose-400 hover:bg-rose-500/10 transition-all">
+                              {deleting === activo.id ? <RefreshCw size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                            </button>
+                            <button onClick={() => toggleExpand(activo.id)} className="p-1.5 text-zinc-600">
+                              {isOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Área expandida */}
+                        {isOpen && (
+                          <div className="px-4 pb-4 pt-1 border-t border-white/[0.04]">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
                               <Stat label="Valor actual" value={v(activo.valor_actual)} />
-                              <Stat label="Valor neto" value={v(neto)} highlight />
+                              {activo.porcentaje_propiedad < 100 && <Stat label="Capital expuesto" value={v(ce)} />}
                               {activo.deuda_viva > 0 && <Stat label="Deuda viva" value={v(activo.deuda_viva)} negative />}
                               {pv != null && <Stat label="Plusvalía latente" value={v(pv)} highlight={pv > 0} negative={pv < 0} />}
+                              {pvPct != null && <Stat label="Plusvalía %" value={`${pvPct.toFixed(1)}%`} highlight={pvPct > 0} negative={pvPct < 0} />}
                               {activo.categoria === 'inmobiliario' && activo.deuda_viva > 0 && activo.valor_actual > 0 && (
                                 <Stat label="LTV" value={`${((activo.deuda_viva / activo.valor_actual) * 100).toFixed(1)}%`} />
                               )}
-                              {activo.categoria === 'inmobiliario' && activo.renta_mensual && activo.valor_actual > 0 && (
-                                <Stat label="Yield bruto" value={`${((activo.renta_mensual * 12 / activo.valor_actual) * 100).toFixed(2)}%`} highlight />
-                              )}
+                              {rb != null && <Stat label="Rdto. bruto" value={`${rb.toFixed(2)}%`} highlight />}
+                              {rn != null && <Stat label="Rdto. neto" value={`${rn.toFixed(2)}%`} highlight={rn > 0} negative={rn < 0} />}
+                              {cf != null && <Stat label="Cash flow/mes" value={v(cf)} highlight={cf > 0} negative={cf < 0} />}
+                              {divAnual != null && <Stat label="Dividendo/año" value={v(divAnual)} highlight />}
                               {activo.porcentaje_propiedad < 100 && <Stat label="% Propiedad" value={`${activo.porcentaje_propiedad}%`} />}
                               {activo.fecha_valoracion && (
                                 <Stat label="Valorado" value={new Date(activo.fecha_valoracion).toLocaleDateString('es-ES')} />
                               )}
                             </div>
-                            {activo.notas && (
-                              <p className="mt-2 text-xs text-zinc-600 italic">{activo.notas}</p>
-                            )}
+                            {activo.notas && <p className="mt-2 text-xs text-zinc-600 italic">{activo.notas}</p>}
+
+                            {/* CAPEX / Reformas */}
+                            <div className="mt-3 pt-3 border-t border-white/[0.04]">
+                              <div className="flex items-center justify-between mb-2">
+                                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-1.5">
+                                  <Hammer size={10} />
+                                  CAPEX / Reformas
+                                  {(capexByActivo[activo.id]?.length ?? 0) > 0 && (
+                                    <span className="normal-case tracking-normal font-bold text-amber-400/70">
+                                      · {v(capexByActivo[activo.id]!.reduce((s, c) => s + c.importe, 0))}
+                                    </span>
+                                  )}
+                                </p>
+                                {capexForm?.activoId !== activo.id && (
+                                  <button
+                                    onClick={() => setCapexForm({ activoId: activo.id, descripcion: '', importe: '', fecha: new Date().toISOString().split('T')[0] ?? '' })}
+                                    className="flex items-center gap-1 text-[9px] font-black text-blue-400 hover:text-blue-300 uppercase tracking-widest transition-colors"
+                                  >
+                                    <Plus size={9} /> Añadir
+                                  </button>
+                                )}
+                              </div>
+
+                              {capexLoading.has(activo.id) && <p className="text-[10px] text-zinc-600 py-1">Cargando...</p>}
+
+                              {(capexByActivo[activo.id]?.length ?? 0) > 0 && (
+                                <div className="space-y-1 mb-2">
+                                  {capexByActivo[activo.id]!.map(cx => (
+                                    <div key={cx.id} className="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <span className="text-xs text-zinc-300 truncate">{cx.descripcion}</span>
+                                        <span className="text-[9px] text-zinc-600 shrink-0">{new Date(cx.fecha + 'T00:00:00').toLocaleDateString('es-ES')}</span>
+                                      </div>
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        <span className="text-xs font-black text-amber-400">{v(cx.importe)}</span>
+                                        <button
+                                          onClick={() => void handleDeleteCapex(cx.id, activo.id)}
+                                          className="p-1 text-zinc-600 hover:text-rose-400 transition-colors rounded-md hover:bg-rose-500/10"
+                                        >
+                                          <Trash2 size={10} />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {capexForm?.activoId === activo.id && (
+                                <div className="p-3 rounded-xl bg-zinc-900/50 border border-white/[0.06] space-y-2">
+                                  <input
+                                    type="text"
+                                    placeholder="Descripción (ej. Reforma cocina)"
+                                    value={capexForm.descripcion}
+                                    onChange={e => setCapexForm({ ...capexForm, descripcion: e.target.value })}
+                                    className="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-white/10 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors"
+                                  />
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <input
+                                      type="number"
+                                      placeholder="Importe €"
+                                      min="0"
+                                      step="0.01"
+                                      value={capexForm.importe}
+                                      onChange={e => setCapexForm({ ...capexForm, importe: e.target.value })}
+                                      className="px-3 py-2 rounded-lg bg-zinc-900 border border-white/10 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors"
+                                    />
+                                    <input
+                                      type="date"
+                                      value={capexForm.fecha}
+                                      onChange={e => setCapexForm({ ...capexForm, fecha: e.target.value })}
+                                      className="px-3 py-2 rounded-lg bg-zinc-900 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-blue-500/50 transition-colors"
+                                    />
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <button
+                                      onClick={() => void handleAddCapex(activo.id)}
+                                      disabled={!capexForm.descripcion.trim() || !capexForm.importe}
+                                      className="flex-1 py-2 rounded-lg bg-blue-600/30 border border-blue-500/30 text-blue-300 text-[10px] font-black uppercase tracking-widest hover:bg-blue-600/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                                    >
+                                      Guardar
+                                    </button>
+                                    <button
+                                      onClick={() => setCapexForm(null)}
+                                      className="px-4 py-2 rounded-lg bg-zinc-900 border border-white/10 text-zinc-500 text-[10px] font-black hover:text-zinc-300 transition-all"
+                                    >
+                                      Cancelar
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button onClick={() => { setEditTarget(activo); setFormOpen(true); }}
-                              className="p-2 rounded-lg text-zinc-600 hover:text-zinc-300 hover:bg-white/5 transition-all">
-                              <Pencil size={14} />
-                            </button>
-                            <button onClick={() => { void handleDelete(activo.id); }} disabled={deleting === activo.id}
-                              className="p-2 rounded-lg text-zinc-600 hover:text-rose-400 hover:bg-rose-500/10 transition-all">
-                              {deleting === activo.id ? <RefreshCw size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                            </button>
-                          </div>
-                        </div>
+                        )}
                       </div>
                     );
                   })}
@@ -555,8 +833,8 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
 
 function Stat({ label, value, highlight, negative }: { label: string; value: string; highlight?: boolean; negative?: boolean }) {
   return (
-    <div>
-      <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">{label}</p>
+    <div className="rounded-xl bg-white/[0.03] border border-white/[0.05] p-3">
+      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">{label}</p>
       <p className={`text-sm font-black mt-0.5 ${negative ? 'text-rose-400' : highlight ? 'text-emerald-400' : 'text-zinc-200'}`}>{value}</p>
     </div>
   );
