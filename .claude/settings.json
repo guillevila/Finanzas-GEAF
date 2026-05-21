@@ -49,7 +49,8 @@
       "Bash(taskkill /PID 18020 /F)",
       "PowerShell(Stop-Process -Id 18020 -Force -ErrorAction SilentlyContinue)",
       "Bash(git reset *)",
-      "Bash(pnpm --filter @alsari/contabilidad type-check)"
+      "Bash(pnpm --filter @alsari/contabilidad type-check)",
+      "Bash(npx supabase *)"
     ],
     "deny": [
       "Bash(rm -rf /)",
