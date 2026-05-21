@@ -51,14 +51,15 @@ export type LineaFactura = {
   subtotal: number;
 };
 
-// Workflow: validacion → revision? → pago → pagada
-//           any estado → rechazada (con motivo obligatorio)
+// Workflow: borrador_ocr → revision_javi? → pendiente_pago → pagada
+//           any estado → rechazada (con motivo)
+// NOTA: pendiente migración 20260521130000 para renombrar a validacion/revision/pago
 export type EstadoFacturaRecibida =
-  | 'validacion'   // procesada por OCR, pendiente de dar visto bueno
-  | 'revision'     // en revisión (importe > umbral)
-  | 'pago'         // aprobada, pendiente de pago
-  | 'pagada'       // pagada
-  | 'rechazada';   // rechazada con motivo obligatorio
+  | 'borrador_ocr'    // pendiente de dar visto bueno (futuro: validacion)
+  | 'revision_javi'   // en revisión (futuro: revision)
+  | 'pendiente_pago'  // aprobada, pendiente de pago (futuro: pago)
+  | 'pagada'
+  | 'rechazada';
 
 // Confianza OCR por campo (0–1). Ausente = sin dato OCR.
 export type OcrConfianza = Partial<Record<
@@ -102,8 +103,6 @@ export type FacturaRecibida = {
   estado: EstadoFacturaRecibida;
   movimiento_id: string | null;
   cuenta_gasto: string | null;
-  motivo_rechazo: string | null;
-  paso_rechazo: string | null;
   ocr_raw: Record<string, unknown> | null;
   ocr_confianza: OcrConfianza | null;
   archivo_url: string | null;

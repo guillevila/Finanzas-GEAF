@@ -84,19 +84,19 @@ function dot(c: number | undefined) {
 // ── Estado badge maps ─────────────────────────────────────────────────────────
 
 const ESTADO_LABEL: Record<FacturaRecibida['estado'], string> = {
-  validacion: 'Por validar',
-  revision:   'En revisión',
-  pago:       'Pendiente pago',
-  pagada:     'Pagada',
-  rechazada:  'Rechazada',
+  borrador_ocr:   'Validación',
+  revision_javi:  'Revisión',
+  pendiente_pago: 'Pago',
+  pagada:         'Pagada',
+  rechazada:      'Rechazada',
 };
 
 const ESTADO_COLOR: Record<FacturaRecibida['estado'], string> = {
-  validacion: 'bg-amber-500/20 text-amber-300',
-  revision:   'bg-blue-500/20 text-blue-300',
-  pago:       'bg-violet-500/20 text-violet-300',
-  pagada:     'bg-emerald-500/20 text-emerald-300',
-  rechazada:  'bg-red-500/20 text-red-400',
+  borrador_ocr:   'bg-amber-500/20 text-amber-300',
+  revision_javi:  'bg-blue-500/20 text-blue-300',
+  pendiente_pago: 'bg-violet-500/20 text-violet-300',
+  pagada:         'bg-emerald-500/20 text-emerald-300',
+  rechazada:      'bg-red-500/20 text-red-400',
 };
 
 // ── Field ─────────────────────────────────────────────────────────────────────
@@ -192,9 +192,9 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
   const test = esTestMode(config);
   const c    = factura.ocr_confianza as OcrConfianza | null;
 
-  const [saving, setSaving]       = useState(false);
-  const [error, setError]         = useState<string | null>(null);
-  const [rechazando, setRechazando] = useState(false);
+  const [saving, setSaving]               = useState(false);
+  const [error, setError]                 = useState<string | null>(null);
+  const [rechazando, setRechazando]       = useState(false);
   const [motivoRechazo, setMotivoRechazo] = useState('');
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
@@ -284,17 +284,16 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
       const updates = buildUpdates();
       const umbral  = config?.umbral_aprobacion_javi ?? 1000;
 
-      const nuevoEstado: FacturaRecibida['estado'] = factura.estado === 'revision'
-        ? 'pago'
-        : total > umbral ? 'revision' : 'pago';
+      const nuevoEstado: FacturaRecibida['estado'] = factura.estado === 'revision_javi'
+        ? 'pendiente_pago'
+        : total > umbral ? 'revision_javi' : 'pendiente_pago';
 
       await avanzarEstadoFactura(factura.id, nuevoEstado, updates);
 
-      // Notificar UI inmediatamente — no bloquear por el asiento
-      const facturaActualizada = { ...factura, ...updates, estado: nuevoEstado };
-      onUpdate(facturaActualizada);
+      // Notificar UI inmediatamente — no esperar al asiento
+      onUpdate({ ...factura, ...updates, estado: nuevoEstado });
 
-      // Insertar asiento en borrador (error no-crítico: el estado ya avanzó)
+      // Asiento borrador (no-crítico: si falla no bloquea el flujo)
       try {
         const totalDebe  = asientoLineas.reduce((s, l) => s + l.debe,  0);
         const totalHaber = asientoLineas.reduce((s, l) => s + l.haber, 0);
@@ -312,8 +311,7 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
           factura_emitida_id: null,
         });
       } catch (asientoErr) {
-        // El estado ya avanzó correctamente; el asiento se puede reintentar desde Diario
-        console.error('Error creando asiento borrador:', asientoErr);
+        console.error('Asiento borrador no creado (no crítico):', asientoErr);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al procesar la factura');
@@ -340,15 +338,15 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
     setSaving(true);
     setError(null);
     try {
+      // notas = motivo de rechazo + paso donde se rechazó (hasta tener columnas propias)
+      const notaRechazo = `[RECHAZADA en ${ESTADO_LABEL[factura.estado]}] ${motivoRechazo.trim()}`;
       await avanzarEstadoFactura(factura.id, 'rechazada', {
-        motivo_rechazo: motivoRechazo.trim(),
-        paso_rechazo:   ESTADO_LABEL[factura.estado],
+        notas: factura.notas ? `${factura.notas}\n${notaRechazo}` : notaRechazo,
       });
       onUpdate({
         ...factura,
-        estado:         'rechazada',
-        motivo_rechazo: motivoRechazo.trim(),
-        paso_rechazo:   ESTADO_LABEL[factura.estado],
+        estado: 'rechazada',
+        notas: factura.notas ? `${factura.notas}\n${notaRechazo}` : notaRechazo,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al rechazar la factura');
@@ -361,13 +359,13 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
   // ── Permisos ───────────────────────────────────────────────────────────────
 
   const puedeAprobar =
-    (factura.estado === 'validacion' && (rol === 'guille' || test)) ||
-    (factura.estado === 'revision'   && (rol === 'guille' || rol === 'javi' || test));
-  const puedePagar    = factura.estado === 'pago' && (rol === 'alicia' || test);
+    (factura.estado === 'borrador_ocr'  && (rol === 'guille' || test)) ||
+    (factura.estado === 'revision_javi' && (rol === 'guille' || rol === 'javi' || test));
+  const puedePagar    = factura.estado === 'pendiente_pago' && (rol === 'alicia' || test);
   const puedeRechazar = !isReadOnly && (puedeAprobar || puedePagar) && !rechazando;
 
   const labelAprobar =
-    factura.estado === 'revision' ? 'Aprobar revisión' :
+    factura.estado === 'revision_javi' ? 'Aprobar revisión' :
     total > (config?.umbral_aprobacion_javi ?? 1000) ? 'Dar visto bueno → Revisión' :
     'Dar visto bueno';
 
@@ -393,7 +391,7 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
             <p className="text-[11px] text-zinc-600 mt-1">{factura.fecha_factura}</p>
           </div>
 
-          {/* Botones de cabecera */}
+          {/* Botones cabecera */}
           <div className="flex items-center gap-2 ml-3 -mt-0.5 shrink-0">
             {factura.archivo_url && (
               <a
@@ -559,12 +557,12 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
         </Card>
 
         {/* Motivo de rechazo (visible cuando está rechazada) */}
-        {factura.estado === 'rechazada' && factura.motivo_rechazo && (
+        {factura.estado === 'rechazada' && factura.notas && factura.notas.includes('[RECHAZADA') && (
           <div className="rounded-xl bg-red-500/10 border border-red-500/20 p-4 space-y-1.5">
-            <p className="text-[9px] font-black text-red-400 uppercase tracking-widest">
-              Rechazada en: {factura.paso_rechazo ?? '—'}
+            <p className="text-[9px] font-black text-red-400 uppercase tracking-widest">Motivo del rechazo</p>
+            <p className="text-sm text-red-300">
+              {factura.notas.split('\n').find(l => l.startsWith('[RECHAZADA'))?.replace(/\[RECHAZADA en [^\]]+\]\s*/, '') ?? '—'}
             </p>
-            <p className="text-sm text-red-300">{factura.motivo_rechazo}</p>
           </div>
         )}
       </div>
@@ -576,7 +574,9 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
           {/* Formulario de rechazo inline */}
           {rechazando ? (
             <div className="space-y-3">
-              <p className="text-[10px] font-black text-red-400 uppercase tracking-widest">Motivo del rechazo</p>
+              <p className="text-[10px] font-black text-red-400 uppercase tracking-widest">
+                Motivo del rechazo — {ESTADO_LABEL[factura.estado]}
+              </p>
               <textarea
                 value={motivoRechazo}
                 onChange={e => setMotivoRechazo(e.target.value)}

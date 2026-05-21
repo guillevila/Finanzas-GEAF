@@ -148,14 +148,14 @@ export function DashboardContabilidad({ isPrivateMode, onNavigate }: Props) {
 
   const pendientesRevision = movimientos.filter(m => !m.revisado).length;
   const facturasPendientes = facturas.filter(f =>
-    f.estado === 'pago' || f.estado === 'revision' || f.estado === 'validacion'
+    f.estado === 'pendiente_pago' || f.estado === 'revision_javi' || f.estado === 'borrador_ocr'
   );
   const totalPendientePago = facturasPendientes.reduce((s, f) => s + (f.total_a_pagar ?? 0), 0);
 
-  // Facturas en pago con fecha_vencimiento pasada
+  // Facturas en pendiente_pago con fecha_vencimiento pasada
   const hoy = new Date().toISOString().slice(0, 10);
   const facturasVencidas = facturas.filter(f =>
-    f.estado === 'pago' && f.fecha_vencimiento && f.fecha_vencimiento < hoy
+    f.estado === 'pendiente_pago' && f.fecha_vencimiento && f.fecha_vencimiento < hoy
   );
   const asientosBorrador   = asientos.filter(a => a.estado === 'borrador').length;
   const recent             = movimientos.slice(0, 10);

@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
       .from('facturas_recibidas')
       .insert({
         sociedad_id_ref:  sociedadId,
-        estado:           'validacion',
+        estado:           'borrador_ocr',
         proveedor_nombre: (extracted.proveedor_nombre as string) || 'Proveedor desconocido',
         proveedor_nif:    (extracted.proveedor_nif    as string | null)  ?? null,
         numero_factura:   (extracted.numero_factura   as string | null)  ?? null,
