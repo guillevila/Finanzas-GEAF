@@ -9,6 +9,105 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+> **Fase 4 — Módulo Contabilidad: OCR de facturas, workflow de aprobación multi-paso, asientos contables automáticos, movimientos bancarios y reconciliación.**
+> `@alsari/contabilidad` reemplaza y fusiona el antiguo `@alsari/facturas` (nunca construido).
+> 10 tablas nuevas en Supabase · Edge Function `procesar-factura` con Claude Vision.
+
+### Added
+
+#### Módulo `@alsari/contabilidad` — OCR + Workflow + Contabilidad (2026-05-21)
+
+**Fusión de módulos:**
+- `@alsari/facturas` (módulo Fase 1, solo lista básica) absorbido en `@alsari/contabilidad`.
+- `/facturas` en el OSSidebar eliminado. La ruta redirige automáticamente a `/contabilidad`.
+
+**Stack del módulo:**
+- Vite + React 19 · TypeScript estricto · Tailwind CSS.
+- API: PostgREST directo a Supabase (sin CF Worker). Anon key pública; RLS controla acceso.
+- Export: `ContabilidadDashboard`.
+
+**5 vistas principales:**
+1. **Dashboard** — KPIs en tiempo real (movimientos sin revisar, pendiente de pago, asientos borrador),
+   flujo de caja (entradas / salidas de los últimos 50 movimientos), tabla de movimientos recientes,
+   panel de facturas vencidas con alerta roja.
+2. **Movimientos bancarios** — Tabla con filtros (sociedad, fecha, categoría, revisado/pendiente).
+   Importación de extractos CSV de Santander, BBVA, CaixaBank y Caja Rural. Motor de categorización
+   automática (15 reglas locales + reglas de BD) con detección de operaciones intragrupo.
+   Inline edit de categoría y notas. Marcado de revisado.
+3. **Facturas recibidas** — Subida de PDF / imagen → OCR con Claude Vision (Edge Function) →
+   borrador con 12 campos extraídos (proveedor, NIF, número, fechas, importes, concepto) y puntuaciones
+   de confianza por campo. Panel de revisión lateral con:
+   - Tarjetas grises separadas por sección (Datos · Importes · Asiento · Notas).
+   - Selector de cuenta de gasto PGC (600–642) con sugerencia automática basada en palabras clave.
+   - Vista previa del asiento en tiempo real (debe/haber).
+   - Al dar visto bueno → crea `asiento_borrador` automáticamente.
+   - Workflow multi-paso: `borrador_ocr → revision_javi → pendiente_pago → pagada`.
+   - Umbral configurable (default €1.000): facturas mayores pasan por revisión de Javi.
+   - Sistema de aprendizaje OCR: cada aprobación registra si los campos fueron correctos.
+4. **Diario Borrador** — Lista de asientos generados automáticamente, con filtros de fecha y
+   estado. Visualización de líneas (debe/haber) por asiento. Confirmación/rechazo de borrador.
+5. **Reconciliación** — Comparativa asientos borrador vs oficiales importados desde gestoría.
+   Score de similitud, tabla de diferencias, marcado de resuelto.
+
+**Infraestructura Supabase — 10 tablas nuevas (todas con RLS `authenticated`):**
+
+| Tabla | Propósito |
+|-------|-----------|
+| `movimientos_bancarios` | Transacciones de extractos CSV (multi-banco) |
+| `facturas_recibidas` | Facturas de proveedor con soporte OCR y workflow |
+| `facturas_emitidas` | Facturas emitidas por el grupo |
+| `asientos_borrador` | Asientos contables generados automáticamente |
+| `asientos_oficiales` | Asientos importados desde gestoría (A3/Sage/CSV) |
+| `plan_cuentas` | PGC por sociedad (personalizable) |
+| `reglas_categorizacion` | Motor de categorización con aprendizaje (seed: 30+ reglas) |
+| `reconciliacion_log` | Log de comparativas borrador vs oficial |
+| `configuracion_contabilidad` | Single-row config (umbral aprobación, emails) |
+| `ocr_accuracy_stats` | Estadísticas de acierto OCR por campo |
+
+**Edge Function `procesar-factura`** (Deno, desplegada en `swtyxysvnfcfxziclteq`):
+- Recibe PDF o imagen vía `multipart/form-data`.
+- Convierte a base64 y llama a Claude `claude-sonnet-4-6` con soporte de documentos (`pdfs-2024-09-25`).
+- Extrae 12 campos con puntuaciones de confianza (0–1) por campo.
+- Crea registro `borrador_ocr` en `facturas_recibidas` con `SUPABASE_SERVICE_ROLE_KEY`.
+- Secreto `ANTHROPIC_API_KEY` configurado en el proyecto Supabase.
+
+**Asiento contable automático:**
+- Lógica: `6xxx (gasto) + 472 (IVA) → 4751 (retención, si aplica) + 400 (proveedores)`.
+- Cuenta de gasto sugerida por palabras clave del concepto y proveedor.
+- Asiento creado en `asientos_borrador` al dar visto bueno a la factura.
+
+**Motor de categorización (`categorizacion.ts`):**
+- 15 reglas hardcoded para el contexto Alsari (intragrupo, fiscal, notaría, rentas, bancarios…).
+- Aplica reglas de BD (`reglas_categorizacion`) con prioridad descendente.
+- Actualiza `confirmaciones` en cada regla correctamente aplicada.
+
+**Parsers CSV bancarios (`csvParsers.ts`):**
+- Santander, BBVA, CaixaBank, Caja Rural, genérico.
+- Auto-detección del banco por cabeceras.
+- Normalización de fechas (DD/MM/YYYY → YYYY-MM-DD), importes con coma decimal.
+
+**API (`contabilidadApi.ts`):**
+- CRUD completo para las 8 entidades principales via PostgREST.
+- `procesarFacturaPdf()` — llamada a la Edge Function OCR.
+- `avanzarEstadoFactura()` — transición de estados con actualización parcial.
+- `getCurrentUserEmail()` — lee token de sesión de localStorage para identificar el rol.
+
+**Tipos nuevos en `@alsari/types`:**
+- `FacturaRecibida` extendida: `ocr_confianza`, `cuenta_gasto`, workflow states.
+- `MovimientoBancario`, `FacturaEmitida`, `AsientoBorrador`, `AsientoOficial`.
+- `LineaAsiento`, `PlanCuenta`, `ReglaCategorizacion`, `ReconciliacionItem`.
+- `ConfiguracionContabilidad`, `OcrConfianza`, `RolAprobacion`.
+
+**Integración en el Host:**
+- `apps/host/src/app/(app)/contabilidad/page.tsx` — carga `ContabilidadDashboard`.
+- `apps/host/next.config.ts` — `@alsari/contabilidad` añadido a `transpilePackages`.
+- `apps/host/src/app/globals.css` — `.field-input` / `.field-label` con `color-scheme: dark`.
+- `OSSidebar` actualizado: 3 items (Inicio / Financiero / Contabilidad).
+
+> **Rama:** `feat/contabilidad-workflow` · Type-check limpio en `@alsari/contabilidad` y `@alsari/types`.
+
+---
+
 > **Fase 3 — Módulo Financiero: navegación Entidades, Cashflow, Vencimientos, Sumas y Saldos**
 > Arquitectura de navegación refactorizada (galería Entidades + módulos globales),
 > nuevas vistas Cashflow y Vencimientos, e importación de Sumas y Saldos contables

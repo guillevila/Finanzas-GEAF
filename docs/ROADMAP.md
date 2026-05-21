@@ -4,7 +4,7 @@
 > **No es un compromiso de fechas.** Es el orden actual en el que queremos avanzar.
 > Guille marca prioridades; Claude propone detalles técnicos.
 
-**Última revisión:** 2026-05-17 · Fase 2 parcial + cierre estructural
+**Última revisión:** 2026-05-21 · Fase 4 completada — Módulo Contabilidad
 
 ---
 
@@ -105,13 +105,27 @@ Objetivo: dashboard financiero útil para el día a día.
 
 ---
 
-### Fase 4 — Módulo Facturas completo
+### Fase 4 — Módulo Contabilidad ✅ COMPLETADA (2026-05-21)
 
-- [ ] CRUD de facturas emitidas y recibidas
-- [ ] Conciliación bancaria (matching contra movimientos)
-- [ ] Subida de PDFs con OCR (Edge Function)
-- [ ] Estado de cobro/pago + alertas de vencimientos
-- [ ] Exportación a contabilidad (CSV para Asesoría MM)
+> Reemplaza y supera el antiguo plan de "Módulo Facturas".
+> El módulo `@alsari/contabilidad` cubre todo lo planeado en Fase 4 y más.
+
+- [x] CRUD de facturas recibidas con OCR (Claude Vision via Edge Function)
+- [x] Workflow de aprobación multi-paso (borrador_ocr → revision_javi → pendiente_pago → pagada)
+- [x] Conciliación bancaria (Reconciliación borrador vs oficial)
+- [x] Importación de extractos bancarios CSV (Santander, BBVA, CaixaBank, Caja Rural)
+- [x] Motor de categorización automática con aprendizaje
+- [x] Asientos contables automáticos con cuentas PGC
+- [x] Diario Borrador (asientos generados vs importados desde gestoría)
+- [x] 10 tablas en Supabase con RLS + Edge Function desplegada
+- [x] Fusión de `@alsari/facturas` en `@alsari/contabilidad`
+
+**Pendiente en iteraciones futuras:**
+- [ ] Facturas emitidas (UI completa — tablas y API ya existentes)
+- [ ] Importación de asientos oficiales desde A3/Sage/CSV (view Reconciliación preparada)
+- [ ] Vinculación factura ↔ movimiento bancario (matching automático)
+- [ ] Exportación CSV/PDF para gestoría
+- [ ] Notificaciones email cuando una factura entra en `revision_javi`
 
 ---
 

@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.2 · 2026-05-20 — Navegación Entidades, Cashflow, Vencimientos, importación Sumas y Saldos con derivación automática de KPIs PGC.
+**Última actualización:** v0.3 · 2026-05-21 — Módulo Contabilidad completo: OCR de facturas, workflow de aprobación, asientos automáticos, movimientos bancarios, reconciliación.
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -42,7 +42,7 @@ holding Alsari Capital. Está compuesto por:
 │            │                  │                  │            │
 │   ┌────────▼──────┐   ┌───────▼───────┐  ┌──────▼────────┐   │
 │   │ apps/modules/ │   │ apps/modules/ │  │ apps/modules/ │   │
-│   │  financiero   │   │   facturas    │  │  proyectos    │   │
+│   │  financiero   │   │ contabilidad  │  │  proyectos    │   │
 │   │  Vite+React   │   │  Vite+React   │  │  Vite+React   │   │
 │   └───────────────┘   └───────────────┘  └───────────────┘   │
 └───────────────────────────────────────────────────────────────┘
@@ -72,7 +72,7 @@ holding Alsari Capital. Está compuesto por:
 - Navegación entre módulos vía sidebar expandable (overlay `fixed z-50`).
   - Colapsado (`w-16`): solo iconos.
   - Expandido (`w-56`): logo Alsari + nombres. Auto-colapsa al navegar.
-- Routing top-level (`/`, `/financiero`, `/facturas`, `/proyectos`).
+- Routing top-level (`/`, `/financiero`, `/contabilidad`, `/proyectos`). `/facturas` redirige a `/contabilidad`.
 - Carga lazy de módulos envueltos en Error Boundaries.
 - Theming global (Dark Mode, tokens de Quiet Luxury).
 - Boot screen unificado.
@@ -115,12 +115,17 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   **Datos 100% en Supabase**: `sociedades`, `proyectos`, `kpis_sociedades`,
   `kpis_proyectos`, `balance_sumas_saldos`, `vencimientos`, `flujos_caja_proyectos`.
   Exporta `FinancieroDashboard`.
+- `contabilidad` ✅ — Módulo de contabilidad operativa (Fase 4). Fusiona y reemplaza
+  el antiguo `facturas`. 5 vistas:
+  - **Dashboard** — KPIs (sin revisar, pendiente pago, asientos borrador), flujo caja, movimientos recientes, alertas de facturas vencidas.
+  - **Movimientos bancarios** — Importación CSV (Santander/BBVA/CaixaBank/Caja Rural), categorización automática con 30+ reglas + aprendizaje, inline edit.
+  - **Facturas** — OCR con Claude Vision (Edge Function `procesar-factura`), workflow multi-paso (`borrador_ocr → revision_javi → pendiente_pago → pagada`), asiento contable automático al aprobar, selector de cuenta PGC.
+  - **Diario Borrador** — Visualización y confirmación de asientos generados automáticamente.
+  - **Reconciliación** — Comparativa borrador vs oficial importado desde gestoría.
+  Datos 100% en Supabase (10 tablas). Exporta `ContabilidadDashboard`.
 - `proyectos` ✅ — Dashboard de proyectos del holding (migrado Fase 1). Vista de
   tarjetas por proyecto con KPIs (capital expuesto, valoración, margen) y detalle
   individual. Puerto 5175. Exporta `ProyectosDashboard`.
-- `facturas` ✅ — Gestión de facturas (migrado Fase 1). Lista con filtros por
-  estado (pending → paid_archived), búsqueda, KPIs totales y detalle por factura.
-  Puerto 5176. Exporta `FacturasApp`.
 
 **Módulos futuros (roadmap):**
 - `tesoreria` — Posición de tesorería en tiempo real.
@@ -128,9 +133,8 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
 - `socios` — Reportes a socios (Reporte de Semana automatizado).
 - `salud` (CENS) — Si el proyecto de salud requiere herramienta dedicada.
 
-_Nota: el módulo `financiero` (Fase 3) consume datos exclusivamente de Supabase.
-Los módulos `proyectos` y `facturas` aún consumen el CF Worker — su migración
-a Supabase es trabajo de Fases siguientes._
+_El módulo `financiero` y `contabilidad` consumen datos exclusivamente de Supabase.
+El módulo `proyectos` aún consume el CF Worker — su migración a Supabase es trabajo de Fases siguientes._
 
 ### Packages (`packages/*`)
 
@@ -148,8 +152,8 @@ a Supabase es trabajo de Fases siguientes._
 |---------|-----------|
 | `workers/cf-api/` | **CF Worker (Wrangler v3)** — backend operativo de Fase 2. Lee Google Sheets vía JWT de service account, gestiona ingesta IMAP de facturas con Gemini, sube a Drive, envía emails vía sidecar. Puerto `8787` en local. `GCP_PRIVATE_KEY` en `.dev.vars` (gitignored). |
 | `python/` | **Sistema RAG (Streamlit + LangChain + OpenAI + pgvector)** — base de conocimiento vectorial del holding sobre Supabase. Scheduler para ingestas periódicas, scripts de mantenimiento. `.env` local (gitignored) con credenciales. |
-| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros del holding. `20260519*`: detalle de proyecto y patrimonio. `20260520100000`: tabla `vencimientos` + `flujos_caja_proyectos`. `20260520130000`: tabla `balance_sumas_saldos` + vista `v_balance_periodos`. |
-| `supabase/functions/` | Edge Functions (TypeScript, Deno runtime) — pendiente de uso. |
+| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). |
+| `supabase/functions/` | Edge Functions (TypeScript, Deno runtime). `procesar-factura`: OCR de facturas PDF/imagen con Claude Vision → crea `borrador_ocr` en BD. |
 | `integrations/` | MCPs, conectores externos (Gmail, Drive, etc.) — pendiente. |
 
 ### Capa Claude (`.claude/`)
@@ -183,7 +187,7 @@ Usuario abre la app en /
   → Si HAY sesión y el usuario va a /login → redirect a /financiero
   → Si HAY sesión → route group (app)/layout.tsx envuelve en <AppShell>
       → AppShell muestra BootScreen 2.5s, luego sidebar + main
-      → OSSidebar siempre w-16 (icon-only): Financiero, Proyectos, Facturas + Salir
+      → OSSidebar siempre w-16 (icon-only): Financiero, Contabilidad + Salir
 ```
 
 **Logout:** `AppShell.handleLogout()` llama `supabase.auth.signOut()` y empuja a `/login`.
@@ -265,9 +269,11 @@ Guille abre Antigravity en la carpeta del proyecto
 | `apps/host/public/logo.png` | ✅ Añadido | Logo crema Alsari Capital (sidebar + home) |
 | `apps/modules/financiero` | ✅ Completo | 5 vistas, modo privado, recharts, governance docs |
 | `apps/modules/proyectos` | ✅ Completo | Dashboard + detalle por proyecto, governance docs |
-| `apps/modules/facturas` | ✅ Completo | Lista + filtros + KPIs, governance docs |
+| `apps/modules/contabilidad` | ✅ Completo | OCR, workflow facturas, movimientos, diario, reconciliación |
+| `services/supabase/functions/procesar-factura` | ✅ Desplegado | Claude Vision OCR → borrador BD |
 | Autenticación | ✅ Completo | Supabase Auth: middleware + login + route group (app) |
-| Supabase: schema de datos | ⏸️ Aplazado | Decisión: migración al final. Por ahora CF Worker + Sheets |
+| Supabase: schema contabilidad | ✅ Aplicado | 10 tablas, RLS, seed reglas categorización |
+| Supabase: schema financiero | ✅ Aplicado | kpis, proyectos, sumas_saldos, vencimientos, patrimonio |
 | CI/CD | ✅ Configurado | Workflow `.github/workflows/ci.yml` listo |
 | Deploy a producción | ❌ No iniciado | Vercel pendiente de configurar |
 
