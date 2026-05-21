@@ -1,5 +1,5 @@
-import { FacturasApp } from '@/components/FacturasAppClient';
+import { redirect } from 'next/navigation';
 
 export default function FacturasPage() {
-  return <FacturasApp />;
+  redirect('/contabilidad');
 }

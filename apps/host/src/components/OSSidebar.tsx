@@ -4,12 +4,11 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Home, BarChart2, Receipt, BookOpen, LogOut, ChevronRight } from 'lucide-react';
+import { Home, BarChart2, BookOpen, LogOut, ChevronRight } from 'lucide-react';
 
 const navItems = [
   { href: '/', label: 'Inicio', icon: Home, exact: true },
   { href: '/financiero', label: 'Financiero', icon: BarChart2, exact: false },
-  { href: '/facturas', label: 'Facturas', icon: Receipt, exact: false },
   { href: '/contabilidad', label: 'Contabilidad', icon: BookOpen, exact: false },
 ] as const;
 
