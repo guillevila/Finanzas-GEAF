@@ -61,12 +61,21 @@ export type EstadoFacturaRecibida =
   | 'pagada'
   | 'rechazada';
 
+// Tipo de operación a efectos de IVA (España)
+export type TipoOperacion =
+  | 'normal'                  // IVA normal (21 %, 10 %, 5 %, 4 %, 0 %)
+  | 'exenta'                  // Exenta de IVA (art. 20 LIVA)
+  | 'no_sujeta'               // No sujeta a IVA
+  | 'inversion_sujeto_pasivo' // Receptor auto-liquida el IVA (art. 84 LIVA)
+  | 'suplido';                // Gasto pagado por cuenta del cliente, sin IVA
+
 // Confianza OCR por campo (0–1). Ausente = sin dato OCR.
 export type OcrConfianza = Partial<Record<
   | 'proveedor_nombre' | 'proveedor_nif' | 'numero_factura'
   | 'fecha_factura' | 'fecha_vencimiento'
   | 'base_imponible' | 'tipo_iva' | 'cuota_iva'
-  | 'retencion_pct' | 'retencion_importe' | 'total' | 'concepto',
+  | 'retencion_pct' | 'retencion_importe' | 'total' | 'concepto'
+  | 'tipo_operacion' | 'receptor_nombre' | 'receptor_nif',
   number
 >>;
 
@@ -78,6 +87,19 @@ export type ConfiguracionContabilidad = {
   email_guille: string;
   email_javi: string;
   email_alicia: string;
+  updated_at: string;
+};
+
+export type Contacto = {
+  id: string;
+  nombre: string;
+  nif: string | null;
+  tipo: 'proveedor' | 'cliente' | 'ambos';
+  email: string | null;
+  telefono: string | null;
+  direccion: string | null;
+  notas: string | null;
+  created_at: string;
   updated_at: string;
 };
 
@@ -103,6 +125,10 @@ export type FacturaRecibida = {
   estado: EstadoFacturaRecibida;
   movimiento_id: string | null;
   cuenta_gasto: string | null;
+  tipo_operacion: TipoOperacion | null;     // régimen IVA detectado por OCR
+  receptor_nombre_ocr: string | null;       // destinatario detectado por OCR
+  receptor_nif_ocr: string | null;          // NIF del destinatario detectado
+  contacto_id: string | null;               // FK a contactos (auto-creado por OCR)
   ocr_raw: Record<string, unknown> | null;
   ocr_confianza: OcrConfianza | null;
   archivo_url: string | null;

@@ -4,6 +4,7 @@ import type {
   AsientoBorrador, AsientoOficial, PlanCuenta,
   ReglaCategorizacion, ReconciliacionItem,
   EstadoFacturaRecibida, ConfiguracionContabilidad,
+  Contacto,
 } from '@alsari/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
@@ -297,6 +298,33 @@ export async function registrarCorreccionOcr(
     headers: headers(),
     body: JSON.stringify({ p_campo: campo, p_correcta: esCorrecta }),
   });
+}
+
+// ── Contactos ─────────────────────────────────────────────────────────────────
+
+export async function getContactos(tipo?: Contacto['tipo']): Promise<Contacto[]> {
+  const q = tipo
+    ? `select=*&tipo=eq.${encodeURIComponent(tipo)}&order=nombre`
+    : 'select=*&order=nombre';
+  return req<Contacto[]>('GET', `contactos?${q}`);
+}
+
+export async function insertContacto(
+  data: Omit<Contacto, 'id' | 'created_at' | 'updated_at'>,
+): Promise<Contacto> {
+  return post<Contacto>('contactos', data);
+}
+
+export async function updateContacto(
+  id: string,
+  data: Partial<Omit<Contacto, 'id' | 'created_at' | 'updated_at'>>,
+): Promise<void> {
+  await req<void>('PATCH', `contactos?id=eq.${encodeURIComponent(id)}`,
+    { ...data, updated_at: new Date().toISOString() });
+}
+
+export async function deleteContacto(id: string): Promise<void> {
+  await req<void>('DELETE', `contactos?id=eq.${encodeURIComponent(id)}`);
 }
 
 // ── Auth: usuario actual ──────────────────────────────────────────────────────

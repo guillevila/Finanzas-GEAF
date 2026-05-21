@@ -8,12 +8,13 @@ type Props = {
   config: ConfiguracionContabilidad | null;
   userEmail: string | null;
   isPrivateMode: boolean;
-  sessionPdfUrl?: string | undefined;   // ObjectURL del PDF subido en esta sesión
+  sessionPdfUrl?: string | undefined;
+  sociedades?: { id: string; nombre: string }[] | undefined;
   onClose: () => void;
   onUpdate: (f: FacturaRecibida) => void;
 };
 
-export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessionPdfUrl, onClose, onUpdate }: Props) {
+export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessionPdfUrl, sociedades, onClose, onUpdate }: Props) {
   // localPdfUrl: URL arrastrada manualmente por el usuario (solo si no hay otra)
   const [localPdfUrl, setLocalPdfUrl] = useState<string | null>(null);
   const [dragging, setDragging]       = useState(false);
@@ -168,6 +169,7 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
               config={config}
               userEmail={userEmail}
               isPrivateMode={isPrivateMode}
+              sociedades={sociedades}
               onClose={onClose}
               onUpdate={onUpdate}
             />

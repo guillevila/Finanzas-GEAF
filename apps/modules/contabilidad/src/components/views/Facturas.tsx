@@ -430,6 +430,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
           userEmail={userEmail}
           isPrivateMode={isPrivateMode}
           sessionPdfUrl={sessionPdfUrls[selected.id]}
+          sociedades={sociedades}
           onClose={() => setSelected(null)}
           onUpdate={updated => {
             handleUpdate(updated);

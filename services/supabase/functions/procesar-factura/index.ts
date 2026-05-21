@@ -1,8 +1,8 @@
 // Supabase Edge Function: procesar-factura
 // Recibe un PDF o imagen de factura, extrae datos con Claude Vision,
-// y crea un registro en facturas_recibidas con estado 'borrador_ocr'.
+// detecta automáticamente la sociedad receptora y crea/vincula el contacto proveedor.
 //
-// Despliegue:
+// Despliegue (aplicar migración 20260521140000 primero):
 //   supabase functions deploy procesar-factura
 //   supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 
@@ -17,8 +17,10 @@ const CORS = {
 const PROMPT = `Eres un experto en análisis de facturas españolas. Analiza la factura adjunta y devuelve ÚNICAMENTE JSON válido con este formato exacto, sin texto adicional ni markdown:
 
 {
-  "proveedor_nombre": "nombre de la empresa emisora de la factura",
-  "proveedor_nif": "CIF o NIF de la empresa emisora, o null si no aparece",
+  "proveedor_nombre": "nombre de la empresa o autónomo que EMITE la factura",
+  "proveedor_nif": "CIF o NIF del emisor, o null",
+  "receptor_nombre": "nombre de la empresa o persona que RECIBE la factura (destinatario), o null",
+  "receptor_nif": "CIF o NIF del destinatario, o null",
   "numero_factura": "número de factura, o null",
   "fecha_factura": "YYYY-MM-DD",
   "fecha_vencimiento": "YYYY-MM-DD o null",
@@ -29,6 +31,7 @@ const PROMPT = `Eres un experto en análisis de facturas españolas. Analiza la 
   "retencion_importe": 0.00,
   "total": 0.00,
   "concepto": "descripción breve del servicio o producto, o null",
+  "tipo_operacion": "normal",
   "confidence": {
     "proveedor_nombre": 0.95,
     "proveedor_nif": 0.80,
@@ -41,17 +44,36 @@ const PROMPT = `Eres un experto en análisis de facturas españolas. Analiza la 
     "retencion_pct": 0.80,
     "retencion_importe": 0.75,
     "total": 0.99,
-    "concepto": 0.65
+    "concepto": 0.65,
+    "tipo_operacion": 0.90,
+    "receptor_nombre": 0.85,
+    "receptor_nif": 0.80
   }
 }
 
-Notas:
-- Números con punto decimal (1234.56), no coma
-- Fechas en formato YYYY-MM-DD
-- El IVA más frecuente en España es 21%, también puede ser 10% o 4%
-- La retención IRPF aplica habitualmente a profesionales autónomos (15% o 7%)
-- Si un campo no aparece en la factura, usa null
-- La confidence es tu estimación de certeza sobre el valor extraído (0 = sin dato, 1 = completamente seguro)`;
+REGLAS IMPORTANTES:
+
+Números: punto decimal (1234.56), no coma. Fechas: YYYY-MM-DD.
+
+Tipos de IVA válidos en España: 0, 4, 5, 10, 21.
+- 21% tipo general (servicios profesionales, construcción, suministros…)
+- 10% reducido (hostelería, transporte de viajeros, obras rehabilitación vivienda…)
+- 5% reducido especial (desde 2023: arrendamiento vivienda social, aceite de oliva…)
+- 4% superreducido (alimentos básicos, libros, medicamentos…)
+- 0% cuando aplique exención o ISP
+
+Retención IRPF: aplica a autónomos profesionales (15% general, 7% primer año de actividad).
+
+tipo_operacion — detecta el régimen exacto:
+- "inversion_sujeto_pasivo": la factura menciona "Inversión del sujeto pasivo", "art. 84 LIVA", "ISP", o que el destinatario es el sujeto pasivo. En este caso cuota_iva = 0 en la factura pero tipo_iva es el tipo aplicable (ej. 21).
+- "exenta": menciona "operación exenta", "art. 20 LIVA", "exenta de IVA". tipo_iva = 0, cuota_iva = 0.
+- "no_sujeta": menciona "no sujeta a IVA". tipo_iva = 0, cuota_iva = 0.
+- "suplido": alguna línea está marcada como suplido (gasto pagado por cuenta del cliente). tipo_iva = 0, cuota_iva = 0.
+- "normal": todos los demás casos.
+
+receptor_nombre y receptor_nif: busca el bloque "Destinatario", "Factura a:", "Cliente:", "A/A:", o la empresa que aparece como receptora.
+
+Si un campo no aparece en la factura, usa null. La confidence es tu certeza (0–1).`;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -123,39 +145,106 @@ Deno.serve(async (req) => {
     catch { /* si falla el parse, extracted queda vacío */ }
 
     // ── 3. Calcular importes ──────────────────────────────────────────────────
-    const base  = Number(extracted.base_imponible)  || 0;
-    const tiva  = Number(extracted.tipo_iva)         || 21;
-    const civa  = Number(extracted.cuota_iva)        || +( base * tiva / 100).toFixed(2);
-    const rpct  = Number(extracted.retencion_pct)    || 0;
-    const rimp  = Number(extracted.retencion_importe)|| 0;
-    const total = Number(extracted.total)            || +(base + civa).toFixed(2);
+    const base       = Number(extracted.base_imponible)    || 0;
+    const tiva       = Number(extracted.tipo_iva)           || 21;
+    const tipoOp     = String(extracted.tipo_operacion      || 'normal');
+    const sinIva     = tipoOp === 'exenta' || tipoOp === 'no_sujeta'
+                    || tipoOp === 'suplido' || tipoOp === 'inversion_sujeto_pasivo';
+    const civa       = sinIva ? 0 : (Number(extracted.cuota_iva) || +(base * tiva / 100).toFixed(2));
+    const rpct       = Number(extracted.retencion_pct)      || 0;
+    const rimp       = Number(extracted.retencion_importe)  || 0;
+    const total      = Number(extracted.total)              || +(base + civa).toFixed(2);
+    const provNombre  = (extracted.proveedor_nombre as string) || 'Proveedor desconocido';
+    const provNif     = (extracted.proveedor_nif    as string | null) ?? null;
+    const recepNombre = (extracted.receptor_nombre  as string | null) ?? null;
+    const recepNif    = (extracted.receptor_nif     as string | null) ?? null;
 
-    // ── 4. Guardar en Supabase ────────────────────────────────────────────────
+    // ── 4. Inicializar cliente Supabase ───────────────────────────────────────
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     );
 
+    // ── 5. Auto-detectar sociedad por NIF del receptor ────────────────────────
+    let finalSociedadId = sociedadId;
+    if (recepNif) {
+      try {
+        const { data: soc } = await supabase
+          .from('sociedades')
+          .select('id_ref')
+          .ilike('cif', recepNif)
+          .maybeSingle();
+        if (soc?.id_ref) finalSociedadId = soc.id_ref;
+      } catch { /* fallo silencioso — fallback al valor del form */ }
+    }
+
+    // ── 6. Buscar o crear contacto proveedor ──────────────────────────────────
+    let contactoId: string | null = null;
+    try {
+      if (provNif) {
+        const { data: existing } = await supabase
+          .from('contactos')
+          .select('id')
+          .eq('nif', provNif)
+          .maybeSingle();
+
+        if (existing?.id) {
+          contactoId = existing.id;
+        } else {
+          const { data: nuevo } = await supabase
+            .from('contactos')
+            .insert({ nombre: provNombre, nif: provNif, tipo: 'proveedor' })
+            .select('id')
+            .single();
+          contactoId = nuevo?.id ?? null;
+        }
+      } else {
+        // Sin NIF: buscar por nombre similar (primeros 30 chars para evitar falsos)
+        const { data: byName } = await supabase
+          .from('contactos')
+          .select('id')
+          .ilike('nombre', `%${provNombre.slice(0, 30)}%`)
+          .limit(1)
+          .maybeSingle();
+
+        if (byName?.id) {
+          contactoId = byName.id;
+        } else {
+          const { data: nuevo } = await supabase
+            .from('contactos')
+            .insert({ nombre: provNombre, tipo: 'proveedor' })
+            .select('id')
+            .single();
+          contactoId = nuevo?.id ?? null;
+        }
+      }
+    } catch { /* contacto es opcional — no bloquea */ }
+
+    // ── 7. Guardar factura en Supabase ────────────────────────────────────────
     const { data, error } = await supabase
       .from('facturas_recibidas')
       .insert({
-        sociedad_id_ref:  sociedadId,
-        estado:           'borrador_ocr',
-        proveedor_nombre: (extracted.proveedor_nombre as string) || 'Proveedor desconocido',
-        proveedor_nif:    (extracted.proveedor_nif    as string | null)  ?? null,
-        numero_factura:   (extracted.numero_factura   as string | null)  ?? null,
-        fecha_factura:    (extracted.fecha_factura     as string) || new Date().toISOString().slice(0, 10),
-        fecha_vencimiento:(extracted.fecha_vencimiento as string | null) ?? null,
-        base_imponible:   base,
-        tipo_iva:         tiva,
-        cuota_iva:        civa,
-        retencion_pct:    rpct,
-        retencion_importe:rimp,
+        sociedad_id_ref:     finalSociedadId,
+        estado:              'borrador_ocr',
+        proveedor_nombre:    provNombre,
+        proveedor_nif:       provNif,
+        numero_factura:      (extracted.numero_factura    as string | null) ?? null,
+        fecha_factura:       (extracted.fecha_factura     as string) || new Date().toISOString().slice(0, 10),
+        fecha_vencimiento:   (extracted.fecha_vencimiento as string | null) ?? null,
+        base_imponible:      base,
+        tipo_iva:            tiva,
+        cuota_iva:           civa,
+        retencion_pct:       rpct,
+        retencion_importe:   rimp,
         total,
-        total_a_pagar:    total - rimp,
-        concepto:         (extracted.concepto as string | null) ?? null,
-        ocr_raw:          extracted,
-        ocr_confianza:    (extracted.confidence as Record<string, number> | null) ?? null,
+        total_a_pagar:       total - rimp,
+        concepto:            (extracted.concepto as string | null) ?? null,
+        tipo_operacion:      tipoOp,
+        receptor_nombre_ocr: recepNombre,
+        receptor_nif_ocr:    recepNif,
+        contacto_id:         contactoId,
+        ocr_raw:             extracted,
+        ocr_confianza:       (extracted.confidence as Record<string, number> | null) ?? null,
       })
       .select()
       .single();
@@ -166,7 +255,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ── 5. Subir PDF a Storage y guardar URL ──────────────────────────────────
+    // ── 8. Subir PDF a Storage y guardar URL ──────────────────────────────────
     let archivoUrl: string | null = null;
     try {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');

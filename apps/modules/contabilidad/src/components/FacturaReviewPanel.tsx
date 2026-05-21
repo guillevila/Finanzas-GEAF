@@ -1,9 +1,11 @@
 import { useState, useMemo } from 'react';
 import {
-  X, CheckCircle, XCircle, Loader2, ChevronDown, ExternalLink, AlertCircle,
+  X, CheckCircle, XCircle, Loader2, ChevronDown, ExternalLink, AlertCircle, Info,
+  Building2, UserCheck,
 } from 'lucide-react';
 import type {
-  FacturaRecibida, ConfiguracionContabilidad, RolAprobacion, OcrConfianza, LineaAsiento,
+  FacturaRecibida, ConfiguracionContabilidad, RolAprobacion, OcrConfianza,
+  LineaAsiento, TipoOperacion,
 } from '@alsari/types';
 import {
   avanzarEstadoFactura, registrarCorreccionOcr, insertAsientoBorrador,
@@ -26,6 +28,22 @@ const CUENTAS_GASTO = [
   { codigo: '642', descripcion: 'Seguridad Social empresa' },
 ];
 
+const TIPOS_IVA = [
+  { value: '21', label: '21% — General' },
+  { value: '10', label: '10% — Reducido' },
+  { value: '5',  label: '5% — Reducido especial' },
+  { value: '4',  label: '4% — Superreducido' },
+  { value: '0',  label: '0% — Exento / ISP' },
+];
+
+const TIPOS_OPERACION: { value: TipoOperacion; label: string }[] = [
+  { value: 'normal',                  label: 'Normal' },
+  { value: 'inversion_sujeto_pasivo', label: 'Inversión del sujeto pasivo' },
+  { value: 'exenta',                  label: 'Exenta de IVA (art. 20 LIVA)' },
+  { value: 'no_sujeta',               label: 'No sujeta a IVA' },
+  { value: 'suplido',                 label: 'Suplido' },
+];
+
 function sugerirCuenta(concepto: string, proveedor: string): string {
   const t = (concepto + ' ' + proveedor).toLowerCase();
   if (/arrendamiento|alquiler/.test(t))                           return '621';
@@ -44,13 +62,22 @@ function sugerirCuenta(concepto: string, proveedor: string): string {
 function buildLineasAsiento(
   cuentaGasto: string, base: number, cuotaIva: number,
   retencion: number, totalPagar: number,
+  tipoOp: string, tivaNum: number,
 ): LineaAsiento[] {
   const desc = CUENTAS_GASTO.find(c => c.codigo === cuentaGasto)?.descripcion ?? 'Gasto';
   const lineas: LineaAsiento[] = [
     { cuenta_codigo: cuentaGasto, cuenta_descripcion: desc, debe: base, haber: 0 },
   ];
-  if (cuotaIva > 0)
+
+  if (tipoOp === 'inversion_sujeto_pasivo' && tivaNum > 0) {
+    // ISP: el receptor auto-liquida el IVA — genera 472 y 477 por el mismo importe
+    const ivaISP = +(base * tivaNum / 100).toFixed(2);
+    lineas.push({ cuenta_codigo: '472', cuenta_descripcion: 'H.P. IVA soportado (ISP)', debe: ivaISP, haber: 0 });
+    lineas.push({ cuenta_codigo: '477', cuenta_descripcion: 'H.P. IVA repercutido (ISP)', debe: 0, haber: ivaISP });
+  } else if (cuotaIva > 0) {
     lineas.push({ cuenta_codigo: '472', cuenta_descripcion: 'H.P. IVA soportado', debe: cuotaIva, haber: 0 });
+  }
+
   if (retencion > 0)
     lineas.push({ cuenta_codigo: '4751', cuenta_descripcion: 'H.P. retenciones IRPF', debe: 0, haber: retencion });
   lineas.push({ cuenta_codigo: '400', cuenta_descripcion: 'Proveedores', debe: 0, haber: totalPagar });
@@ -201,6 +228,7 @@ type Props = {
   config: ConfiguracionContabilidad | null;
   userEmail: string | null;
   isPrivateMode: boolean;
+  sociedades?: { id: string; nombre: string }[] | undefined;
   onClose: () => void;
   onUpdate: (f: FacturaRecibida) => void;
 };
@@ -219,12 +247,15 @@ type DraftForm = {
   total: string;
   concepto: string;
   cuenta_gasto: string;
+  tipo_operacion: string;
   notas: string;
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, onClose, onUpdate }: Props) {
+export function FacturaReviewPanel({
+  factura, config, userEmail, isPrivateMode, sociedades, onClose, onUpdate,
+}: Props) {
   const rol  = detectarRol(userEmail, config);
   const test = esTestMode(config);
   const c    = factura.ocr_confianza as OcrConfianza | null;
@@ -236,6 +267,7 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
   const [motivoRechazo, setMotivoRechazo] = useState('');
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
+  const sociedadNombre = sociedades?.find(s => s.id === factura.sociedad_id_ref)?.nombre ?? null;
 
   const [form, setForm] = useState<DraftForm>({
     proveedor_nombre:  factura.proveedor_nombre,
@@ -251,11 +283,26 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
     total:             String(factura.total),
     concepto:          factura.concepto    ?? '',
     cuenta_gasto:      factura.cuenta_gasto ?? sugerida,
+    tipo_operacion:    factura.tipo_operacion ?? 'normal',
     notas:             factura.notas       ?? '',
   });
 
   const set = (k: keyof DraftForm) => (v: string) => setForm(f => ({ ...f, [k]: v }));
   const isReadOnly = factura.estado === 'pagada' || factura.estado === 'rechazada';
+
+  // Cuando cambia tipo_operacion: auto-ajustar cuota_iva y tipo_iva
+  function handleTipoOpChange(v: string) {
+    setForm(f => {
+      const next = { ...f, tipo_operacion: v };
+      if (v === 'exenta' || v === 'no_sujeta' || v === 'suplido') {
+        next.tipo_iva  = '0';
+        next.cuota_iva = '0';
+      } else if (v === 'inversion_sujeto_pasivo') {
+        next.cuota_iva = '0'; // cuota_iva = 0 en la factura (el receptor la auto-liquida)
+      }
+      return next;
+    });
+  }
 
   // Live totals
   const base      = parseFloat(form.base_imponible)   || 0;
@@ -263,11 +310,12 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
   const ret       = parseFloat(form.retencion_importe) || 0;
   const total     = parseFloat(form.total)             || 0;
   const totalPagar = total - ret;
+  const tivaNum   = parseFloat(form.tipo_iva)          || 0;
 
   // Live asiento preview
   const asientoLineas = useMemo(
-    () => buildLineasAsiento(form.cuenta_gasto, base, cuotaIva, ret, totalPagar),
-    [form.cuenta_gasto, base, cuotaIva, ret, totalPagar],
+    () => buildLineasAsiento(form.cuenta_gasto, base, cuotaIva, ret, totalPagar, form.tipo_operacion, tivaNum),
+    [form.cuenta_gasto, base, cuotaIva, ret, totalPagar, form.tipo_operacion, tivaNum],
   );
 
   const fmt = (n: number) => isPrivateMode ? '****'
@@ -299,13 +347,14 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
       ...(form.notas             ? { notas:             form.notas }             : {}),
       fecha_factura:     form.fecha_factura,
       base_imponible:    base,
-      tipo_iva:          parseFloat(form.tipo_iva) || 21,
+      tipo_iva:          tivaNum,
       cuota_iva:         cuotaIva,
       retencion_pct:     parseFloat(form.retencion_pct) || 0,
       retencion_importe: ret,
       total,
       total_a_pagar:     totalPagar,
       cuenta_gasto:      form.cuenta_gasto || null,
+      tipo_operacion:    (form.tipo_operacion as TipoOperacion) || 'normal',
     } as Partial<Omit<FacturaRecibida, 'id' | 'created_at' | 'updated_at'>>;
   }
 
@@ -323,25 +372,24 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
 
       await avanzarEstadoFactura(factura.id, nuevoEstado, updates);
 
-      // Notificar UI inmediatamente — no esperar al asiento
       onUpdate({ ...factura, ...updates, estado: nuevoEstado });
 
-      // Asiento borrador (no-crítico: si falla no bloquea el flujo)
+      // Asiento borrador (no-crítico)
       try {
         const totalDebe  = asientoLineas.reduce((s, l) => s + l.debe,  0);
         const totalHaber = asientoLineas.reduce((s, l) => s + l.haber, 0);
         await insertAsientoBorrador({
-          sociedad_id_ref:    factura.sociedad_id_ref,
-          fecha:              form.fecha_factura,
-          numero:             null,
-          concepto:           `Fra. ${form.numero_factura || factura.id.slice(0, 8)} — ${form.proveedor_nombre}`,
-          lineas:             asientoLineas,
-          total_debe:         totalDebe,
-          total_haber:        totalHaber,
-          estado:             'borrador',
-          movimiento_id:      null,
+          sociedad_id_ref:     factura.sociedad_id_ref,
+          fecha:               form.fecha_factura,
+          numero:              null,
+          concepto:            `Fra. ${form.numero_factura || factura.id.slice(0, 8)} — ${form.proveedor_nombre}`,
+          lineas:              asientoLineas,
+          total_debe:          totalDebe,
+          total_haber:         totalHaber,
+          estado:              'borrador',
+          movimiento_id:       null,
           factura_recibida_id: factura.id,
-          factura_emitida_id: null,
+          factura_emitida_id:  null,
         });
       } catch (asientoErr) {
         console.error('Asiento borrador no creado (no crítico):', asientoErr);
@@ -396,10 +444,12 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
   const puedePagar    = factura.estado === 'pendiente_pago' && (rol === 'alicia' || test);
   const puedeRechazar = !isReadOnly && (puedeAprobar || puedePagar) && !rechazando;
 
-  const labelAprobar =
-    factura.estado === 'revision_javi' ? 'Aprobar revisión' :
-    total > (config?.umbral_aprobacion_javi ?? 1000) ? 'Dar visto bueno' :
-    'Dar visto bueno';
+  const labelAprobar = factura.estado === 'revision_javi' ? 'Aprobar revisión' : 'Dar visto bueno';
+
+  // ISP: cuota_iva = 0 pero tipo_iva indica el % que el receptor auto-liquida
+  const ivaISPEfectivo = form.tipo_operacion === 'inversion_sujeto_pasivo'
+    ? +(base * tivaNum / 100).toFixed(2)
+    : null;
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
@@ -426,11 +476,23 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
                 {ESTADO_LABEL[factura.estado]}
               </span>
             </div>
-            <div className="flex items-center gap-3 mt-2">
+
+            {/* Metadatos: fecha, OCR %, sociedad, contacto */}
+            <div className="flex items-center gap-3 mt-2 flex-wrap">
               <span className="text-[11px] text-zinc-600">{factura.fecha_factura}</span>
               {ocrPct !== null && !isReadOnly && (
-                <span className="text-[10px] text-zinc-600">
-                  OCR {ocrPct}%
+                <span className="text-[10px] text-zinc-600">OCR {ocrPct}%</span>
+              )}
+              {sociedadNombre && (
+                <span className="inline-flex items-center gap-1 text-[10px] text-zinc-500">
+                  <Building2 size={10} className="shrink-0" />
+                  {sociedadNombre}
+                </span>
+              )}
+              {factura.contacto_id && (
+                <span className="inline-flex items-center gap-1 text-[10px] text-emerald-500/70">
+                  <UserCheck size={10} className="shrink-0" />
+                  Contacto vinculado
                 </span>
               )}
             </div>
@@ -482,6 +544,15 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
             <Field label="NIF / CIF" value={form.proveedor_nif} onChange={set('proveedor_nif')}
               disabled={isReadOnly} />
           </div>
+          {/* Receptor detectado por OCR */}
+          {factura.receptor_nombre_ocr && (
+            <div className="flex items-start gap-2 text-[10px] text-zinc-600">
+              <Building2 size={11} className="mt-0.5 shrink-0" />
+              <span>Facturado a: <span className="text-zinc-400">{factura.receptor_nombre_ocr}</span>
+                {factura.receptor_nif_ocr && <span className="ml-1 font-mono">({factura.receptor_nif_ocr})</span>}
+              </span>
+            </div>
+          )}
         </div>
 
         <hr className="border-white/[0.06]" />
@@ -506,16 +577,74 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
         {/* Importes */}
         <div className="space-y-4">
           <SectionLabel>Importes</SectionLabel>
+
+          {/* Tipo de operación */}
+          <SelectField
+            label="Tipo de operación"
+            value={form.tipo_operacion}
+            onChange={handleTipoOpChange}
+            options={TIPOS_OPERACION.map(o => ({ value: o.value, label: o.label }))}
+            disabled={isReadOnly}
+          />
+
+          {/* Banner ISP */}
+          {form.tipo_operacion === 'inversion_sujeto_pasivo' && (
+            <div className="flex items-start gap-2.5 bg-amber-500/6 border border-amber-500/15 rounded-lg px-3 py-2.5">
+              <Info size={12} className="text-amber-400 mt-0.5 shrink-0" />
+              <div className="space-y-0.5">
+                <p className="text-[11px] font-medium text-amber-300">Inversión del sujeto pasivo</p>
+                <p className="text-[10px] text-amber-400/70 leading-relaxed">
+                  El proveedor no carga IVA en la factura. Tú debes auto-liquidarlo al {tivaNum}%
+                  {ivaISPEfectivo !== null && ivaISPEfectivo > 0 && ` — importe: ${fmt(ivaISPEfectivo)}`}.
+                  Se generan los apuntes 472 y 477 en el asiento.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Banner Suplido */}
+          {form.tipo_operacion === 'suplido' && (
+            <div className="flex items-start gap-2.5 bg-zinc-500/6 border border-white/[0.06] rounded-lg px-3 py-2.5">
+              <Info size={12} className="text-zinc-500 mt-0.5 shrink-0" />
+              <p className="text-[10px] text-zinc-500 leading-relaxed">
+                Suplido: gasto pagado por cuenta del cliente, no sujeto a IVA ni deducible como gasto propio.
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-3 gap-x-4 gap-y-4">
-            <Field label="Base imponible" value={form.base_imponible} onChange={set('base_imponible')}
-              type="number" required disabled={isReadOnly} />
-            <Field label="IVA %" value={form.tipo_iva} onChange={v => {
-              const tiva = parseFloat(v) || 0;
-              set('tipo_iva')(v);
-              set('cuota_iva')(String(+(base * tiva / 100).toFixed(2)));
-            }} type="number" disabled={isReadOnly} />
+            <Field label="Base imponible" value={form.base_imponible} onChange={v => {
+              set('base_imponible')(v);
+              const b = parseFloat(v) || 0;
+              const tiva = parseFloat(form.tipo_iva) || 0;
+              const sinI = form.tipo_operacion !== 'normal';
+              if (!sinI)
+                setForm(f => ({ ...f, base_imponible: v, cuota_iva: String(+(b * tiva / 100).toFixed(2)) }));
+            }} type="number" required disabled={isReadOnly} />
+
+            <SelectField
+              label="IVA %"
+              value={form.tipo_iva}
+              onChange={v => {
+                const tiva = parseFloat(v) || 0;
+                const b = parseFloat(form.base_imponible) || 0;
+                const sinI = form.tipo_operacion !== 'normal';
+                setForm(f => ({
+                  ...f,
+                  tipo_iva: v,
+                  cuota_iva: sinI ? '0' : String(+(b * tiva / 100).toFixed(2)),
+                }));
+              }}
+              options={TIPOS_IVA}
+              disabled={isReadOnly}
+            />
+
             <Field label="Cuota IVA" value={form.cuota_iva} onChange={set('cuota_iva')}
-              type="number" disabled={isReadOnly} />
+              type="number"
+              disabled={isReadOnly || form.tipo_operacion === 'inversion_sujeto_pasivo'
+                || form.tipo_operacion === 'exenta' || form.tipo_operacion === 'no_sujeta'
+                || form.tipo_operacion === 'suplido'} />
+
             <Field label="Retención %" value={form.retencion_pct} onChange={v => {
               const rpct = parseFloat(v) || 0;
               set('retencion_pct')(v);
@@ -527,7 +656,7 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
               type="number" required disabled={isReadOnly} />
           </div>
 
-          {/* Total a pagar — destacado sutil */}
+          {/* Total a pagar */}
           <div className="flex items-center justify-between pt-1">
             <span className="text-[10px] uppercase tracking-widest text-zinc-500">Total a pagar</span>
             <span className="text-sm font-semibold text-white tabular-nums">{fmt(totalPagar)}</span>
@@ -609,7 +738,6 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
           </>
         )}
 
-        {/* Espaciado inferior para que el último campo no quede pegado a la action bar */}
         <div className="h-2" />
       </div>
 
@@ -618,7 +746,6 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
         <div className="px-5 py-4 border-t border-white/[0.06] shrink-0 bg-zinc-900">
 
           {rechazando ? (
-            /* Formulario inline de rechazo */
             <div className="space-y-3">
               <p className="text-[10px] uppercase tracking-widest text-zinc-500">
                 Motivo del rechazo
@@ -650,7 +777,6 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
               </div>
             </div>
           ) : (
-            /* Barra normal */
             <div className="flex items-center gap-2">
               {puedeRechazar && (
                 <button
@@ -679,21 +805,12 @@ export function FacturaReviewPanel({ factura, config, userEmail, isPrivateMode, 
                     className="flex items-center gap-1.5 px-5 py-2 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-50"
                   >
                     {saving ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle size={12} />}
-                    Marcar pagada
+                    Marcar como pagada
                   </button>
                 )}
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {/* Footer solo lectura */}
-      {isReadOnly && (
-        <div className="px-5 py-3.5 border-t border-white/[0.06] shrink-0">
-          <p className="text-[11px] text-zinc-700 text-center tracking-wide">
-            {factura.estado === 'pagada' ? 'Factura pagada — solo lectura' : 'Factura rechazada — solo lectura'}
-          </p>
         </div>
       )}
     </div>
