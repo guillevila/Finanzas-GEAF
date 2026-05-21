@@ -4,10 +4,10 @@ import type { BancoOrigen, MovimientoCsvRaw } from '@alsari/types';
 
 function parseImporte(raw: string): number {
   const s = raw.trim().replace(/\s/g, '');
-  if (/^\-?\d{1,3}(\.\d{3})*(,\d+)?$/.test(s)) {
+  if (/^-?\d{1,3}(\.\d{3})*(,\d+)?$/.test(s)) {
     return parseFloat(s.replace(/\./g, '').replace(',', '.'));
   }
-  if (/^\-?\d{1,3}(,\d{3})*(\.\d+)?$/.test(s)) {
+  if (/^-?\d{1,3}(,\d{3})*(\.\d+)?$/.test(s)) {
     return parseFloat(s.replace(/,/g, ''));
   }
   return parseFloat(s.replace(',', '.')) || 0;
@@ -15,7 +15,7 @@ function parseImporte(raw: string): number {
 
 function parseDate(raw: string): string {
   raw = raw.trim();
-  const dmy = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(raw);
+  const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(raw);
   if (dmy) return `${dmy[3]}-${dmy[2]!.padStart(2,'0')}-${dmy[1]!.padStart(2,'0')}`;
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
   const mdy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);
@@ -122,7 +122,7 @@ export function parseCaixaBank(csv: string): MovimientoCsvRaw[] {
     const row = lines[i]!;
     if (!row[0]) continue;
     const fechaRaw = row[0]!.trim();
-    if (!/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}$/.test(fechaRaw)) continue;
+    if (!/^\d{1,2}[/-]\d{1,2}[/-]\d{4}$/.test(fechaRaw)) continue;
     const item: MovimientoCsvRaw = {
       fecha:   parseDate(fechaRaw),
       concepto: (row[1] ?? '').trim(),

@@ -1,10 +1,16 @@
 import {
-  LayoutDashboard, ArrowUpDown, FileText,
-  BookOpen, GitMerge, Eye, EyeOff,
+  LayoutDashboard, ArrowUpDown, FileText, Send,
+  BookOpen, GitMerge, Eye, EyeOff, Home, Users,
 } from 'lucide-react';
 
 export type ContabilidadView =
-  | 'dashboard' | 'movimientos' | 'facturas' | 'diario' | 'reconciliacion';
+  | 'dashboard'
+  | 'movimientos'
+  | 'facturas'
+  | 'facturas_emitidas'
+  | 'contactos'
+  | 'diario'
+  | 'reconciliacion';
 
 type NavItem = {
   id: ContabilidadView;
@@ -18,9 +24,11 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: 'CONTABILIDAD',
     items: [
-      { id: 'dashboard',   label: 'Dashboard',      icon: LayoutDashboard, on: 'bg-blue-600/10 border-blue-500/30 text-blue-200',       ico: 'bg-blue-600/20 text-blue-400' },
-      { id: 'movimientos', label: 'Movimientos',    icon: ArrowUpDown,     on: 'bg-violet-600/10 border-violet-500/30 text-violet-200', ico: 'bg-violet-600/20 text-violet-400' },
-      { id: 'facturas',    label: 'Facturas',       icon: FileText,        on: 'bg-emerald-600/10 border-emerald-500/30 text-emerald-200', ico: 'bg-emerald-600/20 text-emerald-400' },
+      { id: 'dashboard',        label: 'Dashboard',       icon: LayoutDashboard, on: 'bg-blue-600/10 border-blue-500/30 text-blue-200',         ico: 'bg-blue-600/20 text-blue-400' },
+      { id: 'movimientos',      label: 'Movimientos',     icon: ArrowUpDown,     on: 'bg-violet-600/10 border-violet-500/30 text-violet-200',   ico: 'bg-violet-600/20 text-violet-400' },
+      { id: 'facturas',         label: 'Fra. Recibidas',  icon: FileText,        on: 'bg-emerald-600/10 border-emerald-500/30 text-emerald-200', ico: 'bg-emerald-600/20 text-emerald-400' },
+      { id: 'facturas_emitidas',label: 'Fra. Emitidas',   icon: Send,            on: 'bg-sky-600/10 border-sky-500/30 text-sky-200',             ico: 'bg-sky-600/20 text-sky-400' },
+      { id: 'contactos',        label: 'Contactos',       icon: Users,           on: 'bg-pink-600/10 border-pink-500/30 text-pink-200',          ico: 'bg-pink-600/20 text-pink-400' },
     ],
   },
   {
@@ -42,13 +50,27 @@ type Props = {
 export function ContabilidadSidebar({
   selectedView, isPrivateMode, onViewChange, onTogglePrivacy,
 }: Props) {
-  return (
-    <div className="w-72 h-screen fixed left-16 top-0 bg-zinc-950 border-r border-white/5 flex flex-col z-50 overflow-hidden">
 
-      <div className="h-16 flex items-center justify-center border-b border-white/5 shrink-0">
+  function handleHome() {
+    window.location.href = '/';
+  }
+
+  return (
+    <div className="w-64 h-screen fixed left-0 top-0 bg-zinc-950 border-r border-white/5 flex flex-col z-50 overflow-hidden">
+
+      {/* Home button + logo */}
+      <div className="h-14 flex items-center gap-3 px-4 border-b border-white/5 shrink-0">
+        <button
+          onClick={handleHome}
+          title="Volver al inicio"
+          className="flex items-center justify-center w-7 h-7 rounded-lg bg-zinc-900 border border-white/10 text-zinc-500 hover:text-white hover:border-white/20 transition-all shrink-0"
+        >
+          <Home size={13} />
+        </button>
         <img
           src="/logo.png" alt="Alsari Capital"
-          className="h-8 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
+          className="h-6 w-auto object-contain opacity-70 hover:opacity-90 transition-opacity cursor-pointer"
+          onClick={handleHome}
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
         />
       </div>

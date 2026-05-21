@@ -43,18 +43,18 @@ function UploadZone({
   sociedades: { id: string; nombre: string }[];
   onCreated: (f: FacturaRecibida, file: File) => void;
 }) {
-  const [state, setState]       = useState<UploadState>('idle');
-  const [sociedad, setSociedad] = useState(sociedades[0]?.id ?? '');
-  const [err, setErr]           = useState('');
+  const [state, setState] = useState<UploadState>('idle');
+  const [err, setErr]     = useState('');
   const [dragging, setDragging] = useState(false);
-  const fileRef                 = useRef<HTMLInputElement>(null);
+  const fileRef           = useRef<HTMLInputElement>(null);
 
   const process = useCallback(async (file: File) => {
-    if (!sociedad) { setErr('Selecciona una sociedad'); return; }
+    const sociedadId = sociedades[0]?.id ?? '';
+    if (!sociedadId) { setErr('No hay sociedades configuradas'); return; }
     setState('uploading');
     setErr('');
     try {
-      const factura = await procesarFacturaPdf(file, sociedad);
+      const factura = await procesarFacturaPdf(file, sociedadId);
       onCreated(factura, file);
       setState('done');
       setTimeout(() => setState('idle'), 2000);
@@ -62,7 +62,7 @@ function UploadZone({
       setErr(e instanceof Error ? e.message : 'Error procesando factura');
       setState('error');
     }
-  }, [sociedad, onCreated]);
+  }, [sociedades, onCreated]);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -81,15 +81,6 @@ function UploadZone({
     <div className="rounded-2xl border border-white/5 bg-zinc-900/40 p-5 space-y-4">
       <div className="flex items-center gap-3">
         <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest flex-1">Subir factura</p>
-        {sociedades.length > 1 && (
-          <select
-            value={sociedad}
-            onChange={e => setSociedad(e.target.value)}
-            className="bg-zinc-900 border border-white/10 rounded-lg px-2 py-1 text-xs text-white appearance-none focus:outline-none [color-scheme:dark]"
-          >
-            {sociedades.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-          </select>
-        )}
       </div>
 
       <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFile} className="hidden" />

@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X, CheckCircle, XCircle, Loader2, ChevronDown, ExternalLink, AlertCircle, Info,
   Building2, UserCheck,
@@ -170,7 +171,7 @@ function Field({
   );
 }
 
-// ── Select Field — mismo estilo que Field ─────────────────────────────────────
+// ── Select Field — portal-based (evita fondo blanco en Chrome/Windows) ────────
 
 function SelectField({
   label, value, onChange, options, disabled = false, hint,
@@ -179,7 +180,26 @@ function SelectField({
   options: { value: string; label: string }[];
   disabled?: boolean; hint?: string | undefined;
 }) {
-  const [focused, setFocused] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [pos, setPos]   = useState({ top: 0, left: 0, width: 0 });
+  const btnRef          = useRef<HTMLButtonElement>(null);
+  const selectedLabel   = options.find(o => o.value === value)?.label ?? '';
+
+  function openMenu() {
+    if (disabled || !btnRef.current) return;
+    const r = btnRef.current.getBoundingClientRect();
+    const menuH = Math.min(options.length * 36 + 8, 280);
+    const top = (window.innerHeight - r.bottom) < menuH ? r.top - menuH - 4 : r.bottom + 4;
+    setPos({ top, left: r.left, width: r.width });
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener('scroll', close, { capture: true, passive: true });
+    return () => window.removeEventListener('scroll', close, { capture: true });
+  }, [open]);
 
   return (
     <div>
@@ -187,28 +207,43 @@ function SelectField({
         <p className="text-[10px] uppercase tracking-widest text-zinc-500 leading-none">{label}</p>
         {hint && <span className="text-[9px] text-blue-400/70 tracking-wide">{hint}</span>}
       </div>
-      <div className={`
-        relative rounded-md transition-all duration-150
-        ${focused
-          ? 'ring-1 ring-white/15 bg-white/[0.04]'
-          : 'ring-0 bg-transparent hover:bg-white/[0.02]'
-        }
-        ${disabled ? 'opacity-40 pointer-events-none' : ''}
-      `}>
-        <select
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          disabled={disabled}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          className="w-full appearance-none h-8 pl-2 pr-7 bg-transparent text-sm font-medium text-white focus:outline-none [color-scheme:dark] cursor-pointer"
-        >
-          {options.map(o => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-        <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-600 pointer-events-none" />
-      </div>
+      <button
+        ref={btnRef}
+        type="button"
+        disabled={disabled}
+        onMouseDown={e => { e.preventDefault(); if (open) setOpen(false); else openMenu(); }}
+        className={`w-full flex items-center justify-between h-8 px-2 rounded-md text-sm font-medium transition-all duration-150
+          ${open ? 'ring-1 ring-white/15 bg-white/[0.04]' : 'bg-transparent hover:bg-white/[0.02]'}
+          ${disabled ? 'opacity-40 pointer-events-none' : ''}`}
+      >
+        <span className={selectedLabel ? 'text-white' : 'text-zinc-600'}>{selectedLabel || '—'}</span>
+        <ChevronDown size={11} className="text-zinc-500 ml-2 shrink-0" />
+      </button>
+
+      {open && createPortal(
+        <>
+          <div className="fixed inset-0 z-[9998]" onMouseDown={() => setOpen(false)} />
+          <div
+            style={{ top: pos.top, left: pos.left, width: pos.width }}
+            className="fixed z-[9999] bg-zinc-900 border border-white/10 rounded-lg shadow-2xl overflow-y-auto max-h-[280px] py-1"
+          >
+            {options.map(o => (
+              <button
+                key={o.value}
+                type="button"
+                onMouseDown={e => { e.stopPropagation(); onChange(o.value); setOpen(false); }}
+                className={`w-full text-left px-3 py-2 text-sm transition-colors
+                  ${o.value === value
+                    ? 'bg-white/[0.08] text-white font-medium'
+                    : 'text-zinc-300 hover:bg-white/[0.04] hover:text-white'}`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </>,
+        document.body,
+      )}
     </div>
   );
 }
@@ -234,6 +269,7 @@ type Props = {
 };
 
 type DraftForm = {
+  sociedad_id_ref: string;
   proveedor_nombre: string;
   proveedor_nif: string;
   numero_factura: string;
@@ -270,6 +306,7 @@ export function FacturaReviewPanel({
   const sociedadNombre = sociedades?.find(s => s.id === factura.sociedad_id_ref)?.nombre ?? null;
 
   const [form, setForm] = useState<DraftForm>({
+    sociedad_id_ref:   factura.sociedad_id_ref,
     proveedor_nombre:  factura.proveedor_nombre,
     proveedor_nif:     factura.proveedor_nif     ?? '',
     numero_factura:    factura.numero_factura     ?? '',
@@ -339,6 +376,7 @@ export function FacturaReviewPanel({
 
   function buildUpdates() {
     return {
+      ...(form.sociedad_id_ref ? { sociedad_id_ref: form.sociedad_id_ref } : {}),
       proveedor_nombre:  form.proveedor_nombre.trim() || 'Desconocido',
       ...(form.proveedor_nif     ? { proveedor_nif:     form.proveedor_nif }     : {}),
       ...(form.numero_factura    ? { numero_factura:    form.numero_factura }    : {}),
@@ -560,6 +598,15 @@ export function FacturaReviewPanel({
         {/* Factura */}
         <div className="space-y-4">
           <SectionLabel>Factura</SectionLabel>
+          {sociedades && sociedades.length > 0 && (
+            <SelectField
+              label="Sociedad receptora"
+              value={form.sociedad_id_ref}
+              onChange={set('sociedad_id_ref')}
+              options={sociedades.map(s => ({ value: s.id, label: s.nombre }))}
+              disabled={isReadOnly}
+            />
+          )}
           <div className="grid grid-cols-3 gap-x-4 gap-y-4">
             <Field label="Nº factura" value={form.numero_factura} onChange={set('numero_factura')}
               disabled={isReadOnly} />

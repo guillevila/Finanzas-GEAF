@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { BootScreen } from './BootScreen';
-import { OSSidebar } from './OSSidebar';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
 
@@ -16,18 +15,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, []);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
-    router.refresh();
-  };
-
   if (booting) return <BootScreen />;
+
+  // Logout disponible globalmente vía window para módulos embebidos
+  if (typeof window !== 'undefined') {
+    (window as Window & { alsariLogout?: () => void }).alsariLogout = async () => {
+      await supabase.auth.signOut();
+      router.push('/login');
+      router.refresh();
+    };
+  }
 
   return (
     <div className="min-h-screen bg-zinc-950">
-      <OSSidebar onLogout={handleLogout} />
-      <main className="ml-16 min-h-screen overflow-auto">{children}</main>
+      <main className="min-h-screen overflow-auto">{children}</main>
     </div>
   );
 }

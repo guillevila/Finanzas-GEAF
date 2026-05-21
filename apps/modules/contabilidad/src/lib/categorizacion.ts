@@ -160,12 +160,11 @@ export function categorizar(
   // 2. Reglas de base de datos (ordenadas por prioridad descendente)
   for (const regla of reglasDb.sort((a, b) => b.prioridad - a.prioridad)) {
     if (!regla.activa) continue;
-    let match = false;
-    const campo = regla.campo === 'concepto' ? c : c;
+    let match: boolean;
     if (regla.es_regex) {
-      try { match = new RegExp(regla.patron, 'i').test(campo); } catch { match = false; }
+      try { match = new RegExp(regla.patron, 'i').test(c); } catch { match = false; }
     } else {
-      match = campo.includes(regla.patron.toLowerCase());
+      match = c.includes(regla.patron.toLowerCase());
     }
     if (match) {
       return {
@@ -192,7 +191,7 @@ export function categorizar(
 export function normalizarConcepto(raw: string): string {
   return raw
     .toLowerCase()
-    .replace(/\b(ref|nro?|núm?|num|mandato|id|ref\.?)\s*[\:\.]?\s*[\w\d\-]+/gi, '') // elimina refs numéricas
+    .replace(/\b(ref|nro?|núm?|num|mandato|id|ref\.?)\s*[:.]\s*[\w\d-]+/gi, '') // elimina refs numéricas
     .replace(/\d{10,}/g, '')           // elimina números largos (cuentas, refs)
     .replace(/\s{2,}/g, ' ')
     .trim();
