@@ -27,7 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950">
+    <div className="min-h-screen bg-zinc-900">
       <main className="min-h-screen overflow-auto">{children}</main>
     </div>
   );

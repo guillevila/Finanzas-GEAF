@@ -56,14 +56,14 @@ export function ContabilidadSidebar({
   }
 
   return (
-    <div className="w-64 h-screen fixed left-0 top-0 bg-zinc-950 border-r border-white/5 flex flex-col z-50 overflow-hidden">
+    <div className="w-64 h-screen fixed left-0 top-0 bg-zinc-900 border-r border-white/[0.08] flex flex-col z-50 overflow-hidden">
 
       {/* Home button + logo */}
-      <div className="h-14 flex items-center gap-3 px-4 border-b border-white/5 shrink-0">
+      <div className="h-14 flex items-center gap-3 px-4 border-b border-white/[0.08] shrink-0">
         <button
           onClick={handleHome}
           title="Volver al inicio"
-          className="flex items-center justify-center w-7 h-7 rounded-lg bg-zinc-900 border border-white/10 text-zinc-500 hover:text-white hover:border-white/20 transition-all shrink-0"
+          className="flex items-center justify-center w-7 h-7 rounded-lg bg-zinc-800 border border-white/[0.12] text-zinc-400 hover:text-white hover:border-white/20 transition-all shrink-0"
         >
           <Home size={13} />
         </button>
@@ -78,7 +78,7 @@ export function ContabilidadSidebar({
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {SECTIONS.map(section => (
           <div key={section.label}>
-            <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-2 mb-1.5">
+            <p className="text-[9px] font-black text-zinc-500 uppercase tracking-[0.2em] px-2 mb-1.5">
               {section.label}
             </p>
             <div className="space-y-0.5">
@@ -94,7 +94,7 @@ export function ContabilidadSidebar({
                         : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'
                       }`}
                   >
-                    <div className={`p-1.5 rounded-md transition-all ${active ? item.ico : 'text-zinc-600'}`}>
+                    <div className={`p-1.5 rounded-md transition-all ${active ? item.ico : 'text-zinc-500'}`}>
                       <item.icon size={13} />
                     </div>
                     {item.label}
@@ -106,7 +106,7 @@ export function ContabilidadSidebar({
         ))}
       </nav>
 
-      <div className="px-3 py-3 border-t border-white/5 shrink-0 space-y-1">
+      <div className="px-3 py-3 border-t border-white/[0.08] shrink-0 space-y-1">
         <button
           onClick={onTogglePrivacy}
           className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-[13px] font-bold
@@ -115,14 +115,14 @@ export function ContabilidadSidebar({
               : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'
             }`}
         >
-          <div className={`p-1.5 rounded-md ${isPrivateMode ? 'bg-amber-500/20 text-amber-400' : 'text-zinc-600'}`}>
+          <div className={`p-1.5 rounded-md ${isPrivateMode ? 'bg-amber-500/20 text-amber-400' : 'text-zinc-500'}`}>
             {isPrivateMode ? <EyeOff size={13} /> : <Eye size={13} />}
           </div>
           Modo Privado
         </button>
         <div className="flex items-center justify-center gap-2 py-1">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <p className="text-[8px] text-zinc-700 font-mono uppercase tracking-[0.2em]">System Online</p>
+          <p className="text-[8px] text-zinc-600 font-mono uppercase tracking-[0.2em]">System Online</p>
         </div>
       </div>
     </div>

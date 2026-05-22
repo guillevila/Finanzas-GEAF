@@ -237,8 +237,8 @@ function ContactoSearch({
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return contactos.filter(c => (c.tipo === 'cliente' || c.tipo === 'ambos') &&
-      (c.nombre.toLowerCase().includes(q) || (c.nif ?? '').toLowerCase().includes(q)));
+    return contactos.filter(c =>
+      c.nombre.toLowerCase().includes(q) || (c.nif ?? '').toLowerCase().includes(q));
   }, [contactos, search]);
 
   useEffect(() => {
@@ -516,6 +516,101 @@ function OpcionesDrawer({ serie, setSerie, idioma, setIdioma, moneda, setMoneda,
   );
 }
 
+// ── Invoice Preview overlay ───────────────────────────────────────────────────
+
+type PreviewProps = {
+  numero: string; serie: string; fecha: string; vencimiento: string;
+  emisorNombre: string; clienteNombre: string; clienteNif: string;
+  lineasCalc: (EditorLine & { base: number; ivaAmt: number; retAmt: number; recAmt: number; total: number })[];
+  totals: { subtotalBruto: number; ivaTotal: number; retTotal: number; totalACobrar: number };
+  isPrivateMode: boolean;
+  onClose: () => void;
+};
+
+function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, clienteNombre, clienteNif, lineasCalc, totals, isPrivateMode, onClose }: PreviewProps) {
+  const fmt = (n: number) => isPrivateMode ? '—' : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  return createPortal(
+    <div className="fixed inset-0 z-[300] flex bg-black/80 backdrop-blur-sm">
+      <button onClick={onClose}
+        className="absolute top-4 right-4 z-10 p-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg border border-white/10 text-zinc-300 transition-colors">
+        <X size={16} />
+      </button>
+      <div className="flex-1 overflow-y-auto flex justify-center py-10 px-4">
+        <div className="w-full max-w-[680px] bg-[#f8f6f0] rounded-2xl shadow-2xl p-10 font-sans text-zinc-900 h-fit">
+          {/* Header */}
+          <div className="flex items-start justify-between mb-10">
+            <div>
+              <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center mb-3">
+                <span className="text-white text-xs font-black">{serie}</span>
+              </div>
+              <h2 className="text-lg font-black text-zinc-900">{emisorNombre || '—'}</h2>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-1">Factura</p>
+              <p className="text-2xl font-black text-zinc-900">{numero || '—'}</p>
+              <div className="mt-2 space-y-0.5">
+                <p className="text-xs text-zinc-500">Fecha: <span className="text-zinc-700 font-medium">{fecha || '—'}</span></p>
+                {vencimiento && <p className="text-xs text-zinc-500">Vence: <span className="text-zinc-700 font-medium">{vencimiento}</span></p>}
+              </div>
+            </div>
+          </div>
+          {/* Client */}
+          <div className="bg-zinc-100 rounded-xl p-4 mb-8">
+            <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1.5">Facturado a</p>
+            <p className="text-sm font-bold text-zinc-800">{clienteNombre || '—'}</p>
+            {clienteNif && !isPrivateMode && <p className="text-xs text-zinc-500 mt-0.5">NIF: {clienteNif}</p>}
+          </div>
+          {/* Lines */}
+          <table className="w-full mb-6">
+            <thead>
+              <tr className="border-b-2 border-zinc-200">
+                {['Descripción', 'Cant.', 'P. Unit.', 'Total'].map((h, i) => (
+                  <th key={h} className={`pb-2 text-[9px] font-black uppercase tracking-widest text-zinc-400 ${i > 0 ? 'text-right w-24' : 'text-left'}`}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {lineasCalc.length === 0
+                ? <tr><td colSpan={4} className="py-8 text-center text-xs text-zinc-400">Sin líneas</td></tr>
+                : lineasCalc.map((l, i) => l.type === 'titulo'
+                    ? <tr key={i}><td colSpan={4} className="pt-4 pb-1 text-xs font-black text-zinc-600 uppercase tracking-wide">{l.concepto}</td></tr>
+                    : (
+                      <tr key={i} className="border-b border-zinc-100">
+                        <td className="py-2.5">
+                          <p className="text-sm text-zinc-800">{l.concepto || '—'}</p>
+                          {l.descripcion && <p className="text-xs text-zinc-500">{l.descripcion}</p>}
+                        </td>
+                        <td className="py-2.5 text-right text-sm text-zinc-700 font-mono">{l.cantidad}</td>
+                        <td className="py-2.5 text-right text-sm text-zinc-700 font-mono">{fmt(l.precio)}</td>
+                        <td className="py-2.5 text-right text-sm font-bold text-zinc-800 font-mono">{fmt(l.base)}</td>
+                      </tr>
+                    )
+                )
+              }
+            </tbody>
+          </table>
+          {/* Totals */}
+          <div className="ml-auto w-64 space-y-1.5 text-sm">
+            <div className="flex justify-between text-zinc-600"><span>Subtotal</span><span className="font-mono">{fmt(totals.subtotalBruto)}</span></div>
+            {totals.ivaTotal !== 0 && <div className="flex justify-between text-zinc-600"><span>IVA</span><span className="font-mono">{fmt(totals.ivaTotal)}</span></div>}
+            {totals.retTotal !== 0 && (
+              <div className="flex justify-between text-zinc-600">
+                <span>Retención</span>
+                <span className="font-mono text-red-600">-{fmt(Math.abs(totals.retTotal))}</span>
+              </div>
+            )}
+            <div className="flex justify-between font-black text-base text-zinc-900 border-t-2 border-zinc-300 pt-2">
+              <span>TOTAL</span><span className="font-mono">{fmt(totals.totalACobrar)}</span>
+            </div>
+          </div>
+          <p className="text-center text-[10px] text-zinc-300 mt-10">Generado con Alsari Capital OS · alsari.net</p>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 // ── Props ─────────────────────────────────────────────────────────────────────
 
 export type FacturaEmitidaEditorProps = {
@@ -584,6 +679,7 @@ export function FacturaEmitidaEditor({
   const [idioma, setIdioma]       = useState('es');
   const [moneda, setMoneda]       = useState('eur');
   const [showOpciones, setShowOpciones] = useState(false);
+  const [showPreview, setShowPreview]   = useState(false);
 
   // Extras
   const [showTextoDoc, setShowTextoDoc]   = useState(false);
@@ -788,8 +884,9 @@ export function FacturaEmitidaEditor({
             className="p-2 text-zinc-500 hover:text-zinc-300 border border-white/[0.08] hover:border-white/15 rounded-xl transition-all">
             <BookOpen size={14} />
           </button>
-          <button type="button"
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-zinc-500 hover:text-zinc-300 border border-white/[0.08] hover:border-white/15 rounded-xl transition-all">
+          <button type="button" onClick={() => setShowPreview(v => !v)}
+            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold border rounded-xl transition-all
+              ${showPreview ? 'bg-white/5 border-white/15 text-zinc-200' : 'border-white/[0.08] text-zinc-500 hover:text-zinc-300 hover:border-white/15'}`}>
             <Eye size={13} />Vista previa
           </button>
           <button type="button" onClick={() => setShowOpciones(v => !v)}
@@ -845,6 +942,7 @@ export function FacturaEmitidaEditor({
             <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Número de documento</p>
             <input value={numero} onChange={e => { setNumero(e.target.value); setNumManual(true); }}
               className="w-full h-10 px-3 bg-zinc-900/60 border border-white/[0.08] hover:border-white/15 focus:border-blue-500/50 rounded-lg text-sm text-white font-mono focus:outline-none [color-scheme:dark] transition-colors" />
+            <p className="text-[9px] text-zinc-600 mt-1">Auto-calculado · editable si necesitas ajustarlo</p>
           </div>
           {/* Fecha */}
           <div>
@@ -1323,6 +1421,23 @@ export function FacturaEmitidaEditor({
           idioma={idioma} setIdioma={setIdioma}
           moneda={moneda} setMoneda={setMoneda}
           onClose={() => setShowOpciones(false)}
+        />
+      )}
+
+      {/* Invoice preview overlay */}
+      {showPreview && (
+        <FacturaPreview
+          numero={numero}
+          serie={serie}
+          fecha={fecha}
+          vencimiento={vencimiento}
+          emisorNombre={sociedades.find(s => s.id === sociedadId)?.nombre ?? ''}
+          clienteNombre={clienteNombre}
+          clienteNif={clienteNif}
+          lineasCalc={lineasCalc}
+          totals={totals}
+          isPrivateMode={isPrivateMode}
+          onClose={() => setShowPreview(false)}
         />
       )}
     </div>
