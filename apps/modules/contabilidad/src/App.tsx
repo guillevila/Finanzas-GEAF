@@ -19,8 +19,11 @@ async function getSociedades(): Promise<{ id: string; nombre: string }[]> {
   const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
   const key  = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
   try {
-    const res = await fetch(`${base}/rest/v1/sociedades?select=id_ref,nombre&order=nombre`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    const ref    = new URL(base).hostname.split('.')[0] ?? '';
+    const stored = localStorage.getItem(`sb-${ref}-auth-token`);
+    const jwt    = stored ? ((JSON.parse(stored) as { access_token?: string }).access_token ?? key) : key;
+    const res    = await fetch(`${base}/rest/v1/sociedades?select=id_ref,nombre&order=nombre`, {
+      headers: { apikey: key, Authorization: `Bearer ${jwt}` },
     });
     if (!res.ok) return [];
     const rows = await res.json() as { id_ref: string; nombre: string }[];

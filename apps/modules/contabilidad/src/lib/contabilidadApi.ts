@@ -12,6 +12,20 @@ import type {
 const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
 
+function getJwt(): string {
+  const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
+  const key  = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
+  try {
+    const ref    = new URL(base).hostname.split('.')[0] ?? '';
+    const stored = localStorage.getItem(`sb-${ref}-auth-token`);
+    if (stored) {
+      const parsed = JSON.parse(stored) as { access_token?: string };
+      if (parsed.access_token) return parsed.access_token;
+    }
+  } catch { /* ignore */ }
+  return key;
+}
+
 function url(path: string): string {
   const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
   return `${base}/rest/v1/${path}`;
@@ -21,7 +35,7 @@ function headers(extra?: Record<string, string>): HeadersInit {
   const key = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
   return {
     apikey: key,
-    Authorization: `Bearer ${key}`,
+    Authorization: `Bearer ${getJwt()}`,
     'Content-Type': 'application/json',
     ...extra,
   };
@@ -332,21 +346,9 @@ export async function deleteContacto(id: string): Promise<void> {
 export async function getCurrentUserEmail(): Promise<string | null> {
   const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
   const key  = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
-
-  // Intentar leer token de sesión del localStorage (Supabase JS SDK format)
-  let token = key;
-  try {
-    const ref = new URL(base).hostname.split('.')[0] ?? '';
-    const stored = localStorage.getItem(`sb-${ref}-auth-token`);
-    if (stored) {
-      const parsed = JSON.parse(stored) as { access_token?: string };
-      if (parsed.access_token) token = parsed.access_token;
-    }
-  } catch { /* ignore */ }
-
   try {
     const res = await fetch(`${base}/auth/v1/user`, {
-      headers: { apikey: key, Authorization: `Bearer ${token}` },
+      headers: { apikey: key, Authorization: `Bearer ${getJwt()}` },
     });
     if (!res.ok) return null;
     const user = await res.json() as { email?: string };
