@@ -15,16 +15,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, []);
 
-  if (booting) return <BootScreen />;
+  // Exponer token y logout para módulos embebidos vía window
+  useEffect(() => {
+    type W = Window & { alsariLogout?: () => void; alsariToken?: string };
+    const win = window as W;
 
-  // Logout disponible globalmente vía window para módulos embebidos
-  if (typeof window !== 'undefined') {
-    (window as Window & { alsariLogout?: () => void }).alsariLogout = async () => {
+    win.alsariLogout = async () => {
       await supabase.auth.signOut();
       router.push('/login');
       router.refresh();
     };
-  }
+
+    // Sincronizar token al cargar y en cada cambio de sesión
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      win.alsariToken = session?.access_token ?? undefined;
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      win.alsariToken = session?.access_token ?? undefined;
+    });
+    return () => subscription.unsubscribe();
+  }, [supabase.auth, router]);
+
+  if (booting) return <BootScreen />;
 
   return (
     <div className="min-h-screen bg-zinc-900">

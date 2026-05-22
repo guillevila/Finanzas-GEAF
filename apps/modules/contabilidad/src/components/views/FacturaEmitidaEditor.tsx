@@ -518,6 +518,49 @@ function OpcionesDrawer({ serie, setSerie, idioma, setIdioma, moneda, setMoneda,
 
 // ── Invoice Preview overlay ───────────────────────────────────────────────────
 
+function buildInvoiceHtml(p: Omit<PreviewProps, 'isPrivateMode' | 'onClose'>): string {
+  const fmt = (n: number) => n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const rows = p.lineasCalc.map(l => l.type === 'titulo'
+    ? `<tr><td colspan="4" style="padding:12px 0 4px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:#52525b">${l.concepto}</td></tr>`
+    : `<tr style="border-bottom:1px solid #e4e4e7">
+        <td style="padding:8px 0"><span style="font-size:14px;color:#18181b">${l.concepto || '—'}</span>${l.descripcion ? `<div style="font-size:12px;color:#71717a">${l.descripcion}</div>` : ''}</td>
+        <td style="padding:8px 0;text-align:right;font-size:14px;color:#3f3f46;font-family:monospace">${l.cantidad}</td>
+        <td style="padding:8px 0;text-align:right;font-size:14px;color:#3f3f46;font-family:monospace">${fmt(l.precio)}</td>
+        <td style="padding:8px 0;text-align:right;font-size:14px;font-weight:700;color:#18181b;font-family:monospace">${fmt(l.base)}</td>
+      </tr>`).join('');
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Factura ${p.numero}</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:ui-sans-serif,system-ui,sans-serif;background:#f8f6f0;color:#18181b;padding:48px}
+table{width:100%;border-collapse:collapse}@media print{@page{margin:15mm}body{padding:0;background:white}}</style></head>
+<body><div style="max-width:680px;margin:0 auto;background:white;border-radius:12px;padding:40px;box-shadow:0 4px 32px rgba(0,0,0,.08)">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:40px">
+    <div><div style="width:40px;height:40px;background:#18181b;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px"><span style="color:white;font-size:12px;font-weight:900">${p.serie}</span></div>
+      <h2 style="font-size:18px;font-weight:900;color:#18181b">${p.emisorNombre || '—'}</h2></div>
+    <div style="text-align:right"><p style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:#a1a1aa;margin-bottom:4px">Factura</p>
+      <p style="font-size:24px;font-weight:900;color:#18181b">${p.numero || '—'}</p>
+      <p style="font-size:12px;color:#71717a;margin-top:8px">Fecha: <span style="color:#3f3f46;font-weight:600">${p.fecha || '—'}</span></p>
+      ${p.vencimiento ? `<p style="font-size:12px;color:#71717a">Vence: <span style="color:#3f3f46;font-weight:600">${p.vencimiento}</span></p>` : ''}</div>
+  </div>
+  <div style="background:#f4f4f5;border-radius:12px;padding:16px;margin-bottom:32px">
+    <p style="font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:#a1a1aa;margin-bottom:6px">Facturado a</p>
+    <p style="font-size:14px;font-weight:700;color:#18181b">${p.clienteNombre || '—'}</p>
+    ${p.clienteNif ? `<p style="font-size:12px;color:#71717a;margin-top:2px">NIF: ${p.clienteNif}</p>` : ''}
+  </div>
+  <table style="margin-bottom:24px">
+    <thead><tr style="border-bottom:2px solid #e4e4e7">
+      ${['Descripción','Cant.','P. Unit.','Total'].map((h,i) => `<th style="padding-bottom:8px;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:#a1a1aa;${i>0?'text-align:right;width:80px':'text-align:left'}">${h}</th>`).join('')}
+    </tr></thead>
+    <tbody>${rows || '<tr><td colspan="4" style="padding:32px 0;text-align:center;font-size:12px;color:#a1a1aa">Sin líneas</td></tr>'}</tbody>
+  </table>
+  <div style="margin-left:auto;width:240px">
+    <div style="display:flex;justify-content:space-between;font-size:13px;color:#71717a;margin-bottom:6px"><span>Subtotal</span><span style="font-family:monospace">${fmt(p.totals.subtotalBruto)}</span></div>
+    ${p.totals.ivaTotal !== 0 ? `<div style="display:flex;justify-content:space-between;font-size:13px;color:#71717a;margin-bottom:6px"><span>IVA</span><span style="font-family:monospace">${fmt(p.totals.ivaTotal)}</span></div>` : ''}
+    ${p.totals.retTotal !== 0 ? `<div style="display:flex;justify-content:space-between;font-size:13px;color:#71717a;margin-bottom:6px"><span>Retención</span><span style="font-family:monospace;color:#dc2626">-${fmt(Math.abs(p.totals.retTotal))}</span></div>` : ''}
+    <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:900;color:#18181b;border-top:2px solid #e4e4e7;padding-top:8px;margin-top:4px"><span>TOTAL</span><span style="font-family:monospace">${fmt(p.totals.totalACobrar)}</span></div>
+  </div>
+  <p style="text-align:center;font-size:10px;color:#d4d4d8;margin-top:40px">Generado con Alsari Capital OS · alsari.net</p>
+</div></body></html>`;
+}
+
 type PreviewProps = {
   numero: string; serie: string; fecha: string; vencimiento: string;
   emisorNombre: string; clienteNombre: string; clienteNif: string;
@@ -529,8 +572,25 @@ type PreviewProps = {
 
 function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, clienteNombre, clienteNif, lineasCalc, totals, isPrivateMode, onClose }: PreviewProps) {
   const fmt = (n: number) => isPrivateMode ? '—' : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+
+  function handleDownloadPdf() {
+    const win = window.open('', '_blank', 'width=860,height=1100');
+    if (!win) return;
+    win.document.write(buildInvoiceHtml({ numero, serie, fecha, vencimiento, emisorNombre, clienteNombre, clienteNif, lineasCalc, totals }));
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 400);
+  }
+
   return createPortal(
     <div className="fixed inset-0 z-[300] flex bg-black/80 backdrop-blur-sm">
+      {/* Top bar */}
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10">
+        <button onClick={handleDownloadPdf}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors">
+          <Save size={12} />Descargar PDF
+        </button>
+      </div>
       <button onClick={onClose}
         className="absolute top-4 right-4 z-10 p-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg border border-white/10 text-zinc-300 transition-colors">
         <X size={16} />
