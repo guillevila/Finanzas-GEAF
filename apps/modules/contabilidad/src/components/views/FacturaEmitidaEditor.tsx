@@ -520,45 +520,135 @@ function OpcionesDrawer({ serie, setSerie, idioma, setIdioma, moneda, setMoneda,
 
 function buildInvoiceHtml(p: Omit<PreviewProps, 'isPrivateMode' | 'onClose'>): string {
   const fmt = (n: number) => n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-  const rows = p.lineasCalc.map(l => l.type === 'titulo'
-    ? `<tr><td colspan="4" style="padding:12px 0 4px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:#52525b">${l.concepto}</td></tr>`
-    : `<tr style="border-bottom:1px solid #e4e4e7">
-        <td style="padding:8px 0"><span style="font-size:14px;color:#18181b">${l.concepto || '—'}</span>${l.descripcion ? `<div style="font-size:12px;color:#71717a">${l.descripcion}</div>` : ''}</td>
-        <td style="padding:8px 0;text-align:right;font-size:14px;color:#3f3f46;font-family:monospace">${l.cantidad}</td>
-        <td style="padding:8px 0;text-align:right;font-size:14px;color:#3f3f46;font-family:monospace">${fmt(l.precio)}</td>
-        <td style="padding:8px 0;text-align:right;font-size:14px;font-weight:700;color:#18181b;font-family:monospace">${fmt(l.base)}</td>
-      </tr>`).join('');
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Factura ${p.numero}</title>
-<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:ui-sans-serif,system-ui,sans-serif;background:#f8f6f0;color:#18181b;padding:48px}
-table{width:100%;border-collapse:collapse}@media print{@page{margin:15mm}body{padding:0;background:white}}</style></head>
-<body><div style="max-width:680px;margin:0 auto;background:white;border-radius:12px;padding:40px;box-shadow:0 4px 32px rgba(0,0,0,.08)">
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:40px">
-    <div><div style="width:40px;height:40px;background:#18181b;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px"><span style="color:white;font-size:12px;font-weight:900">${p.serie}</span></div>
-      <h2 style="font-size:18px;font-weight:900;color:#18181b">${p.emisorNombre || '—'}</h2></div>
-    <div style="text-align:right"><p style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:#a1a1aa;margin-bottom:4px">Factura</p>
-      <p style="font-size:24px;font-weight:900;color:#18181b">${p.numero || '—'}</p>
-      <p style="font-size:12px;color:#71717a;margin-top:8px">Fecha: <span style="color:#3f3f46;font-weight:600">${p.fecha || '—'}</span></p>
-      ${p.vencimiento ? `<p style="font-size:12px;color:#71717a">Vence: <span style="color:#3f3f46;font-weight:600">${p.vencimiento}</span></p>` : ''}</div>
+
+  const dataRows = p.lineasCalc.map(l => {
+    if (l.type === 'titulo') {
+      return `<tr>
+        <td colspan="4" style="padding:14px 16px 6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;color:#71717a;background:#fafafa;border-top:1px solid #e5e7eb">${l.concepto}</td>
+      </tr>`;
+    }
+    return `<tr style="border-top:1px solid #f0f0f0">
+      <td style="padding:14px 16px;vertical-align:top">
+        <div style="font-size:13px;font-weight:600;color:#111827">${l.concepto || '—'}</div>
+        ${l.descripcion ? `<div style="font-size:11px;color:#9ca3af;margin-top:2px">${l.descripcion}</div>` : ''}
+      </td>
+      <td style="padding:14px 16px;text-align:right;font-size:13px;color:#374151;vertical-align:top;white-space:nowrap">${fmt(l.precio)}</td>
+      <td style="padding:14px 16px;text-align:center;font-size:13px;color:#374151;vertical-align:top">${l.cantidad}</td>
+      <td style="padding:14px 16px;text-align:right;font-size:13px;font-weight:700;color:#111827;vertical-align:top;white-space:nowrap">${fmt(l.base)}</td>
+    </tr>`;
+  }).join('');
+
+  const summaryRows = [
+    `<tr><td style="padding:6px 0;font-size:12px;color:#6b7280">Sub Total</td><td style="padding:6px 0;font-size:12px;color:#374151;text-align:right;font-family:'Courier New',monospace">${fmt(p.totals.subtotalBruto)}</td></tr>`,
+    p.totals.ivaTotal !== 0 ? `<tr><td style="padding:6px 0;font-size:12px;color:#6b7280">IVA</td><td style="padding:6px 0;font-size:12px;color:#374151;text-align:right;font-family:'Courier New',monospace">${fmt(p.totals.ivaTotal)}</td></tr>` : '',
+    p.totals.retTotal !== 0 ? `<tr><td style="padding:6px 0;font-size:12px;color:#6b7280">Retención</td><td style="padding:6px 0;font-size:12px;color:#dc2626;text-align:right;font-family:'Courier New',monospace">- ${fmt(Math.abs(p.totals.retTotal))}</td></tr>` : '',
+  ].filter(Boolean).join('');
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Factura ${p.numero}</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background: #f3f4f6;
+    color: #111827;
+    padding: 40px 24px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 8px 32px rgba(0,0,0,.06);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  @media print {
+    @page { margin: 12mm 14mm; size: A4; }
+    body { background: white; padding: 0; }
+    .page { box-shadow: none; border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER BAND -->
+  <div style="background:#111827;padding:32px 40px;display:flex;align-items:flex-start;justify-content:space-between">
+    <div>
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;background:rgba(255,255,255,.12);border-radius:8px;margin-bottom:14px">
+        <span style="color:#fff;font-size:14px;font-weight:900;letter-spacing:-.5px">${p.serie}</span>
+      </div>
+      <div style="font-size:20px;font-weight:800;color:#fff;line-height:1.2">${p.emisorNombre || 'Alsari Capital'}</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:36px;font-weight:900;color:#fff;letter-spacing:-1px;line-height:1">Factura</div>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+        <div style="font-size:12px;color:rgba(255,255,255,.55)">Nº <span style="color:#fff;font-weight:700;font-family:'Courier New',monospace">${p.numero || '—'}</span></div>
+        <div style="font-size:12px;color:rgba(255,255,255,.55)">Fecha: <span style="color:#fff;font-weight:600">${p.fecha || '—'}</span></div>
+        ${p.vencimiento ? `<div style="font-size:12px;color:rgba(255,255,255,.55)">Vencimiento: <span style="color:#fff;font-weight:600">${p.vencimiento}</span></div>` : ''}
+      </div>
+    </div>
   </div>
-  <div style="background:#f4f4f5;border-radius:12px;padding:16px;margin-bottom:32px">
-    <p style="font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:#a1a1aa;margin-bottom:6px">Facturado a</p>
-    <p style="font-size:14px;font-weight:700;color:#18181b">${p.clienteNombre || '—'}</p>
-    ${p.clienteNif ? `<p style="font-size:12px;color:#71717a;margin-top:2px">NIF: ${p.clienteNif}</p>` : ''}
+
+  <!-- BILL TO + TOTAL DUE -->
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:28px 40px;border-bottom:1px solid #f3f4f6">
+    <div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#9ca3af;margin-bottom:8px">Facturado a</div>
+      <div style="font-size:15px;font-weight:700;color:#111827">${p.clienteNombre || '—'}</div>
+      ${p.clienteNif ? `<div style="font-size:12px;color:#6b7280;margin-top:3px">NIF / CIF: ${p.clienteNif}</div>` : ''}
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#9ca3af;margin-bottom:6px">Total a cobrar</div>
+      <div style="font-size:28px;font-weight:900;color:#111827;letter-spacing:-1px">${fmt(p.totals.totalACobrar)}</div>
+    </div>
   </div>
-  <table style="margin-bottom:24px">
-    <thead><tr style="border-bottom:2px solid #e4e4e7">
-      ${['Descripción','Cant.','P. Unit.','Total'].map((h,i) => `<th style="padding-bottom:8px;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:#a1a1aa;${i>0?'text-align:right;width:80px':'text-align:left'}">${h}</th>`).join('')}
-    </tr></thead>
-    <tbody>${rows || '<tr><td colspan="4" style="padding:32px 0;text-align:center;font-size:12px;color:#a1a1aa">Sin líneas</td></tr>'}</tbody>
+
+  <!-- LINE ITEMS TABLE -->
+  <table>
+    <thead>
+      <tr style="background:#f9fafb;border-bottom:2px solid #e5e7eb">
+        <th style="padding:12px 16px;text-align:left;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#6b7280">Descripción del artículo</th>
+        <th style="padding:12px 16px;text-align:right;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#6b7280;white-space:nowrap">Precio</th>
+        <th style="padding:12px 16px;text-align:center;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#6b7280">Cant.</th>
+        <th style="padding:12px 16px;text-align:right;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#6b7280">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${dataRows || `<tr><td colspan="4" style="padding:40px 16px;text-align:center;font-size:13px;color:#9ca3af">Sin líneas de concepto</td></tr>`}
+    </tbody>
   </table>
-  <div style="margin-left:auto;width:240px">
-    <div style="display:flex;justify-content:space-between;font-size:13px;color:#71717a;margin-bottom:6px"><span>Subtotal</span><span style="font-family:monospace">${fmt(p.totals.subtotalBruto)}</span></div>
-    ${p.totals.ivaTotal !== 0 ? `<div style="display:flex;justify-content:space-between;font-size:13px;color:#71717a;margin-bottom:6px"><span>IVA</span><span style="font-family:monospace">${fmt(p.totals.ivaTotal)}</span></div>` : ''}
-    ${p.totals.retTotal !== 0 ? `<div style="display:flex;justify-content:space-between;font-size:13px;color:#71717a;margin-bottom:6px"><span>Retención</span><span style="font-family:monospace;color:#dc2626">-${fmt(Math.abs(p.totals.retTotal))}</span></div>` : ''}
-    <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:900;color:#18181b;border-top:2px solid #e4e4e7;padding-top:8px;margin-top:4px"><span>TOTAL</span><span style="font-family:monospace">${fmt(p.totals.totalACobrar)}</span></div>
+
+  <!-- TOTALS + FOOTER -->
+  <div style="display:flex;justify-content:flex-end;padding:28px 40px;border-top:2px solid #e5e7eb">
+    <table style="width:260px">
+      <tbody>
+        ${summaryRows}
+        <tr>
+          <td colspan="2" style="padding-top:10px"><div style="height:2px;background:#111827;border-radius:1px"></div></td>
+        </tr>
+        <tr>
+          <td style="padding:10px 0 0;font-size:15px;font-weight:800;color:#111827">Grand Total</td>
+          <td style="padding:10px 0 0;font-size:15px;font-weight:900;color:#111827;text-align:right;font-family:'Courier New',monospace">${fmt(p.totals.totalACobrar)}</td>
+        </tr>
+      </tbody>
+    </table>
   </div>
-  <p style="text-align:center;font-size:10px;color:#d4d4d8;margin-top:40px">Generado con Alsari Capital OS · alsari.net</p>
-</div></body></html>`;
+
+  <!-- FOOTER BAND -->
+  <div style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:20px 40px;display:flex;align-items:center;justify-content:space-between">
+    <div style="font-size:11px;color:#9ca3af">Generado con <span style="font-weight:700;color:#6b7280">Alsari Capital OS</span> · alsari.net</div>
+    <div style="font-size:11px;color:#9ca3af">Nº ${p.numero || '—'}</div>
+  </div>
+
+</div>
+</body>
+</html>`;
 }
 
 type PreviewProps = {
@@ -595,75 +685,93 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, clien
         className="absolute top-4 right-4 z-10 p-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg border border-white/10 text-zinc-300 transition-colors">
         <X size={16} />
       </button>
-      <div className="flex-1 overflow-y-auto flex justify-center py-10 px-4">
-        <div className="w-full max-w-[680px] bg-[#f8f6f0] rounded-2xl shadow-2xl p-10 font-sans text-zinc-900 h-fit">
-          {/* Header */}
-          <div className="flex items-start justify-between mb-10">
+      <div className="flex-1 overflow-y-auto flex justify-center py-16 px-4">
+        <div className="w-full max-w-[760px] bg-white rounded shadow-2xl overflow-hidden h-fit font-sans">
+
+          {/* Header band */}
+          <div className="bg-zinc-900 px-10 py-8 flex items-start justify-between">
             <div>
-              <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center mb-3">
-                <span className="text-white text-xs font-black">{serie}</span>
+              <div className="w-11 h-11 rounded-lg bg-white/10 flex items-center justify-center mb-3">
+                <span className="text-white text-sm font-black">{serie}</span>
               </div>
-              <h2 className="text-lg font-black text-zinc-900">{emisorNombre || '—'}</h2>
+              <p className="text-xl font-extrabold text-white leading-tight">{emisorNombre || 'Alsari Capital'}</p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-1">Factura</p>
-              <p className="text-2xl font-black text-zinc-900">{numero || '—'}</p>
-              <div className="mt-2 space-y-0.5">
-                <p className="text-xs text-zinc-500">Fecha: <span className="text-zinc-700 font-medium">{fecha || '—'}</span></p>
-                {vencimiento && <p className="text-xs text-zinc-500">Vence: <span className="text-zinc-700 font-medium">{vencimiento}</span></p>}
+              <p className="text-4xl font-black text-white tracking-tight leading-none">Factura</p>
+              <div className="mt-3 space-y-1">
+                <p className="text-xs text-zinc-400">Nº <span className="text-white font-bold font-mono">{numero || '—'}</span></p>
+                <p className="text-xs text-zinc-400">Fecha: <span className="text-white font-semibold">{fecha || '—'}</span></p>
+                {vencimiento && <p className="text-xs text-zinc-400">Vencimiento: <span className="text-white font-semibold">{vencimiento}</span></p>}
               </div>
             </div>
           </div>
-          {/* Client */}
-          <div className="bg-zinc-100 rounded-xl p-4 mb-8">
-            <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1.5">Facturado a</p>
-            <p className="text-sm font-bold text-zinc-800">{clienteNombre || '—'}</p>
-            {clienteNif && !isPrivateMode && <p className="text-xs text-zinc-500 mt-0.5">NIF: {clienteNif}</p>}
+
+          {/* Bill to + total due */}
+          <div className="px-10 py-7 flex justify-between items-start border-b border-zinc-100">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-2">Facturado a</p>
+              <p className="text-base font-bold text-zinc-900">{clienteNombre || '—'}</p>
+              {clienteNif && !isPrivateMode && <p className="text-xs text-zinc-500 mt-1">NIF / CIF: {clienteNif}</p>}
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1.5">Total a cobrar</p>
+              <p className="text-3xl font-black text-zinc-900 tracking-tight">{fmt(totals.totalACobrar)}</p>
+            </div>
           </div>
-          {/* Lines */}
-          <table className="w-full mb-6">
+
+          {/* Table */}
+          <table className="w-full">
             <thead>
-              <tr className="border-b-2 border-zinc-200">
-                {['Descripción', 'Cant.', 'P. Unit.', 'Total'].map((h, i) => (
-                  <th key={h} className={`pb-2 text-[9px] font-black uppercase tracking-widest text-zinc-400 ${i > 0 ? 'text-right w-24' : 'text-left'}`}>{h}</th>
-                ))}
+              <tr className="bg-zinc-50 border-b-2 border-zinc-200">
+                <th className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-widest text-zinc-400">Descripción del artículo</th>
+                <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-widest text-zinc-400 w-28">Precio</th>
+                <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-widest text-zinc-400 w-16">Cant.</th>
+                <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-widest text-zinc-400 w-28">Total</th>
               </tr>
             </thead>
             <tbody>
               {lineasCalc.length === 0
-                ? <tr><td colSpan={4} className="py-8 text-center text-xs text-zinc-400">Sin líneas</td></tr>
+                ? <tr><td colSpan={4} className="py-12 text-center text-sm text-zinc-400">Sin líneas de concepto</td></tr>
                 : lineasCalc.map((l, i) => l.type === 'titulo'
-                    ? <tr key={i}><td colSpan={4} className="pt-4 pb-1 text-xs font-black text-zinc-600 uppercase tracking-wide">{l.concepto}</td></tr>
-                    : (
-                      <tr key={i} className="border-b border-zinc-100">
-                        <td className="py-2.5">
-                          <p className="text-sm text-zinc-800">{l.concepto || '—'}</p>
-                          {l.descripcion && <p className="text-xs text-zinc-500">{l.descripcion}</p>}
+                    ? (
+                      <tr key={i} className="bg-zinc-50 border-t border-zinc-100">
+                        <td colSpan={4} className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-zinc-500">{l.concepto}</td>
+                      </tr>
+                    ) : (
+                      <tr key={i} className="border-t border-zinc-100 hover:bg-zinc-50/50 transition-colors">
+                        <td className="px-4 py-4">
+                          <p className="text-sm font-semibold text-zinc-900">{l.concepto || '—'}</p>
+                          {l.descripcion && <p className="text-xs text-zinc-400 mt-0.5">{l.descripcion}</p>}
                         </td>
-                        <td className="py-2.5 text-right text-sm text-zinc-700 font-mono">{l.cantidad}</td>
-                        <td className="py-2.5 text-right text-sm text-zinc-700 font-mono">{fmt(l.precio)}</td>
-                        <td className="py-2.5 text-right text-sm font-bold text-zinc-800 font-mono">{fmt(l.base)}</td>
+                        <td className="px-4 py-4 text-right text-sm text-zinc-600 font-mono">{fmt(l.precio)}</td>
+                        <td className="px-4 py-4 text-center text-sm text-zinc-600">{l.cantidad}</td>
+                        <td className="px-4 py-4 text-right text-sm font-bold text-zinc-900 font-mono">{fmt(l.base)}</td>
                       </tr>
                     )
                 )
               }
             </tbody>
           </table>
+
           {/* Totals */}
-          <div className="ml-auto w-64 space-y-1.5 text-sm">
-            <div className="flex justify-between text-zinc-600"><span>Subtotal</span><span className="font-mono">{fmt(totals.subtotalBruto)}</span></div>
-            {totals.ivaTotal !== 0 && <div className="flex justify-between text-zinc-600"><span>IVA</span><span className="font-mono">{fmt(totals.ivaTotal)}</span></div>}
-            {totals.retTotal !== 0 && (
-              <div className="flex justify-between text-zinc-600">
-                <span>Retención</span>
-                <span className="font-mono text-red-600">-{fmt(Math.abs(totals.retTotal))}</span>
+          <div className="flex justify-end px-10 py-8 border-t-2 border-zinc-200">
+            <div className="w-64 space-y-2">
+              <div className="flex justify-between text-sm text-zinc-500"><span>Sub Total</span><span className="font-mono">{fmt(totals.subtotalBruto)}</span></div>
+              {totals.ivaTotal !== 0 && <div className="flex justify-between text-sm text-zinc-500"><span>IVA</span><span className="font-mono">{fmt(totals.ivaTotal)}</span></div>}
+              {totals.retTotal !== 0 && <div className="flex justify-between text-sm text-zinc-500"><span>Retención</span><span className="font-mono text-red-600">- {fmt(Math.abs(totals.retTotal))}</span></div>}
+              <div className="h-px bg-zinc-900 my-1" />
+              <div className="flex justify-between font-black text-base text-zinc-900">
+                <span>Grand Total</span><span className="font-mono">{fmt(totals.totalACobrar)}</span>
               </div>
-            )}
-            <div className="flex justify-between font-black text-base text-zinc-900 border-t-2 border-zinc-300 pt-2">
-              <span>TOTAL</span><span className="font-mono">{fmt(totals.totalACobrar)}</span>
             </div>
           </div>
-          <p className="text-center text-[10px] text-zinc-300 mt-10">Generado con Alsari Capital OS · alsari.net</p>
+
+          {/* Footer band */}
+          <div className="bg-zinc-50 border-t border-zinc-100 px-10 py-4 flex justify-between items-center">
+            <p className="text-[11px] text-zinc-400">Generado con <span className="font-semibold text-zinc-500">Alsari Capital OS</span> · alsari.net</p>
+            <p className="text-[11px] text-zinc-400 font-mono">Nº {numero || '—'}</p>
+          </div>
+
         </div>
       </div>
     </div>,
