@@ -55,6 +55,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
   const [addingPartida,  setAddingPartida]  = useState<string | null>(null);   // capitulo_id
   const [newPartDesc,    setNewPartDesc]    = useState('');
   const [newPartImporte, setNewPartImporte] = useState('');
+  const [newPartIva,     setNewPartIva]     = useState<0|4|10|21>(0);
   const [newPartProv,    setNewPartProv]    = useState('');
   const [addingPago,     setAddingPago]     = useState<string | null>(null);   // partida_id
   const [newPagoDesc,    setNewPagoDesc]    = useState('');
@@ -65,6 +66,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
   const [editingPartida,  setEditingPartida]  = useState<string | null>(null);
   const [editPartDesc,    setEditPartDesc]    = useState('');
   const [editPartImporte, setEditPartImporte] = useState('');
+  const [editPartIva,     setEditPartIva]     = useState<0|4|10|21>(0);
   const [editPartProv,    setEditPartProv]    = useState('');
   const [editingPago,     setEditingPago]     = useState<string | null>(null); // pago_id
   const [editPagoDesc,    setEditPagoDesc]    = useState('');
@@ -138,6 +140,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
       capitulo_id: capituloId,
       descripcion: newPartDesc.trim(),
       importe_presupuestado: parseFloat(newPartImporte.replace(',', '.')),
+      tipo_iva: newPartIva,
       ...(newPartProv.trim() && { proveedor_esperado: newPartProv.trim() }),
     }).catch(() => null);
     if (p) {
@@ -147,7 +150,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
           : c,
       ));
     }
-    setNewPartDesc(''); setNewPartImporte(''); setNewPartProv('');
+    setNewPartDesc(''); setNewPartImporte(''); setNewPartIva(0); setNewPartProv('');
     setAddingPartida(null);
     setSaving(false);
   }
@@ -156,6 +159,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
     setEditingPartida(partida.id);
     setEditPartDesc(partida.descripcion);
     setEditPartImporte(String(partida.importe_presupuestado));
+    setEditPartIva((Number(partida.tipo_iva) as 0|4|10|21) || 0);
     setEditPartProv(partida.proveedor_esperado ?? '');
     setAddingPago(null);
   }
@@ -166,6 +170,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
     await updatePartida(partidaId, {
       descripcion: editPartDesc.trim(),
       importe_presupuestado: parseFloat(editPartImporte.replace(',', '.')),
+      tipo_iva: editPartIva,
       proveedor_esperado: editPartProv.trim() || null,
     }).catch(() => {});
     setCapitulos(prev => prev.map(c =>
@@ -178,6 +183,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                     ...p,
                     descripcion: editPartDesc.trim(),
                     importe_presupuestado: parseFloat(editPartImporte.replace(',', '.')),
+                    tipo_iva: editPartIva,
                     proveedor_esperado: editPartProv.trim() || null,
                   }
                 : p,
@@ -412,49 +418,48 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                       <div key={partida.id} className="px-5 py-4 bg-zinc-950/20">
                         {/* Modo edición */}
                         {editingPartida === partida.id ? (
-                          <div className="flex flex-wrap gap-2 items-end p-3 rounded-xl bg-zinc-900/80 border border-blue-500/20">
-                            <div>
-                              <label className="field-label">Descripción</label>
-                              <input
-                                className="field-input w-52"
-                                value={editPartDesc}
-                                onChange={e => setEditPartDesc(e.target.value)}
-                                autoFocus
-                              />
+                          <div className="space-y-2 p-3 rounded-xl bg-zinc-900/80 border border-blue-500/20">
+                            <div className="flex flex-wrap gap-2 items-end">
+                              <div>
+                                <label className="field-label">Descripción</label>
+                                <input className="field-input w-52" value={editPartDesc} onChange={e => setEditPartDesc(e.target.value)} autoFocus />
+                              </div>
+                              <div>
+                                <label className="field-label">Base imponible €</label>
+                                <input className="field-input w-36" type="number" value={editPartImporte} onChange={e => setEditPartImporte(e.target.value)} />
+                              </div>
+                              <div>
+                                <label className="field-label">IVA</label>
+                                <select className="field-input w-24" value={editPartIva} onChange={e => setEditPartIva(Number(e.target.value) as 0|4|10|21)}>
+                                  <option value={0}>Sin IVA</option>
+                                  <option value={4}>4%</option>
+                                  <option value={10}>10%</option>
+                                  <option value={21}>21%</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="field-label">Proveedor esperado</label>
+                                <input className="field-input w-40" placeholder="Opcional" value={editPartProv} onChange={e => setEditPartProv(e.target.value)} />
+                              </div>
+                              <div className="flex gap-1">
+                                <button onClick={() => void handleSavePartida(cap.id, partida.id)} disabled={saving} className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-colors">
+                                  <Save size={12} />
+                                </button>
+                                <button onClick={() => setEditingPartida(null)} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
+                                  <X size={12} />
+                                </button>
+                              </div>
                             </div>
-                            <div>
-                              <label className="field-label">Importe presupuestado €</label>
-                              <input
-                                className="field-input w-36"
-                                type="number"
-                                value={editPartImporte}
-                                onChange={e => setEditPartImporte(e.target.value)}
-                              />
-                            </div>
-                            <div>
-                              <label className="field-label">Proveedor esperado</label>
-                              <input
-                                className="field-input w-40"
-                                placeholder="Opcional"
-                                value={editPartProv}
-                                onChange={e => setEditPartProv(e.target.value)}
-                              />
-                            </div>
-                            <div className="flex gap-1">
-                              <button
-                                onClick={() => void handleSavePartida(cap.id, partida.id)}
-                                disabled={saving}
-                                className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-colors"
-                              >
-                                <Save size={12} />
-                              </button>
-                              <button
-                                onClick={() => setEditingPartida(null)}
-                                className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white"
-                              >
-                                <X size={12} />
-                              </button>
-                            </div>
+                            {editPartImporte && editPartIva > 0 && (
+                              <div className="flex items-center gap-3 px-3 py-1.5 rounded bg-amber-500/5 border border-amber-500/15">
+                                <span className="text-[10px] text-zinc-500">Base:</span>
+                                <span className="text-xs font-bold text-zinc-300">{fmt(parseFloat(editPartImporte || '0'), false)}</span>
+                                <span className="text-[10px] text-zinc-500">IVA {editPartIva}%:</span>
+                                <span className="text-xs font-bold text-amber-400">{fmt(parseFloat(editPartImporte || '0') * editPartIva / 100, false)}</span>
+                                <span className="text-[10px] text-zinc-500">Total:</span>
+                                <span className="text-sm font-black text-white">{fmt(parseFloat(editPartImporte || '0') * (1 + editPartIva / 100), false)}</span>
+                              </div>
+                            )}
                           </div>
                         ) : (
                         /* Modo vista */
@@ -469,7 +474,12 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                               )}
                             </div>
                             <div className="flex items-center gap-4 mt-1 text-xs text-zinc-500">
-                              <span>Presup. {fmt(partida.importe_presupuestado, isPrivateMode)}</span>
+                              <span>Base {fmt(partida.importe_presupuestado, isPrivateMode)}</span>
+                              {Number(partida.tipo_iva) > 0 && (
+                                <span className="text-amber-400/80">
+                                  +IVA {partida.tipo_iva}% = {fmt(partida.importe_presupuestado * (1 + Number(partida.tipo_iva) / 100), isPrivateMode)}
+                                </span>
+                              )}
                               <span className="text-emerald-400">Pagado {fmt(pagado, isPrivateMode)}</span>
                               {desv !== 0 && (
                                 <span className={desv > 0 ? 'text-red-400' : 'text-emerald-400'}>
@@ -487,7 +497,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                               <Pencil size={11} />
                             </button>
                             <button
-                              onClick={() => { setAddingPago(partida.id); setNewPagoDesc(''); setNewPagoImporte(''); setNewPagoFecha(''); }}
+                              onClick={() => { setAddingPago(partida.id); setNewPagoDesc(''); setNewPagoImporte(''); setNewPagoFecha(''); setNewPagoIva((Number(partida.tipo_iva) as 0|4|10|21) || 0); }}
                               className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10 transition-all border border-transparent hover:border-blue-500/20"
                             >
                               <Calendar size={11} /> Pago
@@ -673,31 +683,48 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
 
                   {/* Formulario nueva partida */}
                   {addingPartida === cap.id ? (
-                    <div className="px-5 py-4 bg-zinc-950/30 flex flex-wrap gap-2 items-end">
-                      <div>
-                        <label className="field-label">Descripción</label>
-                        <input className="field-input w-52" placeholder="Ej. Hormigón armado" value={newPartDesc} onChange={e => setNewPartDesc(e.target.value)} />
+                    <div className="px-5 py-4 bg-zinc-950/30 space-y-2">
+                      <div className="flex flex-wrap gap-2 items-end">
+                        <div>
+                          <label className="field-label">Descripción</label>
+                          <input className="field-input w-52" placeholder="Ej. Hormigón armado" value={newPartDesc} onChange={e => setNewPartDesc(e.target.value)} />
+                        </div>
+                        <div>
+                          <label className="field-label">Base imponible €</label>
+                          <input className="field-input w-36" type="number" placeholder="0" value={newPartImporte} onChange={e => setNewPartImporte(e.target.value)} />
+                        </div>
+                        <div>
+                          <label className="field-label">IVA</label>
+                          <select className="field-input w-24" value={newPartIva} onChange={e => setNewPartIva(Number(e.target.value) as 0|4|10|21)}>
+                            <option value={0}>Sin IVA</option>
+                            <option value={4}>4%</option>
+                            <option value={10}>10%</option>
+                            <option value={21}>21%</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="field-label">Proveedor esperado</label>
+                          <input className="field-input w-40" placeholder="Opcional" value={newPartProv} onChange={e => setNewPartProv(e.target.value)} />
+                        </div>
+                        <div className="flex gap-1">
+                          <button onClick={() => void handleAddPartida(cap.id)} disabled={saving} className="px-3 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold hover:bg-emerald-600/30 transition-colors">
+                            <Save size={12} />
+                          </button>
+                          <button onClick={() => setAddingPartida(null)} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
+                            <X size={12} />
+                          </button>
+                        </div>
                       </div>
-                      <div>
-                        <label className="field-label">Importe presupuestado €</label>
-                        <input className="field-input w-36" type="number" placeholder="0" value={newPartImporte} onChange={e => setNewPartImporte(e.target.value)} />
-                      </div>
-                      <div>
-                        <label className="field-label">Proveedor esperado</label>
-                        <input className="field-input w-40" placeholder="Opcional" value={newPartProv} onChange={e => setNewPartProv(e.target.value)} />
-                      </div>
-                      <div className="flex gap-1">
-                        <button
-                          onClick={() => void handleAddPartida(cap.id)}
-                          disabled={saving}
-                          className="px-3 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold hover:bg-emerald-600/30 transition-colors"
-                        >
-                          <Save size={12} />
-                        </button>
-                        <button onClick={() => setAddingPartida(null)} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
-                          <X size={12} />
-                        </button>
-                      </div>
+                      {newPartImporte && newPartIva > 0 && (
+                        <div className="flex items-center gap-3 px-3 py-1.5 rounded bg-amber-500/5 border border-amber-500/15">
+                          <span className="text-[10px] text-zinc-500">Base:</span>
+                          <span className="text-xs font-bold text-zinc-300">{fmt(parseFloat(newPartImporte || '0'), false)}</span>
+                          <span className="text-[10px] text-zinc-500">IVA {newPartIva}%:</span>
+                          <span className="text-xs font-bold text-amber-400">{fmt(parseFloat(newPartImporte || '0') * newPartIva / 100, false)}</span>
+                          <span className="text-[10px] text-zinc-500">Total presupuesto con IVA:</span>
+                          <span className="text-sm font-black text-white">{fmt(parseFloat(newPartImporte || '0') * (1 + newPartIva / 100), false)}</span>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="px-5 py-2.5 bg-zinc-950/30">

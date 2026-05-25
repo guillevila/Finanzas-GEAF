@@ -37,6 +37,7 @@ export type PresupuestoPartida = {
   codigo: string | null;
   descripcion: string;
   importe_presupuestado: number;
+  tipo_iva: PagoTipoIva;
   proveedor_esperado: string | null;
   notas: string | null;
   created_at: string;
