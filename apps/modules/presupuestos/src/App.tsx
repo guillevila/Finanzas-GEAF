@@ -1,65 +1,75 @@
 /// <reference types="vite/client" />
-import { useState } from 'react';
-import { PresupuestosLayout } from './components/PresupuestosLayout';
-import type { PresupuestosView } from './components/PresupuestosSidebar';
-import { DashboardPresupuestos } from './components/views/DashboardPresupuestos';
-import { CalendarioPagos }       from './components/views/CalendarioPagos';
-import { ListaPresupuestos }     from './components/views/ListaPresupuestos';
-import { DetallePresupuesto }    from './components/views/DetallePresupuesto';
-import { NuevoPresupuesto }      from './components/views/NuevoPresupuesto';
+import { useState, useEffect } from 'react';
+import { ProyectosLayout } from './components/ProyectosLayout';
+import type { ProyectosView, ProyectoTab } from './components/ProyectosSidebar';
+import { VistaGlobal }     from './components/views/VistaGlobal';
+import { DetalleProyecto } from './components/views/DetalleProyecto';
+import { getProyectos }    from './lib/proyectosApi';
+import type { ProyectoRow } from './lib/proyectosApi';
 
-export function PresupuestosDashboard() {
-  const [view, setView]                     = useState<PresupuestosView>('dashboard');
-  const [isPrivateMode, setPrivate]         = useState(false);
+export function ProyectosDashboard() {
+  const [view, setView]                     = useState<ProyectosView>('global');
   const [selectedId, setSelectedId]         = useState<string | null>(null);
+  const [selectedTab, setSelectedTab]       = useState<ProyectoTab>('objetivos');
+  const [isPrivateMode, setPrivate]         = useState(false);
+  const [proyectos, setProyectos]           = useState<ProyectoRow[]>([]);
+  const [loadingProyectos, setLoadingProyectos] = useState(true);
 
-  function handleSelectPresupuesto(id: string) {
+  useEffect(() => {
+    getProyectos()
+      .then(setProyectos)
+      .catch(() => {})
+      .finally(() => setLoadingProyectos(false));
+  }, []);
+
+  function handleSelectProyecto(id: string) {
     setSelectedId(id);
-    setView('lista'); // la vista lista muestra el detalle cuando hay selectedId
+    setSelectedTab('objetivos');
+    setView('detalle');
   }
 
-  function handleViewChange(v: PresupuestosView) {
-    if (v !== 'lista') setSelectedId(null);
+  function handleViewChange(v: ProyectosView) {
     setView(v);
+    if (v === 'global') setSelectedId(null);
   }
+
+  const proyectoActivo = proyectos.find(p => p.id_ref === selectedId) ?? null;
 
   return (
-    <PresupuestosLayout
+    <ProyectosLayout
       selectedView={view}
+      selectedProyectoId={selectedId}
+      selectedTab={selectedTab}
+      proyectos={proyectos}
       isPrivateMode={isPrivateMode}
       onViewChange={handleViewChange}
+      onSelectProyecto={handleSelectProyecto}
+      onTabChange={setSelectedTab}
       onTogglePrivacy={() => setPrivate(v => !v)}
     >
-      {view === 'dashboard' && (
-        <DashboardPresupuestos
+      {loadingProyectos ? (
+        <div className="flex items-center justify-center h-40 text-zinc-600 text-sm">
+          Cargando proyectos...
+        </div>
+      ) : view === 'global' ? (
+        <VistaGlobal
+          proyectos={proyectos}
           isPrivateMode={isPrivateMode}
-          onNavigate={handleViewChange}
-          onSelectPresupuesto={handleSelectPresupuesto}
+          onSelectProyecto={handleSelectProyecto}
         />
-      )}
-      {view === 'calendario' && (
-        <CalendarioPagos isPrivateMode={isPrivateMode} />
-      )}
-      {view === 'lista' && !selectedId && (
-        <ListaPresupuestos
+      ) : proyectoActivo ? (
+        <DetalleProyecto
+          proyecto={proyectoActivo}
+          selectedTab={selectedTab}
           isPrivateMode={isPrivateMode}
-          onNavigate={handleViewChange}
-          onSelectPresupuesto={id => setSelectedId(id)}
+          onTabChange={setSelectedTab}
+          onBack={() => handleViewChange('global')}
         />
+      ) : (
+        <div className="flex items-center justify-center h-40 text-zinc-600 text-sm">
+          Proyecto no encontrado
+        </div>
       )}
-      {view === 'lista' && selectedId && (
-        <DetallePresupuesto
-          presupuestoId={selectedId}
-          isPrivateMode={isPrivateMode}
-          onBack={() => setSelectedId(null)}
-        />
-      )}
-      {view === 'nuevo' && (
-        <NuevoPresupuesto
-          onCreated={(id) => { setSelectedId(id); setView('lista'); }}
-          onNavigate={handleViewChange}
-        />
-      )}
-    </PresupuestosLayout>
+    </ProyectosLayout>
   );
 }

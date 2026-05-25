@@ -37,7 +37,7 @@ const ESTADO_NEXT: Partial<Record<PresupuestoEstado, { to: PresupuestoEstado; la
 type Props = {
   presupuestoId: string;
   isPrivateMode: boolean;
-  onBack: () => void;
+  onBack?: () => void;
 };
 
 type PartidaConPagos = PresupuestoPartida & { pagos: PresupuestoPago[] };
@@ -233,12 +233,14 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
 
       {/* Cabecera */}
       <div className="flex items-start gap-4">
+        {onBack && (
         <button
           onClick={onBack}
           className="mt-1 p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800 transition-all shrink-0"
         >
           <ArrowLeft size={16} />
         </button>
+        )}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-xl font-black text-white">{presupuesto.nombre}</h2>
