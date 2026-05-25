@@ -57,7 +57,8 @@
       "Bash(powershell -Command \"Get-Content 'c:\\\\Users\\\\guill\\\\OneDrive\\\\Desktop\\\\Alsari Capital OS\\\\alsari-os-v0.2\\\\apps\\\\modules\\\\contabilidad\\\\src\\\\components\\\\FacturaReviewPanel.tsx' | Select-Object -Index 192,193,194,195,196\")",
       "Bash(powershell -Command \"Get-Content 'c:\\\\Users\\\\guill\\\\OneDrive\\\\Desktop\\\\Alsari Capital OS\\\\alsari-os-v0.2\\\\apps\\\\modules\\\\contabilidad\\\\src\\\\components\\\\FacturaReviewPanel.tsx' | Select-Object -Index 194\")",
       "Bash(xargs grep *)",
-      "Edit(/.claude/skills/lessons-learned/**)"
+      "Edit(/.claude/skills/lessons-learned/**)",
+      "Bash(git merge *)"
     ],
     "deny": [
       "Bash(rm -rf /)",
