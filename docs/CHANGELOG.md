@@ -9,6 +9,62 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+> **Fase 4 (continuación) — Facturas Emitidas: editor completo estilo Holded, generación de PDF A4 profesional, cuentas bancarias por sociedad, datos legales en factura, gestión "Mis Empresas".**
+
+### Added
+
+#### Módulo `@alsari/contabilidad` — Facturas Emitidas completas (2026-05-22)
+
+**Editor de facturas emitidas (Holded-style):**
+- Vista `FacturasEmitidas` refactorizada: patrón `view: 'list' | 'editor'` en lugar de modal. El editor ocupa la pantalla completa al crear o editar.
+- `FacturaEmitidaEditor` — componente de ~1.600 líneas con:
+  - Búsqueda de contacto con autocompletado (nombre / NIF).
+  - Auto-numeración por serie (F, A, R...) editable manualmente.
+  - Tabla de líneas drag-and-drop: tipos `linea` y `titulo`, multi-impuesto (IVA 21/10/4/0%, retención 15/7%, recargo de equivalencia), descuento global (% o €).
+  - Sección de texto del documento (rich text inline).
+  - Sección de mensaje final al cliente.
+  - Método de pago: selector tipado. Cuando es "Transferencia bancaria" aparece el selector de cuentas bancarias de la sociedad emisora con formulario inline para añadir nuevas cuentas.
+  - Categorización: cuenta contable PGC, etiquetas, nota interna.
+  - Botón "Guardar borrador" y botón "Aprobar" con dropdown (Guardar como emitida / Guardar como cobrada / Cancelar).
+  - **Vista previa en overlay** con el mismo diseño que el PDF.
+  - **Descarga PDF** vía `window.open` + `document.write` + `window.print()`.
+
+**Factura PDF (diseño profesional — "Pin Box"):**
+- Cabecera oscura (`#111827`) con logo Alsari Capital (siempre `/logo.png`), nombre legal de la sociedad emisora, CIF, domicilio social y email.
+- Columna derecha: "Factura" en 36px bold, nº de documento, fecha y vencimiento.
+- Sección "Facturado a" + "Total a cobrar" (dos columnas).
+- Tabla de líneas con columnas Descripción / Precio / Cant. / Total. Soporte de filas título (fondo gris).
+- Totals: Subtotal → IVA → Retención → separador → Grand Total.
+- Sección "Datos para el pago" (solo si método = Transferencia y hay IBAN): titular, IBAN formateado, banco.
+- Pie de página con branding Alsari Capital OS.
+- **A4 completo**: `.page { min-height: 297mm; display: flex; flex-direction: column }` + spacer `flex: 1` entre contenido y pie. `@page { size: A4; margin: 0 }`.
+
+**Ficha de sociedad y cuentas bancarias:**
+- Migración `20260522120000_sociedades_ficha_bancaria.sql`:
+  - `ALTER TABLE sociedades` — añadidos: `domicilio`, `localidad`, `codigo_postal`, `pais`, `email`, `telefono`, `logo_url`.
+  - Nueva tabla `cuentas_bancarias_sociedad` (id, sociedad_id_ref, alias, titular, banco, iban, swift, activa). RLS `authenticated`.
+  - `ALTER TABLE facturas_emitidas` — añadidos: `metodo_pago`, `cuenta_bancaria_iban`, `cuenta_bancaria_alias`, `cuenta_bancaria_titular`. Reemplaza el antiguo patrón `[MÉTODO PAGO] X` codificado en `notas`.
+- Nuevos tipos en `@alsari/types`: `SociedadContabilidad`, `CuentaBancariaSociedad`. `FacturaEmitida` extendida con campos de pago.
+- API: `getSociedadesContabilidad()`, `updateSociedad()`, `getCuentasBancarias()`, `createCuentaBancaria()`, `deleteCuentaBancaria()`.
+
+**Vista "Mis Empresas" (nueva):**
+- Nueva sección **CONFIGURACIÓN** al final del sidebar de Contabilidad.
+- Item "Mis Empresas": card por cada sociedad con todos sus datos legales editables inline (nombre, CIF, domicilio, localidad/CP, país, email, teléfono).
+- Lista de cuentas bancarias por sociedad con botón eliminar.
+- Formulario inline para añadir cuentas (alias, titular, IBAN, banco, SWIFT).
+- Separada del flujo operativo contable — se configura una vez.
+
+**Auth token bridge (`window.alsariToken`):**
+- `AppShell.tsx` expone `window.alsariToken` leyendo la sesión de Supabase via `getSession()` + `onAuthStateChange`. Se mantiene siempre actualizado.
+- `getJwt()` en `contabilidadApi.ts`: lee `window.alsariToken` primero, fallback a `localStorage`, fallback a anon key. Resuelve los 401 en POST/PATCH de módulos Vite embebidos en el host Next.js (`@supabase/ssr` guarda sesión en cookies, no en localStorage).
+
+**Dark mode más luminoso:**
+- `globals.css`, `AppShell`, `ContabilidadLayout`, `ContabilidadSidebar`: fondo `zinc-950` → `zinc-900`, bordes y opacidades subidas. Aspecto más próximo a apps oscuras estándar.
+
+> **Rama:** `feat/contabilidad-workflow` · Type-check limpio en `@alsari/contabilidad` y `@alsari/types`.
+
+---
+
 > **Fase 4 — Módulo Contabilidad: OCR de facturas, workflow de aprobación multi-paso, asientos contables automáticos, movimientos bancarios y reconciliación.**
 > `@alsari/contabilidad` reemplaza y fusiona el antiguo `@alsari/facturas` (nunca construido).
 > 10 tablas nuevas en Supabase · Edge Function `procesar-factura` con Claude Vision.

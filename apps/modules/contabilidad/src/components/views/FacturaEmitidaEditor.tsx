@@ -6,8 +6,8 @@ import {
   Loader2, Bold, Italic, Underline, List, ListOrdered, AlignLeft,
   AlignCenter, AlignRight, Info, FolderOpen, AlertCircle, CreditCard,
 } from 'lucide-react';
-import type { FacturaEmitida, LineaFactura, Contacto, EstadoFacturaEmitida } from '@alsari/types';
-import { insertFacturaEmitida, updateFacturaEmitida } from '../../lib/contabilidadApi';
+import type { FacturaEmitida, LineaFactura, Contacto, EstadoFacturaEmitida, SociedadContabilidad, CuentaBancariaSociedad } from '@alsari/types';
+import { insertFacturaEmitida, updateFacturaEmitida, getCuentasBancarias, createCuentaBancaria } from '../../lib/contabilidadApi';
 
 // ── Tax catalog ───────────────────────────────────────────────────────────────
 
@@ -561,17 +561,21 @@ function buildInvoiceHtml(p: Omit<PreviewProps, 'isPrivateMode' | 'onClose'>): s
   }
   .page {
     max-width: 760px;
+    min-height: 297mm;
     margin: 0 auto;
     background: #fff;
     border-radius: 4px;
     overflow: hidden;
     box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 8px 32px rgba(0,0,0,.06);
+    display: flex;
+    flex-direction: column;
   }
+  .page-spacer { flex: 1; min-height: 40px; }
   table { width: 100%; border-collapse: collapse; }
   @media print {
-    @page { margin: 12mm 14mm; size: A4; }
+    @page { size: A4; margin: 0; }
     body { background: white; padding: 0; }
-    .page { box-shadow: none; border-radius: 0; }
+    .page { box-shadow: none; border-radius: 0; min-height: 297mm; }
   }
 </style>
 </head>
@@ -581,10 +585,11 @@ function buildInvoiceHtml(p: Omit<PreviewProps, 'isPrivateMode' | 'onClose'>): s
   <!-- HEADER BAND -->
   <div style="background:#111827;padding:32px 40px;display:flex;align-items:flex-start;justify-content:space-between">
     <div>
-      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;background:rgba(255,255,255,.12);border-radius:8px;margin-bottom:14px">
-        <span style="color:#fff;font-size:14px;font-weight:900;letter-spacing:-.5px">${p.serie}</span>
-      </div>
+      <img src="${p.logoUrl ?? ''}" alt="Alsari Capital" style="height:40px;margin-bottom:14px;object-fit:contain;filter:brightness(0) invert(1);opacity:.9" onerror="this.style.display='none'" />
       <div style="font-size:20px;font-weight:800;color:#fff;line-height:1.2">${p.emisorNombre || 'Alsari Capital'}</div>
+      ${p.emisorCif ? `<div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:3px">CIF: ${p.emisorCif}</div>` : ''}
+      ${p.emisorDomicilio ? `<div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:2px">${p.emisorDomicilio}${p.emisorLocalidad ? `, ${p.emisorLocalidad}` : ''}</div>` : ''}
+      ${p.emisorEmail ? `<div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:2px">${p.emisorEmail}</div>` : ''}
     </div>
     <div style="text-align:right">
       <div style="font-size:36px;font-weight:900;color:#fff;letter-spacing:-1px;line-height:1">Factura</div>
@@ -624,6 +629,9 @@ function buildInvoiceHtml(p: Omit<PreviewProps, 'isPrivateMode' | 'onClose'>): s
     </tbody>
   </table>
 
+  <!-- SPACER -->
+  <div class="page-spacer"></div>
+
   <!-- TOTALS + FOOTER -->
   <div style="display:flex;justify-content:flex-end;padding:28px 40px;border-top:2px solid #e5e7eb">
     <table style="width:260px">
@@ -640,6 +648,15 @@ function buildInvoiceHtml(p: Omit<PreviewProps, 'isPrivateMode' | 'onClose'>): s
     </table>
   </div>
 
+  <!-- DATOS BANCARIOS (solo si transferencia) -->
+  ${p.metodoPago === 'transfer' && p.cuentaIban ? `
+  <div style="padding:20px 40px;border-top:1px solid #e5e7eb;background:#f9fafb">
+    <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#9ca3af;margin-bottom:10px">Datos para el pago</div>
+    ${p.cuentaTitular ? `<div style="font-size:12px;color:#374151;margin-bottom:3px"><span style="color:#9ca3af">Titular: </span>${p.cuentaTitular}</div>` : ''}
+    <div style="font-size:14px;font-weight:700;font-family:'Courier New',monospace;color:#111827;letter-spacing:.05em;margin-bottom:3px">${p.cuentaIban.replace(/(.{4})/g, '$1 ').trim()}</div>
+    ${p.cuentaBanco ? `<div style="font-size:12px;color:#6b7280">${p.cuentaBanco}</div>` : ''}
+  </div>` : ''}
+
   <!-- FOOTER BAND -->
   <div style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:20px 40px;display:flex;align-items:center;justify-content:space-between">
     <div style="font-size:11px;color:#9ca3af">Generado con <span style="font-weight:700;color:#6b7280">Alsari Capital OS</span> · alsari.net</div>
@@ -653,20 +670,43 @@ function buildInvoiceHtml(p: Omit<PreviewProps, 'isPrivateMode' | 'onClose'>): s
 
 type PreviewProps = {
   numero: string; serie: string; fecha: string; vencimiento: string;
-  emisorNombre: string; clienteNombre: string; clienteNif: string;
+  emisorNombre: string;
+  emisorCif?: string;
+  emisorDomicilio?: string;
+  emisorLocalidad?: string;
+  emisorEmail?: string;
+  logoUrl?: string;
+  clienteNombre: string; clienteNif: string;
   lineasCalc: (EditorLine & { base: number; ivaAmt: number; retAmt: number; recAmt: number; total: number })[];
   totals: { subtotalBruto: number; ivaTotal: number; retTotal: number; totalACobrar: number };
+  metodoPago?: string;
+  cuentaIban?: string;
+  cuentaAlias?: string;
+  cuentaTitular?: string;
+  cuentaBanco?: string;
   isPrivateMode: boolean;
   onClose: () => void;
 };
 
-function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, clienteNombre, clienteNif, lineasCalc, totals, isPrivateMode, onClose }: PreviewProps) {
+function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emisorCif, emisorDomicilio, emisorLocalidad, emisorEmail, clienteNombre, clienteNif, lineasCalc, totals, metodoPago, cuentaIban, cuentaAlias, cuentaTitular, cuentaBanco, isPrivateMode, onClose }: PreviewProps) {
   const fmt = (n: number) => isPrivateMode ? '—' : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 
   function handleDownloadPdf() {
     const win = window.open('', '_blank', 'width=860,height=1100');
     if (!win) return;
-    win.document.write(buildInvoiceHtml({ numero, serie, fecha, vencimiento, emisorNombre, clienteNombre, clienteNif, lineasCalc, totals }));
+    win.document.write(buildInvoiceHtml({
+      numero, serie, fecha, vencimiento, emisorNombre, clienteNombre, clienteNif, lineasCalc, totals,
+      logoUrl: `${window.location.origin}/logo.png`,
+      ...(emisorCif        && { emisorCif }),
+      ...(emisorDomicilio  && { emisorDomicilio }),
+      ...(emisorLocalidad  && { emisorLocalidad }),
+      ...(emisorEmail      && { emisorEmail }),
+      ...(metodoPago       && { metodoPago }),
+      ...(cuentaIban       && { cuentaIban }),
+      ...(cuentaAlias      && { cuentaAlias }),
+      ...(cuentaTitular    && { cuentaTitular }),
+      ...(cuentaBanco      && { cuentaBanco }),
+    }));
     win.document.close();
     win.focus();
     setTimeout(() => win.print(), 400);
@@ -686,15 +726,16 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, clien
         <X size={16} />
       </button>
       <div className="flex-1 overflow-y-auto flex justify-center py-16 px-4">
-        <div className="w-full max-w-[760px] bg-white rounded shadow-2xl overflow-hidden h-fit font-sans">
+        <div className="w-full max-w-[760px] bg-white rounded shadow-2xl overflow-hidden min-h-[1122px] flex flex-col font-sans">
 
           {/* Header band */}
           <div className="bg-zinc-900 px-10 py-8 flex items-start justify-between">
             <div>
-              <div className="w-11 h-11 rounded-lg bg-white/10 flex items-center justify-center mb-3">
-                <span className="text-white text-sm font-black">{serie}</span>
-              </div>
+              <img src="/logo.png" alt="Alsari Capital" className="h-10 mb-3 object-contain brightness-0 invert opacity-90" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
               <p className="text-xl font-extrabold text-white leading-tight">{emisorNombre || 'Alsari Capital'}</p>
+              {emisorCif && <p className="text-[11px] text-zinc-400 mt-0.5">CIF: {emisorCif}</p>}
+              {emisorDomicilio && <p className="text-[11px] text-zinc-400 mt-0.5">{emisorDomicilio}{emisorLocalidad ? `, ${emisorLocalidad}` : ''}</p>}
+              {emisorEmail && <p className="text-[11px] text-zinc-400 mt-0.5">{emisorEmail}</p>}
             </div>
             <div className="text-right">
               <p className="text-4xl font-black text-white tracking-tight leading-none">Factura</p>
@@ -753,6 +794,9 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, clien
             </tbody>
           </table>
 
+          {/* Spacer — pushes totals to bottom of A4 */}
+          <div className="flex-1 min-h-[40px]" />
+
           {/* Totals */}
           <div className="flex justify-end px-10 py-8 border-t-2 border-zinc-200">
             <div className="w-64 space-y-2">
@@ -765,6 +809,19 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, clien
               </div>
             </div>
           </div>
+
+          {/* Datos bancarios (solo si transferencia) */}
+          {metodoPago === 'transfer' && cuentaIban && (
+            <div className="px-10 py-5 border-t border-zinc-100 bg-zinc-50">
+              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3">Datos para el pago</p>
+              <div className="space-y-1">
+                {cuentaTitular && <p className="text-xs text-zinc-600"><span className="text-zinc-400">Titular: </span>{cuentaTitular}</p>}
+                <p className="text-sm font-bold font-mono text-zinc-900 tracking-wider">{cuentaIban.replace(/(.{4})/g, '$1 ').trim()}</p>
+                {cuentaBanco && <p className="text-xs text-zinc-500">{cuentaBanco}</p>}
+                {cuentaAlias && <p className="text-[10px] text-zinc-400">{cuentaAlias}</p>}
+              </div>
+            </div>
+          )}
 
           {/* Footer band */}
           <div className="bg-zinc-50 border-t border-zinc-100 px-10 py-4 flex justify-between items-center">
@@ -785,7 +842,7 @@ export type FacturaEmitidaEditorProps = {
   factura: FacturaEmitida | null;
   facturasList: FacturaEmitida[];
   contactos: Contacto[];
-  sociedades: { id: string; nombre: string }[];
+  sociedades: SociedadContabilidad[];
   isPrivateMode: boolean;
   onBack: () => void;
   onSave: (f: FacturaEmitida) => void;
@@ -811,8 +868,19 @@ export function FacturaEmitidaEditor({
   const [fecha, setFecha]                     = useState(factura?.fecha_factura ?? today);
   const [vencimiento, setVencimiento]         = useState(factura?.fecha_vencimiento ?? '');
   const [showVencPop, setShowVencPop]         = useState(false);
-  const [sociedadId]                           = useState(factura?.sociedad_id_ref ?? (sociedades[0]?.id ?? ''));
+  const [sociedadId, setSociedadId]           = useState(factura?.sociedad_id_ref ?? (sociedades[0]?.id ?? ''));
   const vencBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Cuentas bancarias de la sociedad emisora
+  const [cuentas, setCuentas]             = useState<CuentaBancariaSociedad[]>([]);
+  const [cuentaId, setCuentaId]           = useState(factura?.cuenta_bancaria_iban ?? '');
+  const [showAddCuenta, setShowAddCuenta] = useState(false);
+  const [ncAlias, setNcAlias]             = useState('');
+  const [ncTitular, setNcTitular]         = useState('');
+  const [ncIban, setNcIban]               = useState('');
+  const [ncBanco, setNcBanco]             = useState('');
+  const [ncSwift, setNcSwift]             = useState('');
+  const [savingCuenta, setSavingCuenta]   = useState(false);
 
   // Lines
   const [lineas, setLineas] = useState<EditorLine[]>(() => {
@@ -866,7 +934,7 @@ export function FacturaEmitidaEditor({
   const [tags, setTags]                     = useState<string[]>([]);
   const [tagInput, setTagInput]             = useState('');
   const [notaInterna, setNotaInterna]       = useState('');
-  const [metodoPago, setMetodoPago]         = useState('');
+  const [metodoPago, setMetodoPago]         = useState(factura?.metodo_pago ?? '');
 
   // Approve dropdown
   const [showApproveMenu, setShowApproveMenu] = useState(false);
@@ -881,6 +949,12 @@ export function FacturaEmitidaEditor({
   useEffect(() => {
     if (!factura && !numManual) setNumero(nextNumero(facturasList, serie));
   }, [serie, factura, numManual, facturasList]);
+
+  // Load bank accounts whenever the emitting society changes
+  useEffect(() => {
+    if (!sociedadId) return;
+    void getCuentasBancarias(sociedadId).then(setCuentas).catch(() => {});
+  }, [sociedadId]);
 
   // ── Calculations ──────────────────────────────────────────────────────────
 
@@ -907,6 +981,29 @@ export function FacturaEmitidaEditor({
   const fmt = useCallback((n: number) =>
     isPrivateMode ? '—' : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €',
   [isPrivateMode]);
+
+  // ── Add bank account ──────────────────────────────────────────────────────
+
+  async function handleAddCuenta() {
+    if (!ncAlias.trim() || !ncTitular.trim() || !ncIban.trim()) return;
+    setSavingCuenta(true);
+    try {
+      const nueva = await createCuentaBancaria({
+        sociedad_id_ref: sociedadId,
+        alias: ncAlias.trim(),
+        titular: ncTitular.trim(),
+        banco: ncBanco.trim() || null,
+        iban: ncIban.trim().replace(/\s+/g, ''),
+        swift: ncSwift.trim() || null,
+        activa: true,
+      });
+      setCuentas(prev => [...prev, nueva]);
+      setCuentaId(nueva.iban);
+      setShowAddCuenta(false);
+      setNcAlias(''); setNcTitular(''); setNcIban(''); setNcBanco(''); setNcSwift('');
+    } catch { /* silent */ }
+    setSavingCuenta(false);
+  }
 
   // ── Save ──────────────────────────────────────────────────────────────────
 
@@ -937,30 +1034,37 @@ export function FacturaEmitidaEditor({
         notaInterna  ? `[NOTA INTERNA] ${notaInterna}` : '',
         mensajeFinal ? `[MENSAJE FINAL] ${mensajeFinal}` : '',
         tags.length  ? `[TAGS] ${tags.join(', ')}` : '',
-        metodoPago   ? `[MÉTODO PAGO] ${metodoPago}` : '',
         `[CUENTA CONTABLE] ${cuentaContable}`,
       ].filter(Boolean);
 
+      const cuentaSeleccionada = metodoPago === 'transfer'
+        ? cuentas.find(c => c.iban === cuentaId) ?? null
+        : null;
+
       const payload = {
-        sociedad_id_ref:   sociedadId,
+        sociedad_id_ref:          sociedadId,
         serie,
-        numero_factura:    numero.trim(),
-        cliente_nombre:    clienteNombre.trim(),
-        cliente_nif:       clienteNif || null,
-        cliente_direccion: clienteDireccion || null,
-        fecha_factura:     fecha,
-        fecha_vencimiento: vencimiento || null,
-        lineas:            lineasPayload,
-        base_imponible:    totals.subtotalBruto,
-        tipo_iva:          primerIva?.porcentaje ?? 21,
-        cuota_iva:         totals.ivaTotal,
-        retencion_pct:     Math.abs(primerRet?.porcentaje ?? 0),
-        retencion_importe: Math.abs(totals.retTotal),
-        total:             totals.total,
-        total_a_cobrar:    totals.totalACobrar,
+        numero_factura:           numero.trim(),
+        cliente_nombre:           clienteNombre.trim(),
+        cliente_nif:              clienteNif || null,
+        cliente_direccion:        clienteDireccion || null,
+        fecha_factura:            fecha,
+        fecha_vencimiento:        vencimiento || null,
+        lineas:                   lineasPayload,
+        base_imponible:           totals.subtotalBruto,
+        tipo_iva:                 primerIva?.porcentaje ?? 21,
+        cuota_iva:                totals.ivaTotal,
+        retencion_pct:            Math.abs(primerRet?.porcentaje ?? 0),
+        retencion_importe:        Math.abs(totals.retTotal),
+        total:                    totals.total,
+        total_a_cobrar:           totals.totalACobrar,
         estado,
-        movimiento_id:     null,
-        notas:             notasPartes.join('\n') || null,
+        movimiento_id:            null,
+        notas:                    notasPartes.join('\n') || null,
+        metodo_pago:              metodoPago || null,
+        cuenta_bancaria_iban:     cuentaSeleccionada?.iban ?? null,
+        cuenta_bancaria_alias:    cuentaSeleccionada?.alias ?? null,
+        cuenta_bancaria_titular:  cuentaSeleccionada?.titular ?? null,
       };
 
       if (factura) {
@@ -1135,6 +1239,18 @@ export function FacturaEmitidaEditor({
           </div>
         </div>
       </div>
+
+      {/* Sociedad emisora */}
+      {sociedades.length > 1 && (
+        <div className="px-5 pb-5 -mt-2">
+          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Sociedad emisora</p>
+          <PortalSelect
+            value={sociedadId}
+            onChange={setSociedadId}
+            options={sociedades.map(s => ({ id: s.id, label: s.nombre }))}
+          />
+        </div>
+      )}
 
       {/* ── TABLA DE LÍNEAS ───────────────────────────────────────────────── */}
       <div className="bg-zinc-900/40 rounded-2xl border border-white/[0.06] overflow-visible">
@@ -1496,18 +1612,77 @@ export function FacturaEmitidaEditor({
           <p className="text-sm font-bold text-white">Método de pago</p>
           <div>
             <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Selecciona una forma de pago</p>
-            <PortalSelect value={metodoPago} onChange={setMetodoPago} options={METODOS_PAGO.map(m => ({ id: m.id, label: m.label }))} />
+            <PortalSelect
+              value={metodoPago}
+              onChange={v => { setMetodoPago(v); if (v !== 'transfer') setCuentaId(''); }}
+              options={METODOS_PAGO.map(m => ({ id: m.id, label: m.label }))}
+            />
           </div>
-          {/* Pasarela banner */}
-          <div className="flex items-center gap-3 bg-blue-500/6 border border-blue-500/15 rounded-xl p-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center shrink-0">
-              <CreditCard size={14} className="text-blue-400" />
+
+          {/* Cuenta bancaria (solo si transferencia) */}
+          {metodoPago === 'transfer' && (
+            <div className="space-y-2.5">
+              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Cuenta bancaria de cobro</p>
+              {cuentas.length > 0 && (
+                <PortalSelect
+                  value={cuentaId}
+                  onChange={setCuentaId}
+                  options={[
+                    { id: '', label: '— Seleccionar cuenta —' },
+                    ...cuentas.map(c => ({ id: c.iban, label: `${c.alias}  ·  ${c.iban.replace(/(.{4})/g, '$1 ').trim()}` })),
+                  ]}
+                />
+              )}
+              {cuentas.length === 0 && !showAddCuenta && (
+                <p className="text-xs text-zinc-600">No hay cuentas registradas para esta sociedad.</p>
+              )}
+              {!showAddCuenta ? (
+                <button type="button" onClick={() => setShowAddCuenta(true)}
+                  className="flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors">
+                  <Plus size={11} />Añadir cuenta bancaria
+                </button>
+              ) : (
+                <div className="bg-zinc-800/60 rounded-xl border border-white/[0.08] p-3 space-y-2">
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Nueva cuenta bancaria</p>
+                  <input value={ncAlias} onChange={e => setNcAlias(e.target.value)} placeholder="Alias (ej. BBVA Principal)"
+                    className="w-full h-8 px-3 bg-zinc-900/60 border border-white/[0.08] rounded-lg text-xs text-white focus:outline-none" />
+                  <input value={ncTitular} onChange={e => setNcTitular(e.target.value)} placeholder="Titular de la cuenta"
+                    className="w-full h-8 px-3 bg-zinc-900/60 border border-white/[0.08] rounded-lg text-xs text-white focus:outline-none" />
+                  <input value={ncIban} onChange={e => setNcIban(e.target.value)} placeholder="IBAN (ES00 0000 0000 0000 0000 0000)"
+                    className="w-full h-8 px-3 bg-zinc-900/60 border border-white/[0.08] rounded-lg text-xs text-white font-mono focus:outline-none" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input value={ncBanco} onChange={e => setNcBanco(e.target.value)} placeholder="Banco (opcional)"
+                      className="h-8 px-3 bg-zinc-900/60 border border-white/[0.08] rounded-lg text-xs text-white focus:outline-none" />
+                    <input value={ncSwift} onChange={e => setNcSwift(e.target.value)} placeholder="SWIFT/BIC (opcional)"
+                      className="h-8 px-3 bg-zinc-900/60 border border-white/[0.08] rounded-lg text-xs text-white font-mono focus:outline-none" />
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <button type="button" onClick={() => { void handleAddCuenta(); }} disabled={savingCuenta || !ncAlias || !ncTitular || !ncIban}
+                      className="flex-1 h-8 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-40">
+                      {savingCuenta ? 'Guardando…' : 'Guardar cuenta'}
+                    </button>
+                    <button type="button" onClick={() => setShowAddCuenta(false)}
+                      className="px-3 h-8 text-xs text-zinc-500 hover:text-zinc-300 border border-white/[0.08] rounded-lg transition-colors">
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] text-zinc-400 leading-snug">Conecta tu pasarela de pago para cobrar online de forma rápida</p>
+          )}
+
+          {/* Pasarela banner — solo si no es transferencia */}
+          {metodoPago !== 'transfer' && (
+            <div className="flex items-center gap-3 bg-blue-500/6 border border-blue-500/15 rounded-xl p-3">
+              <div className="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center shrink-0">
+                <CreditCard size={14} className="text-blue-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] text-zinc-400 leading-snug">Conecta tu pasarela de pago para cobrar online de forma rápida</p>
+              </div>
+              <button type="button" className="text-[10px] font-bold text-blue-400 hover:text-blue-300 shrink-0 transition-colors">Conectar</button>
             </div>
-            <button type="button" className="text-[10px] font-bold text-blue-400 hover:text-blue-300 shrink-0 transition-colors">Conectar</button>
-          </div>
+          )}
         </div>
 
         {/* Categorización */}
@@ -1593,21 +1768,35 @@ export function FacturaEmitidaEditor({
       )}
 
       {/* Invoice preview overlay */}
-      {showPreview && (
-        <FacturaPreview
-          numero={numero}
-          serie={serie}
-          fecha={fecha}
-          vencimiento={vencimiento}
-          emisorNombre={sociedades.find(s => s.id === sociedadId)?.nombre ?? ''}
-          clienteNombre={clienteNombre}
-          clienteNif={clienteNif}
-          lineasCalc={lineasCalc}
-          totals={totals}
-          isPrivateMode={isPrivateMode}
-          onClose={() => setShowPreview(false)}
-        />
-      )}
+      {showPreview && (() => {
+        const soc = sociedades.find(s => s.id === sociedadId);
+        const cuentaSel = metodoPago === 'transfer' ? cuentas.find(c => c.iban === cuentaId) : undefined;
+        return (
+          <FacturaPreview
+            numero={numero}
+            serie={serie}
+            fecha={fecha}
+            vencimiento={vencimiento}
+            emisorNombre={soc?.nombre ?? ''}
+            emisorCif={soc?.cif ?? ''}
+            emisorDomicilio={soc?.domicilio ?? ''}
+            emisorLocalidad={soc ? `${soc.localidad ?? ''}${soc.codigo_postal ? ' ' + soc.codigo_postal : ''}`.trim() : ''}
+            emisorEmail={soc?.email ?? ''}
+            logoUrl={soc?.logo_url ?? ''}
+            clienteNombre={clienteNombre}
+            clienteNif={clienteNif}
+            lineasCalc={lineasCalc}
+            totals={totals}
+            metodoPago={metodoPago}
+            cuentaIban={cuentaSel?.iban ?? ''}
+            cuentaAlias={cuentaSel?.alias ?? ''}
+            cuentaTitular={cuentaSel?.titular ?? ''}
+            cuentaBanco={cuentaSel?.banco ?? ''}
+            isPrivateMode={isPrivateMode}
+            onClose={() => setShowPreview(false)}
+          />
+        );
+      })()}
     </div>
   );
 }

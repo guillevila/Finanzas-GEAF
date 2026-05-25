@@ -3,7 +3,7 @@ import {
   Plus, Loader2, Send, FileText, CheckCircle, Clock, XCircle, RefreshCw,
 } from 'lucide-react';
 import { getFacturasEmitidas, getContactos } from '../../lib/contabilidadApi';
-import type { FacturaEmitida, EstadoFacturaEmitida, Contacto } from '@alsari/types';
+import type { FacturaEmitida, EstadoFacturaEmitida, Contacto, SociedadContabilidad } from '@alsari/types';
 import { FacturaEmitidaEditor } from './FacturaEmitidaEditor';
 
 // ── Status metadata ───────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ const FILTROS: Array<{ key: EstadoFacturaEmitida | 'todas'; label: string }> = [
 
 type Props = {
   isPrivateMode: boolean;
-  sociedades: { id: string; nombre: string }[];
+  sociedades: SociedadContabilidad[];
   reglas: unknown[];
   userEmail: string | null;
 };

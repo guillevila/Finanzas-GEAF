@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ArrowUpDown, FileText, Send,
-  BookOpen, GitMerge, Eye, EyeOff, Home, Users,
+  BookOpen, GitMerge, Eye, EyeOff, Home, Users, Building2,
 } from 'lucide-react';
 
 export type ContabilidadView =
@@ -10,7 +10,8 @@ export type ContabilidadView =
   | 'facturas_emitidas'
   | 'contactos'
   | 'diario'
-  | 'reconciliacion';
+  | 'reconciliacion'
+  | 'mis_empresas';
 
 type NavItem = {
   id: ContabilidadView;
@@ -36,6 +37,12 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { id: 'diario',         label: 'Diario Borrador', icon: BookOpen,  on: 'bg-amber-600/10 border-amber-500/30 text-amber-200', ico: 'bg-amber-600/20 text-amber-400' },
       { id: 'reconciliacion', label: 'Reconciliación',  icon: GitMerge,  on: 'bg-rose-600/10 border-rose-500/30 text-rose-200',    ico: 'bg-rose-600/20 text-rose-400' },
+    ],
+  },
+  {
+    label: 'CONFIGURACIÓN',
+    items: [
+      { id: 'mis_empresas', label: 'Mis Empresas', icon: Building2, on: 'bg-zinc-600/10 border-zinc-500/30 text-zinc-200', ico: 'bg-zinc-600/20 text-zinc-400' },
     ],
   },
 ];

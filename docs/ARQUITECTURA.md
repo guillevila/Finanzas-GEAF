@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.3 · 2026-05-21 — Módulo Contabilidad completo: OCR de facturas, workflow de aprobación, asientos automáticos, movimientos bancarios, reconciliación.
+**Última actualización:** v0.3.1 · 2026-05-22 — Contabilidad: Facturas Emitidas (plantilla A4, PDF, cuentas bancarias), Mis Empresas (ficha legal + cuentas bancarias), auth bridge window.alsariToken.
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -116,13 +116,17 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   `kpis_proyectos`, `balance_sumas_saldos`, `vencimientos`, `flujos_caja_proyectos`.
   Exporta `FinancieroDashboard`.
 - `contabilidad` ✅ — Módulo de contabilidad operativa (Fase 4). Fusiona y reemplaza
-  el antiguo `facturas`. 5 vistas:
-  - **Dashboard** — KPIs (sin revisar, pendiente pago, asientos borrador), flujo caja, movimientos recientes, alertas de facturas vencidas.
-  - **Movimientos bancarios** — Importación CSV (Santander/BBVA/CaixaBank/Caja Rural), categorización automática con 30+ reglas + aprendizaje, inline edit.
-  - **Facturas** — OCR con Claude Vision (Edge Function `procesar-factura`), workflow multi-paso (`borrador_ocr → revision_javi → pendiente_pago → pagada`), asiento contable automático al aprobar, selector de cuenta PGC.
-  - **Diario Borrador** — Visualización y confirmación de asientos generados automáticamente.
-  - **Reconciliación** — Comparativa borrador vs oficial importado desde gestoría.
-  Datos 100% en Supabase (10 tablas). Exporta `ContabilidadDashboard`.
+  el antiguo `facturas`. **7 vistas** en dos secciones sidebar:
+  - **CONTABILIDAD**
+    - **Dashboard** — KPIs (sin revisar, pendiente pago, asientos borrador), flujo caja, movimientos recientes, alertas de facturas vencidas.
+    - **Movimientos bancarios** — Importación CSV (Santander/BBVA/CaixaBank/Caja Rural), categorización automática con 30+ reglas + aprendizaje, inline edit.
+    - **Facturas** — OCR con Claude Vision (Edge Function `procesar-factura`), workflow multi-paso (`borrador_ocr → revision_javi → pendiente_pago → pagada`), asiento contable automático al aprobar, selector de cuenta PGC.
+    - **Facturas Emitidas** — Generación de facturas numeradas por sociedad, líneas con IVA/IRPF, preview en tiempo real, descarga PDF (A4, logo Alsari, datos legales de la sociedad emisora, detalle de cuenta bancaria si el pago es por transferencia). Editor completo con historial y estados.
+    - **Diario Borrador** — Visualización y confirmación de asientos generados automáticamente.
+    - **Reconciliación** — Comparativa borrador vs oficial importado desde gestoría.
+  - **CONFIGURACIÓN**
+    - **Mis Empresas** — Ficha legal de cada sociedad (CIF, domicilio social, localidad, CP, email). Gestión de cuentas bancarias por sociedad (alias, titular, IBAN, banco, SWIFT). Datos usados en facturas emitidas y comunicaciones.
+  Datos 100% en Supabase (12 tablas: +`cuentas_bancarias_sociedad`, +campos en `sociedades` y `facturas_emitidas`). Exporta `ContabilidadDashboard`.
 - `proyectos` ✅ — Dashboard de proyectos del holding (migrado Fase 1). Vista de
   tarjetas por proyecto con KPIs (capital expuesto, valoración, margen) y detalle
   individual. Puerto 5175. Exporta `ProyectosDashboard`.
@@ -142,7 +146,7 @@ El módulo `proyectos` aún consume el CF Worker — su migración a Supabase es
 |---------|-----------|
 | `@alsari/ui` | Design system: GlassPanel, KPICard, Button, Sidebar, etc. |
 | `@alsari/utils` | Utilities puras: `formatCurrency`, `cn`, cálculos financieros |
-| `@alsari/types` | Tipos compartidos: entidades, schemas Zod canónicos |
+| `@alsari/types` | Tipos compartidos: entidades, schemas Zod canónicos. Incluye `SociedadContabilidad` (ficha legal completa) y `CuentaBancariaSociedad` (cuentas bancarias por sociedad). |
 | `@alsari/supabase-client` | Cliente Supabase configurado con tipos generados |
 | `@alsari/config` | Configs compartidas: TS base, ESLint, Tailwind preset, env Zod |
 
@@ -152,7 +156,7 @@ El módulo `proyectos` aún consume el CF Worker — su migración a Supabase es
 |---------|-----------|
 | `workers/cf-api/` | **CF Worker (Wrangler v3)** — backend operativo de Fase 2. Lee Google Sheets vía JWT de service account, gestiona ingesta IMAP de facturas con Gemini, sube a Drive, envía emails vía sidecar. Puerto `8787` en local. `GCP_PRIVATE_KEY` en `.dev.vars` (gitignored). |
 | `python/` | **Sistema RAG (Streamlit + LangChain + OpenAI + pgvector)** — base de conocimiento vectorial del holding sobre Supabase. Scheduler para ingestas periódicas, scripts de mantenimiento. `.env` local (gitignored) con credenciales. |
-| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). |
+| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). `20260522*`: ficha legal de sociedades (domicilio, email, teléfono, logo_url) + tabla `cuentas_bancarias_sociedad` + campos de pago en `facturas_emitidas`. Aplicadas manualmente vía Supabase Dashboard (el proyecto no usa CLI tracking). |
 | `supabase/functions/` | Edge Functions (TypeScript, Deno runtime). `procesar-factura`: OCR de facturas PDF/imagen con Claude Vision → crea `borrador_ocr` en BD. |
 | `integrations/` | MCPs, conectores externos (Gmail, Drive, etc.) — pendiente. |
 
@@ -195,6 +199,13 @@ Usuario abre la app en /
 **Clientes Supabase:**
 - `lib/supabase/client.ts` — browser (`createBrowserClient`).
 - `lib/supabase/server.ts` — server-side, cookies de Next.js (`createServerClient`).
+
+**Auth bridge para módulos Vite (`window.alsariToken`):**
+`@supabase/ssr` almacena la sesión en cookies HTTP, no en `localStorage`. Los módulos Vite embebidos (importados como paquetes workspace en el host) no pueden acceder a esas cookies directamente. Solución:
+- `AppShell.tsx` expone el access token en `window.alsariToken` tras cada `onAuthStateChange`.
+- Los módulos leen `getJwt()` de `@alsari/supabase-client`, que busca primero en `window.alsariToken` y hace fallback a `localStorage`.
+- Esto evita que cada módulo necesite gestionar su propia sesión Auth.
+- **Regla:** cualquier módulo nuevo que haga queries a Supabase debe usar `getJwt()` — nunca leer `localStorage` directamente.
 
 ### 2. Carga de un módulo
 
@@ -269,10 +280,10 @@ Guille abre Antigravity en la carpeta del proyecto
 | `apps/host/public/logo.png` | ✅ Añadido | Logo crema Alsari Capital (sidebar + home) |
 | `apps/modules/financiero` | ✅ Completo | 5 vistas, modo privado, recharts, governance docs |
 | `apps/modules/proyectos` | ✅ Completo | Dashboard + detalle por proyecto, governance docs |
-| `apps/modules/contabilidad` | ✅ Completo | OCR, workflow facturas, movimientos, diario, reconciliación |
+| `apps/modules/contabilidad` | ✅ Completo | OCR, workflow facturas, movimientos, diario, reconciliación, facturas emitidas (PDF A4), mis empresas |
 | `services/supabase/functions/procesar-factura` | ✅ Desplegado | Claude Vision OCR → borrador BD |
-| Autenticación | ✅ Completo | Supabase Auth: middleware + login + route group (app) |
-| Supabase: schema contabilidad | ✅ Aplicado | 10 tablas, RLS, seed reglas categorización |
+| Autenticación | ✅ Completo | Supabase Auth: middleware + login + route group (app) + window.alsariToken bridge para módulos Vite |
+| Supabase: schema contabilidad | ✅ Aplicado | 12 tablas, RLS, seed reglas categorización, ficha legal sociedades, cuentas bancarias |
 | Supabase: schema financiero | ✅ Aplicado | kpis, proyectos, sumas_saldos, vencimientos, patrimonio |
 | CI/CD | ✅ Configurado | Workflow `.github/workflows/ci.yml` listo |
 | Deploy a producción | ❌ No iniciado | Vercel pendiente de configurar |

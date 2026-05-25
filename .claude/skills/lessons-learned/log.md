@@ -8,8 +8,8 @@
 
 ## 📊 Estadísticas rápidas
 
-- **Total de lecciones:** 3
-- **Última actualización:** 2026-05-17
+- **Total de lecciones:** 9
+- **Última actualización:** 2026-05-22
 - **Lecciones promovidas a ways-of-working:** 0
 
 ---
@@ -87,6 +87,148 @@ Además, los patrones Bash usaban `:*` como sufijo (`"Bash(git status:*)"`) en v
 - [x] Documentado en `apps/host/tailwind.config.ts` como comentario de contexto
 
 **Tags:** #tailwind #monorepo #pnpm #nextjs #vite #build #css #workspace
+
+---
+
+## 2026-05-22 — @supabase/ssr guarda sesión en cookies, no en localStorage: los módulos Vite necesitan el bridge window.alsariToken
+
+**Contexto:** El módulo `contabilidad` (Vite) hacía llamadas a Supabase con el token leído de `localStorage`. Cuando el host (Next.js) usa `@supabase/ssr`, la sesión vive en cookies HTTP, no en `localStorage`, por lo que el módulo siempre obtenía `null` y todas las queries fallaban con 401.
+
+**Error:** Se asumió que `localStorage` contenía el token de sesión, igual que haría un cliente estándar de `@supabase/supabase-js`. Se intentaron varios enfoques (leer distintas claves de `localStorage`, pasar el token por props) antes de identificar la causa raíz.
+
+**Corrección de Guille:** (Identificada internamente al trazar la diferencia entre `@supabase/ssr` y `@supabase/supabase-js`.)
+
+**Causa raíz:** `@supabase/ssr` almacena la sesión en cookies para que funcione con Server Components y SSR de Next.js. Los módulos Vite importados como paquetes workspace no pueden acceder a esas cookies directamente. Resultado: `supabase.auth.getSession()` devuelve `null` desde un módulo Vite aunque el usuario esté autenticado en el host.
+
+**Lección:** El patrón correcto para auth en módulos Vite embebidos en un host Next.js con `@supabase/ssr`:
+1. `AppShell.tsx` (host) expone `window.alsariToken` tras cada `onAuthStateChange`.
+2. `getJwt()` en `@alsari/supabase-client` lee primero `window.alsariToken`, luego hace fallback a `localStorage`.
+3. Todos los módulos usan `getJwt()` para construir el header `Authorization: Bearer <token>`.
+4. Nunca leer `localStorage` directamente en los módulos para obtener el token de sesión.
+
+**Acciones tomadas:**
+- [x] `AppShell.tsx` expone `window.alsariToken` en `onAuthStateChange`
+- [x] `getJwt()` en `supabase-client` implementa la lectura por prioridad
+- [x] Documentado en `docs/ARQUITECTURA.md` sección "Auth bridge para módulos Vite"
+
+**Tags:** #auth #supabase #ssr #nextjs #vite #jwt #window
+
+---
+
+## 2026-05-22 — exactOptionalPropertyTypes: string | undefined no es compatible con ?: string al pasar props explícitamente
+
+**Contexto:** `tsconfig.json` tiene `exactOptionalPropertyTypes: true`. Al desestructurar `emisorCif?: string` de una variable de tipo `PreviewProps` y pasarlo directamente a `buildInvoiceHtml({ ..., emisorCif })`, TypeScript rechaza la asignación con error: "Type 'string | undefined' is not assignable to type 'string'".
+
+**Error:** Se pasaron los campos opcionales desestructurados directamente como propiedades del objeto argumento. Con `exactOptionalPropertyTypes: true`, pasar `undefined` explícitamente a un campo `?: string` es un error de tipo — la propiedad opcional debe estar *ausente*, no presente con valor `undefined`.
+
+**Corrección de Guille:** (Identificada internamente al leer el error de TypeScript.)
+
+**Causa raíz:** `exactOptionalPropertyTypes: true` distingue entre "propiedad ausente" y "propiedad con valor `undefined`". Son semánticamente distintos para este flag. Pasar `{ emisorCif: undefined }` es diferente a no pasar `emisorCif` en absoluto.
+
+**Lección:** Con `exactOptionalPropertyTypes: true`, para pasar campos opcionales que pueden ser `undefined`, usar conditional spread:
+```ts
+...(val && { key: val })
+// o para strings vacíos:
+...(val !== undefined && { key: val })
+```
+Nunca `{ key: val }` donde `val` puede ser `undefined`.
+
+**Acciones tomadas:**
+- [x] Todos los campos opcionales en `handleDownloadPdf` usan conditional spread
+
+**Tags:** #typescript #exactOptionalPropertyTypes #types #pattern
+
+---
+
+## 2026-05-22 — Este proyecto no usa Supabase CLI tracking: db push es no-op, las migraciones van por Dashboard
+
+**Contexto:** Se creó un archivo de migración en `services/supabase/migrations/` y se intentó aplicarlo con `supabase db push`. El comando devolvió "Remote database is up to date" sin aplicar nada. `supabase migration list` mostró output vacío.
+
+**Error:** Se asumió que el workflow de migraciones era el estándar de Supabase CLI (archivos `.sql` con naming `YYYYMMDD_descripcion.sql` + `supabase db push`). Se intentó varias veces y se ofreció aplicarla directamente, generando confusión.
+
+**Corrección de Guille:** "hazla tu que se que puedes hacer la migración" (el usuario la aplicó manualmente vía SQL Editor del Dashboard).
+
+**Causa raíz:** El proyecto nunca inicializó `supabase init`, por lo que no existe `config.toml`. Sin ese archivo, la CLI no rastrea qué migraciones están aplicadas y considera la BD siempre "al día". El directorio `migrations/` existe como historial documental, no como tracker de CLI.
+
+**Lección:**
+1. En este proyecto, **todas las migraciones se aplican manualmente** via Supabase Dashboard → SQL Editor.
+2. El directorio `migrations/` es documentación histórica del schema, no un mecanismo de aplicación automática.
+3. Ante una migración nueva: proporcionar el SQL al usuario + URL directa al SQL Editor (`https://supabase.com/dashboard/project/<project-id>/sql/new`). No intentar `db push`.
+
+**Acciones tomadas:**
+- [x] Documentado en `docs/ARQUITECTURA.md` la nota "Aplicadas manualmente vía Supabase Dashboard"
+
+**Tags:** #supabase #migrations #cli #workflow
+
+---
+
+## 2026-05-22 — Facturas A4: min-height 297mm + flex column + spacer div para llenar la página completa
+
+**Contexto:** La plantilla HTML de factura emitida generaba un PDF mucho más corto que una página A4, dejando espacio en blanco al final. La factura no llenaba la página aunque el CSS tenía `@page { size: A4 }`.
+
+**Error:** Se usó solo `width: 210mm` sin establecer `min-height: 297mm`. El contenido dictaba la altura del elemento en lugar de la página dictar el espacio disponible.
+
+**Causa raíz:** Un elemento HTML por defecto tiene la altura de su contenido. Para que una factura con pocas líneas ocupe una página A4 completa, se necesita forzar la altura mínima y empujar el footer al fondo.
+
+**Lección:** Patrón definitivo para generar documentos A4 como HTML:
+```css
+.page {
+  min-height: 297mm;
+  display: flex;
+  flex-direction: column;
+}
+.page-spacer { flex: 1; min-height: 40px; }
+@media print {
+  @page { size: A4; margin: 0; }
+  .page { min-height: 297mm; }
+}
+```
+Colocar `<div class="page-spacer"></div>` entre el contenido central y el footer. El spacer absorbe el espacio sobrante y el footer queda siempre al pie de la página.
+
+**Acciones tomadas:**
+- [x] Implementado en `FacturaEmitidaEditor.tsx` tanto en el HTML generado como en el preview React
+
+**Tags:** #pdf #html #a4 #css #facturas #print
+
+---
+
+## 2026-05-22 — Logo en document.write() requiere URL absoluta: window.location.origin + '/logo.png'
+
+**Contexto:** La factura generada con `document.write()` en una ventana popup en blanco no mostraba el logo de Alsari Capital. La imagen cargaba correctamente en el preview React pero no en el PDF.
+
+**Error:** Se usó `src="/logo.png"` (ruta relativa) en el HTML generado. Las ventanas popup en blanco (`window.open()` sin URL) tienen `about:blank` como origen, por lo que las rutas relativas no resuelven al servidor del host.
+
+**Causa raíz:** `about:blank` no tiene base URL de red. Una imagen con `src="/logo.png"` en ese contexto intenta cargar `about:///logo.png`, que no existe.
+
+**Lección:** En HTML generado para `document.write()` en ventanas popup:
+- Siempre construir URLs absolutas: `window.location.origin + '/logo.png'`
+- Añadir `onerror="this.style.display='none'"` como fallback silencioso
+- Este patrón aplica a cualquier asset (imágenes, fuentes, CSS externo) dentro de `document.write()`
+
+**Acciones tomadas:**
+- [x] `handleDownloadPdf` pasa `logoUrl: \`\${window.location.origin}/logo.png\`` a `buildInvoiceHtml`
+
+**Tags:** #pdf #html #logo #url #document-write #popup
+
+---
+
+## 2026-05-22 — Datos de configuración de empresa van en sección "CONFIGURACIÓN" separada en el sidebar
+
+**Contexto:** Se necesitaba un lugar lógico en la UI para gestionar los datos legales de las sociedades (CIF, domicilio, cuentas bancarias). Opciones consideradas: tab dentro de otra vista, modal desde la factura emisora, nueva vista en la sección principal del sidebar.
+
+**Error:** (No hubo error de implementación — fue una decisión de diseño consultada explícitamente.)
+
+**Corrección de Guille:** "perfecto" al proponer una sección "CONFIGURACIÓN" separada en el sidebar.
+
+**Causa raíz:** Los datos de configuración de empresa tienen un ciclo de vida distinto al trabajo operativo diario: se configuran una vez y rara vez se tocan. Mezclarlos en la navegación operativa crea ruido y confusión.
+
+**Lección:** Para datos de configuración que son prerequisito del módulo pero no parte del workflow diario (empresa, cuentas bancarias, plantillas), usar una **sección "CONFIGURACIÓN" separada al fondo del sidebar**. Es el mismo patrón de Holded, Sage y Xero. Esta separación comunica al usuario que son ajustes del sistema, no acciones recurrentes.
+
+**Acciones tomadas:**
+- [x] Sección "CONFIGURACIÓN" añadida al sidebar de Contabilidad con `Mis Empresas` como primer item
+
+**Tags:** #ux #sidebar #navigation #design-patterns #contabilidad
+
 <!--
 
 Plantilla para copiar:

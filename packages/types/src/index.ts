@@ -41,6 +41,8 @@ export type {
   ConfiguracionContabilidad,
   Contacto,
   FacturaRecibida,
+  SociedadContabilidad,
+  CuentaBancariaSociedad,
   EstadoFacturaEmitida,
   FacturaEmitida,
   LineaAsiento,

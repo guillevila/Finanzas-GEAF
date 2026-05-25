@@ -11,6 +11,7 @@ const VIEW_NAMES: Record<ContabilidadView, string> = {
   contactos:          'Contactos',
   diario:             'Diario Borrador',
   reconciliacion:     'Reconciliación',
+  mis_empresas:       'Mis Empresas',
 };
 
 type Props = {

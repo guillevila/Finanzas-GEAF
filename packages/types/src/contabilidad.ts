@@ -137,6 +137,33 @@ export type FacturaRecibida = {
   updated_at: string;
 };
 
+// Ficha de sociedad enriquecida (para facturación y cuentas bancarias)
+export type SociedadContabilidad = {
+  id: string;           // = id_ref en la tabla sociedades
+  nombre: string;
+  cif: string | null;
+  domicilio: string | null;
+  localidad: string | null;
+  codigo_postal: string | null;
+  pais: string | null;
+  email: string | null;
+  telefono: string | null;
+  logo_url: string | null;
+};
+
+// Cuenta bancaria de cobro ligada a una sociedad
+export type CuentaBancariaSociedad = {
+  id: string;
+  sociedad_id_ref: string;
+  alias: string;
+  titular: string;
+  banco: string | null;
+  iban: string;
+  swift: string | null;
+  activa: boolean;
+  created_at: string;
+};
+
 export type EstadoFacturaEmitida = 'borrador' | 'emitida' | 'cobrada' | 'vencida' | 'anulada';
 
 export type FacturaEmitida = {
@@ -160,6 +187,11 @@ export type FacturaEmitida = {
   estado: EstadoFacturaEmitida;
   movimiento_id: string | null;
   notas: string | null;
+  // Pago
+  metodo_pago: string | null;
+  cuenta_bancaria_iban: string | null;
+  cuenta_bancaria_alias: string | null;
+  cuenta_bancaria_titular: string | null;
   created_at: string;
   updated_at: string;
 };

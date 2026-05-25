@@ -4,7 +4,7 @@ import type {
   AsientoBorrador, AsientoOficial, PlanCuenta,
   ReglaCategorizacion, ReconciliacionItem,
   EstadoFacturaRecibida, ConfiguracionContabilidad,
-  Contacto,
+  Contacto, SociedadContabilidad, CuentaBancariaSociedad,
 } from '@alsari/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
@@ -138,6 +138,55 @@ export async function updateFacturaRecibida(
 
 export async function deleteFacturaRecibida(id: string): Promise<void> {
   await req<void>('DELETE', `facturas_recibidas?id=eq.${encodeURIComponent(id)}`);
+}
+
+// ── Sociedades (ficha completa) ───────────────────────────────────────────────
+
+export async function getSociedadesContabilidad(): Promise<SociedadContabilidad[]> {
+  const rows = await req<Array<{
+    id_ref: string; nombre: string; cif: string | null;
+    domicilio: string | null; localidad: string | null;
+    codigo_postal: string | null; pais: string | null;
+    email: string | null; telefono: string | null; logo_url: string | null;
+  }>>('GET', 'sociedades?select=id_ref,nombre,cif,domicilio,localidad,codigo_postal,pais,email,telefono,logo_url&order=nombre');
+  return rows.map(r => ({
+    id: r.id_ref,
+    nombre: r.nombre,
+    cif: r.cif,
+    domicilio: r.domicilio,
+    localidad: r.localidad,
+    codigo_postal: r.codigo_postal,
+    pais: r.pais,
+    email: r.email,
+    telefono: r.telefono,
+    logo_url: r.logo_url,
+  }));
+}
+
+export async function updateSociedad(
+  idRef: string,
+  data: Partial<Pick<SociedadContabilidad, 'nombre' | 'cif' | 'domicilio' | 'localidad' | 'codigo_postal' | 'pais' | 'email' | 'telefono' | 'logo_url'>>,
+): Promise<void> {
+  await req<void>('PATCH', `sociedades?id_ref=eq.${encodeURIComponent(idRef)}`, data);
+}
+
+// ── Cuentas bancarias por sociedad ────────────────────────────────────────────
+
+export async function getCuentasBancarias(sociedadIdRef: string): Promise<CuentaBancariaSociedad[]> {
+  return req<CuentaBancariaSociedad[]>(
+    'GET',
+    `cuentas_bancarias_sociedad?sociedad_id_ref=eq.${encodeURIComponent(sociedadIdRef)}&activa=eq.true&order=alias`,
+  );
+}
+
+export async function createCuentaBancaria(
+  data: Omit<CuentaBancariaSociedad, 'id' | 'created_at'>,
+): Promise<CuentaBancariaSociedad> {
+  return post<CuentaBancariaSociedad>('cuentas_bancarias_sociedad', data);
+}
+
+export async function deleteCuentaBancaria(id: string): Promise<void> {
+  await req<void>('DELETE', `cuentas_bancarias_sociedad?id=eq.${encodeURIComponent(id)}`);
 }
 
 // ── Facturas emitidas ─────────────────────────────────────────────────────────
