@@ -212,3 +212,56 @@ export async function updateTarea(id: string, data: Partial<{
 export async function deleteTarea(id: string): Promise<void> {
   await req(sbUrl(`proyecto_tareas?id=eq.${id}`), { method: 'DELETE' });
 }
+
+// ── Tareas globales (todas las tareas, sin filtro de proyecto) ────────────────
+
+export async function getAllTareas(): Promise<ProyectoTarea[]> {
+  const url = sbUrl('proyecto_tareas') + '?select=*&order=proyecto_id.asc,orden.asc,created_at.asc';
+  return req<ProyectoTarea[]>(url);
+}
+
+// ── Tesorería ─────────────────────────────────────────────────────────────────
+
+export type SaldoBancario = {
+  sociedad_id_ref: string;
+  saldo_actual: number;
+  num_movimientos: number;
+  ultimo_movimiento: string | null;
+};
+
+export async function getSaldosBancarios(): Promise<SaldoBancario[]> {
+  const url = sbUrl('saldo_bancario_por_sociedad') + '?select=*';
+  return req<SaldoBancario[]>(url);
+}
+
+export type CompromisoTesoreria = {
+  sociedad_id_ref: string;
+  fecha: string;
+  importe: number;
+  tipo_flujo: string;
+  concepto: string;
+  origen: 'presupuesto' | 'vencimiento' | 'factura';
+  contingente: boolean;
+  proyecto_nombre: string | null;
+  origen_id: string;
+};
+
+export async function getCompromisosTesoreria(sociedad_id_ref?: string): Promise<CompromisoTesoreria[]> {
+  let url = sbUrl('compromisos_tesoreria') + '?select=*&order=fecha.asc';
+  if (sociedad_id_ref) {
+    url += `&sociedad_id_ref=eq.${encodeURIComponent(sociedad_id_ref)}`;
+  }
+  return req<CompromisoTesoreria[]>(url);
+}
+
+// ── Sociedades ────────────────────────────────────────────────────────────────
+
+export type SociedadRow = {
+  id_ref: string;
+  nombre: string;
+};
+
+export async function getSociedades(): Promise<SociedadRow[]> {
+  const url = sbUrl('sociedades') + '?select=id_ref,nombre&order=nombre.asc';
+  return req<SociedadRow[]>(url);
+}

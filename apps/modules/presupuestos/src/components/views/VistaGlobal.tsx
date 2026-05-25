@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { FolderKanban, Target, ListTodo, Wallet, TrendingUp, MapPin, ArrowRight, Building2 } from 'lucide-react';
 import type { ProyectoRow, TotalesProyecto } from '../../lib/proyectosApi';
-import { getTotalesByProyecto } from '../../lib/proyectosApi';
+import { getTotalesByProyecto, getAllTareas } from '../../lib/proyectosApi';
+import type { ProyectoTarea } from '@alsari/types';
 
 function fmt(n: number, priv: boolean) {
   if (priv) return '•••• €';
@@ -34,7 +35,8 @@ type Props = {
 };
 
 export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Props) {
-  const [totales, setTotales] = useState<Map<string, TotalesProyecto>>(new Map());
+  const [totales, setTotales]             = useState<Map<string, TotalesProyecto>>(new Map());
+  const [tareasMap, setTareasMap]         = useState<Map<string, number>>(new Map());
 
   useEffect(() => {
     getTotalesByProyecto()
@@ -42,6 +44,18 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
         const map = new Map<string, TotalesProyecto>();
         for (const r of rows) map.set(r.proyecto_id_ref, r);
         setTotales(map);
+      })
+      .catch(() => {});
+
+    getAllTareas()
+      .then((tareas: ProyectoTarea[]) => {
+        const map = new Map<string, number>();
+        for (const t of tareas) {
+          if (t.columna !== 'done' && t.columna !== 'backlog') {
+            map.set(t.proyecto_id, (map.get(t.proyecto_id) ?? 0) + 1);
+          }
+        }
+        setTareasMap(map);
       })
       .catch(() => {});
   }, []);
@@ -143,7 +157,7 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
                   <div className="grid grid-cols-3 gap-2 mb-3">
                     {[
                       { icon: Target,   label: 'OKRs',    val: '—' },
-                      { icon: ListTodo, label: 'Tareas',  val: '—' },
+                      { icon: ListTodo, label: 'Tareas',  val: String(tareasMap.get(p.id_ref) ?? '—') },
                       { icon: Wallet,   label: 'Budget',  val: t ? fmt(presupuestado, isPrivateMode) : '—' },
                     ].map(item => (
                       <div key={item.label} className="bg-zinc-800/40 rounded-lg px-2 py-1.5 text-center">
