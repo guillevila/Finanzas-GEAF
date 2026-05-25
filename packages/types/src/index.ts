@@ -68,4 +68,12 @@ export type {
   PresupuestoCapitulo,
   PresupuestoPartida,
   PresupuestoPago,
+  ProyectoEstadoKanban,
+  TareaColumna,
+  TareaCategoria,
+  KRUnidad,
+  ObjetivoEstado,
+  ProyectoObjetivo,
+  ProyectoKR,
+  ProyectoTarea,
 } from './presupuestos';

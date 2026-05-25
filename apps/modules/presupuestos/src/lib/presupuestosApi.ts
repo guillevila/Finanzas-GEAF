@@ -71,6 +71,10 @@ export async function getPresupuestos(): Promise<Presupuesto[]> {
   return req<Presupuesto[]>('GET', 'presupuestos?select=*&order=created_at.desc');
 }
 
+export async function getPresupuestosByProyecto(proyecto_id_ref: string): Promise<Presupuesto[]> {
+  return req<Presupuesto[]>('GET', `presupuestos?proyecto_id_ref=eq.${encodeURIComponent(proyecto_id_ref)}&select=*&order=created_at.desc`);
+}
+
 export async function getPresupuesto(id: string): Promise<Presupuesto> {
   const rows = await req<Presupuesto[]>('GET', `presupuestos?id=eq.${id}&select=*`);
   if (!rows[0]) throw new Error('Presupuesto no encontrado');
@@ -80,6 +84,7 @@ export async function getPresupuesto(id: string): Promise<Presupuesto> {
 export async function createPresupuesto(data: {
   nombre: string;
   tipo: PresupuestoTipo;
+  proyecto_id_ref?: string;
   proyecto_nombre?: string;
   sociedad_id_ref?: string;
   fecha_inicio?: string;
@@ -91,7 +96,7 @@ export async function createPresupuesto(data: {
 
 export async function updatePresupuesto(id: string, data: Partial<Pick<
   Presupuesto,
-  'nombre' | 'tipo' | 'proyecto_nombre' | 'sociedad_id_ref' | 'estado' |
+  'nombre' | 'tipo' | 'proyecto_id_ref' | 'proyecto_nombre' | 'sociedad_id_ref' | 'estado' |
   'fecha_inicio' | 'fecha_fin' | 'notas'
 >>): Promise<void> {
   await req('PATCH', `presupuestos?id=eq.${id}`, { ...data, updated_at: new Date().toISOString() });

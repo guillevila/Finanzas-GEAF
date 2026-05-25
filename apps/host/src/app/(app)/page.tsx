@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { BarChart2, BookOpen, ChevronRight, Activity, Wallet } from 'lucide-react';
+import { BarChart2, BookOpen, ChevronRight, Activity, FolderKanban } from 'lucide-react';
 
 const modules = [
   {
@@ -25,9 +25,9 @@ const modules = [
   },
   {
     href: '/presupuestos',
-    label: 'Presupuestos',
-    description: 'Presupuestos por proyecto, cronograma de pagos y control de tesorería forward.',
-    icon: Wallet,
+    label: 'Proyectos',
+    description: 'OKRs, kanban de tareas y presupuesto por proyecto. Vista global por sociedad.',
+    icon: FolderKanban,
     color: 'text-emerald-400',
     bg: 'bg-emerald-500/10',
     border: 'border-emerald-500/20',
