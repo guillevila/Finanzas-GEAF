@@ -188,6 +188,7 @@ export async function createPago(data: {
   presupuesto_id: string;
   partida_id: string;
   importe: number;
+  tipo_iva?: number;
   fecha_prevista: string;
   tipo_flujo: PagoTipoFlujo;
   descripcion?: string;
@@ -198,7 +199,7 @@ export async function createPago(data: {
 
 export async function updatePago(id: string, data: Partial<Pick<
   PresupuestoPago,
-  'descripcion' | 'importe' | 'fecha_prevista' | 'estado' | 'tipo_flujo' | 'factura_recibida_id' | 'notas'
+  'descripcion' | 'importe' | 'tipo_iva' | 'fecha_prevista' | 'estado' | 'tipo_flujo' | 'factura_recibida_id' | 'notas'
 >>): Promise<void> {
   await req('PATCH', `presupuesto_pagos?id=eq.${id}`, data);
 }

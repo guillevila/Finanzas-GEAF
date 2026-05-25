@@ -44,12 +44,15 @@ export type PresupuestoPartida = {
   pagos?: PresupuestoPago[];
 };
 
+export type PagoTipoIva = 0 | 4 | 10 | 21;
+
 export type PresupuestoPago = {
   id: string;
   presupuesto_id: string;
   partida_id: string;
   descripcion: string | null;
   importe: number;
+  tipo_iva: PagoTipoIva;
   fecha_prevista: string;
   fecha_real_pago: string | null;
   estado: PagoEstado;

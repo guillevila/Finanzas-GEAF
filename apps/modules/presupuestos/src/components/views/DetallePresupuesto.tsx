@@ -61,6 +61,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
   const [newPagoImporte, setNewPagoImporte] = useState('');
   const [newPagoFecha,   setNewPagoFecha]   = useState('');
   const [newPagoTipo,    setNewPagoTipo]    = useState<'gasto'|'ingreso'>('gasto');
+  const [newPagoIva,     setNewPagoIva]     = useState<0|4|10|21>(0);
   const [saving,         setSaving]         = useState(false);
 
   async function loadAll() {
@@ -160,6 +161,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
       presupuesto_id: presupuestoId,
       partida_id: partidaId,
       importe: parseFloat(newPagoImporte.replace(',', '.')),
+      tipo_iva: newPagoIva,
       fecha_prevista: newPagoFecha,
       tipo_flujo: newPagoTipo,
       ...(newPagoDesc.trim() && { descripcion: newPagoDesc.trim() }),
@@ -176,7 +178,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
           : c,
       ));
     }
-    setNewPagoDesc(''); setNewPagoImporte(''); setNewPagoFecha(''); setNewPagoTipo('gasto');
+    setNewPagoDesc(''); setNewPagoImporte(''); setNewPagoFecha(''); setNewPagoTipo('gasto'); setNewPagoIva(0);
     setAddingPago(null);
     setSaving(false);
   }
@@ -378,9 +380,21 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                   </span>
                                   <span className="text-[10px] text-zinc-600 ml-2">{fmtDate(pago.fecha_prevista)}</span>
                                 </div>
-                                <span className={`text-xs font-bold shrink-0 ${pago.tipo_flujo === 'ingreso' ? 'text-emerald-400' : 'text-white'}`}>
-                                  {pago.tipo_flujo === 'ingreso' ? '+' : ''}{fmt(pago.importe, isPrivateMode)}
-                                </span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  {Number(pago.tipo_iva) > 0 && (
+                                    <span className="text-[10px] text-zinc-500">
+                                      {fmt(pago.importe, isPrivateMode)} + IVA {pago.tipo_iva}%
+                                    </span>
+                                  )}
+                                  {Number(pago.tipo_iva) > 0 && (
+                                    <span className="text-[9px] font-black text-amber-400/80 bg-amber-500/8 border border-amber-500/15 px-1.5 py-0.5 rounded">
+                                      Total {fmt(pago.importe * (1 + Number(pago.tipo_iva) / 100), isPrivateMode)}
+                                    </span>
+                                  )}
+                                  <span className={`text-xs font-bold ${pago.tipo_flujo === 'ingreso' ? 'text-emerald-400' : 'text-white'}`}>
+                                    {pago.tipo_flujo === 'ingreso' ? '+' : ''}{fmt(Number(pago.tipo_iva) > 0 ? pago.importe * (1 + Number(pago.tipo_iva) / 100) : pago.importe, isPrivateMode)}
+                                  </span>
+                                </div>
                                 <button onClick={() => void handleDeletePago(cap.id, partida.id, pago.id)} className="text-zinc-700 hover:text-red-400 transition-colors">
                                   <X size={11} />
                                 </button>
@@ -391,41 +405,67 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
 
                         {/* Formulario nuevo pago */}
                         {addingPago === partida.id && (
-                          <div className="mt-3 ml-3 flex flex-wrap gap-2 items-end p-3 rounded-xl bg-zinc-900/80 border border-white/[0.06]">
-                            <div>
-                              <label className="field-label">Descripción</label>
-                              <input className="field-input w-40" placeholder="Ej. Certificación 1" value={newPagoDesc} onChange={e => setNewPagoDesc(e.target.value)} />
+                          <div className="mt-3 ml-3 p-3 rounded-xl bg-zinc-900/80 border border-white/[0.06] space-y-3">
+                            <div className="flex flex-wrap gap-2 items-end">
+                              <div>
+                                <label className="field-label">Descripción</label>
+                                <input className="field-input w-40" placeholder="Ej. Certificación 1" value={newPagoDesc} onChange={e => setNewPagoDesc(e.target.value)} />
+                              </div>
+                              <div>
+                                <label className="field-label">Base imponible €</label>
+                                <input className="field-input w-28" type="number" placeholder="0" value={newPagoImporte} onChange={e => setNewPagoImporte(e.target.value)} />
+                              </div>
+                              <div>
+                                <label className="field-label">IVA</label>
+                                <select
+                                  className="field-input w-24"
+                                  value={newPagoIva}
+                                  onChange={e => setNewPagoIva(Number(e.target.value) as 0|4|10|21)}
+                                >
+                                  <option value={0}>Sin IVA</option>
+                                  <option value={4}>4%</option>
+                                  <option value={10}>10%</option>
+                                  <option value={21}>21%</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="field-label">Fecha</label>
+                                <input className="field-input w-36" type="date" value={newPagoFecha} onChange={e => setNewPagoFecha(e.target.value)} />
+                              </div>
+                              <div>
+                                <label className="field-label">Tipo</label>
+                                <select className="field-input w-28" value={newPagoTipo} onChange={e => setNewPagoTipo(e.target.value as 'gasto'|'ingreso')}>
+                                  <option value="gasto">Gasto</option>
+                                  <option value="ingreso">Ingreso</option>
+                                </select>
+                              </div>
+                              <div className="flex gap-1">
+                                <button
+                                  onClick={() => void handleAddPago(cap.id, partida.id)}
+                                  disabled={saving}
+                                  className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-colors"
+                                >
+                                  <Save size={12} />
+                                </button>
+                                <button
+                                  onClick={() => setAddingPago(null)}
+                                  className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white text-xs"
+                                >
+                                  <X size={12} />
+                                </button>
+                              </div>
                             </div>
-                            <div>
-                              <label className="field-label">Importe €</label>
-                              <input className="field-input w-28" type="number" placeholder="0" value={newPagoImporte} onChange={e => setNewPagoImporte(e.target.value)} />
-                            </div>
-                            <div>
-                              <label className="field-label">Fecha</label>
-                              <input className="field-input w-36" type="date" value={newPagoFecha} onChange={e => setNewPagoFecha(e.target.value)} />
-                            </div>
-                            <div>
-                              <label className="field-label">Tipo</label>
-                              <select className="field-input w-28" value={newPagoTipo} onChange={e => setNewPagoTipo(e.target.value as 'gasto'|'ingreso')}>
-                                <option value="gasto">Gasto</option>
-                                <option value="ingreso">Ingreso</option>
-                              </select>
-                            </div>
-                            <div className="flex gap-1">
-                              <button
-                                onClick={() => void handleAddPago(cap.id, partida.id)}
-                                disabled={saving}
-                                className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-colors"
-                              >
-                                <Save size={12} />
-                              </button>
-                              <button
-                                onClick={() => setAddingPago(null)}
-                                className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white text-xs"
-                              >
-                                <X size={12} />
-                              </button>
-                            </div>
+                            {/* Preview total con IVA */}
+                            {newPagoImporte && newPagoIva > 0 && (
+                              <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-amber-500/5 border border-amber-500/15">
+                                <span className="text-[10px] text-zinc-500">Base:</span>
+                                <span className="text-xs font-bold text-zinc-300">{fmt(parseFloat(newPagoImporte || '0'), false)}</span>
+                                <span className="text-[10px] text-zinc-500">IVA {newPagoIva}%:</span>
+                                <span className="text-xs font-bold text-amber-400">{fmt(parseFloat(newPagoImporte || '0') * newPagoIva / 100, false)}</span>
+                                <span className="text-[10px] text-zinc-500">Total caja:</span>
+                                <span className="text-sm font-black text-white">{fmt(parseFloat(newPagoImporte || '0') * (1 + newPagoIva / 100), false)}</span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
