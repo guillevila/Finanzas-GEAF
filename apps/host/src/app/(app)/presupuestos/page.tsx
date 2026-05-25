@@ -1,5 +1,5 @@
-import { PresupuestosClient } from '@/components/PresupuestosClient';
+import { PresupuestosDashboard } from '@/components/PresupuestosClient';
 
 export default function PresupuestosPage() {
-  return <PresupuestosClient />;
+  return <PresupuestosDashboard />;
 }

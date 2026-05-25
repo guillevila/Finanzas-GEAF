@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.3.1 · 2026-05-22 — Contabilidad: Facturas Emitidas (plantilla A4, PDF, cuentas bancarias), Mis Empresas (ficha legal + cuentas bancarias), auth bridge window.alsariToken.
+**Última actualización:** v0.4.0 · 2026-05-25 — Nuevo módulo Presupuestos: presupuestación jerárquica, calendario de pagos, tesorería forward, 4 tablas Supabase.
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -72,7 +72,7 @@ holding Alsari Capital. Está compuesto por:
 - Navegación entre módulos vía sidebar expandable (overlay `fixed z-50`).
   - Colapsado (`w-16`): solo iconos.
   - Expandido (`w-56`): logo Alsari + nombres. Auto-colapsa al navegar.
-- Routing top-level (`/`, `/financiero`, `/contabilidad`, `/proyectos`). `/facturas` redirige a `/contabilidad`.
+- Routing top-level (`/`, `/financiero`, `/contabilidad`, `/proyectos`, `/presupuestos`). `/facturas` redirige a `/contabilidad`.
 - Carga lazy de módulos envueltos en Error Boundaries.
 - Theming global (Dark Mode, tokens de Quiet Luxury).
 - Boot screen unificado.
@@ -127,6 +127,12 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   - **CONFIGURACIÓN**
     - **Mis Empresas** — Ficha legal de cada sociedad (CIF, domicilio social, localidad, CP, email). Gestión de cuentas bancarias por sociedad (alias, titular, IBAN, banco, SWIFT). Datos usados en facturas emitidas y comunicaciones.
   Datos 100% en Supabase (12 tablas: +`cuentas_bancarias_sociedad`, +campos en `sociedades` y `facturas_emitidas`). Exporta `ContabilidadDashboard`.
+- `presupuestos` ✅ — Módulo de presupuestación y tesorería forward (Fase 5). **4 vistas:**
+  - **Dashboard** — KPIs (presupuestos activos, pagos próximos 30d, total presupuestado, vencidos), próximos 5 pagos, grid de presupuestos activos con barra de progreso.
+  - **Calendario de Pagos** — Cronograma mensual de todos los pagos con filtros de horizonte (3m/6m/12m/todo), tipo (gasto/ingreso) y estado. Saldo previsto (ingresos − gastos pendientes). Acción inline marcar pagado.
+  - **Mis Presupuestos** — Lista filtrable con progress bars. Detalle jerárquico completo: capítulos → partidas → pagos. Gestión inline de toda la jerarquía. Transiciones de estado borrador→activo→cerrado.
+  - **Nuevo Presupuesto** — 5 tipos con descripción contextual (obra, explotación, capex, corporativo, tesorería).
+  Datos en Supabase (4 tablas: `presupuestos`, `presupuesto_capitulos`, `presupuesto_partidas`, `presupuesto_pagos`). FK de `facturas_recibidas` a `presupuesto_pagos` para vinculación bidireccional. Puerto 5176. Exporta `PresupuestosDashboard`.
 - `proyectos` ✅ — Dashboard de proyectos del holding (migrado Fase 1). Vista de
   tarjetas por proyecto con KPIs (capital expuesto, valoración, margen) y detalle
   individual. Puerto 5175. Exporta `ProyectosDashboard`.
@@ -156,7 +162,7 @@ El módulo `proyectos` aún consume el CF Worker — su migración a Supabase es
 |---------|-----------|
 | `workers/cf-api/` | **CF Worker (Wrangler v3)** — backend operativo de Fase 2. Lee Google Sheets vía JWT de service account, gestiona ingesta IMAP de facturas con Gemini, sube a Drive, envía emails vía sidecar. Puerto `8787` en local. `GCP_PRIVATE_KEY` en `.dev.vars` (gitignored). |
 | `python/` | **Sistema RAG (Streamlit + LangChain + OpenAI + pgvector)** — base de conocimiento vectorial del holding sobre Supabase. Scheduler para ingestas periódicas, scripts de mantenimiento. `.env` local (gitignored) con credenciales. |
-| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). `20260522*`: ficha legal de sociedades (domicilio, email, teléfono, logo_url) + tabla `cuentas_bancarias_sociedad` + campos de pago en `facturas_emitidas`. Aplicadas manualmente vía Supabase Dashboard (el proyecto no usa CLI tracking). |
+| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). `20260522*`: ficha legal de sociedades (domicilio, email, teléfono, logo_url) + tabla `cuentas_bancarias_sociedad` + campos de pago en `facturas_emitidas`. `20260525*`: módulo presupuestos (4 tablas + FK en facturas_recibidas). Aplicadas vía Supabase Management API con PAT (`SUPABASE_PAT` en `.env.local`). |
 | `supabase/functions/` | Edge Functions (TypeScript, Deno runtime). `procesar-factura`: OCR de facturas PDF/imagen con Claude Vision → crea `borrador_ocr` en BD. |
 | `integrations/` | MCPs, conectores externos (Gmail, Drive, etc.) — pendiente. |
 
