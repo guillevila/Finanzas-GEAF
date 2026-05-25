@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { BarChart2, BookOpen, ChevronRight, Activity } from 'lucide-react';
+import { BarChart2, BookOpen, ChevronRight, Activity, Wallet } from 'lucide-react';
 
 const modules = [
   {
@@ -22,6 +22,16 @@ const modules = [
     bg: 'bg-purple-500/10',
     border: 'border-purple-500/20',
     dot: 'bg-purple-400',
+  },
+  {
+    href: '/presupuestos',
+    label: 'Presupuestos',
+    description: 'Presupuestos por proyecto, cronograma de pagos y control de tesorería forward.',
+    icon: Wallet,
+    color: 'text-emerald-400',
+    bg: 'bg-emerald-500/10',
+    border: 'border-emerald-500/20',
+    dot: 'bg-emerald-400',
   },
 ] as const;
 

@@ -28,10 +28,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     // Sincronizar token al cargar y en cada cambio de sesión
     void supabase.auth.getSession().then(({ data: { session } }) => {
-      win.alsariToken = session?.access_token ?? undefined;
+      if (session?.access_token) win.alsariToken = session.access_token;
+      else delete win.alsariToken;
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      win.alsariToken = session?.access_token ?? undefined;
+      if (session?.access_token) win.alsariToken = session.access_token;
+      else delete win.alsariToken;
     });
     return () => subscription.unsubscribe();
   }, [supabase.auth, router]);

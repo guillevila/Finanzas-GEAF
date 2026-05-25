@@ -58,7 +58,9 @@
       "Bash(powershell -Command \"Get-Content 'c:\\\\Users\\\\guill\\\\OneDrive\\\\Desktop\\\\Alsari Capital OS\\\\alsari-os-v0.2\\\\apps\\\\modules\\\\contabilidad\\\\src\\\\components\\\\FacturaReviewPanel.tsx' | Select-Object -Index 194\")",
       "Bash(xargs grep *)",
       "Edit(/.claude/skills/lessons-learned/**)",
-      "Bash(git merge *)"
+      "Bash(git merge *)",
+      "Bash(pnpm --filter @alsari/presupuestos exec tsc --noEmit)",
+      "Bash(pnpm --filter @alsari/host exec tsc --noEmit)"
     ],
     "deny": [
       "Bash(rm -rf /)",

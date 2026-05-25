@@ -58,3 +58,14 @@ export type {
   MovimientoCsvRaw,
   ResultadoImportacion,
 } from './contabilidad';
+
+export type {
+  PresupuestoEstado,
+  PresupuestoTipo,
+  PagoEstado,
+  PagoTipoFlujo,
+  Presupuesto,
+  PresupuestoCapitulo,
+  PresupuestoPartida,
+  PresupuestoPago,
+} from './presupuestos';
