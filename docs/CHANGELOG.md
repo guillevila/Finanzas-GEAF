@@ -9,6 +9,46 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+> **Fase 5 — Módulo Presupuestos: presupuestación por proyecto, cronograma de pagos y control de tesorería forward.**
+
+### Added
+
+#### Módulo `@alsari/presupuestos` — Presupuestos, Pagos y Tesorería Forward (2026-05-25)
+
+**Nuevo módulo completo** para presupuestar proyectos/sociedad, controlar el cronograma de pagos y anticipar la posición de tesorería futura.
+
+**Stack:**
+- Vite + React 19 · TypeScript estricto · Tailwind CSS. Puerto `5176`.
+- API: PostgREST directo a Supabase. Auth bridge `window.alsariToken` (mismo patrón que `@alsari/contabilidad`).
+- Exporta `PresupuestosDashboard`.
+
+**4 vistas principales:**
+1. **Dashboard** — 4 KPI cards (presupuestos activos, pagos próximos 30d, total presupuestado pendiente, pagos vencidos). Lista de los 5 próximos pagos con badge de urgencia. Grid de presupuestos activos con barra de progreso (importe comprometido vs presupuestado).
+2. **Calendario de Pagos** — Vista cronológica de todos los pagos de todos los presupuestos. Filtros por horizonte (3m/6m/12m/todo), tipo (gasto/ingreso) y estado (pendiente/pagado). Agrupación mensual. Resumen de saldo previsto (ingresos esperados − gastos pendientes). Acción inline "Marcar pagado" / "Deshacer".
+3. **Mis Presupuestos** — Lista filtrable por estado (borrador/activo/cerrado). Barra de progreso por presupuesto. Navegación al detalle. Eliminación con confirmación.
+4. **Detalle Presupuesto** — Gestión completa jerárquica: presupuesto → capítulos → partidas → pagos. Añadir/editar/eliminar capítulos y partidas inline. Añadir pagos por partida (importe, fecha, tipo gasto/ingreso). Toggle estado pago (pendiente ↔ pagado). Barra de progreso por capítulo y global. Transiciones de estado: borrador → activo → cerrado.
+5. **Nuevo Presupuesto** — Formulario con 5 tipos (obra, explotación, capex, corporativo, tesorería) con descripción contextual. Campos: nombre, proyecto, fechas inicio/fin, notas.
+
+**Infraestructura Supabase — 4 tablas nuevas (todas con RLS `authenticated`):**
+- `presupuestos` — cabecera (nombre, tipo, proyecto_nombre, estado, fechas).
+- `presupuesto_capitulos` — agrupación jerárquica dentro del presupuesto.
+- `presupuesto_partidas` — línea de gasto/ingreso dentro de un capítulo (importe presupuestado).
+- `presupuesto_pagos` — vencimiento concreto (importe, fecha_prevista, tipo_flujo, estado). FK a `facturas_recibidas` para vincular factura → partida presupuestaria.
+- `facturas_recibidas` — nueva columna `presupuesto_pago_id` para la vinculación inversa.
+
+**Host OS — cambios:**
+- Nueva ruta `/presupuestos` → `PresupuestosPage` → `PresupuestosDashboard`.
+- `OSSidebar`: nuevo item "Presupuestos" con icono `Wallet`.
+- `Home` (`/`): nueva card Presupuestos (verde esmeralda).
+- `next.config.ts`: `@alsari/presupuestos` añadido a `transpilePackages`.
+
+**Supabase PAT:**
+- Almacenado en `.env.local` como `SUPABASE_PAT`. Permite a Claude Code aplicar migraciones directamente vía Management API sin acceso al Dashboard.
+
+> **Rama:** `feat/presupuestos-module` · Type-check limpio en `@alsari/presupuestos`, `@alsari/types` y `@alsari/host`.
+
+---
+
 > **Fase 4 (continuación) — Facturas Emitidas: editor completo estilo Holded, generación de PDF A4 profesional, cuentas bancarias por sociedad, datos legales en factura, gestión "Mis Empresas".**
 
 ### Added

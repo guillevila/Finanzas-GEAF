@@ -1,0 +1,1 @@
+export { PresupuestosDashboard } from './App';

@@ -1,0 +1,218 @@
+/// <reference types="vite/client" />
+import type {
+  Presupuesto, PresupuestoCapitulo, PresupuestoPartida, PresupuestoPago,
+  PresupuestoEstado, PresupuestoTipo, PagoEstado, PagoTipoFlujo,
+} from '@alsari/types';
+
+// ── Supabase client ───────────────────────────────────────────────────────────
+
+const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
+
+function getJwt(): string {
+  const key = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
+  const winToken = (typeof window !== 'undefined')
+    && (window as Window & { alsariToken?: string }).alsariToken;
+  if (winToken) return winToken;
+  try {
+    const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
+    const ref  = new URL(base).hostname.split('.')[0] ?? '';
+    const stored = localStorage.getItem(`sb-${ref}-auth-token`);
+    if (stored) {
+      const parsed = JSON.parse(stored) as { access_token?: string };
+      if (parsed.access_token) return parsed.access_token;
+    }
+  } catch { /* ignore */ }
+  return key;
+}
+
+function sbUrl(path: string): string {
+  const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
+  return `${base}/rest/v1/${path}`;
+}
+
+function headers(extra?: Record<string, string>): HeadersInit {
+  const key = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
+  return {
+    apikey: key,
+    Authorization: `Bearer ${getJwt()}`,
+    'Content-Type': 'application/json',
+    ...extra,
+  };
+}
+
+async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const init: RequestInit = { method, headers: headers() };
+  if (body !== undefined) init.body = JSON.stringify(body);
+  const res = await fetch(sbUrl(path), init);
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`${method} ${path}: HTTP ${res.status} — ${txt.slice(0, 200)}`);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(sbUrl(path), {
+    method: 'POST',
+    headers: headers({ Prefer: 'return=representation' }),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`POST ${path}: ${res.status} — ${(await res.text()).slice(0, 200)}`);
+  const rows = await res.json() as T[];
+  if (!Array.isArray(rows) || !rows[0]) throw new Error(`POST ${path}: respuesta vacía`);
+  return rows[0];
+}
+
+// ── Presupuestos ──────────────────────────────────────────────────────────────
+
+export async function getPresupuestos(): Promise<Presupuesto[]> {
+  return req<Presupuesto[]>('GET', 'presupuestos?select=*&order=created_at.desc');
+}
+
+export async function getPresupuesto(id: string): Promise<Presupuesto> {
+  const rows = await req<Presupuesto[]>('GET', `presupuestos?id=eq.${id}&select=*`);
+  if (!rows[0]) throw new Error('Presupuesto no encontrado');
+  return rows[0];
+}
+
+export async function createPresupuesto(data: {
+  nombre: string;
+  tipo: PresupuestoTipo;
+  proyecto_nombre?: string;
+  sociedad_id_ref?: string;
+  fecha_inicio?: string;
+  fecha_fin?: string;
+  notas?: string;
+}): Promise<Presupuesto> {
+  return post<Presupuesto>('presupuestos', { ...data, estado: 'borrador' as PresupuestoEstado });
+}
+
+export async function updatePresupuesto(id: string, data: Partial<Pick<
+  Presupuesto,
+  'nombre' | 'tipo' | 'proyecto_nombre' | 'sociedad_id_ref' | 'estado' |
+  'fecha_inicio' | 'fecha_fin' | 'notas'
+>>): Promise<void> {
+  await req('PATCH', `presupuestos?id=eq.${id}`, { ...data, updated_at: new Date().toISOString() });
+}
+
+export async function deletePresupuesto(id: string): Promise<void> {
+  await req('DELETE', `presupuestos?id=eq.${id}`);
+}
+
+// ── Capítulos ─────────────────────────────────────────────────────────────────
+
+export async function getCapitulos(presupuestoId: string): Promise<PresupuestoCapitulo[]> {
+  return req<PresupuestoCapitulo[]>(
+    'GET',
+    `presupuesto_capitulos?presupuesto_id=eq.${presupuestoId}&order=orden.asc`,
+  );
+}
+
+export async function createCapitulo(data: {
+  presupuesto_id: string;
+  nombre: string;
+  orden: number;
+}): Promise<PresupuestoCapitulo> {
+  return post<PresupuestoCapitulo>('presupuesto_capitulos', data);
+}
+
+export async function updateCapitulo(id: string, data: Partial<Pick<PresupuestoCapitulo, 'nombre' | 'orden'>>): Promise<void> {
+  await req('PATCH', `presupuesto_capitulos?id=eq.${id}`, data);
+}
+
+export async function deleteCapitulo(id: string): Promise<void> {
+  await req('DELETE', `presupuesto_capitulos?id=eq.${id}`);
+}
+
+// ── Partidas ──────────────────────────────────────────────────────────────────
+
+export async function getPartidas(presupuestoId: string): Promise<PresupuestoPartida[]> {
+  return req<PresupuestoPartida[]>(
+    'GET',
+    `presupuesto_partidas?presupuesto_id=eq.${presupuestoId}&order=created_at.asc`,
+  );
+}
+
+export async function createPartida(data: {
+  presupuesto_id: string;
+  capitulo_id: string;
+  descripcion: string;
+  importe_presupuestado: number;
+  codigo?: string;
+  proveedor_esperado?: string;
+  notas?: string;
+}): Promise<PresupuestoPartida> {
+  return post<PresupuestoPartida>('presupuesto_partidas', data);
+}
+
+export async function updatePartida(id: string, data: Partial<Pick<
+  PresupuestoPartida,
+  'descripcion' | 'importe_presupuestado' | 'codigo' | 'proveedor_esperado' | 'notas'
+>>): Promise<void> {
+  await req('PATCH', `presupuesto_partidas?id=eq.${id}`, { ...data, updated_at: new Date().toISOString() });
+}
+
+export async function deletePartida(id: string): Promise<void> {
+  await req('DELETE', `presupuesto_partidas?id=eq.${id}`);
+}
+
+// ── Pagos ─────────────────────────────────────────────────────────────────────
+
+export async function getPagos(presupuestoId: string): Promise<PresupuestoPago[]> {
+  return req<PresupuestoPago[]>(
+    'GET',
+    `presupuesto_pagos?presupuesto_id=eq.${presupuestoId}&order=fecha_prevista.asc`,
+  );
+}
+
+export async function getAllPagos(params?: {
+  desde?: string;
+  hasta?: string;
+  estado?: PagoEstado;
+}): Promise<PresupuestoPago[]> {
+  const filters: string[] = ['order=fecha_prevista.asc'];
+  if (params?.desde)  filters.push(`fecha_prevista=gte.${params.desde}`);
+  if (params?.hasta)  filters.push(`fecha_prevista=lte.${params.hasta}`);
+  if (params?.estado) filters.push(`estado=eq.${params.estado}`);
+  return req<PresupuestoPago[]>('GET', `presupuesto_pagos?${filters.join('&')}&select=*,presupuesto_partidas!presupuesto_pagos_partida_id_fkey(descripcion),presupuestos!presupuesto_pagos_presupuesto_id_fkey(nombre,proyecto_nombre,sociedad_id_ref)`);
+}
+
+export async function createPago(data: {
+  presupuesto_id: string;
+  partida_id: string;
+  importe: number;
+  fecha_prevista: string;
+  tipo_flujo: PagoTipoFlujo;
+  descripcion?: string;
+  notas?: string;
+}): Promise<PresupuestoPago> {
+  return post<PresupuestoPago>('presupuesto_pagos', { ...data, estado: 'pendiente' as PagoEstado });
+}
+
+export async function updatePago(id: string, data: Partial<Pick<
+  PresupuestoPago,
+  'descripcion' | 'importe' | 'fecha_prevista' | 'estado' | 'tipo_flujo' | 'factura_recibida_id' | 'notas'
+>>): Promise<void> {
+  await req('PATCH', `presupuesto_pagos?id=eq.${id}`, data);
+}
+
+export async function deletePago(id: string): Promise<void> {
+  await req('DELETE', `presupuesto_pagos?id=eq.${id}`);
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+export function calcTotalesPresupuesto(
+  partidas: PresupuestoPartida[],
+  pagos: PresupuestoPago[],
+): { total: number; pagado: number; pendiente: number; pct: number } {
+  const total = partidas.reduce((s, p) => s + p.importe_presupuestado, 0);
+  const pagado = pagos
+    .filter(pg => pg.estado === 'pagado' && pg.tipo_flujo === 'gasto')
+    .reduce((s, pg) => s + pg.importe, 0);
+  const pendiente = total - pagado;
+  const pct = total > 0 ? Math.round((pagado / total) * 100) : 0;
+  return { total, pagado, pendiente, pct };
+}

@@ -1,0 +1,510 @@
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft, Plus, Trash2, ChevronDown, ChevronRight,
+  CheckCircle2, Save, X, Calendar,
+} from 'lucide-react';
+import type {
+  Presupuesto, PresupuestoCapitulo, PresupuestoPartida, PresupuestoPago,
+  PresupuestoEstado,
+} from '@alsari/types';
+import {
+  getPresupuesto, getCapitulos, getPartidas, getPagos,
+  createCapitulo, createPartida, createPago,
+  updatePresupuesto, updatePago,
+  deleteCapitulo, deletePartida, deletePago,
+} from '../../lib/presupuestosApi';
+
+function fmt(n: number, priv: boolean) {
+  if (priv) return '•••• €';
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+}
+
+function fmtDate(d: string) {
+  return new Date(d).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+const ESTADO_STYLES: Record<PresupuestoEstado, string> = {
+  borrador: 'bg-zinc-800 text-zinc-400',
+  activo:   'bg-emerald-500/10 text-emerald-400',
+  cerrado:  'bg-zinc-900 text-zinc-600',
+};
+
+const ESTADO_NEXT: Partial<Record<PresupuestoEstado, { to: PresupuestoEstado; label: string }>> = {
+  borrador: { to: 'activo',  label: 'Activar' },
+  activo:   { to: 'cerrado', label: 'Cerrar' },
+};
+
+type Props = {
+  presupuestoId: string;
+  isPrivateMode: boolean;
+  onBack: () => void;
+};
+
+type PartidaConPagos = PresupuestoPartida & { pagos: PresupuestoPago[] };
+type CapituloConPartidas = PresupuestoCapitulo & { partidas: PartidaConPagos[] };
+
+export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Props) {
+  const [presupuesto,  setPresupuesto]  = useState<Presupuesto | null>(null);
+  const [capitulos,    setCapitulos]    = useState<CapituloConPartidas[]>([]);
+  const [loading,      setLoading]      = useState(true);
+  const [expandedCaps, setExpandedCaps] = useState<Set<string>>(new Set());
+
+  // Formularios inline
+  const [newCapNombre,   setNewCapNombre]   = useState('');
+  const [addingCap,      setAddingCap]      = useState(false);
+  const [addingPartida,  setAddingPartida]  = useState<string | null>(null);   // capitulo_id
+  const [newPartDesc,    setNewPartDesc]    = useState('');
+  const [newPartImporte, setNewPartImporte] = useState('');
+  const [newPartProv,    setNewPartProv]    = useState('');
+  const [addingPago,     setAddingPago]     = useState<string | null>(null);   // partida_id
+  const [newPagoDesc,    setNewPagoDesc]    = useState('');
+  const [newPagoImporte, setNewPagoImporte] = useState('');
+  const [newPagoFecha,   setNewPagoFecha]   = useState('');
+  const [newPagoTipo,    setNewPagoTipo]    = useState<'gasto'|'ingreso'>('gasto');
+  const [saving,         setSaving]         = useState(false);
+
+  async function loadAll() {
+    setLoading(true);
+    try {
+      const [p, caps, parts, allPagos] = await Promise.all([
+        getPresupuesto(presupuestoId),
+        getCapitulos(presupuestoId),
+        getPartidas(presupuestoId),
+        getPagos(presupuestoId),
+      ]);
+      setPresupuesto(p);
+      const built: CapituloConPartidas[] = caps.map(c => ({
+        ...c,
+        partidas: parts
+          .filter(pp => pp.capitulo_id === c.id)
+          .map(pp => ({ ...pp, pagos: allPagos.filter(pg => pg.partida_id === pp.id) })),
+      }));
+      setCapitulos(built);
+      setExpandedCaps(new Set(caps.map(c => c.id)));
+    } catch { /* ignore */ }
+    setLoading(false);
+  }
+
+  useEffect(() => { void loadAll(); }, [presupuestoId]);
+
+  // ── Estado presupuesto ────────────────────────────────────────────────────
+
+  async function handleEstado(to: PresupuestoEstado) {
+    if (!presupuesto) return;
+    await updatePresupuesto(presupuestoId, { estado: to }).catch(() => {});
+    setPresupuesto({ ...presupuesto, estado: to });
+  }
+
+  // ── Capítulos ─────────────────────────────────────────────────────────────
+
+  async function handleAddCapitulo() {
+    if (!newCapNombre.trim()) return;
+    setSaving(true);
+    const orden = capitulos.length;
+    const cap = await createCapitulo({ presupuesto_id: presupuestoId, nombre: newCapNombre.trim(), orden }).catch(() => null);
+    if (cap) {
+      setCapitulos(prev => [...prev, { ...cap, partidas: [] }]);
+      setExpandedCaps(prev => new Set([...prev, cap.id]));
+    }
+    setNewCapNombre('');
+    setAddingCap(false);
+    setSaving(false);
+  }
+
+  async function handleDeleteCapitulo(id: string) {
+    if (!confirm('¿Eliminar capítulo y todas sus partidas?')) return;
+    await deleteCapitulo(id).catch(() => {});
+    setCapitulos(prev => prev.filter(c => c.id !== id));
+  }
+
+  // ── Partidas ──────────────────────────────────────────────────────────────
+
+  async function handleAddPartida(capituloId: string) {
+    if (!newPartDesc.trim() || !newPartImporte) return;
+    setSaving(true);
+    const p = await createPartida({
+      presupuesto_id: presupuestoId,
+      capitulo_id: capituloId,
+      descripcion: newPartDesc.trim(),
+      importe_presupuestado: parseFloat(newPartImporte.replace(',', '.')),
+      ...(newPartProv.trim() && { proveedor_esperado: newPartProv.trim() }),
+    }).catch(() => null);
+    if (p) {
+      setCapitulos(prev => prev.map(c =>
+        c.id === capituloId
+          ? { ...c, partidas: [...c.partidas, { ...p, pagos: [] }] }
+          : c,
+      ));
+    }
+    setNewPartDesc(''); setNewPartImporte(''); setNewPartProv('');
+    setAddingPartida(null);
+    setSaving(false);
+  }
+
+  async function handleDeletePartida(capituloId: string, partidaId: string) {
+    if (!confirm('¿Eliminar esta partida y sus pagos?')) return;
+    await deletePartida(partidaId).catch(() => {});
+    setCapitulos(prev => prev.map(c =>
+      c.id === capituloId
+        ? { ...c, partidas: c.partidas.filter(p => p.id !== partidaId) } as CapituloConPartidas
+        : c,
+    ));
+  }
+
+  // ── Pagos ─────────────────────────────────────────────────────────────────
+
+  async function handleAddPago(capituloId: string, partidaId: string) {
+    if (!newPagoImporte || !newPagoFecha) return;
+    setSaving(true);
+    const pg = await createPago({
+      presupuesto_id: presupuestoId,
+      partida_id: partidaId,
+      importe: parseFloat(newPagoImporte.replace(',', '.')),
+      fecha_prevista: newPagoFecha,
+      tipo_flujo: newPagoTipo,
+      ...(newPagoDesc.trim() && { descripcion: newPagoDesc.trim() }),
+    }).catch(() => null);
+    if (pg) {
+      setCapitulos(prev => prev.map(c =>
+        c.id === capituloId
+          ? {
+              ...c,
+              partidas: c.partidas.map(p =>
+                p.id === partidaId ? { ...p, pagos: [...(p.pagos ?? []), pg] } : p,
+              ),
+            } as CapituloConPartidas
+          : c,
+      ));
+    }
+    setNewPagoDesc(''); setNewPagoImporte(''); setNewPagoFecha(''); setNewPagoTipo('gasto');
+    setAddingPago(null);
+    setSaving(false);
+  }
+
+  async function handleTogglePago(capituloId: string, partidaId: string, pago: PresupuestoPago) {
+    const next = pago.estado === 'pagado' ? 'pendiente' : 'pagado';
+    await updatePago(pago.id, { estado: next }).catch(() => {});
+    setCapitulos(prev => prev.map(c =>
+      c.id === capituloId
+        ? {
+            ...c,
+            partidas: c.partidas.map(p =>
+              p.id === partidaId
+                ? { ...p, pagos: (p.pagos ?? []).map(pg => pg.id === pago.id ? { ...pg, estado: next } : pg) }
+                : p,
+            ),
+          } as CapituloConPartidas
+        : c,
+    ));
+  }
+
+  async function handleDeletePago(capituloId: string, partidaId: string, pagoId: string) {
+    await deletePago(pagoId).catch(() => {});
+    setCapitulos(prev => prev.map(c =>
+      c.id === capituloId
+        ? {
+            ...c,
+            partidas: c.partidas.map(p =>
+              p.id === partidaId ? { ...p, pagos: (p.pagos ?? []).filter(pg => pg.id !== pagoId) } : p,
+            ),
+          } as CapituloConPartidas
+        : c,
+    ));
+  }
+
+  // ── Totales globales ──────────────────────────────────────────────────────
+
+  const allPartidas = capitulos.flatMap(c => c.partidas);
+  const allPagos    = allPartidas.flatMap(p => p.pagos ?? []);
+  const totalPresupuestado = allPartidas.reduce((s, p) => s + p.importe_presupuestado, 0);
+  const totalPagado = allPagos
+    .filter(pg => pg.estado === 'pagado' && pg.tipo_flujo === 'gasto')
+    .reduce((s, pg) => s + pg.importe, 0);
+  const pctGlobal = totalPresupuestado > 0 ? Math.round((totalPagado / totalPresupuestado) * 100) : 0;
+
+  if (loading || !presupuesto) {
+    return <div className="flex items-center justify-center h-48 text-zinc-600 text-sm">Cargando...</div>;
+  }
+
+  const siguienteEstado = ESTADO_NEXT[presupuesto.estado];
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+
+      {/* Cabecera */}
+      <div className="flex items-start gap-4">
+        <button
+          onClick={onBack}
+          className="mt-1 p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800 transition-all shrink-0"
+        >
+          <ArrowLeft size={16} />
+        </button>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-xl font-black text-white">{presupuesto.nombre}</h2>
+            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest ${ESTADO_STYLES[presupuesto.estado]}`}>
+              {presupuesto.estado}
+            </span>
+          </div>
+          {presupuesto.proyecto_nombre && (
+            <p className="text-sm text-zinc-500 mt-0.5">{presupuesto.proyecto_nombre}</p>
+          )}
+        </div>
+        {siguienteEstado && (
+          <button
+            onClick={() => void handleEstado(siguienteEstado.to)}
+            className="shrink-0 px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-bold hover:bg-emerald-600/30 transition-colors"
+          >
+            {siguienteEstado.label}
+          </button>
+        )}
+      </div>
+
+      {/* Resumen global */}
+      <div className="grid grid-cols-3 gap-3">
+        <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
+          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Total presupuestado</p>
+          <p className="text-xl font-black text-white">{fmt(totalPresupuestado, isPrivateMode)}</p>
+        </div>
+        <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
+          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Pagado</p>
+          <p className="text-xl font-black text-emerald-400">{fmt(totalPagado, isPrivateMode)}</p>
+        </div>
+        <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
+          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Pendiente</p>
+          <p className="text-xl font-black text-white">{fmt(totalPresupuestado - totalPagado, isPrivateMode)}</p>
+          <div className="mt-2 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+            <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pctGlobal}%` }} />
+          </div>
+          <p className="text-xs text-zinc-600 mt-1">{pctGlobal}% ejecutado</p>
+        </div>
+      </div>
+
+      {/* Capítulos y partidas */}
+      <div className="space-y-3">
+        {capitulos.map(cap => {
+          const capTotal  = cap.partidas.reduce((s, p) => s + p.importe_presupuestado, 0);
+          const capPagado = cap.partidas.flatMap(p => p.pagos ?? [])
+            .filter(pg => pg.estado === 'pagado' && pg.tipo_flujo === 'gasto')
+            .reduce((s, pg) => s + pg.importe, 0);
+          const capPct = capTotal > 0 ? Math.round((capPagado / capTotal) * 100) : 0;
+          const expanded = expandedCaps.has(cap.id);
+
+          return (
+            <div key={cap.id} className="border border-white/[0.06] rounded-2xl overflow-hidden">
+              {/* Cabecera capítulo */}
+              <div
+                className="flex items-center gap-3 px-5 py-3.5 bg-zinc-900/60 cursor-pointer hover:bg-zinc-900/80 transition-colors"
+                onClick={() => setExpandedCaps(prev => {
+                  const next = new Set(prev);
+                  expanded ? next.delete(cap.id) : next.add(cap.id);
+                  return next;
+                })}
+              >
+                {expanded ? <ChevronDown size={14} className="text-zinc-500 shrink-0" /> : <ChevronRight size={14} className="text-zinc-500 shrink-0" />}
+                <span className="text-sm font-bold text-white flex-1">{cap.nombre}</span>
+                <span className="text-xs text-zinc-500">{capPct}% · {fmt(capPagado, isPrivateMode)} / {fmt(capTotal, isPrivateMode)}</span>
+                <button
+                  onClick={(e) => { e.stopPropagation(); void handleDeleteCapitulo(cap.id); }}
+                  className="ml-2 p-1 rounded text-zinc-700 hover:text-red-400 transition-colors"
+                >
+                  <Trash2 size={12} />
+                </button>
+              </div>
+
+              {expanded && (
+                <div className="divide-y divide-white/[0.04]">
+                  {/* Partidas */}
+                  {cap.partidas.map(partida => {
+                    const pagosPagados = (partida.pagos ?? []).filter(pg => pg.estado === 'pagado' && pg.tipo_flujo === 'gasto');
+                    const pagado = pagosPagados.reduce((s, pg) => s + pg.importe, 0);
+                    const desv   = pagado - partida.importe_presupuestado;
+
+                    return (
+                      <div key={partida.id} className="px-5 py-4 bg-zinc-950/20">
+                        {/* Info partida */}
+                        <div className="flex items-start gap-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-sm font-semibold text-zinc-200">{partida.descripcion}</p>
+                              {partida.proveedor_esperado && (
+                                <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-2 py-0.5 rounded-full">
+                                  {partida.proveedor_esperado}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-4 mt-1 text-xs text-zinc-500">
+                              <span>Presup. {fmt(partida.importe_presupuestado, isPrivateMode)}</span>
+                              <span className="text-emerald-400">Pagado {fmt(pagado, isPrivateMode)}</span>
+                              {desv !== 0 && (
+                                <span className={desv > 0 ? 'text-red-400' : 'text-emerald-400'}>
+                                  {desv > 0 ? '+' : ''}{fmt(desv, isPrivateMode)}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              onClick={() => { setAddingPago(partida.id); setNewPagoDesc(''); setNewPagoImporte(''); setNewPagoFecha(''); }}
+                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10 transition-all border border-transparent hover:border-blue-500/20"
+                            >
+                              <Calendar size={11} /> Pago
+                            </button>
+                            <button
+                              onClick={() => void handleDeletePartida(cap.id, partida.id)}
+                              className="p-1 rounded text-zinc-700 hover:text-red-400 transition-colors"
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Pagos */}
+                        {(partida.pagos ?? []).length > 0 && (
+                          <div className="mt-3 ml-3 space-y-1.5">
+                            {(partida.pagos ?? []).map(pago => (
+                              <div key={pago.id} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-zinc-900/60">
+                                <button
+                                  onClick={() => void handleTogglePago(cap.id, partida.id, pago)}
+                                  className={`shrink-0 transition-colors ${pago.estado === 'pagado' ? 'text-emerald-400' : 'text-zinc-600 hover:text-zinc-400'}`}
+                                >
+                                  <CheckCircle2 size={14} />
+                                </button>
+                                <div className="flex-1 min-w-0">
+                                  <span className={`text-xs ${pago.estado === 'pagado' ? 'line-through text-zinc-600' : 'text-zinc-300'}`}>
+                                    {pago.descripcion ?? 'Pago'}
+                                  </span>
+                                  <span className="text-[10px] text-zinc-600 ml-2">{fmtDate(pago.fecha_prevista)}</span>
+                                </div>
+                                <span className={`text-xs font-bold shrink-0 ${pago.tipo_flujo === 'ingreso' ? 'text-emerald-400' : 'text-white'}`}>
+                                  {pago.tipo_flujo === 'ingreso' ? '+' : ''}{fmt(pago.importe, isPrivateMode)}
+                                </span>
+                                <button onClick={() => void handleDeletePago(cap.id, partida.id, pago.id)} className="text-zinc-700 hover:text-red-400 transition-colors">
+                                  <X size={11} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Formulario nuevo pago */}
+                        {addingPago === partida.id && (
+                          <div className="mt-3 ml-3 flex flex-wrap gap-2 items-end p-3 rounded-xl bg-zinc-900/80 border border-white/[0.06]">
+                            <div>
+                              <label className="field-label">Descripción</label>
+                              <input className="field-input w-40" placeholder="Ej. Certificación 1" value={newPagoDesc} onChange={e => setNewPagoDesc(e.target.value)} />
+                            </div>
+                            <div>
+                              <label className="field-label">Importe €</label>
+                              <input className="field-input w-28" type="number" placeholder="0" value={newPagoImporte} onChange={e => setNewPagoImporte(e.target.value)} />
+                            </div>
+                            <div>
+                              <label className="field-label">Fecha</label>
+                              <input className="field-input w-36" type="date" value={newPagoFecha} onChange={e => setNewPagoFecha(e.target.value)} />
+                            </div>
+                            <div>
+                              <label className="field-label">Tipo</label>
+                              <select className="field-input w-28" value={newPagoTipo} onChange={e => setNewPagoTipo(e.target.value as 'gasto'|'ingreso')}>
+                                <option value="gasto">Gasto</option>
+                                <option value="ingreso">Ingreso</option>
+                              </select>
+                            </div>
+                            <div className="flex gap-1">
+                              <button
+                                onClick={() => void handleAddPago(cap.id, partida.id)}
+                                disabled={saving}
+                                className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-colors"
+                              >
+                                <Save size={12} />
+                              </button>
+                              <button
+                                onClick={() => setAddingPago(null)}
+                                className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white text-xs"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {/* Formulario nueva partida */}
+                  {addingPartida === cap.id ? (
+                    <div className="px-5 py-4 bg-zinc-950/30 flex flex-wrap gap-2 items-end">
+                      <div>
+                        <label className="field-label">Descripción</label>
+                        <input className="field-input w-52" placeholder="Ej. Hormigón armado" value={newPartDesc} onChange={e => setNewPartDesc(e.target.value)} />
+                      </div>
+                      <div>
+                        <label className="field-label">Importe presupuestado €</label>
+                        <input className="field-input w-36" type="number" placeholder="0" value={newPartImporte} onChange={e => setNewPartImporte(e.target.value)} />
+                      </div>
+                      <div>
+                        <label className="field-label">Proveedor esperado</label>
+                        <input className="field-input w-40" placeholder="Opcional" value={newPartProv} onChange={e => setNewPartProv(e.target.value)} />
+                      </div>
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => void handleAddPartida(cap.id)}
+                          disabled={saving}
+                          className="px-3 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold hover:bg-emerald-600/30 transition-colors"
+                        >
+                          <Save size={12} />
+                        </button>
+                        <button onClick={() => setAddingPartida(null)} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
+                          <X size={12} />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="px-5 py-2.5 bg-zinc-950/30">
+                      <button
+                        onClick={() => { setAddingPartida(cap.id); setAddingPago(null); }}
+                        className="flex items-center gap-1.5 text-xs text-zinc-600 hover:text-zinc-300 font-semibold transition-colors"
+                      >
+                        <Plus size={12} /> Añadir partida
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {/* Añadir capítulo */}
+        {addingCap ? (
+          <div className="flex items-center gap-2 p-4 border border-white/[0.06] rounded-2xl bg-zinc-900/40">
+            <input
+              className="field-input flex-1"
+              placeholder="Nombre del capítulo (ej. Estructura)"
+              value={newCapNombre}
+              onChange={e => setNewCapNombre(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && void handleAddCapitulo()}
+              autoFocus
+            />
+            <button
+              onClick={() => void handleAddCapitulo()}
+              disabled={saving}
+              className="px-4 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-bold hover:bg-emerald-600/30 transition-colors"
+            >
+              <Save size={14} />
+            </button>
+            <button onClick={() => { setAddingCap(false); setNewCapNombre(''); }} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
+              <X size={14} />
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setAddingCap(true)}
+            className="w-full flex items-center justify-center gap-2 py-4 border border-dashed border-white/10 rounded-2xl text-zinc-600 hover:text-zinc-300 hover:border-white/20 transition-all text-sm font-semibold"
+          >
+            <Plus size={14} /> Añadir capítulo
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
