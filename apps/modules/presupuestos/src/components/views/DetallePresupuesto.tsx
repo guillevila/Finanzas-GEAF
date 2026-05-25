@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft, Plus, Trash2, ChevronDown, ChevronRight,
-  CheckCircle2, Save, X, Calendar,
+  CheckCircle2, Save, X, Calendar, Pencil,
 } from 'lucide-react';
 import type {
   Presupuesto, PresupuestoCapitulo, PresupuestoPartida, PresupuestoPago,
@@ -10,7 +10,7 @@ import type {
 import {
   getPresupuesto, getCapitulos, getPartidas, getPagos,
   createCapitulo, createPartida, createPago,
-  updatePresupuesto, updatePago,
+  updatePresupuesto, updatePartida, updatePago,
   deleteCapitulo, deletePartida, deletePago,
 } from '../../lib/presupuestosApi';
 
@@ -62,6 +62,10 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
   const [newPagoFecha,   setNewPagoFecha]   = useState('');
   const [newPagoTipo,    setNewPagoTipo]    = useState<'gasto'|'ingreso'>('gasto');
   const [newPagoIva,     setNewPagoIva]     = useState<0|4|10|21>(0);
+  const [editingPartida, setEditingPartida] = useState<string | null>(null); // partida_id
+  const [editPartDesc,   setEditPartDesc]   = useState('');
+  const [editPartImporte, setEditPartImporte] = useState('');
+  const [editPartProv,   setEditPartProv]   = useState('');
   const [saving,         setSaving]         = useState(false);
 
   async function loadAll() {
@@ -139,6 +143,43 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
     }
     setNewPartDesc(''); setNewPartImporte(''); setNewPartProv('');
     setAddingPartida(null);
+    setSaving(false);
+  }
+
+  function startEditPartida(partida: PresupuestoPartida) {
+    setEditingPartida(partida.id);
+    setEditPartDesc(partida.descripcion);
+    setEditPartImporte(String(partida.importe_presupuestado));
+    setEditPartProv(partida.proveedor_esperado ?? '');
+    setAddingPago(null);
+  }
+
+  async function handleSavePartida(capituloId: string, partidaId: string) {
+    if (!editPartDesc.trim() || !editPartImporte) return;
+    setSaving(true);
+    await updatePartida(partidaId, {
+      descripcion: editPartDesc.trim(),
+      importe_presupuestado: parseFloat(editPartImporte.replace(',', '.')),
+      proveedor_esperado: editPartProv.trim() || null,
+    }).catch(() => {});
+    setCapitulos(prev => prev.map(c =>
+      c.id === capituloId
+        ? {
+            ...c,
+            partidas: c.partidas.map(p =>
+              p.id === partidaId
+                ? {
+                    ...p,
+                    descripcion: editPartDesc.trim(),
+                    importe_presupuestado: parseFloat(editPartImporte.replace(',', '.')),
+                    proveedor_esperado: editPartProv.trim() || null,
+                  }
+                : p,
+            ),
+          } as CapituloConPartidas
+        : c,
+    ));
+    setEditingPartida(null);
     setSaving(false);
   }
 
@@ -326,7 +367,54 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
 
                     return (
                       <div key={partida.id} className="px-5 py-4 bg-zinc-950/20">
-                        {/* Info partida */}
+                        {/* Modo edición */}
+                        {editingPartida === partida.id ? (
+                          <div className="flex flex-wrap gap-2 items-end p-3 rounded-xl bg-zinc-900/80 border border-blue-500/20">
+                            <div>
+                              <label className="field-label">Descripción</label>
+                              <input
+                                className="field-input w-52"
+                                value={editPartDesc}
+                                onChange={e => setEditPartDesc(e.target.value)}
+                                autoFocus
+                              />
+                            </div>
+                            <div>
+                              <label className="field-label">Importe presupuestado €</label>
+                              <input
+                                className="field-input w-36"
+                                type="number"
+                                value={editPartImporte}
+                                onChange={e => setEditPartImporte(e.target.value)}
+                              />
+                            </div>
+                            <div>
+                              <label className="field-label">Proveedor esperado</label>
+                              <input
+                                className="field-input w-40"
+                                placeholder="Opcional"
+                                value={editPartProv}
+                                onChange={e => setEditPartProv(e.target.value)}
+                              />
+                            </div>
+                            <div className="flex gap-1">
+                              <button
+                                onClick={() => void handleSavePartida(cap.id, partida.id)}
+                                disabled={saving}
+                                className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-colors"
+                              >
+                                <Save size={12} />
+                              </button>
+                              <button
+                                onClick={() => setEditingPartida(null)}
+                                className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                        /* Modo vista */
                         <div className="flex items-start gap-3">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
@@ -349,6 +437,13 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <button
+                              onClick={() => startEditPartida(partida)}
+                              className="p-1.5 rounded text-zinc-700 hover:text-blue-400 transition-colors"
+                              title="Editar partida"
+                            >
+                              <Pencil size={11} />
+                            </button>
+                            <button
                               onClick={() => { setAddingPago(partida.id); setNewPagoDesc(''); setNewPagoImporte(''); setNewPagoFecha(''); }}
                               className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10 transition-all border border-transparent hover:border-blue-500/20"
                             >
@@ -362,6 +457,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                             </button>
                           </div>
                         </div>
+                        )}
 
                         {/* Pagos */}
                         {(partida.pagos ?? []).length > 0 && (
