@@ -62,11 +62,17 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
   const [newPagoFecha,   setNewPagoFecha]   = useState('');
   const [newPagoTipo,    setNewPagoTipo]    = useState<'gasto'|'ingreso'>('gasto');
   const [newPagoIva,     setNewPagoIva]     = useState<0|4|10|21>(0);
-  const [editingPartida, setEditingPartida] = useState<string | null>(null); // partida_id
-  const [editPartDesc,   setEditPartDesc]   = useState('');
+  const [editingPartida,  setEditingPartida]  = useState<string | null>(null);
+  const [editPartDesc,    setEditPartDesc]    = useState('');
   const [editPartImporte, setEditPartImporte] = useState('');
-  const [editPartProv,   setEditPartProv]   = useState('');
-  const [saving,         setSaving]         = useState(false);
+  const [editPartProv,    setEditPartProv]    = useState('');
+  const [editingPago,     setEditingPago]     = useState<string | null>(null); // pago_id
+  const [editPagoDesc,    setEditPagoDesc]    = useState('');
+  const [editPagoImporte, setEditPagoImporte] = useState('');
+  const [editPagoIva,     setEditPagoIva]     = useState<0|4|10|21>(0);
+  const [editPagoFecha,   setEditPagoFecha]   = useState('');
+  const [editPagoTipo,    setEditPagoTipo]    = useState<'gasto'|'ingreso'>('gasto');
+  const [saving,          setSaving]          = useState(false);
 
   async function loadAll() {
     setLoading(true);
@@ -239,6 +245,43 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
           } as CapituloConPartidas
         : c,
     ));
+  }
+
+  function startEditPago(pago: PresupuestoPago) {
+    setEditingPago(pago.id);
+    setEditPagoDesc(pago.descripcion ?? '');
+    setEditPagoImporte(String(pago.importe));
+    setEditPagoIva((Number(pago.tipo_iva) as 0|4|10|21) || 0);
+    setEditPagoFecha(pago.fecha_prevista);
+    setEditPagoTipo(pago.tipo_flujo);
+    setAddingPago(null);
+  }
+
+  async function handleSavePago(capituloId: string, partidaId: string, pagoId: string) {
+    if (!editPagoImporte || !editPagoFecha) return;
+    setSaving(true);
+    const updates = {
+      importe: parseFloat(editPagoImporte.replace(',', '.')),
+      tipo_iva: editPagoIva,
+      fecha_prevista: editPagoFecha,
+      tipo_flujo: editPagoTipo,
+      descripcion: editPagoDesc.trim() || null,
+    };
+    await updatePago(pagoId, updates).catch(() => {});
+    setCapitulos(prev => prev.map(c =>
+      c.id === capituloId
+        ? {
+            ...c,
+            partidas: c.partidas.map(p =>
+              p.id === partidaId
+                ? { ...p, pagos: (p.pagos ?? []).map(pg => pg.id === pagoId ? { ...pg, ...updates } : pg) }
+                : p,
+            ),
+          } as CapituloConPartidas
+        : c,
+    ));
+    setEditingPago(null);
+    setSaving(false);
   }
 
   async function handleDeletePago(capituloId: string, partidaId: string, pagoId: string) {
@@ -463,37 +506,97 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                         {(partida.pagos ?? []).length > 0 && (
                           <div className="mt-3 ml-3 space-y-1.5">
                             {(partida.pagos ?? []).map(pago => (
-                              <div key={pago.id} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-zinc-900/60">
-                                <button
-                                  onClick={() => void handleTogglePago(cap.id, partida.id, pago)}
-                                  className={`shrink-0 transition-colors ${pago.estado === 'pagado' ? 'text-emerald-400' : 'text-zinc-600 hover:text-zinc-400'}`}
-                                >
-                                  <CheckCircle2 size={14} />
-                                </button>
-                                <div className="flex-1 min-w-0">
-                                  <span className={`text-xs ${pago.estado === 'pagado' ? 'line-through text-zinc-600' : 'text-zinc-300'}`}>
-                                    {pago.descripcion ?? 'Pago'}
-                                  </span>
-                                  <span className="text-[10px] text-zinc-600 ml-2">{fmtDate(pago.fecha_prevista)}</span>
-                                </div>
-                                <div className="flex items-center gap-2 shrink-0">
-                                  {Number(pago.tipo_iva) > 0 && (
-                                    <span className="text-[10px] text-zinc-500">
-                                      {fmt(pago.importe, isPrivateMode)} + IVA {pago.tipo_iva}%
-                                    </span>
-                                  )}
-                                  {Number(pago.tipo_iva) > 0 && (
-                                    <span className="text-[9px] font-black text-amber-400/80 bg-amber-500/8 border border-amber-500/15 px-1.5 py-0.5 rounded">
-                                      Total {fmt(pago.importe * (1 + Number(pago.tipo_iva) / 100), isPrivateMode)}
-                                    </span>
-                                  )}
-                                  <span className={`text-xs font-bold ${pago.tipo_flujo === 'ingreso' ? 'text-emerald-400' : 'text-white'}`}>
-                                    {pago.tipo_flujo === 'ingreso' ? '+' : ''}{fmt(Number(pago.tipo_iva) > 0 ? pago.importe * (1 + Number(pago.tipo_iva) / 100) : pago.importe, isPrivateMode)}
-                                  </span>
-                                </div>
-                                <button onClick={() => void handleDeletePago(cap.id, partida.id, pago.id)} className="text-zinc-700 hover:text-red-400 transition-colors">
-                                  <X size={11} />
-                                </button>
+                              <div key={pago.id}>
+                                {editingPago === pago.id ? (
+                                  /* Modo edición pago */
+                                  <div className="p-3 rounded-lg bg-zinc-900/80 border border-blue-500/20 space-y-2">
+                                    <div className="flex flex-wrap gap-2 items-end">
+                                      <div>
+                                        <label className="field-label">Descripción</label>
+                                        <input className="field-input w-36" placeholder="Ej. Certificación 1" value={editPagoDesc} onChange={e => setEditPagoDesc(e.target.value)} autoFocus />
+                                      </div>
+                                      <div>
+                                        <label className="field-label">Base €</label>
+                                        <input className="field-input w-24" type="number" value={editPagoImporte} onChange={e => setEditPagoImporte(e.target.value)} />
+                                      </div>
+                                      <div>
+                                        <label className="field-label">IVA</label>
+                                        <select className="field-input w-20" value={editPagoIva} onChange={e => setEditPagoIva(Number(e.target.value) as 0|4|10|21)}>
+                                          <option value={0}>Sin IVA</option>
+                                          <option value={4}>4%</option>
+                                          <option value={10}>10%</option>
+                                          <option value={21}>21%</option>
+                                        </select>
+                                      </div>
+                                      <div>
+                                        <label className="field-label">Fecha</label>
+                                        <input className="field-input w-32" type="date" value={editPagoFecha} onChange={e => setEditPagoFecha(e.target.value)} />
+                                      </div>
+                                      <div>
+                                        <label className="field-label">Tipo</label>
+                                        <select className="field-input w-24" value={editPagoTipo} onChange={e => setEditPagoTipo(e.target.value as 'gasto'|'ingreso')}>
+                                          <option value="gasto">Gasto</option>
+                                          <option value="ingreso">Ingreso</option>
+                                        </select>
+                                      </div>
+                                      <div className="flex gap-1">
+                                        <button onClick={() => void handleSavePago(cap.id, partida.id, pago.id)} disabled={saving} className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-colors">
+                                          <Save size={12} />
+                                        </button>
+                                        <button onClick={() => setEditingPago(null)} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
+                                          <X size={12} />
+                                        </button>
+                                      </div>
+                                    </div>
+                                    {editPagoImporte && editPagoIva > 0 && (
+                                      <div className="flex items-center gap-3 px-3 py-1.5 rounded bg-amber-500/5 border border-amber-500/15">
+                                        <span className="text-[10px] text-zinc-500">Base:</span>
+                                        <span className="text-xs font-bold text-zinc-300">{fmt(parseFloat(editPagoImporte || '0'), false)}</span>
+                                        <span className="text-[10px] text-zinc-500">IVA {editPagoIva}%:</span>
+                                        <span className="text-xs font-bold text-amber-400">{fmt(parseFloat(editPagoImporte || '0') * editPagoIva / 100, false)}</span>
+                                        <span className="text-[10px] text-zinc-500">Total caja:</span>
+                                        <span className="text-sm font-black text-white">{fmt(parseFloat(editPagoImporte || '0') * (1 + editPagoIva / 100), false)}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  /* Modo vista pago */
+                                  <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-zinc-900/60 group">
+                                    <button
+                                      onClick={() => void handleTogglePago(cap.id, partida.id, pago)}
+                                      className={`shrink-0 transition-colors ${pago.estado === 'pagado' ? 'text-emerald-400' : 'text-zinc-600 hover:text-zinc-400'}`}
+                                    >
+                                      <CheckCircle2 size={14} />
+                                    </button>
+                                    <div className="flex-1 min-w-0">
+                                      <span className={`text-xs ${pago.estado === 'pagado' ? 'line-through text-zinc-600' : 'text-zinc-300'}`}>
+                                        {pago.descripcion ?? 'Pago'}
+                                      </span>
+                                      <span className="text-[10px] text-zinc-600 ml-2">{fmtDate(pago.fecha_prevista)}</span>
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      {Number(pago.tipo_iva) > 0 && (
+                                        <span className="text-[10px] text-zinc-500">
+                                          {fmt(pago.importe, isPrivateMode)} + IVA {pago.tipo_iva}%
+                                        </span>
+                                      )}
+                                      {Number(pago.tipo_iva) > 0 && (
+                                        <span className="text-[9px] font-black text-amber-400/80 bg-amber-500/8 border border-amber-500/15 px-1.5 py-0.5 rounded">
+                                          Total {fmt(pago.importe * (1 + Number(pago.tipo_iva) / 100), isPrivateMode)}
+                                        </span>
+                                      )}
+                                      <span className={`text-xs font-bold ${pago.tipo_flujo === 'ingreso' ? 'text-emerald-400' : 'text-white'}`}>
+                                        {pago.tipo_flujo === 'ingreso' ? '+' : ''}{fmt(Number(pago.tipo_iva) > 0 ? pago.importe * (1 + Number(pago.tipo_iva) / 100) : pago.importe, isPrivateMode)}
+                                      </span>
+                                    </div>
+                                    <button onClick={() => startEditPago(pago)} className="opacity-0 group-hover:opacity-100 p-1 text-zinc-600 hover:text-blue-400 transition-all">
+                                      <Pencil size={11} />
+                                    </button>
+                                    <button onClick={() => void handleDeletePago(cap.id, partida.id, pago.id)} className="opacity-0 group-hover:opacity-100 text-zinc-600 hover:text-red-400 transition-all">
+                                      <X size={11} />
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             ))}
                           </div>
