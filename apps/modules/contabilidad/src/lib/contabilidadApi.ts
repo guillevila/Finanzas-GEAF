@@ -136,7 +136,10 @@ export async function updateFacturaRecibida(
     { ...data, updated_at: new Date().toISOString() });
 }
 
-export async function deleteFacturaRecibida(id: string): Promise<void> {
+export async function deleteFacturaRecibida(id: string, presupuestoPagoId?: string | null): Promise<void> {
+  if (presupuestoPagoId) {
+    await req('DELETE', `presupuesto_pagos?id=eq.${encodeURIComponent(presupuestoPagoId)}`).catch(() => {});
+  }
   await req<void>('DELETE', `facturas_recibidas?id=eq.${encodeURIComponent(id)}`);
 }
 

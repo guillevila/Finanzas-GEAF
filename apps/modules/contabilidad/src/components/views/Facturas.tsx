@@ -309,8 +309,9 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
   };
 
   const handleDelete = async (id: string) => {
+    const factura = facturas.find(f => f.id === id);
     try {
-      await deleteFacturaRecibida(id);
+      await deleteFacturaRecibida(id, factura?.presupuesto_pago_id);
       setFacturas(prev => prev.filter(f => f.id !== id));
       if (selected?.id === id) setSelected(null);
     } catch { /* silently */ }
