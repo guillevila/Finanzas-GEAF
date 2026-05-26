@@ -17,18 +17,72 @@ import {
 // ── PGC catalog ───────────────────────────────────────────────────────────────
 
 const CUENTAS_GASTO = [
-  { codigo: '600', descripcion: 'Compras de mercancías' },
-  { codigo: '621', descripcion: 'Arrendamientos' },
+  // ── Compras y aprovisionamientos (60) ────────────────────────────────────
+  { codigo: '600', descripcion: 'Compras de mercaderías' },
+  { codigo: '601', descripcion: 'Compras de materias primas' },
+  { codigo: '602', descripcion: 'Compras de otros aprovisionamientos' },
+  { codigo: '607', descripcion: 'Trabajos realizados por otras empresas' },
+  // ── Variación de existencias (61) ─────────────────────────────────────────
+  { codigo: '610', descripcion: 'Variación de existencias de mercaderías' },
+  { codigo: '611', descripcion: 'Variación de existencias de materias primas' },
+  // ── Servicios exteriores (62) ─────────────────────────────────────────────
+  { codigo: '620', descripcion: 'Gastos de I+D del ejercicio' },
+  { codigo: '621', descripcion: 'Arrendamientos y cánones' },
   { codigo: '622', descripcion: 'Reparaciones y conservación' },
-  { codigo: '623', descripcion: 'Servicios profesionales independientes' },
+  { codigo: '623', descripcion: 'Servicios de profesionales independientes' },
+  { codigo: '624', descripcion: 'Transportes' },
   { codigo: '625', descripcion: 'Primas de seguros' },
-  { codigo: '626', descripcion: 'Servicios bancarios' },
-  { codigo: '627', descripcion: 'Publicidad y propaganda' },
+  { codigo: '626', descripcion: 'Servicios bancarios y similares' },
+  { codigo: '627', descripcion: 'Publicidad, propaganda y relaciones públicas' },
   { codigo: '628', descripcion: 'Suministros' },
   { codigo: '629', descripcion: 'Otros servicios' },
+  // ── Tributos (63) ─────────────────────────────────────────────────────────
+  { codigo: '630', descripcion: 'Impuesto sobre beneficios' },
   { codigo: '631', descripcion: 'Otros tributos' },
-  { codigo: '641', descripcion: 'Sueldos y salarios' },
-  { codigo: '642', descripcion: 'Seguridad Social empresa' },
+  { codigo: '634', descripcion: 'Ajustes negativos en la imposición indirecta' },
+  { codigo: '636', descripcion: 'Devolución de impuestos' },
+  // ── Gastos de personal (64) ───────────────────────────────────────────────
+  { codigo: '640', descripcion: 'Sueldos y salarios' },
+  { codigo: '641', descripcion: 'Indemnizaciones' },
+  { codigo: '642', descripcion: 'Seguridad Social a cargo de la empresa' },
+  { codigo: '643', descripcion: 'Retribuciones a largo plazo — aportación definida' },
+  { codigo: '644', descripcion: 'Retribuciones a largo plazo — prestación definida' },
+  { codigo: '649', descripcion: 'Otros gastos sociales' },
+  // ── Otros gastos de gestión (65) ──────────────────────────────────────────
+  { codigo: '650', descripcion: 'Pérdidas de créditos comerciales incobrables' },
+  { codigo: '651', descripcion: 'Resultados de operaciones en común' },
+  { codigo: '659', descripcion: 'Otras pérdidas en gestión corriente' },
+  // ── Gastos financieros (66) ───────────────────────────────────────────────
+  { codigo: '660', descripcion: 'Gastos financieros por actualización de provisiones' },
+  { codigo: '661', descripcion: 'Intereses de obligaciones y bonos' },
+  { codigo: '662', descripcion: 'Intereses de deudas' },
+  { codigo: '663', descripcion: 'Pérdidas por valoración de instrumentos financieros' },
+  { codigo: '664', descripcion: 'Dividendos de participaciones consideradas pasivos' },
+  { codigo: '665', descripcion: 'Intereses por descuento de efectos y factoring' },
+  { codigo: '666', descripcion: 'Pérdidas en participaciones y valores de deuda' },
+  { codigo: '667', descripcion: 'Pérdidas de créditos' },
+  { codigo: '668', descripcion: 'Diferencias negativas de cambio' },
+  { codigo: '669', descripcion: 'Otros gastos financieros' },
+  // ── Pérdidas procedentes de activos no corrientes (67) ───────────────────
+  { codigo: '671', descripcion: 'Pérdidas del inmovilizado material' },
+  { codigo: '672', descripcion: 'Pérdidas de inversiones inmobiliarias' },
+  { codigo: '673', descripcion: 'Pérdidas de activos intangibles' },
+  { codigo: '678', descripcion: 'Gastos excepcionales' },
+  // ── Dotaciones para amortizaciones (68) ──────────────────────────────────
+  { codigo: '680', descripcion: 'Amortización del inmovilizado intangible' },
+  { codigo: '681', descripcion: 'Amortización del inmovilizado material' },
+  { codigo: '682', descripcion: 'Amortización de inversiones inmobiliarias' },
+  // ── Pérdidas por deterioro (69) ───────────────────────────────────────────
+  { codigo: '690', descripcion: 'Deterioro del inmovilizado intangible' },
+  { codigo: '691', descripcion: 'Deterioro del inmovilizado material' },
+  { codigo: '692', descripcion: 'Deterioro de inversiones inmobiliarias' },
+  { codigo: '693', descripcion: 'Deterioro de existencias' },
+  { codigo: '694', descripcion: 'Deterioro de créditos por operaciones comerciales' },
+  { codigo: '695', descripcion: 'Dotaciones a las provisiones' },
+  { codigo: '696', descripcion: 'Deterioro de participaciones a largo plazo' },
+  { codigo: '697', descripcion: 'Deterioro de créditos a largo plazo' },
+  { codigo: '698', descripcion: 'Deterioro de participaciones a corto plazo' },
+  { codigo: '699', descripcion: 'Deterioro de créditos a corto plazo' },
 ];
 
 const TIPOS_IVA = [
@@ -49,16 +103,20 @@ const TIPOS_OPERACION: { value: TipoOperacion; label: string }[] = [
 
 function sugerirCuenta(concepto: string, proveedor: string): string {
   const t = (concepto + ' ' + proveedor).toLowerCase();
-  if (/arrendamiento|alquiler/.test(t))                           return '621';
-  if (/reparaci|reforma|obra|mantenimiento/.test(t))              return '622';
-  if (/notari|abogad|asesor|gestor|consultor|honorario/.test(t))  return '623';
-  if (/seguro/.test(t))                                           return '625';
-  if (/banco|comisi[oó]n|custodia/.test(t))                       return '626';
-  if (/publicidad|marketing/.test(t))                             return '627';
-  if (/agua|luz|electricidad|gas|suministro/.test(t))             return '628';
-  if (/material|construcci|sanitar/.test(t))                      return '600';
-  if (/impuesto|tasa|tributo/.test(t))                            return '631';
-  if (/sueldo|n[oó]mina|salario/.test(t))                        return '641';
+  if (/arrendamiento|alquiler|c[aá]non/.test(t))                      return '621';
+  if (/reparaci|reforma|obra|mantenimiento|rehabilitaci/.test(t))      return '622';
+  if (/notari|abogad|asesor|gestor|consultor|honorario|arquitecto|ingenier|aparejador/.test(t)) return '623';
+  if (/transporte|mensajer[ií]a|envio|env[ií]o|log[ií]stica/.test(t)) return '624';
+  if (/seguro/.test(t))                                                return '625';
+  if (/banco|comisi[oó]n|custodia|financier|interés|inter[eé]s/.test(t)) return '626';
+  if (/publicidad|marketing|propaganda|relaciones p[uú]blicas/.test(t)) return '627';
+  if (/agua|luz|electricidad|gas|suministro|energ[ií]a|tel[eé]fono|internet/.test(t)) return '628';
+  if (/impuesto|ibi|tasa|tributo|licencia|gravamen/.test(t))           return '631';
+  if (/sueldo|n[oó]mina|salario/.test(t))                             return '640';
+  if (/indemnizaci/.test(t))                                           return '641';
+  if (/seguridad social|ss |cotizaci/.test(t))                         return '642';
+  if (/amortizaci[oó]n|depreciac/.test(t))                            return '681';
+  if (/material|suministro|mercanc[ií]a|producto/.test(t))            return '600';
   return '629';
 }
 
@@ -176,25 +234,36 @@ function Field({
 // ── Select Field — portal-based (evita fondo blanco en Chrome/Windows) ────────
 
 function SelectField({
-  label, value, onChange, options, disabled = false, hint,
+  label, value, onChange, options, disabled = false, hint, searchable = false,
 }: {
   label: string; value: string; onChange: (v: string) => void;
   options: { value: string; label: string }[];
-  disabled?: boolean; hint?: string | undefined;
+  disabled?: boolean; hint?: string | undefined; searchable?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const [pos, setPos]   = useState({ top: 0, left: 0, width: 0 });
-  const btnRef          = useRef<HTMLButtonElement>(null);
-  const selectedLabel   = options.find(o => o.value === value)?.label ?? '';
+  const [open, setOpen]       = useState(false);
+  const [q, setQ]             = useState('');
+  const [pos, setPos]         = useState({ top: 0, left: 0, width: 0 });
+  const btnRef                = useRef<HTMLButtonElement>(null);
+  const searchRef             = useRef<HTMLInputElement>(null);
+  const selectedLabel         = options.find(o => o.value === value)?.label ?? '';
+
+  const filtered = searchable && q
+    ? options.filter(o => o.label.toLowerCase().includes(q.toLowerCase()) || o.value.includes(q))
+    : options;
 
   function openMenu() {
     if (disabled || !btnRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
-    const menuH = Math.min(options.length * 36 + 8, 280);
+    const menuH = Math.min(filtered.length * 36 + (searchable ? 44 : 0) + 8, 320);
     const top = (window.innerHeight - r.bottom) < menuH ? r.top - menuH - 4 : r.bottom + 4;
     setPos({ top, left: r.left, width: r.width });
+    setQ('');
     setOpen(true);
   }
+
+  useEffect(() => {
+    if (open && searchable) setTimeout(() => searchRef.current?.focus(), 10);
+  }, [open, searchable]);
 
   useEffect(() => {
     if (!open) return;
@@ -227,21 +296,38 @@ function SelectField({
           <div className="fixed inset-0 z-[9998]" onMouseDown={() => setOpen(false)} />
           <div
             style={{ top: pos.top, left: pos.left, width: pos.width }}
-            className="fixed z-[9999] bg-zinc-900 border border-white/10 rounded-lg shadow-2xl overflow-y-auto max-h-[280px] py-1"
+            className="fixed z-[9999] bg-zinc-900 border border-white/10 rounded-lg shadow-2xl flex flex-col max-h-[320px]"
           >
-            {options.map(o => (
-              <button
-                key={o.value}
-                type="button"
-                onMouseDown={e => { e.stopPropagation(); onChange(o.value); setOpen(false); }}
-                className={`w-full text-left px-3 py-2 text-sm transition-colors
-                  ${o.value === value
-                    ? 'bg-white/[0.08] text-white font-medium'
-                    : 'text-zinc-300 hover:bg-white/[0.04] hover:text-white'}`}
-              >
-                {o.label}
-              </button>
-            ))}
+            {searchable && (
+              <div className="px-2 pt-2 pb-1 shrink-0">
+                <input
+                  ref={searchRef}
+                  type="text"
+                  value={q}
+                  onChange={e => setQ(e.target.value)}
+                  onMouseDown={e => e.stopPropagation()}
+                  placeholder="Buscar cuenta..."
+                  className="w-full px-2.5 py-1.5 bg-zinc-800 border border-white/[0.08] rounded-md text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-white/20"
+                />
+              </div>
+            )}
+            <div className="overflow-y-auto flex-1 py-1">
+              {filtered.length === 0 ? (
+                <p className="px-3 py-2 text-xs text-zinc-600">Sin resultados</p>
+              ) : filtered.map(o => (
+                <button
+                  key={o.value}
+                  type="button"
+                  onMouseDown={e => { e.stopPropagation(); onChange(o.value); setOpen(false); setQ(''); }}
+                  className={`w-full text-left px-3 py-2 text-sm transition-colors
+                    ${o.value === value
+                      ? 'bg-white/[0.08] text-white font-medium'
+                      : 'text-zinc-300 hover:bg-white/[0.04] hover:text-white'}`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
           </div>
         </>,
         document.body,
@@ -802,6 +888,7 @@ export function FacturaReviewPanel({
             options={CUENTAS_GASTO.map(cc => ({ value: cc.codigo, label: `${cc.codigo} — ${cc.descripcion}` }))}
             disabled={isReadOnly}
             hint={form.cuenta_gasto === sugerida ? 'sugerida por OCR' : undefined}
+            searchable
           />
 
           {/* Tabla minimal */}
