@@ -1,27 +1,32 @@
 /// <reference types="vite/client" />
 import { useState, useEffect, useMemo } from 'react';
 import { formatCurrency } from '@alsari/utils';
-import type { Invoice, InvoiceStatus } from '@alsari/types';
+import type { FacturaRecibida, EstadoFacturaRecibida } from '@alsari/types';
 import {
   Receipt, RefreshCw, AlertTriangle, Search, CheckCircle2,
-  Clock, XCircle, Archive, ChevronRight, Filter,
-  FileText, Building2, Calendar,
+  Clock, XCircle, ChevronRight, Filter,
+  FileText, Building2, Calendar, Link2, Unlink, Loader2,
 } from 'lucide-react';
+import {
+  getFacturas, vincularFacturaAPago, desvincularFactura,
+  searchPagosParaVincular, type PagoParaVincular,
+} from './lib/facturasApi';
 
-const API_URL = ((import.meta.env?.['VITE_API_URL'] as string | undefined) ?? 'http://127.0.0.1:8787') + '/api/invoices';
-
-const STATUS_CONFIG: Record<InvoiceStatus, { label: string; color: string; badge: string; icon: typeof Clock }> = {
-  pending: { label: 'Pendiente', color: 'text-amber-400', badge: 'bg-amber-500/15 border-amber-500/30 text-amber-400', icon: Clock },
-  en_propiedad: { label: 'En Propiedad', color: 'text-blue-400', badge: 'bg-blue-500/15 border-blue-500/30 text-blue-400', icon: Building2 },
-  en_finanzas: { label: 'En Finanzas', color: 'text-purple-400', badge: 'bg-purple-500/15 border-purple-500/30 text-purple-400', icon: FileText },
-  paid: { label: 'Pagada', color: 'text-emerald-400', badge: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400', icon: CheckCircle2 },
-  paid_archived: { label: 'Archivada', color: 'text-zinc-500', badge: 'bg-zinc-800 border-zinc-700 text-zinc-500', icon: Archive },
-  rejected: { label: 'Rechazada', color: 'text-rose-400', badge: 'bg-rose-500/15 border-rose-500/30 text-rose-400', icon: XCircle },
+const STATUS_CONFIG: Record<EstadoFacturaRecibida, {
+  label: string; badge: string; icon: typeof Clock;
+}> = {
+  borrador_ocr:   { label: 'Validación',     badge: 'bg-amber-500/15 border-amber-500/30 text-amber-400',    icon: Clock },
+  revision_javi:  { label: 'Revisión',        badge: 'bg-blue-500/15 border-blue-500/30 text-blue-400',       icon: Building2 },
+  pendiente_pago: { label: 'Pend. pago',      badge: 'bg-violet-500/15 border-violet-500/30 text-violet-400', icon: FileText },
+  pagada:         { label: 'Pagada',          badge: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400', icon: CheckCircle2 },
+  rechazada:      { label: 'Rechazada',       badge: 'bg-rose-500/15 border-rose-500/30 text-rose-400',       icon: XCircle },
 };
 
-const ALL_STATUSES: InvoiceStatus[] = ['pending', 'en_propiedad', 'en_finanzas', 'paid', 'paid_archived', 'rejected'];
+const ALL_STATUSES: EstadoFacturaRecibida[] = [
+  'borrador_ocr', 'revision_javi', 'pendiente_pago', 'pagada', 'rechazada',
+];
 
-function StatusBadge({ status }: { status: InvoiceStatus }) {
+function StatusBadge({ status }: { status: EstadoFacturaRecibida }) {
   const cfg = STATUS_CONFIG[status];
   const Icon = cfg.icon;
   return (
@@ -32,23 +37,132 @@ function StatusBadge({ status }: { status: InvoiceStatus }) {
   );
 }
 
-export function FacturasApp() {
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all');
-  const [selected, setSelected] = useState<Invoice | null>(null);
+function fmtDate(d: string) {
+  return new Date(d).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+}
 
-  const fetchInvoices = async () => {
+// ── Modal vincular factura a pago de presupuesto ──────────────────────────────
+
+function ModalVincular({
+  factura,
+  onVincular,
+  onClose,
+}: {
+  factura: FacturaRecibida;
+  onVincular: (pagoId: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [query, setQuery]   = useState('');
+  const [pagos, setPagos]   = useState<PagoParaVincular[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving]   = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    searchPagosParaVincular()
+      .then(setPagos)
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = query.toLowerCase();
+    if (!q) return pagos;
+    return pagos.filter(p =>
+      p.presupuesto_nombre.toLowerCase().includes(q) ||
+      (p.proyecto_nombre?.toLowerCase().includes(q) ?? false) ||
+      (p.descripcion?.toLowerCase().includes(q) ?? false),
+    );
+  }, [pagos, query]);
+
+  async function handleSelect(pagoId: string) {
+    setSaving(true);
+    await onVincular(pagoId).catch(() => {});
+    setSaving(false);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="w-full max-w-xl bg-zinc-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-white/[0.06] flex items-center gap-3">
+          <Link2 size={16} className="text-blue-400" />
+          <div className="flex-1">
+            <p className="text-sm font-black text-white">Vincular a pago de presupuesto</p>
+            <p className="text-[11px] text-zinc-500">{factura.proveedor_nombre} · {formatCurrency(factura.total_a_pagar)}</p>
+          </div>
+          <button onClick={onClose} className="p-1 text-zinc-500 hover:text-white transition-colors">
+            <XCircle size={16} />
+          </button>
+        </div>
+
+        <div className="px-4 py-3 border-b border-white/[0.04]">
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+            <input
+              type="text"
+              placeholder="Buscar presupuesto o proyecto..."
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              className="w-full pl-9 pr-4 py-2.5 bg-zinc-800/60 border border-white/[0.06] rounded-xl text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/40 transition-all"
+              autoFocus
+            />
+          </div>
+        </div>
+
+        <div className="overflow-y-auto max-h-72">
+          {loading ? (
+            <div className="flex items-center justify-center py-10">
+              <Loader2 size={20} className="animate-spin text-blue-400" />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="py-10 text-center text-zinc-600 text-sm">Sin pagos pendientes sin factura asignada</div>
+          ) : filtered.map(pago => (
+            <button
+              key={pago.id}
+              disabled={saving || pago.factura_recibida_id !== null}
+              onClick={() => void handleSelect(pago.id)}
+              className={`w-full flex items-center gap-3 px-5 py-3.5 text-left border-b border-white/[0.04] transition-colors last:border-0
+                ${pago.factura_recibida_id ? 'opacity-40 cursor-not-allowed' : 'hover:bg-white/[0.03] cursor-pointer'}`}
+            >
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-zinc-200 truncate">{pago.presupuesto_nombre}</p>
+                <p className="text-[11px] text-zinc-500 truncate">
+                  {pago.descripcion ?? 'Sin descripción'} · {fmtDate(pago.fecha_prevista)}
+                  {pago.proyecto_nombre ? ` · ${pago.proyecto_nombre}` : ''}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-sm font-black text-white">{formatCurrency(pago.importe)}</p>
+                {pago.factura_recibida_id && (
+                  <p className="text-[10px] text-zinc-600">ya vinculado</p>
+                )}
+              </div>
+              {saving ? <Loader2 size={14} className="animate-spin text-blue-400 shrink-0" /> : <ChevronRight size={14} className="text-zinc-600 shrink-0" />}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────
+
+export function FacturasApp() {
+  const [facturas, setFacturas]       = useState<FacturaRecibida[]>([]);
+  const [loading, setLoading]         = useState(true);
+  const [error, setError]             = useState(false);
+  const [search, setSearch]           = useState('');
+  const [statusFilter, setStatusFilter] = useState<EstadoFacturaRecibida | 'all'>('all');
+  const [selected, setSelected]       = useState<FacturaRecibida | null>(null);
+  const [modalVincular, setModalVincular] = useState<FacturaRecibida | null>(null);
+
+  const fetchFacturas = async () => {
     setLoading(true);
     setError(false);
     try {
-      const res = await fetch(API_URL);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json() as { success: boolean; data: Invoice[] };
-      if (json.success && Array.isArray(json.data)) setInvoices(json.data);
-      else setError(true);
+      const data = await getFacturas();
+      setFacturas(data);
     } catch {
       setError(true);
     } finally {
@@ -56,25 +170,45 @@ export function FacturasApp() {
     }
   };
 
-  useEffect(() => { void fetchInvoices(); }, []);
+  useEffect(() => { void fetchFacturas(); }, []);
 
-  const filtered = useMemo(() => invoices.filter(inv => {
+  const filtered = useMemo(() => facturas.filter(f => {
     const matchSearch = !search ||
-      inv.provider.toLowerCase().includes(search.toLowerCase()) ||
-      inv.project.toLowerCase().includes(search.toLowerCase()) ||
-      inv.id.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === 'all' || inv.status === statusFilter;
+      f.proveedor_nombre.toLowerCase().includes(search.toLowerCase()) ||
+      (f.numero_factura?.toLowerCase().includes(search.toLowerCase()) ?? false) ||
+      (f.concepto?.toLowerCase().includes(search.toLowerCase()) ?? false) ||
+      (f.proyecto_id_ref?.toLowerCase().includes(search.toLowerCase()) ?? false);
+    const matchStatus = statusFilter === 'all' || f.estado === statusFilter;
     return matchSearch && matchStatus;
-  }), [invoices, search, statusFilter]);
+  }), [facturas, search, statusFilter]);
 
   const summary = useMemo(() => ({
-    total: invoices.length,
-    pending: invoices.filter(i => i.status === 'pending').length,
-    enRevision: invoices.filter(i => i.status === 'en_propiedad' || i.status === 'en_finanzas').length,
-    paid: invoices.filter(i => i.status === 'paid' || i.status === 'paid_archived').length,
-    totalAmount: invoices.reduce((s, i) => s + i.amount, 0),
-    pendingAmount: invoices.filter(i => ['pending', 'en_propiedad', 'en_finanzas'].includes(i.status)).reduce((s, i) => s + i.amount, 0),
-  }), [invoices]);
+    total: facturas.length,
+    pendientes: facturas.filter(f => ['borrador_ocr', 'revision_javi', 'pendiente_pago'].includes(f.estado)).length,
+    pagadas: facturas.filter(f => f.estado === 'pagada').length,
+    totalPendiente: facturas
+      .filter(f => ['borrador_ocr', 'revision_javi', 'pendiente_pago'].includes(f.estado))
+      .reduce((s, f) => s + f.total_a_pagar, 0),
+    vinculadas: facturas.filter(f => f.presupuesto_pago_id !== null).length,
+  }), [facturas]);
+
+  async function handleVincular(facturaId: string, pagoId: string) {
+    await vincularFacturaAPago(facturaId, pagoId);
+    setFacturas(prev => prev.map(f =>
+      f.id === facturaId ? { ...f, presupuesto_pago_id: pagoId } : f,
+    ));
+    setSelected(prev => prev?.id === facturaId ? { ...prev, presupuesto_pago_id: pagoId } : prev);
+    setModalVincular(null);
+  }
+
+  async function handleDesvincular(factura: FacturaRecibida) {
+    if (!factura.presupuesto_pago_id) return;
+    await desvincularFactura(factura.id, factura.presupuesto_pago_id);
+    setFacturas(prev => prev.map(f =>
+      f.id === factura.id ? { ...f, presupuesto_pago_id: null } : f,
+    ));
+    setSelected(prev => prev?.id === factura.id ? { ...prev, presupuesto_pago_id: null } : prev);
+  }
 
   if (loading) {
     return (
@@ -92,7 +226,7 @@ export function FacturasApp() {
           <p className="text-white font-black text-xl">Error de conexión</p>
           <p className="text-zinc-500 text-sm">No se pudo cargar la lista de facturas.</p>
           <button
-            onClick={() => { void fetchInvoices(); }}
+            onClick={() => { void fetchFacturas(); }}
             className="flex items-center gap-2 mx-auto px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all"
           >
             <RefreshCw size={16} /> Reintentar
@@ -104,6 +238,14 @@ export function FacturasApp() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      {modalVincular && (
+        <ModalVincular
+          factura={modalVincular}
+          onVincular={(pagoId) => handleVincular(modalVincular.id, pagoId)}
+          onClose={() => setModalVincular(null)}
+        />
+      )}
+
       <header className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-xl border-b border-white/5 px-8 py-5">
         <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">
           <span>ALSARI CAPITAL</span>
@@ -121,9 +263,9 @@ export function FacturasApp() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: 'Total Facturas', value: String(summary.total), sub: 'en el sistema', color: 'text-white' },
-            { label: 'Pendientes de Revisión', value: String(summary.pending + summary.enRevision), sub: formatCurrency(summary.pendingAmount), color: 'text-amber-400' },
-            { label: 'Pagadas', value: String(summary.paid), sub: 'completadas', color: 'text-emerald-400' },
-            { label: 'Importe Total', value: formatCurrency(summary.totalAmount), sub: 'todas las facturas', color: 'text-blue-400' },
+            { label: 'Pendientes', value: String(summary.pendientes), sub: formatCurrency(summary.totalPendiente), color: 'text-amber-400' },
+            { label: 'Pagadas', value: String(summary.pagadas), sub: 'completadas', color: 'text-emerald-400' },
+            { label: 'Vinculadas a presupuesto', value: String(summary.vinculadas), sub: 'de ' + String(summary.total), color: 'text-blue-400' },
           ].map(({ label, value, sub, color }) => (
             <div key={label} className="glass-panel rounded-2xl p-5">
               <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">{label}</p>
@@ -139,7 +281,7 @@ export function FacturasApp() {
             <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
             <input
               type="text"
-              placeholder="Buscar por proveedor, proyecto o ID..."
+              placeholder="Buscar por proveedor, concepto, proyecto..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="w-full pl-12 pr-4 py-3 bg-zinc-900/60 border border-white/10 rounded-2xl text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/40 transition-all font-medium"
@@ -149,7 +291,7 @@ export function FacturasApp() {
             <Filter size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
             <select
               value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value as InvoiceStatus | 'all')}
+              onChange={e => setStatusFilter(e.target.value as EstadoFacturaRecibida | 'all')}
               className="appearance-none pl-9 pr-8 py-3 bg-zinc-900/60 border border-white/10 rounded-2xl text-sm font-bold text-zinc-200 focus:outline-none focus:border-blue-500/40 transition-all cursor-pointer"
             >
               <option value="all">Todos los estados</option>
@@ -161,11 +303,11 @@ export function FacturasApp() {
         </div>
 
         {/* Invoice list */}
-        {invoices.length === 0 ? (
+        {facturas.length === 0 ? (
           <div className="glass-panel rounded-2xl p-16 text-center">
             <Receipt size={48} className="text-zinc-700 mx-auto mb-4" />
             <p className="text-zinc-500 font-black uppercase tracking-widest text-sm">Sin facturas registradas</p>
-            <p className="text-zinc-700 text-xs mt-2">El servidor no devolvió facturas en este momento.</p>
+            <p className="text-zinc-700 text-xs mt-2">Las facturas recibidas aparecerán aquí tras importarlas en Contabilidad.</p>
           </div>
         ) : (
           <div className="glass-panel rounded-2xl overflow-hidden border border-white/5">
@@ -173,43 +315,59 @@ export function FacturasApp() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-white/[0.02] border-b border-white/5">
-                    {['ID', 'Fecha', 'Proveedor', 'Proyecto', 'Importe', 'Estado', ''].map(h => (
-                      <th key={h} className="px-6 py-4 text-[10px] font-black text-zinc-500 uppercase tracking-widest whitespace-nowrap">{h}</th>
+                    {['Fecha', 'Proveedor', 'Nº Factura', 'Proyecto', 'Total a pagar', 'Estado', 'Presupuesto', ''].map(h => (
+                      <th key={h} className="px-5 py-4 text-[10px] font-black text-zinc-500 uppercase tracking-widest whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.02]">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-6 py-16 text-center text-zinc-600 font-bold">
+                      <td colSpan={8} className="px-6 py-16 text-center text-zinc-600 font-bold">
                         No se encontraron facturas con estos filtros
                       </td>
                     </tr>
-                  ) : filtered.map(inv => (
+                  ) : filtered.map(f => (
                     <tr
-                      key={inv.id}
-                      onClick={() => setSelected(inv === selected ? null : inv)}
-                      className={`group cursor-pointer transition-colors ${selected?.id === inv.id ? 'bg-blue-500/5' : 'hover:bg-white/[0.02]'}`}
+                      key={f.id}
+                      onClick={() => setSelected(f === selected ? null : f)}
+                      className={`group cursor-pointer transition-colors ${selected?.id === f.id ? 'bg-blue-500/5' : 'hover:bg-white/[0.02]'}`}
                     >
-                      <td className="px-6 py-4 font-mono text-xs text-zinc-400">{inv.id}</td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-4">
                         <div className="flex items-center gap-1.5 text-sm text-zinc-400">
                           <Calendar size={12} className="text-zinc-600" />
-                          {new Date(inv.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          {fmtDate(f.fecha_factura)}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-4">
                         <span className="text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
-                          {inv.provider}
+                          {f.proveedor_nombre}
                         </span>
+                        {f.concepto && <p className="text-[11px] text-zinc-600 truncate max-w-[200px]">{f.concepto}</p>}
                       </td>
-                      <td className="px-6 py-4 text-sm text-zinc-400">{inv.project}</td>
-                      <td className="px-6 py-4 font-mono text-sm font-black text-white">{formatCurrency(inv.amount)}</td>
-                      <td className="px-6 py-4">
-                        <StatusBadge status={inv.status} />
+                      <td className="px-5 py-4 font-mono text-xs text-zinc-500">
+                        {f.numero_factura ?? '—'}
                       </td>
-                      <td className="px-6 py-4">
-                        <ChevronRight size={16} className={`transition-colors ${selected?.id === inv.id ? 'text-blue-400 rotate-90' : 'text-zinc-700 group-hover:text-zinc-400'}`} />
+                      <td className="px-5 py-4 text-xs text-zinc-500">
+                        {f.proyecto_id_ref ?? '—'}
+                      </td>
+                      <td className="px-5 py-4 font-mono text-sm font-black text-white">
+                        {formatCurrency(f.total_a_pagar)}
+                      </td>
+                      <td className="px-5 py-4">
+                        <StatusBadge status={f.estado} />
+                      </td>
+                      <td className="px-5 py-4">
+                        {f.presupuesto_pago_id ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">
+                            <Link2 size={9} /> Vinculada
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-zinc-700">—</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-4">
+                        <ChevronRight size={16} className={`transition-colors ${selected?.id === f.id ? 'text-blue-400 rotate-90' : 'text-zinc-700 group-hover:text-zinc-400'}`} />
                       </td>
                     </tr>
                   ))}
@@ -222,23 +380,46 @@ export function FacturasApp() {
         {/* Detail drawer */}
         {selected && (
           <div className="glass-panel rounded-2xl p-6 border border-blue-500/20 bg-blue-500/5 space-y-4">
-            <div className="flex items-start justify-between">
+            <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Detalle Factura</p>
-                <h3 className="text-lg font-black text-white">{selected.provider}</h3>
-                <p className="text-sm text-zinc-400">{selected.project}</p>
+                <h3 className="text-lg font-black text-white">{selected.proveedor_nombre}</h3>
+                {selected.proveedor_nif && (
+                  <p className="text-xs text-zinc-500 font-mono">{selected.proveedor_nif}</p>
+                )}
+                {selected.concepto && (
+                  <p className="text-sm text-zinc-400 mt-0.5">{selected.concepto}</p>
+                )}
               </div>
-              <div className="text-right">
-                <p className="text-2xl font-black text-white">{formatCurrency(selected.amount)}</p>
-                <p className="text-xs text-zinc-500 mt-0.5">{new Date(selected.date).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+              <div className="text-right shrink-0">
+                <p className="text-[10px] text-zinc-600 uppercase tracking-widest mb-0.5">Total a pagar</p>
+                <p className="text-2xl font-black text-white">{formatCurrency(selected.total_a_pagar)}</p>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  Base {formatCurrency(selected.base_imponible)} + IVA {selected.tipo_iva}%
+                </p>
+                {selected.retencion_pct > 0 && (
+                  <p className="text-xs text-amber-400">− Retención {selected.retencion_pct}% = {formatCurrency(selected.retencion_importe)}</p>
+                )}
               </div>
             </div>
+
             <div className="flex items-center gap-3 flex-wrap">
-              <StatusBadge status={selected.status} />
-              <span className="font-mono text-xs text-zinc-600">{selected.id}</span>
-              {selected.fileUrl && (
+              <StatusBadge status={selected.estado} />
+              {selected.numero_factura && (
+                <span className="font-mono text-xs text-zinc-600">Nº {selected.numero_factura}</span>
+              )}
+              <span className="text-xs text-zinc-600">
+                <Calendar size={11} className="inline mr-1" />
+                {fmtDate(selected.fecha_factura)}
+              </span>
+              {selected.fecha_vencimiento && (
+                <span className="text-xs text-zinc-600">
+                  Vence: {fmtDate(selected.fecha_vencimiento)}
+                </span>
+              )}
+              {selected.archivo_url && (
                 <a
-                  href={selected.fileUrl}
+                  href={selected.archivo_url}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-1.5 text-xs font-bold text-blue-400 hover:text-blue-300 transition-colors"
@@ -247,17 +428,44 @@ export function FacturasApp() {
                 </a>
               )}
             </div>
-            {selected.rejectionReason && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                <p className="text-[10px] font-black text-rose-400 uppercase tracking-widest mb-1">Motivo de Rechazo</p>
-                <p className="text-sm text-rose-300">{selected.rejectionReason}</p>
+
+            {/* Vinculación a presupuesto */}
+            <div className="pt-3 border-t border-white/[0.06]">
+              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Vinculación a presupuesto</p>
+              {selected.presupuesto_pago_id ? (
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                    <Link2 size={13} className="text-blue-400" />
+                    <span className="text-sm text-blue-300 font-bold">Vinculada a pago de presupuesto</span>
+                  </div>
+                  <button
+                    onClick={() => void handleDesvincular(selected)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all"
+                  >
+                    <Unlink size={12} /> Desvincular
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setModalVincular(selected)}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 text-sm font-bold hover:bg-blue-600/30 transition-colors"
+                >
+                  <Link2 size={14} /> Asignar a pago de presupuesto
+                </button>
+              )}
+            </div>
+
+            {selected.notas && (
+              <div className="p-3 rounded-xl bg-zinc-800/40 border border-white/[0.04]">
+                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Notas</p>
+                <p className="text-sm text-zinc-400">{selected.notas}</p>
               </div>
             )}
           </div>
         )}
 
         <div className="text-center text-[10px] font-mono text-zinc-700 pt-4">
-          Mostrando {filtered.length} de {invoices.length} facturas
+          Mostrando {filtered.length} de {facturas.length} facturas
         </div>
       </main>
     </div>

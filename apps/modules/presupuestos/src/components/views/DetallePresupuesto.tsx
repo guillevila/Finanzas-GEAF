@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft, Plus, Trash2, ChevronDown, ChevronRight,
-  CheckCircle2, Save, X, Calendar, Pencil,
+  CheckCircle2, Save, X, Calendar, Pencil, Link2, Unlink, Search, Loader2,
 } from 'lucide-react';
 import type {
   Presupuesto, PresupuestoCapitulo, PresupuestoPartida, PresupuestoPago,
@@ -13,10 +13,115 @@ import {
   updatePresupuesto, updatePartida, updatePago,
   deleteCapitulo, deletePartida, deletePago,
 } from '../../lib/presupuestosApi';
+import { searchFacturasParaVincular, vincularPagoAFactura, desvincularPago, type FacturaParaVincular } from '../../lib/facturasLink';
 
 function fmt(n: number, priv: boolean) {
   if (priv) return '•••• €';
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+}
+
+function fmtEur(n: number) {
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+}
+
+// ── Modal vincular pago a factura recibida (Option A) ─────────────────────────
+
+function ModalVincularFactura({
+  pago,
+  onVincular,
+  onClose,
+}: {
+  pago: PresupuestoPago;
+  onVincular: (facturaId: string) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery]     = useState('');
+  const [facturas, setFacturas] = useState<FacturaParaVincular[]>([]);
+  const [loading, setLoading]   = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    searchFacturasParaVincular()
+      .then(setFacturas)
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = query.toLowerCase();
+    if (!q) return facturas;
+    return facturas.filter(f =>
+      f.proveedor_nombre.toLowerCase().includes(q) ||
+      (f.numero_factura?.toLowerCase().includes(q) ?? false) ||
+      (f.concepto?.toLowerCase().includes(q) ?? false),
+    );
+  }, [facturas, query]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="w-full max-w-xl bg-zinc-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-white/[0.06] flex items-center gap-3">
+          <Link2 size={16} className="text-blue-400" />
+          <div className="flex-1">
+            <p className="text-sm font-black text-white">Vincular factura recibida</p>
+            <p className="text-[11px] text-zinc-500">
+              Pago {pago.descripcion ?? 'sin descripción'} · {fmtEur(pago.importe)}
+            </p>
+          </div>
+          <button onClick={onClose} className="p-1 text-zinc-500 hover:text-white transition-colors">
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="px-4 py-3 border-b border-white/[0.04]">
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+            <input
+              type="text"
+              placeholder="Buscar por proveedor, Nº factura, concepto..."
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              className="w-full pl-9 pr-4 py-2.5 bg-zinc-800/60 border border-white/[0.06] rounded-xl text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/40 transition-all"
+              autoFocus
+            />
+          </div>
+        </div>
+
+        <div className="overflow-y-auto max-h-72">
+          {loading ? (
+            <div className="flex items-center justify-center py-10">
+              <Loader2 size={20} className="animate-spin text-blue-400" />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="py-10 text-center text-zinc-600 text-sm">Sin facturas recibidas disponibles sin pago asignado</div>
+          ) : filtered.map(f => (
+            <button
+              key={f.id}
+              disabled={f.presupuesto_pago_id !== null}
+              onClick={() => onVincular(f.id)}
+              className={`w-full flex items-center gap-3 px-5 py-3.5 text-left border-b border-white/[0.04] transition-colors last:border-0
+                ${f.presupuesto_pago_id ? 'opacity-40 cursor-not-allowed' : 'hover:bg-white/[0.03] cursor-pointer'}`}
+            >
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-zinc-200 truncate">{f.proveedor_nombre}</p>
+                <p className="text-[11px] text-zinc-500 truncate">
+                  {f.numero_factura ? `Nº ${f.numero_factura} · ` : ''}{f.fecha_factura}
+                  {f.concepto ? ` · ${f.concepto}` : ''}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-sm font-black text-white">{fmtEur(f.total_a_pagar)}</p>
+                {f.presupuesto_pago_id && (
+                  <p className="text-[10px] text-zinc-600">ya vinculada</p>
+                )}
+              </div>
+              {!f.presupuesto_pago_id && <ChevronRight size={14} className="text-zinc-600 shrink-0" />}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function fmtDate(d: string) {
@@ -75,6 +180,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
   const [editPagoFecha,   setEditPagoFecha]   = useState('');
   const [editPagoTipo,    setEditPagoTipo]    = useState<'gasto'|'ingreso'>('gasto');
   const [saving,          setSaving]          = useState(false);
+  const [modalVincularPago, setModalVincularPago] = useState<PresupuestoPago | null>(null);
 
   async function loadAll() {
     setLoading(true);
@@ -304,6 +410,35 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
     ));
   }
 
+  // ── Vincular factura (Option A) ───────────────────────────────────────────
+
+  async function handleVincularPago(pagoId: string, facturaId: string) {
+    await vincularPagoAFactura(pagoId, facturaId).catch(() => {});
+    setCapitulos(prev => prev.map(c => ({
+      ...c,
+      partidas: c.partidas.map(p => ({
+        ...p,
+        pagos: (p.pagos ?? []).map(pg =>
+          pg.id === pagoId ? { ...pg, factura_recibida_id: facturaId } : pg,
+        ),
+      })),
+    })));
+    setModalVincularPago(null);
+  }
+
+  async function handleDesvincularPago(pagoId: string) {
+    await desvincularPago(pagoId).catch(() => {});
+    setCapitulos(prev => prev.map(c => ({
+      ...c,
+      partidas: c.partidas.map(p => ({
+        ...p,
+        pagos: (p.pagos ?? []).map(pg =>
+          pg.id === pagoId ? { ...pg, factura_recibida_id: null } : pg,
+        ),
+      })),
+    })));
+  }
+
   // ── Totales globales ──────────────────────────────────────────────────────
 
   const allPartidas = capitulos.flatMap(c => c.partidas);
@@ -322,6 +457,13 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {modalVincularPago && (
+        <ModalVincularFactura
+          pago={modalVincularPago}
+          onVincular={(facturaId) => void handleVincularPago(modalVincularPago.id, facturaId)}
+          onClose={() => setModalVincularPago(null)}
+        />
+      )}
 
       {/* Cabecera */}
       <div className="flex items-start gap-4">
@@ -571,7 +713,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                   </div>
                                 ) : (
                                   /* Modo vista pago */
-                                  <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-zinc-900/60 group">
+                                  <div className={`flex items-center gap-3 px-3 py-2 rounded-lg group transition-colors ${pago.factura_recibida_id ? 'bg-blue-500/5 border border-blue-500/10' : 'bg-zinc-900/60'}`}>
                                     <button
                                       onClick={() => void handleTogglePago(cap.id, partida.id, pago)}
                                       className={`shrink-0 transition-colors ${pago.estado === 'pagado' ? 'text-emerald-400' : 'text-zinc-600 hover:text-zinc-400'}`}
@@ -583,6 +725,11 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                         {pago.descripcion ?? 'Pago'}
                                       </span>
                                       <span className="text-[10px] text-zinc-600 ml-2">{fmtDate(pago.fecha_prevista)}</span>
+                                      {pago.factura_recibida_id && (
+                                        <span className="ml-2 text-[9px] font-bold text-blue-400/70 bg-blue-500/10 px-1.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                                          <Link2 size={8} /> factura
+                                        </span>
+                                      )}
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                       {Number(pago.tipo_iva) > 0 && (
@@ -599,6 +746,23 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                         {pago.tipo_flujo === 'ingreso' ? '+' : ''}{fmt(Number(pago.tipo_iva) > 0 ? pago.importe * (1 + Number(pago.tipo_iva) / 100) : pago.importe, isPrivateMode)}
                                       </span>
                                     </div>
+                                    {pago.factura_recibida_id ? (
+                                      <button
+                                        onClick={() => void handleDesvincularPago(pago.id)}
+                                        title="Desvincular factura"
+                                        className="opacity-0 group-hover:opacity-100 p-1 text-blue-500/60 hover:text-rose-400 transition-all"
+                                      >
+                                        <Unlink size={10} />
+                                      </button>
+                                    ) : (
+                                      <button
+                                        onClick={() => setModalVincularPago(pago)}
+                                        title="Vincular factura"
+                                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-600 hover:text-blue-400 transition-all"
+                                      >
+                                        <Link2 size={10} />
+                                      </button>
+                                    )}
                                     <button onClick={() => startEditPago(pago)} className="opacity-0 group-hover:opacity-100 p-1 text-zinc-600 hover:text-blue-400 transition-all">
                                       <Pencil size={11} />
                                     </button>
