@@ -351,6 +351,7 @@ export function FacturaReviewPanel({
 
   async function handleVincularPartida(partida: PartidaParaVincular) {
     setVincularando(true);
+    setError(null);
     try {
       const pago = await crearPagoDesdeFactura(partida, {
         id: factura.id,
@@ -363,10 +364,14 @@ export function FacturaReviewPanel({
         estado: factura.estado,
       });
       setPartidaVinculada(partida);
-      onUpdate({ ...factura, presupuesto_pago_id: pago.id });
       setShowVincular(false);
       setQueryPartidas('');
-    } catch { /* ignore */ }
+      setExpandedGroups(new Set());
+      onUpdate({ ...factura, presupuesto_pago_id: pago.id });
+    } catch (e) {
+      setShowVincular(false);
+      setError(e instanceof Error ? e.message : 'Error al crear el pago en presupuesto');
+    }
     setVincularando(false);
   }
 

@@ -480,9 +480,12 @@ export async function crearPagoDesdeFactura(
       factura_recibida_id: factura.id,
     }),
   });
-  if (!res.ok) throw new Error(`POST presupuesto_pagos: ${res.status}`);
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`POST presupuesto_pagos: ${res.status} — ${txt.slice(0, 300)}`);
+  }
   const rows = await res.json() as PagoCreado[];
-  if (!rows[0]) throw new Error('No se pudo crear el pago');
+  if (!Array.isArray(rows) || !rows[0]?.id) throw new Error('No se pudo crear el pago (respuesta vacía)');
   const pago = rows[0];
 
   // Actualizar factura con el FK inverso
