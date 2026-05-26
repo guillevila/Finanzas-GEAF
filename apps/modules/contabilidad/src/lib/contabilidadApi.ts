@@ -395,6 +395,67 @@ export async function deleteContacto(id: string): Promise<void> {
   await req<void>('DELETE', `contactos?id=eq.${encodeURIComponent(id)}`);
 }
 
+// ── Vinculación factura ↔ pago de presupuesto ─────────────────────────────────
+
+export type PagoPresupuestoResumen = {
+  id: string;
+  descripcion: string | null;
+  importe: number;
+  fecha_prevista: string;
+  presupuesto_nombre: string;
+  proyecto_nombre: string | null;
+  factura_recibida_id: string | null;
+};
+
+export async function searchPagosPresupuesto(query?: string): Promise<PagoPresupuestoResumen[]> {
+  const rows = await req<Array<{
+    id: string;
+    descripcion: string | null;
+    importe: number;
+    fecha_prevista: string;
+    factura_recibida_id: string | null;
+    presupuestos: { nombre: string; proyecto_nombre: string | null } | null;
+  }>>('GET', 'presupuesto_pagos?select=id,descripcion,importe,fecha_prevista,factura_recibida_id,presupuestos!presupuesto_pagos_presupuesto_id_fkey(nombre,proyecto_nombre)&estado=eq.pendiente&order=fecha_prevista.asc&limit=150');
+
+  const results = rows.map(r => ({
+    id: r.id,
+    descripcion: r.descripcion,
+    importe: r.importe,
+    fecha_prevista: r.fecha_prevista,
+    presupuesto_nombre: r.presupuestos?.nombre ?? '—',
+    proyecto_nombre: r.presupuestos?.proyecto_nombre ?? null,
+    factura_recibida_id: r.factura_recibida_id,
+  }));
+
+  if (!query) return results;
+  const q = query.toLowerCase();
+  return results.filter(r =>
+    r.presupuesto_nombre.toLowerCase().includes(q) ||
+    (r.proyecto_nombre?.toLowerCase().includes(q) ?? false) ||
+    (r.descripcion?.toLowerCase().includes(q) ?? false),
+  );
+}
+
+export async function vincularFacturaAPresupuesto(facturaId: string, pagoId: string): Promise<void> {
+  await Promise.all([
+    req('PATCH', `facturas_recibidas?id=eq.${facturaId}`, {
+      presupuesto_pago_id: pagoId,
+      updated_at: new Date().toISOString(),
+    }),
+    req('PATCH', `presupuesto_pagos?id=eq.${pagoId}`, { factura_recibida_id: facturaId }),
+  ]);
+}
+
+export async function desvincularFacturaDePresupuesto(facturaId: string, pagoId: string): Promise<void> {
+  await Promise.all([
+    req('PATCH', `facturas_recibidas?id=eq.${facturaId}`, {
+      presupuesto_pago_id: null,
+      updated_at: new Date().toISOString(),
+    }),
+    req('PATCH', `presupuesto_pagos?id=eq.${pagoId}`, { factura_recibida_id: null }),
+  ]);
+}
+
 // ── Auth: usuario actual ──────────────────────────────────────────────────────
 
 export async function getCurrentUserEmail(): Promise<string | null> {

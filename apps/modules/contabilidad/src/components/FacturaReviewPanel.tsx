@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, CheckCircle, XCircle, Loader2, ChevronDown, ExternalLink, AlertCircle, Info,
-  Building2, UserCheck,
+  Building2, UserCheck, Link2, Unlink, Search,
 } from 'lucide-react';
 import type {
   FacturaRecibida, ConfiguracionContabilidad, RolAprobacion, OcrConfianza,
@@ -10,6 +10,8 @@ import type {
 } from '@alsari/types';
 import {
   avanzarEstadoFactura, registrarCorreccionOcr, insertAsientoBorrador,
+  searchPagosPresupuesto, vincularFacturaAPresupuesto, desvincularFacturaDePresupuesto,
+  type PagoPresupuestoResumen,
 } from '../lib/contabilidadApi';
 
 // ── PGC catalog ───────────────────────────────────────────────────────────────
@@ -301,9 +303,54 @@ export function FacturaReviewPanel({
   const [error, setError]                 = useState<string | null>(null);
   const [rechazando, setRechazando]       = useState(false);
   const [motivoRechazo, setMotivoRechazo] = useState('');
+  const [showVincular, setShowVincular]   = useState(false);
+  const [pagosPresup, setPagosPresup]     = useState<PagoPresupuestoResumen[]>([]);
+  const [loadingPagos, setLoadingPagos]   = useState(false);
+  const [queryPagos, setQueryPagos]       = useState('');
+  const [vincularando, setVincularando]   = useState(false);
+  const [pagoVinculado, setPagoVinculado] = useState<PagoPresupuestoResumen | null>(null);
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
   const sociedadNombre = sociedades?.find(s => s.id === factura.sociedad_id_ref)?.nombre ?? null;
+
+  // Cargar lista de pagos disponibles cuando se abre el modal
+  useEffect(() => {
+    if (!showVincular) return;
+    setLoadingPagos(true);
+    searchPagosPresupuesto()
+      .then(rows => { setPagosPresup(rows); setLoadingPagos(false); })
+      .catch(() => setLoadingPagos(false));
+  }, [showVincular]);
+
+  const pagosFiltered = useMemo(() => {
+    const q = queryPagos.toLowerCase();
+    if (!q) return pagosPresup;
+    return pagosPresup.filter(p =>
+      p.presupuesto_nombre.toLowerCase().includes(q) ||
+      (p.proyecto_nombre?.toLowerCase().includes(q) ?? false) ||
+      (p.descripcion?.toLowerCase().includes(q) ?? false),
+    );
+  }, [pagosPresup, queryPagos]);
+
+  async function handleVincular(pago: PagoPresupuestoResumen) {
+    setVincularando(true);
+    try {
+      await vincularFacturaAPresupuesto(factura.id, pago.id);
+      setPagoVinculado(pago);
+      onUpdate({ ...factura, presupuesto_pago_id: pago.id });
+      setShowVincular(false);
+      setQueryPagos('');
+    } catch { /* ignore */ }
+    setVincularando(false);
+  }
+
+  async function handleDesvincular() {
+    if (!pagoVinculado && !factura.presupuesto_pago_id) return;
+    const pagoId = pagoVinculado?.id ?? factura.presupuesto_pago_id ?? '';
+    await desvincularFacturaDePresupuesto(factura.id, pagoId).catch(() => {});
+    setPagoVinculado(null);
+    onUpdate({ ...factura, presupuesto_pago_id: null });
+  }
 
   const [form, setForm] = useState<DraftForm>({
     sociedad_id_ref:   factura.sociedad_id_ref,
@@ -754,6 +801,113 @@ export function FacturaReviewPanel({
 
           {!isReadOnly && (
             <p className="text-[10px] text-zinc-700">Se creará en Diario Borrador al dar visto bueno.</p>
+          )}
+        </div>
+
+        <hr className="border-white/[0.06]" />
+
+        {/* Vinculación a presupuesto */}
+        <div className="space-y-3">
+          <SectionLabel>Presupuesto</SectionLabel>
+
+          {(pagoVinculado ?? factura.presupuesto_pago_id) ? (
+            <div className="flex items-center gap-3">
+              <div className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-lg bg-blue-500/8 border border-blue-500/15">
+                <Link2 size={12} className="text-blue-400 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-blue-300 truncate">
+                    {pagoVinculado
+                      ? `${pagoVinculado.presupuesto_nombre}${pagoVinculado.proyecto_nombre ? ` · ${pagoVinculado.proyecto_nombre}` : ''}`
+                      : 'Vinculada a pago de presupuesto'
+                    }
+                  </p>
+                  {pagoVinculado && (
+                    <p className="text-[10px] text-blue-400/60">
+                      {pagoVinculado.descripcion ?? 'Pago'} · {new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(pagoVinculado.importe)}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                onClick={() => void handleDesvincular()}
+                className="p-2 text-zinc-600 hover:text-rose-400 transition-colors rounded-md hover:bg-rose-500/10"
+                title="Desvincular"
+              >
+                <Unlink size={13} />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setShowVincular(true)}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border border-dashed border-white/[0.1] text-xs font-medium text-zinc-500 hover:text-blue-400 hover:border-blue-500/30 hover:bg-blue-500/5 transition-all"
+            >
+              <Link2 size={12} /> Asignar a pago de presupuesto
+            </button>
+          )}
+
+          {/* Modal búsqueda de pagos */}
+          {showVincular && createPortal(
+            <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+              <div className="w-full max-w-lg bg-zinc-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-white/[0.06] flex items-center gap-3">
+                  <Link2 size={15} className="text-blue-400 shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-white">Vincular a pago de presupuesto</p>
+                    <p className="text-[11px] text-zinc-500 truncate">{factura.proveedor_nombre} · {fmt(factura.total_a_pagar)}</p>
+                  </div>
+                  <button onClick={() => { setShowVincular(false); setQueryPagos(''); }} className="p-1 text-zinc-600 hover:text-white transition-colors">
+                    <X size={14} />
+                  </button>
+                </div>
+                <div className="px-4 py-3 border-b border-white/[0.04]">
+                  <div className="relative">
+                    <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                    <input
+                      type="text"
+                      placeholder="Buscar presupuesto o proyecto..."
+                      value={queryPagos}
+                      onChange={e => setQueryPagos(e.target.value)}
+                      className="w-full pl-8 pr-4 py-2 bg-zinc-800/60 border border-white/[0.06] rounded-xl text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/40 transition-all"
+                      autoFocus
+                    />
+                  </div>
+                </div>
+                <div className="overflow-y-auto max-h-64">
+                  {loadingPagos ? (
+                    <div className="flex items-center justify-center py-10">
+                      <Loader2 size={18} className="animate-spin text-blue-400" />
+                    </div>
+                  ) : pagosFiltered.length === 0 ? (
+                    <div className="py-10 text-center text-zinc-600 text-sm">Sin pagos pendientes disponibles</div>
+                  ) : pagosFiltered.map(p => (
+                    <button
+                      key={p.id}
+                      disabled={vincularando || p.factura_recibida_id !== null}
+                      onClick={() => void handleVincular(p)}
+                      className={`w-full flex items-center gap-3 px-5 py-3.5 text-left border-b border-white/[0.04] last:border-0 transition-colors
+                        ${p.factura_recibida_id ? 'opacity-40 cursor-not-allowed' : 'hover:bg-white/[0.03] cursor-pointer'}`}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-zinc-200 truncate">{p.presupuesto_nombre}</p>
+                        <p className="text-[11px] text-zinc-500 truncate">
+                          {p.descripcion ?? 'Sin descripción'} · {p.fecha_prevista}
+                          {p.proyecto_nombre ? ` · ${p.proyecto_nombre}` : ''}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-sm font-semibold text-white">{fmt(p.importe)}</p>
+                        {p.factura_recibida_id && <p className="text-[10px] text-zinc-600">ya vinculado</p>}
+                      </div>
+                      {vincularando
+                        ? <Loader2 size={13} className="animate-spin text-blue-400 shrink-0" />
+                        : !p.factura_recibida_id && <ChevronDown size={13} className="text-zinc-600 shrink-0 -rotate-90" />
+                      }
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>,
+            document.body,
           )}
         </div>
 
