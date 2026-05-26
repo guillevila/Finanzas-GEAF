@@ -309,6 +309,7 @@ export function FacturaReviewPanel({
   const [queryPartidas, setQueryPartidas]     = useState('');
   const [vincularando, setVincularando]       = useState(false);
   const [partidaVinculada, setPartidaVinculada] = useState<PartidaParaVincular | null>(null);
+  const [expandedGroups, setExpandedGroups]     = useState<Set<string>>(new Set());
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
   const sociedadNombre = sociedades?.find(s => s.id === factura.sociedad_id_ref)?.nombre ?? null;
@@ -333,6 +334,20 @@ export function FacturaReviewPanel({
       (p.proveedor_esperado?.toLowerCase().includes(q) ?? false),
     );
   }, [partidas, queryPartidas]);
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, { key: string; capitulo: string; presupuesto: string; partidas: PartidaParaVincular[] }>();
+    for (const p of partidasFiltered) {
+      const key = `${p.presupuesto_id}__${p.capitulo_id}`;
+      if (!map.has(key)) map.set(key, { key, capitulo: p.capitulo_nombre, presupuesto: p.presupuesto_nombre, partidas: [] });
+      map.get(key)!.partidas.push(p);
+    }
+    return Array.from(map.values());
+  }, [partidasFiltered]);
+
+  useEffect(() => {
+    setExpandedGroups(queryPartidas ? new Set(grouped.map(g => g.key)) : new Set());
+  }, [queryPartidas, grouped]);
 
   async function handleVincularPartida(partida: PartidaParaVincular) {
     setVincularando(true);
@@ -866,7 +881,7 @@ export function FacturaReviewPanel({
                       {' · '}Se creará un pago en la partida seleccionada
                     </p>
                   </div>
-                  <button onClick={() => { setShowVincular(false); setQueryPartidas(''); }} className="p-1 text-zinc-600 hover:text-white transition-colors">
+                  <button onClick={() => { setShowVincular(false); setQueryPartidas(''); setExpandedGroups(new Set()); }} className="p-1 text-zinc-600 hover:text-white transition-colors">
                     <X size={14} />
                   </button>
                 </div>
@@ -890,32 +905,59 @@ export function FacturaReviewPanel({
                     </div>
                   ) : partidasFiltered.length === 0 ? (
                     <div className="py-10 text-center text-zinc-600 text-sm">Sin partidas disponibles</div>
-                  ) : partidasFiltered.map(p => (
-                    <button
-                      key={p.id}
-                      disabled={vincularando}
-                      onClick={() => void handleVincularPartida(p)}
-                      className="w-full flex items-center gap-3 px-5 py-3.5 text-left border-b border-white/[0.04] last:border-0 hover:bg-white/[0.03] transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-zinc-200 truncate">{p.descripcion}</p>
-                        <p className="text-[11px] text-zinc-500 truncate">
-                          {p.presupuesto_nombre} · {p.capitulo_nombre}
-                          {p.proyecto_nombre ? ` · ${p.proyecto_nombre}` : ''}
-                          {p.proveedor_esperado ? ` · ${p.proveedor_esperado}` : ''}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-sm font-semibold text-white">{fmt(p.importe_presupuestado)}</p>
-                        {p.tipo_iva > 0 && (
-                          <p className="text-[10px] text-amber-400/70">IVA {p.tipo_iva}%</p>
-                        )}
-                      </div>
-                      {vincularando
-                        ? <Loader2 size={13} className="animate-spin text-blue-400 shrink-0" />
-                        : <ChevronDown size={13} className="text-zinc-600 shrink-0 -rotate-90" />
-                      }
-                    </button>
+                  ) : grouped.map(group => (
+                    <div key={group.key} className="border-b border-white/[0.04] last:border-0">
+                      {/* Capítulo header */}
+                      <button
+                        onClick={() => setExpandedGroups(prev => {
+                          const next = new Set(prev);
+                          if (next.has(group.key)) next.delete(group.key); else next.add(group.key);
+                          return next;
+                        })}
+                        className="w-full flex items-center gap-3 px-5 py-3 text-left hover:bg-white/[0.02] transition-colors"
+                      >
+                        <ChevronDown
+                          size={12}
+                          className={`text-zinc-500 shrink-0 transition-transform duration-150 ${expandedGroups.has(group.key) ? '' : '-rotate-90'}`}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-zinc-200">{group.capitulo}</p>
+                          <p className="text-[10px] text-zinc-600 truncate">
+                            {group.presupuesto} · {group.partidas.length} partida{group.partidas.length !== 1 ? 's' : ''}
+                          </p>
+                        </div>
+                      </button>
+                      {/* Partidas expandidas */}
+                      {expandedGroups.has(group.key) && (
+                        <div className="border-t border-white/[0.04]">
+                          {group.partidas.map(p => (
+                            <button
+                              key={p.id}
+                              disabled={vincularando}
+                              onClick={() => void handleVincularPartida(p)}
+                              className="w-full flex items-center gap-3 pl-11 pr-5 py-3 text-left border-b border-white/[0.03] last:border-0 hover:bg-blue-500/5 hover:border-blue-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-zinc-200 truncate">{p.descripcion}</p>
+                                {p.proveedor_esperado && (
+                                  <p className="text-[10px] text-zinc-600 truncate">{p.proveedor_esperado}</p>
+                                )}
+                              </div>
+                              <div className="shrink-0 text-right">
+                                <p className="text-sm font-semibold text-white">{fmt(p.importe_presupuestado)}</p>
+                                {p.tipo_iva > 0 && (
+                                  <p className="text-[10px] text-amber-400/70">IVA {p.tipo_iva}%</p>
+                                )}
+                              </div>
+                              {vincularando
+                                ? <Loader2 size={13} className="animate-spin text-blue-400 shrink-0" />
+                                : <ChevronDown size={13} className="text-zinc-600 shrink-0 -rotate-90" />
+                              }
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
               </div>
