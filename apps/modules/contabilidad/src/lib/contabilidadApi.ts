@@ -402,6 +402,7 @@ export type PagoPresupuestoResumen = {
   descripcion: string | null;
   importe: number;
   fecha_prevista: string;
+  estado: string;
   presupuesto_nombre: string;
   proyecto_nombre: string | null;
   factura_recibida_id: string | null;
@@ -416,8 +417,9 @@ export async function searchPagosPresupuesto(query?: string): Promise<PagoPresup
       descripcion: string | null;
       importe: number;
       fecha_prevista: string;
+      estado: string;
       factura_recibida_id: string | null;
-    }>>('GET', 'presupuesto_pagos?select=id,presupuesto_id,descripcion,importe,fecha_prevista,factura_recibida_id&estado=eq.pendiente&order=fecha_prevista.asc&limit=300'),
+    }>>('GET', 'presupuesto_pagos?select=id,presupuesto_id,descripcion,importe,fecha_prevista,estado,factura_recibida_id&estado=neq.cancelado&order=fecha_prevista.asc&limit=300'),
     req<Array<{
       id: string;
       nombre: string;
@@ -434,6 +436,7 @@ export async function searchPagosPresupuesto(query?: string): Promise<PagoPresup
       descripcion: r.descripcion,
       importe: r.importe,
       fecha_prevista: r.fecha_prevista,
+      estado: r.estado,
       presupuesto_nombre: presup?.nombre ?? '—',
       proyecto_nombre: presup?.proyecto_nombre ?? null,
       factura_recibida_id: r.factura_recibida_id,

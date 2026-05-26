@@ -896,7 +896,9 @@ export function FacturaReviewPanel({
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-sm font-semibold text-white">{fmt(p.importe)}</p>
-                        {p.factura_recibida_id && <p className="text-[10px] text-zinc-600">ya vinculado</p>}
+                        <p className={`text-[10px] ${p.estado === 'pagado' ? 'text-emerald-500/70' : 'text-zinc-600'}`}>
+                          {p.factura_recibida_id ? 'ya vinculado' : p.estado}
+                        </p>
                       </div>
                       {vincularando
                         ? <Loader2 size={13} className="animate-spin text-blue-400 shrink-0" />
