@@ -491,6 +491,10 @@ export async function crearPagoDesdeFactura(
   return pago;
 }
 
+export async function marcarPagoComoPagado(pagoId: string): Promise<void> {
+  await req('PATCH', `presupuesto_pagos?id=eq.${pagoId}`, { estado: 'pagado' });
+}
+
 export async function desvincularFacturaDePresupuesto(facturaId: string, pagoId: string): Promise<void> {
   await Promise.all([
     req('PATCH', `facturas_recibidas?id=eq.${facturaId}`, {

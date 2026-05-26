@@ -10,7 +10,7 @@ import type {
 } from '@alsari/types';
 import {
   avanzarEstadoFactura, registrarCorreccionOcr, insertAsientoBorrador,
-  searchPartidasPresupuesto, crearPagoDesdeFactura, desvincularFacturaDePresupuesto,
+  searchPartidasPresupuesto, crearPagoDesdeFactura, desvincularFacturaDePresupuesto, marcarPagoComoPagado,
   type PartidaParaVincular,
 } from '../lib/contabilidadApi';
 
@@ -515,7 +515,9 @@ export function FacturaReviewPanel({
     setSaving(true);
     setError(null);
     try {
-      await avanzarEstadoFactura(factura.id, 'pagada');
+      const ops: Promise<void>[] = [avanzarEstadoFactura(factura.id, 'pagada')];
+      if (factura.presupuesto_pago_id) ops.push(marcarPagoComoPagado(factura.presupuesto_pago_id));
+      await Promise.all(ops);
       onUpdate({ ...factura, estado: 'pagada' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al marcar como pagada');
