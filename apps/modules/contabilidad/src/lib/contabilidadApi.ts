@@ -408,24 +408,37 @@ export type PagoPresupuestoResumen = {
 };
 
 export async function searchPagosPresupuesto(query?: string): Promise<PagoPresupuestoResumen[]> {
-  const rows = await req<Array<{
-    id: string;
-    descripcion: string | null;
-    importe: number;
-    fecha_prevista: string;
-    factura_recibida_id: string | null;
-    presupuestos: { nombre: string; proyecto_nombre: string | null } | null;
-  }>>('GET', 'presupuesto_pagos?select=id,descripcion,importe,fecha_prevista,factura_recibida_id,presupuestos!presupuesto_pagos_presupuesto_id_fkey(nombre,proyecto_nombre)&estado=eq.pendiente&order=fecha_prevista.asc&limit=150');
+  // Dos queries separadas para evitar problemas con join hints en PostgREST
+  const [pagos, presupuestos] = await Promise.all([
+    req<Array<{
+      id: string;
+      presupuesto_id: string;
+      descripcion: string | null;
+      importe: number;
+      fecha_prevista: string;
+      factura_recibida_id: string | null;
+    }>>('GET', 'presupuesto_pagos?select=id,presupuesto_id,descripcion,importe,fecha_prevista,factura_recibida_id&estado=eq.pendiente&order=fecha_prevista.asc&limit=300'),
+    req<Array<{
+      id: string;
+      nombre: string;
+      proyecto_nombre: string | null;
+    }>>('GET', 'presupuestos?select=id,nombre,proyecto_nombre'),
+  ]);
 
-  const results = rows.map(r => ({
-    id: r.id,
-    descripcion: r.descripcion,
-    importe: r.importe,
-    fecha_prevista: r.fecha_prevista,
-    presupuesto_nombre: r.presupuestos?.nombre ?? '—',
-    proyecto_nombre: r.presupuestos?.proyecto_nombre ?? null,
-    factura_recibida_id: r.factura_recibida_id,
-  }));
+  const presupMap = new Map(presupuestos.map(p => [p.id, p]));
+
+  const results = pagos.map(r => {
+    const presup = presupMap.get(r.presupuesto_id);
+    return {
+      id: r.id,
+      descripcion: r.descripcion,
+      importe: r.importe,
+      fecha_prevista: r.fecha_prevista,
+      presupuesto_nombre: presup?.nombre ?? '—',
+      proyecto_nombre: presup?.proyecto_nombre ?? null,
+      factura_recibida_id: r.factura_recibida_id,
+    };
+  });
 
   if (!query) return results;
   const q = query.toLowerCase();
