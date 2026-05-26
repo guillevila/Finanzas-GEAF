@@ -13,7 +13,7 @@ import {
   updatePresupuesto, updatePartida, updatePago,
   deleteCapitulo, deletePartida, deletePago,
 } from '../../lib/presupuestosApi';
-import { searchFacturasParaVincular, vincularPagoAFactura, desvincularPago, type FacturaParaVincular } from '../../lib/facturasLink';
+import { searchFacturasParaVincular, vincularPagoAFactura, desvincularPago, getFacturasMini, type FacturaParaVincular, type FacturaMini } from '../../lib/facturasLink';
 
 function fmt(n: number, priv: boolean) {
   if (priv) return '•••• €';
@@ -181,6 +181,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
   const [editPagoTipo,    setEditPagoTipo]    = useState<'gasto'|'ingreso'>('gasto');
   const [saving,          setSaving]          = useState(false);
   const [modalVincularPago, setModalVincularPago] = useState<PresupuestoPago | null>(null);
+  const [facturasMap,     setFacturasMap]     = useState<Map<string, FacturaMini>>(new Map());
 
   async function loadAll() {
     setLoading(true);
@@ -200,6 +201,13 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
       }));
       setCapitulos(built);
       setExpandedCaps(new Set(caps.map(c => c.id)));
+      // Cargar mini-fichas de facturas vinculadas
+      const facturaIds = allPagos
+        .map(pg => pg.factura_recibida_id)
+        .filter((id): id is string => id !== null);
+      if (facturaIds.length > 0) {
+        getFacturasMini(facturaIds).then(setFacturasMap).catch(() => {});
+      }
     } catch { /* ignore */ }
     setLoading(false);
   }
@@ -423,6 +431,10 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
         ),
       })),
     })));
+    // Cargar mini-ficha de la nueva factura vinculada
+    getFacturasMini([facturaId]).then(mini => {
+      setFacturasMap(prev => new Map([...prev, ...mini]));
+    }).catch(() => {});
     setModalVincularPago(null);
   }
 
@@ -725,11 +737,21 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                         {pago.descripcion ?? 'Pago'}
                                       </span>
                                       <span className="text-[10px] text-zinc-600 ml-2">{fmtDate(pago.fecha_prevista)}</span>
-                                      {pago.factura_recibida_id && (
-                                        <span className="ml-2 text-[9px] font-bold text-blue-400/70 bg-blue-500/10 px-1.5 py-0.5 rounded-full inline-flex items-center gap-1">
-                                          <Link2 size={8} /> factura
-                                        </span>
-                                      )}
+                                      {pago.factura_recibida_id && (() => {
+                                        const f = facturasMap.get(pago.factura_recibida_id);
+                                        return f ? (
+                                          <span className="ml-2 text-[9px] font-bold text-blue-400/80 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                            <Link2 size={8} />
+                                            {f.proveedor_nombre}
+                                            {f.numero_factura ? ` · ${f.numero_factura}` : ''}
+                                            {' · '}{fmt(f.total_a_pagar, false)}
+                                          </span>
+                                        ) : (
+                                          <span className="ml-2 text-[9px] font-bold text-blue-400/70 bg-blue-500/10 px-1.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                                            <Link2 size={8} /> factura
+                                          </span>
+                                        );
+                                      })()}
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                       {Number(pago.tipo_iva) > 0 && (
