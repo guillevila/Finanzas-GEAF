@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { DashboardData, SocietyOption, ViewOption } from '@alsari/types';
 import { FinancialSidebar } from './FinancialSidebar';
 import { EntidadesView } from './views/EntidadesView';
@@ -10,7 +11,7 @@ import { PatrimonioView } from './views/PatrimonioView';
 import { CashflowView } from './views/CashflowView';
 import { VencimientosView } from './views/VencimientosView';
 import { PersonaView, ActivosSociedadSection } from './views/PersonaView';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, PanelLeftOpen } from 'lucide-react';
 
 const PERSONA_IDS: Record<string, string> = {
   javier_alarcon: 'Javier',
@@ -56,6 +57,8 @@ export function DashboardLayout({
   onTogglePrivacy,
   onRefreshData,
 }: DashboardLayoutProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
   const isGlobalView = GLOBAL_VIEWS.has(selectedView);
   const viewLabel    = VIEW_NAMES[selectedView] ?? availableViews.find(v => v.id === selectedView)?.nombre ?? selectedView;
   const headerTitle  = isGlobalView ? viewLabel : selectedSociety.nombre;
@@ -67,12 +70,23 @@ export function DashboardLayout({
         selectedView={selectedView}
         availableViews={availableViews}
         isPrivateMode={isPrivateMode}
+        isOpen={sidebarOpen}
         onViewChange={onViewChange}
         onTogglePrivacy={onTogglePrivacy}
+        onToggleSidebar={() => setSidebarOpen(v => !v)}
       />
-      <main className="flex-1 ml-72 h-full overflow-y-auto relative bg-[#09090b]">
+      <main className={`flex-1 h-full overflow-y-auto relative bg-[#09090b] transition-[margin] duration-200 ${sidebarOpen ? 'ml-72' : 'ml-0'}`}>
         <header className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-xl border-b border-white/5 px-10 py-6">
           <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
+            {!sidebarOpen && (
+              <button
+                onClick={() => setSidebarOpen(true)}
+                title="Mostrar panel"
+                className="mr-1 p-1.5 rounded-lg text-zinc-600 hover:text-zinc-300 hover:bg-white/[0.04] transition-all"
+              >
+                <PanelLeftOpen size={14} />
+              </button>
+            )}
             <span>ALSARI CAPITAL</span>
             {!isGlobalView && (
               <>
