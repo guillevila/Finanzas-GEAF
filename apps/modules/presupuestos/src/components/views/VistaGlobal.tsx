@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FolderKanban, Target, ListTodo, Wallet, TrendingUp, MapPin, ArrowRight, Building2 } from 'lucide-react';
 import type { ProyectoRow, TotalesProyecto } from '../../lib/proyectosApi';
-import { getTotalesByProyecto, getAllTareas } from '../../lib/proyectosApi';
+import { getTotalesByProyecto, getAllTareas, getSociedades, type SociedadRow } from '../../lib/proyectosApi';
 import type { ProyectoTarea } from '@alsari/types';
 
 function fmt(n: number, priv: boolean) {
@@ -37,6 +37,7 @@ type Props = {
 export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Props) {
   const [totales, setTotales]             = useState<Map<string, TotalesProyecto>>(new Map());
   const [tareasMap, setTareasMap]         = useState<Map<string, number>>(new Map());
+  const [sociedades, setSociedades]       = useState<Map<string, string>>(new Map());
 
   useEffect(() => {
     getTotalesByProyecto()
@@ -56,6 +57,14 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
           }
         }
         setTareasMap(map);
+      })
+      .catch(() => {});
+
+    getSociedades()
+      .then((rows: SociedadRow[]) => {
+        const map = new Map<string, string>();
+        for (const s of rows) map.set(s.id_ref, s.nombre);
+        setSociedades(map);
       })
       .catch(() => {});
   }, []);
@@ -115,7 +124,9 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
         <div key={sociedad}>
           <div className="flex items-center gap-2 mb-3">
             <Building2 size={13} className="text-zinc-500" />
-            <h2 className="text-xs font-black text-zinc-400 uppercase tracking-widest">{sociedad}</h2>
+            <h2 className="text-xs font-black text-zinc-400 uppercase tracking-widest">
+              {sociedades.get(sociedad) ?? sociedad}
+            </h2>
             <span className="text-xs text-zinc-600">{prs.length} {prs.length === 1 ? 'proyecto' : 'proyectos'}</span>
           </div>
 
