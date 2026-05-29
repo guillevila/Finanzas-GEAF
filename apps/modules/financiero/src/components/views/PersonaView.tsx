@@ -215,7 +215,7 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
 
   const toggleExpand = (id: string) => {
     if (!expanded.has(id)) void loadCapex(id);
-    setExpanded(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+    setExpanded(s => { const n = new Set(s); if (n.has(id)) { n.delete(id); } else { n.add(id); } return n; });
   };
 
   if (loading) return <div className="flex items-center justify-center py-32"><RefreshCw size={28} className="animate-spin text-blue-500" /></div>;
