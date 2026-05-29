@@ -63,6 +63,70 @@ export async function getProyectos(): Promise<ProyectoRow[]> {
   return req<ProyectoRow[]>(url);
 }
 
+// ── proyecto_sociedades (propiedad parcial) ────────────────────────────────────
+
+export type ProyectoSociedadRow = {
+  proyecto_id_ref: string;
+  sociedad_id_ref: string;
+  porcentaje: number;
+};
+
+export async function getParticipacionesByProyecto(proyectoIdRef: string): Promise<ProyectoSociedadRow[]> {
+  const url = sbUrl('proyecto_sociedades') + `?proyecto_id_ref=eq.${encodeURIComponent(proyectoIdRef)}&order=porcentaje.desc`;
+  return req<ProyectoSociedadRow[]>(url);
+}
+
+export async function setParticipaciones(
+  proyectoIdRef: string,
+  participaciones: { sociedad_id_ref: string; porcentaje: number }[]
+): Promise<void> {
+  // Borra las existentes y vuelve a insertar (upsert completo)
+  await req(sbUrl(`proyecto_sociedades?proyecto_id_ref=eq.${encodeURIComponent(proyectoIdRef)}`), { method: 'DELETE' });
+  if (participaciones.length > 0) {
+    const rows = participaciones.map(p => ({ proyecto_id_ref: proyectoIdRef, ...p }));
+    await req(sbUrl('proyecto_sociedades'), {
+      method: 'POST',
+      body: JSON.stringify(rows),
+      headers: { Prefer: 'return=minimal' },
+    });
+  }
+}
+
+// ── Crear / editar / eliminar proyectos ───────────────────────────────────────
+
+export type ProyectoCreate = {
+  id_ref: string;
+  nombre: string;
+  sociedad_tenedora?: string | null;
+  tipo_activo?: string | null;
+  ubicacion?: string | null;
+  estado?: string;
+  fecha_inicio?: string | null;
+  fecha_prevista_salida?: string | null;
+};
+
+export async function createProyecto(data: ProyectoCreate): Promise<ProyectoRow> {
+  const url = sbUrl('proyectos');
+  const [item] = await req<ProyectoRow[]>(url, {
+    method: 'POST',
+    body: JSON.stringify({ estado: 'activo', ...data }),
+    headers: { Prefer: 'return=representation' },
+  });
+  return item!;
+}
+
+export async function updateProyecto(idRef: string, data: Partial<Omit<ProyectoCreate, 'id_ref'>>): Promise<void> {
+  await req(sbUrl(`proyectos?id_ref=eq.${encodeURIComponent(idRef)}`), {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+    headers: { Prefer: 'return=minimal' },
+  });
+}
+
+export async function deleteProyecto(idRef: string): Promise<void> {
+  await req(sbUrl(`proyectos?id_ref=eq.${encodeURIComponent(idRef)}`), { method: 'DELETE' });
+}
+
 // ── Totales presupuestarios por proyecto ──────────────────────────────────────
 
 export type TotalesProyecto = {
