@@ -57,6 +57,12 @@ function NumInput({ label, value, onChange, placeholder, hint }: {
 type FormData = Record<string, string>;
 
 function FormCV({ form, set }: { form: FormData; set: (k: string, v: string) => void }) {
+  // Calcula total dinámicamente para mostrar el desglose equity/deuda
+  const total = ['precio_adquisicion','gastos_adquisicion','presupuesto_obra','gastos_venta','coste_financiero_deuda']
+    .reduce((s, k) => s + (parseFloat(form[k] ?? '0') || 0), 0);
+  const pct  = parseFloat(form['porcentaje_equity'] ?? '100') || 100;
+  const equityCalc = total * pct / 100;
+
   return (
     <div className="grid grid-cols-2 gap-4">
       <NumInput label="Precio de adquisición *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} />
@@ -64,15 +70,34 @@ function FormCV({ form, set }: { form: FormData; set: (k: string, v: string) => 
       <NumInput label="Presupuesto de obra/reforma *" value={form['presupuesto_obra'] ?? ''} onChange={v => set('presupuesto_obra', v)} />
       <NumInput label="Gastos de venta" value={form['gastos_venta'] ?? ''} onChange={v => set('gastos_venta', v)} hint="Comisión agencia, plusvalía estimada" />
       <NumInput label="Precio de venta previsto *" value={form['precio_venta_previsto'] ?? ''} onChange={v => set('precio_venta_previsto', v)} />
-      <NumInput label="Equity aportado Alsari *" value={form['equity_aportado'] ?? ''} onChange={v => set('equity_aportado', v)} />
-      <NumInput label="Deuda promotora" value={form['deuda_promotora'] ?? ''} onChange={v => set('deuda_promotora', v)} />
-      <NumInput label="Coste financiero deuda" value={form['coste_financiero_deuda'] ?? ''} onChange={v => set('coste_financiero_deuda', v)} hint="Intereses totales del préstamo" />
+      <NumInput label="Coste financiero deuda" value={form['coste_financiero_deuda'] ?? ''} onChange={v => set('coste_financiero_deuda', v)} hint="Intereses totales del préstamo (si lo hay)" />
+      <div>
+        <label className={lbl}>% que financia Alsari *</label>
+        <div className="relative">
+          <input type="number" min="0" max="100" step="1" className={`${inp} pr-8`}
+            value={form['porcentaje_equity'] ?? '100'}
+            onChange={e => set('porcentaje_equity', e.target.value)}
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
+        </div>
+        {total > 0 && (
+          <p className="text-[10px] text-zinc-500 mt-1">
+            Equity: {equityCalc.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}
+            {' · '}Deuda: {(total - equityCalc).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}
+          </p>
+        )}
+      </div>
       <NumInput label="Valoración actual" value={form['valoracion_actual'] ?? ''} onChange={v => set('valoracion_actual', v)} hint="Tasación / estimación mercado (opcional)" />
     </div>
   );
 }
 
 function FormRenta({ form, set }: { form: FormData; set: (k: string, v: string) => void }) {
+  const total = ['precio_adquisicion','gastos_adquisicion','capex_inicial']
+    .reduce((s, k) => s + (parseFloat(form[k] ?? '0') || 0), 0);
+  const pct  = parseFloat(form['porcentaje_equity'] ?? '100') || 100;
+  const equityCalc = total * pct / 100;
+
   return (
     <div className="grid grid-cols-2 gap-4">
       <NumInput label="Precio de adquisición *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} />
@@ -86,8 +111,23 @@ function FormRenta({ form, set }: { form: FormData; set: (k: string, v: string) 
         </div>
       </div>
       <NumInput label="Gastos operativos anuales *" value={form['gastos_operativos_anuales'] ?? ''} onChange={v => set('gastos_operativos_anuales', v)} hint="IBI, seguro, comunidad, mantenimiento" />
-      <NumInput label="Equity aportado Alsari *" value={form['equity_aportado'] ?? ''} onChange={v => set('equity_aportado', v)} />
-      <NumInput label="Deuda hipotecaria" value={form['deuda_hipotecaria'] ?? ''} onChange={v => set('deuda_hipotecaria', v)} />
+      <div>
+        <label className={lbl}>% que financia Alsari *</label>
+        <div className="relative">
+          <input type="number" min="0" max="100" step="1" className={`${inp} pr-8`}
+            value={form['porcentaje_equity'] ?? '100'}
+            onChange={e => set('porcentaje_equity', e.target.value)}
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
+        </div>
+        {total > 0 && (
+          <p className="text-[10px] text-zinc-500 mt-1">
+            Entrada: {equityCalc.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}
+            {' · '}Hipoteca: {(total - equityCalc).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}
+          </p>
+        )}
+      </div>
+      <NumInput label="Deuda hipotecaria actual" value={form['deuda_hipotecaria'] ?? ''} onChange={v => set('deuda_hipotecaria', v)} hint="Saldo vivo actual (para LTV)" />
       <div>
         <label className={lbl}>Cuota hipoteca mensual</label>
         <div className="relative">
@@ -113,7 +153,7 @@ function FormAlternativo({ form, set }: { form: FormData; set: (k: string, v: st
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <NumInput label="Equity aportado Alsari *" value={form['equity_aportado'] ?? ''} onChange={v => set('equity_aportado', v)} />
+        <NumInput label="Capital invertido por Alsari *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Total desembolsado (sin deuda)" />
         <NumInput label="Retorno previsto total *" value={form['retorno_previsto_total'] ?? ''} onChange={v => set('retorno_previsto_total', v)} hint="Suma de todos los cobros esperados" />
         <NumInput label="Valoración actual participación" value={form['valoracion_actual'] ?? ''} onChange={v => set('valoracion_actual', v)} />
       </div>
@@ -129,6 +169,15 @@ function KpisCV({ analisis, proyecto }: { analisis: AnalisisFinanciero; proyecto
 
   return (
     <div className="space-y-4">
+      {kpis.inversionTotal && (
+        <div className="flex items-center gap-4 px-4 py-3 rounded-xl bg-zinc-800/40 border border-white/[0.06] text-xs text-zinc-400">
+          <span>Equity Alsari: <strong className="text-white">{fmt(kpis.inversionTotal * (analisis.porcentaje_equity ?? 100) / 100)}</strong></span>
+          <span className="text-zinc-600">·</span>
+          <span>Deuda: <strong className="text-zinc-300">{fmt(kpis.inversionTotal * (1 - (analisis.porcentaje_equity ?? 100) / 100))}</strong></span>
+          <span className="text-zinc-600">·</span>
+          <span>Financiación propia: <strong className="text-zinc-300">{analisis.porcentaje_equity ?? 100}%</strong></span>
+        </div>
+      )}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <KpiCard label="Inversión total" value={kpis.inversionTotal ? fmt(kpis.inversionTotal) : '—'} sub="Todos los costes" />
         <KpiCard label="Margen bruto" value={kpis.margenBruto ? fmt(kpis.margenBruto) : '—'} sub={kpis.margenPct ? fmtPct(kpis.margenPct) + ' s/ venta' : undefined} semaforo={kpis.margenBruto !== null ? (kpis.margenBruto > 0 ? 'verde' : 'rojo') : 'neutro'} />
@@ -211,25 +260,25 @@ type Props = {
 };
 
 function analisisToForm(a: AnalisisFinanciero): FormData {
-  const fields: (keyof AnalisisFinanciero)[] = [
-    'equity_aportado','valoracion_actual','precio_adquisicion','gastos_adquisicion',
-    'presupuesto_obra','gastos_venta','precio_venta_previsto','deuda_promotora',
+  const numFields: (keyof AnalisisFinanciero)[] = [
+    'porcentaje_equity','valoracion_actual','precio_adquisicion','gastos_adquisicion',
+    'presupuesto_obra','gastos_venta','precio_venta_previsto',
     'coste_financiero_deuda','renta_mensual_bruta','gastos_operativos_anuales',
-    'capex_inicial','deuda_hipotecaria','cuota_hipoteca_mensual',
-    'retorno_previsto_total','descripcion_operacion',
+    'capex_inicial','deuda_hipotecaria','cuota_hipoteca_mensual','retorno_previsto_total',
   ];
   const form: FormData = {};
-  for (const f of fields) {
+  for (const f of numFields) {
     const v = a[f];
     if (v != null) form[f] = String(v);
   }
+  if (a.descripcion_operacion) form['descripcion_operacion'] = a.descripcion_operacion;
   return form;
 }
 
 function formToAnalisis(form: FormData, tipo: TipoAnalisis, proyectoId: string): AnalisisFinanciero {
   const numFields = [
-    'equity_aportado','valoracion_actual','precio_adquisicion','gastos_adquisicion',
-    'presupuesto_obra','gastos_venta','precio_venta_previsto','deuda_promotora',
+    'porcentaje_equity','valoracion_actual','precio_adquisicion','gastos_adquisicion',
+    'presupuesto_obra','gastos_venta','precio_venta_previsto',
     'coste_financiero_deuda','renta_mensual_bruta','gastos_operativos_anuales',
     'capex_inicial','deuda_hipotecaria','cuota_hipoteca_mensual','retorno_previsto_total',
   ];

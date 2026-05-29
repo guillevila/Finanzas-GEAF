@@ -6,7 +6,7 @@ export type AnalisisFinanciero = {
   id?: string;
   proyecto_id: string;
   tipo_analisis: TipoAnalisis;
-  equity_aportado?: number | null;
+  porcentaje_equity?: number;     // 0-100, % del coste total que pone Alsari
   valoracion_actual?: number | null;
   tasa_descuento?: number;
   // Compra/Venta
@@ -96,17 +96,18 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
   const gastosVta = a.gastos_venta ?? 0;
   const costeFin  = a.coste_financiero_deuda ?? 0;
   const venta     = a.precio_venta_previsto ?? 0;
-  const deuda     = a.deuda_promotora ?? 0;
-  const equity    = a.equity_aportado ?? 0;
   const tasa      = a.tasa_descuento ?? 0.08;
+  const pctEquity = (a.porcentaje_equity ?? 100) / 100;
 
   if (!compra && !obra && !venta) return { inversionTotal: null, margenBruto: null, margenPct: null, moic: null, tirEquity: null, van: null, ltv: null, costeM2: null };
 
   const inversionTotal = compra + gastosAdq + obra + gastosVta + costeFin;
+  const equity         = inversionTotal * pctEquity;
+  const deuda          = inversionTotal * (1 - pctEquity);
   const margenBruto    = venta > 0 ? venta - inversionTotal : null;
   const margenPct      = venta > 0 && margenBruto !== null ? margenBruto / venta : null;
   const moic           = equity > 0 && venta > 0 ? venta / equity : null;
-  const retornoEquity  = venta - deuda;  // lo que recibe el equity tras pagar deuda
+  const retornoEquity  = venta - deuda;
   const anos           = duracionAnos(fechaInicio, fechaSalida);
   const tirEquity      = equity > 0 && anos ? tirDosFlujosAnual(equity, retornoEquity, anos) : null;
   const van            = equity > 0 && anos ? (retornoEquity / (1 + tasa) ** anos) - equity : null;
@@ -136,7 +137,7 @@ export function calcKpisRenta(a: AnalisisFinanciero, ingresoRealAnual?: number):
   const capex       = a.capex_inicial ?? 0;
   const rentaMes    = ingresoRealAnual ? ingresoRealAnual / 12 : (a.renta_mensual_bruta ?? 0);
   const gastosAnual = a.gastos_operativos_anuales ?? 0;
-  const equity      = a.equity_aportado ?? 0;
+  const pctEquity   = (a.porcentaje_equity ?? 100) / 100;
   const hipotecaMes = a.cuota_hipoteca_mensual ?? 0;
   const deudaHip    = a.deuda_hipotecaria ?? 0;
   const valoracion  = a.valoracion_actual;
@@ -144,6 +145,7 @@ export function calcKpisRenta(a: AnalisisFinanciero, ingresoRealAnual?: number):
   if (!compra && !rentaMes) return { inversionTotal: null, noIAnual: null, yieldBruto: null, yieldNeto: null, cashOnCash: null, dscr: null, paybackAnos: null, margenLatente: null, ltv: null };
 
   const inversionTotal = compra + gastosAdq + capex;
+  const equity         = inversionTotal * pctEquity;
   const rentaAnual     = rentaMes * 12;
   const noIAnual       = rentaAnual - gastosAnual;
   const yieldBruto     = compra > 0 ? rentaAnual / compra : null;
@@ -169,7 +171,8 @@ export type KpisAlternativo = {
 };
 
 export function calcKpisAlternativo(a: AnalisisFinanciero, fechaInicio: string | null, fechaSalida: string | null, cobrosRealesAcumulados?: number): KpisAlternativo {
-  const equity   = a.equity_aportado ?? (a as { equity_aportado_total?: number | null }).equity_aportado_total ?? 0;
+  // Para alternativo: precio_adquisicion = capital invertido por Alsari (sin deuda)
+  const equity   = a.precio_adquisicion ?? 0;
   const retorno  = cobrosRealesAcumulados ?? (a.retorno_previsto_total ?? 0);
   const tasa     = a.tasa_descuento ?? 0.08;
   const anos     = duracionAnos(fechaInicio, fechaSalida);
