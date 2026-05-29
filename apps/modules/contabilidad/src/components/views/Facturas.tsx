@@ -335,7 +335,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
     if (selected !== null || reviewQueue.length === 0) return;
     const [next, ...rest] = reviewQueue;
     setReviewQueue(rest);
-    setSelected(next);
+    setSelected(next ?? null);
   }, [selected, reviewQueue]);
 
   const visible = filtro === 'todas'
