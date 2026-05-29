@@ -448,7 +448,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
 
   const toggleExpand = (id: string) => {
     if (!expanded.has(id)) void loadCapex(id);
-    setExpanded(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+    setExpanded(s => { const n = new Set(s); if (n.has(id)) { n.delete(id); } else { n.add(id); } return n; });
   };
 
   const handleSave = async (data: FormState) => {
