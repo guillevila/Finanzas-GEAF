@@ -1,7 +1,7 @@
-import { LayoutGrid, FolderKanban, Target, ListTodo, Wallet, ChevronRight, BarChart3, CheckSquare, Home, TrendingUp } from 'lucide-react';
+import { LayoutGrid, FolderKanban, Target, ListTodo, Wallet, ChevronRight, BarChart3, CheckSquare, Home, TrendingUp, Plus } from 'lucide-react';
 import type { ProyectoRow } from '../lib/proyectosApi';
 
-export type ProyectosView = 'global' | 'detalle' | 'tareas-global' | 'tesoreria';
+export type ProyectosView = 'global' | 'detalle' | 'tareas-global' | 'tesoreria' | 'nuevo-proyecto';
 export type ProyectoTab   = 'objetivos' | 'tareas' | 'presupuesto' | 'numeros';
 
 type Props = {
@@ -80,6 +80,19 @@ export function ProyectosSidebar({
             })}
           </div>
         </div>
+
+        {/* Nuevo proyecto */}
+        <button
+          onClick={() => onViewChange('nuevo-proyecto')}
+          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
+            selectedView === 'nuevo-proyecto'
+              ? 'bg-emerald-600/15 border border-emerald-500/20 text-emerald-300'
+              : 'text-zinc-500 hover:text-emerald-300 hover:bg-emerald-500/[0.06] border border-transparent'
+          }`}
+        >
+          <Plus size={13} />
+          Nuevo proyecto
+        </button>
 
         {/* Tabs cuando hay proyecto seleccionado */}
         {selectedView === 'detalle' && proyectoActivo && (
