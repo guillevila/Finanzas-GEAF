@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.4.0 · 2026-05-25 — Nuevo módulo Presupuestos: presupuestación jerárquica, calendario de pagos, tesorería forward, 4 tablas Supabase.
+**Última actualización:** v0.4.1 · 2026-05-26 — Contabilidad: vincular factura↔partida presupuesto con ciclo de vida acoplado, PGC 2007 completo (9 grupos ~220 cuentas), selector cuenta con búsqueda. Presupuestos: acordeón por capítulo en modal de vinculación, botón Home en sidebar.
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -120,7 +120,8 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   - **CONTABILIDAD**
     - **Dashboard** — KPIs (sin revisar, pendiente pago, asientos borrador), flujo caja, movimientos recientes, alertas de facturas vencidas.
     - **Movimientos bancarios** — Importación CSV (Santander/BBVA/CaixaBank/Caja Rural), categorización automática con 30+ reglas + aprendizaje, inline edit.
-    - **Facturas** — OCR con Claude Vision (Edge Function `procesar-factura`), workflow multi-paso (`borrador_ocr → revision_javi → pendiente_pago → pagada`), asiento contable automático al aprobar, selector de cuenta PGC.
+    - **Facturas** — OCR con Claude Vision (Edge Function `procesar-factura`), workflow multi-paso (`borrador_ocr → revision_javi → pendiente_pago → pagada`), asiento contable automático al aprobar, selector de cuenta PGC con búsqueda en tiempo real (**PGC 2007 completo: 9 grupos, ~220 cuentas**).
+      **Vincular factura a partida de presupuesto:** desde el panel de revisión de una factura se puede buscar y asignar una partida presupuestaria. Al vincular → se crea automáticamente un `presupuesto_pagos` con los datos de la factura. Ciclo de vida **100% acoplado**: si la factura se marca como pagada → el pago vinculado pasa a `estado: pagado` (actualiza el importe pagado en el presupuesto); si la factura se elimina → el pago vinculado también se elimina (sin pagos huérfanos). La modal de vinculación agrupa las partidas por capítulo con acordeón expandible y buscador.
     - **Facturas Emitidas** — Generación de facturas numeradas por sociedad, líneas con IVA/IRPF, preview en tiempo real, descarga PDF (A4, logo Alsari, datos legales de la sociedad emisora, detalle de cuenta bancaria si el pago es por transferencia). Editor completo con historial y estados.
     - **Diario Borrador** — Visualización y confirmación de asientos generados automáticamente.
     - **Reconciliación** — Comparativa borrador vs oficial importado desde gestoría.
@@ -131,8 +132,9 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   - **Dashboard** — KPIs (presupuestos activos, pagos próximos 30d, total presupuestado, vencidos), próximos 5 pagos, grid de presupuestos activos con barra de progreso.
   - **Calendario de Pagos** — Cronograma mensual de todos los pagos con filtros de horizonte (3m/6m/12m/todo), tipo (gasto/ingreso) y estado. Saldo previsto (ingresos − gastos pendientes). Acción inline marcar pagado.
   - **Mis Presupuestos** — Lista filtrable con progress bars. Detalle jerárquico completo: capítulos → partidas → pagos. Gestión inline de toda la jerarquía. Transiciones de estado borrador→activo→cerrado.
+    **Modelo de pagos:** los `presupuesto_pagos` **no se crean manualmente** desde este módulo; se generan exclusivamente al vincular una factura recibida a una partida desde el módulo de Contabilidad. El importe pagado de una partida refleja en tiempo real las facturas aprobadas y pagadas. Botón Home en sidebar para volver al OS.
   - **Nuevo Presupuesto** — 5 tipos con descripción contextual (obra, explotación, capex, corporativo, tesorería).
-  Datos en Supabase (4 tablas: `presupuestos`, `presupuesto_capitulos`, `presupuesto_partidas`, `presupuesto_pagos`). FK de `facturas_recibidas` a `presupuesto_pagos` para vinculación bidireccional. Puerto 5176. Exporta `PresupuestosDashboard`.
+  Datos en Supabase (4 tablas: `presupuestos`, `presupuesto_capitulos`, `presupuesto_partidas`, `presupuesto_pagos`). FK bidireccional: `facturas_recibidas.presupuesto_pago_id` ↔ `presupuesto_pagos.factura_recibida_id`. Puerto 5176. Exporta `PresupuestosDashboard`.
 - `proyectos` ✅ — Dashboard de proyectos del holding (migrado Fase 1). Vista de
   tarjetas por proyecto con KPIs (capital expuesto, valoración, margen) y detalle
   individual. Puerto 5175. Exporta `ProyectosDashboard`.
@@ -162,7 +164,7 @@ El módulo `proyectos` aún consume el CF Worker — su migración a Supabase es
 |---------|-----------|
 | `workers/cf-api/` | **CF Worker (Wrangler v3)** — backend operativo de Fase 2. Lee Google Sheets vía JWT de service account, gestiona ingesta IMAP de facturas con Gemini, sube a Drive, envía emails vía sidecar. Puerto `8787` en local. `GCP_PRIVATE_KEY` en `.dev.vars` (gitignored). |
 | `python/` | **Sistema RAG (Streamlit + LangChain + OpenAI + pgvector)** — base de conocimiento vectorial del holding sobre Supabase. Scheduler para ingestas periódicas, scripts de mantenimiento. `.env` local (gitignored) con credenciales. |
-| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). `20260522*`: ficha legal de sociedades (domicilio, email, teléfono, logo_url) + tabla `cuentas_bancarias_sociedad` + campos de pago en `facturas_emitidas`. `20260525*`: módulo presupuestos (4 tablas + FK en facturas_recibidas). Aplicadas vía Supabase Management API con PAT (`SUPABASE_PAT` en `.env.local`). |
+| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). `20260522*`: ficha legal de sociedades (domicilio, email, teléfono, logo_url) + tabla `cuentas_bancarias_sociedad` + campos de pago en `facturas_emitidas`. `20260525*`: módulo presupuestos (4 tablas + FK en facturas_recibidas). `20260526*`: correcciones ciclo de vida factura↔pago (FK bidireccional, default correcto en `presupuesto_pago_id`). Aplicadas vía Supabase Management API con PAT (`SUPABASE_PAT` en `.env.local`). |
 | `supabase/functions/` | Edge Functions (TypeScript, Deno runtime). `procesar-factura`: OCR de facturas PDF/imagen con Claude Vision → crea `borrador_ocr` en BD. |
 | `integrations/` | MCPs, conectores externos (Gmail, Drive, etc.) — pendiente. |
 
@@ -286,7 +288,8 @@ Guille abre Antigravity en la carpeta del proyecto
 | `apps/host/public/logo.png` | ✅ Añadido | Logo crema Alsari Capital (sidebar + home) |
 | `apps/modules/financiero` | ✅ Completo | 5 vistas, modo privado, recharts, governance docs |
 | `apps/modules/proyectos` | ✅ Completo | Dashboard + detalle por proyecto, governance docs |
-| `apps/modules/contabilidad` | ✅ Completo | OCR, workflow facturas, movimientos, diario, reconciliación, facturas emitidas (PDF A4), mis empresas |
+| `apps/modules/contabilidad` | ✅ Completo | OCR, workflow facturas, movimientos, diario, reconciliación, facturas emitidas (PDF A4), mis empresas, vincular factura↔partida con ciclo de vida acoplado, PGC completo (~220 cuentas) |
+| `apps/modules/presupuestos` | ✅ Completo | Dashboard, calendario pagos, mis presupuestos (jerarquía + accordeón vincular), nuevo presupuesto. Pagos 100% generados desde facturas. |
 | `services/supabase/functions/procesar-factura` | ✅ Desplegado | Claude Vision OCR → borrador BD |
 | Autenticación | ✅ Completo | Supabase Auth: middleware + login + route group (app) + window.alsariToken bridge para módulos Vite |
 | Supabase: schema contabilidad | ✅ Aplicado | 12 tablas, RLS, seed reglas categorización, ficha legal sociedades, cuentas bancarias |

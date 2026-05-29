@@ -9,6 +9,51 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+> **Fase 5 (continuación) — Integración Contabilidad ↔ Presupuestos: enfrentar factura a partida, ciclo de vida bidireccional, PGC completo.**
+
+### Added
+
+#### `@alsari/contabilidad` — Enfrentar factura a partida de presupuesto (2026-05-26)
+
+**Nuevo flujo "Enfrentar a partida de presupuesto"** en el panel de revisión de facturas recibidas (`FacturaReviewPanel`):
+
+- Sección **Presupuesto** al final del panel. Botón "Enfrentar a partida de presupuesto" cuando la factura no está vinculada.
+- **Modal de búsqueda con acordeón por capítulo**: las partidas se agrupan por `presupuesto_nombre + capitulo_nombre`. Cada capítulo es un header colapsable. Al buscar, todos los capítulos con resultados se auto-expanden; al borrar la búsqueda, se colapsan.
+- Al seleccionar una partida: se crea automáticamente un `presupuesto_pagos` con `importe = base_imponible`, `tipo_iva`, `fecha_prevista = fecha_vencimiento ?? fecha_factura`, `descripcion = "Fra. Nº — proveedor"`, `tipo_flujo = 'gasto'`. Se enlazan los FKs bidireccionales (`presupuesto_pagos.factura_recibida_id` y `facturas_recibidas.presupuesto_pago_id`).
+- Estado del pago auto-calculado: `'pagado'` si la factura ya está en estado `pagada`, `'pendiente'` en cualquier otro caso.
+- Al vincular exitosamente, se muestra una ficha azul con presupuesto + partida + capítulo.
+- Botón de desvinculación (`Unlink`) que limpia ambos FKs.
+- Errores surfaced en el banner rojo del panel (antes se silenciaban con `catch {}`).
+
+**Nueva función `crearPagoDesdeFactura`** en `contabilidadApi.ts`:
+- POST a `presupuesto_pagos` con todos los campos relevantes.
+- PATCH inverso a `facturas_recibidas.presupuesto_pago_id`.
+- Mensaje de error detallado incluye el body HTTP de Supabase para depuración.
+
+**Nueva función `searchPartidasPresupuesto`** en `contabilidadApi.ts`:
+- 3 queries paralelas (`presupuesto_partidas`, `presupuesto_capitulos`, `presupuestos`) + join en cliente (evita hints FK de PostgREST que fallaban silenciosamente).
+- Filtro de texto por presupuesto, descripción, capítulo, proyecto o proveedor esperado.
+
+#### `@alsari/contabilidad` — Fixes de ciclo de vida factura ↔ pago (2026-05-26)
+
+- **Al marcar factura como pagada** (`handlePagar`): si tiene `presupuesto_pago_id`, también se parchea `presupuesto_pagos.estado = 'pagado'` en la misma operación (`Promise.all`). El importe pagado en el presupuesto se actualiza inmediatamente.
+- **Al borrar una factura** (`handleDelete` en `Facturas.tsx`): si tiene `presupuesto_pago_id`, se elimina primero el pago vinculado en `presupuesto_pagos` y luego la factura. El pago auto-creado tiene el mismo ciclo de vida que la factura que lo originó.
+- Nueva función `marcarPagoComoPagado(pagoId)` en `contabilidadApi.ts`.
+- `deleteFacturaRecibida(id, presupuestoPagoId?)` acepta el pago vinculado para cascada.
+
+#### `@alsari/contabilidad` — PGC completo en selector de cuenta (2026-05-26)
+
+- **`CUENTAS_GASTO`**: ampliado de 12 a ~220 cuentas cubriendo **todos los grupos del PGC 2007** (1 al 9): financiación básica, activo no corriente, existencias, acreedores/deudores, cuentas financieras, compras y gastos, ventas e ingresos, patrimonio neto.
+- **`SelectField` ahora admite `searchable` prop**: cuando está activo, el dropdown muestra un input de búsqueda en tiempo real que filtra por código o descripción. Auto-foco al abrir. `"Sin resultados"` si no hay coincidencias.
+- El selector de cuenta de gasto en `FacturaReviewPanel` usa `searchable`.
+- `sugerirCuenta` actualizada: nuevos patrones para transportes, internet, Seguridad Social, amortizaciones, indemnizaciones, seguros, banco/intereses.
+
+#### `@alsari/presupuestos` — Fix botón Home en sidebar (2026-05-26)
+
+- `ProyectosSidebar`: header rediseñado al mismo patrón que `ContabilidadSidebar`. Botón `Home` (icono casa, `window.location.href = '/'`) en la esquina superior izquierda.
+
+---
+
 > **Fase 5 — Módulo Presupuestos: presupuestación por proyecto, cronograma de pagos y control de tesorería forward.**
 
 ### Added
