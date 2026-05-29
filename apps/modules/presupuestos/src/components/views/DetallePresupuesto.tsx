@@ -212,6 +212,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
     setLoading(false);
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void loadAll(); }, [presupuestoId]);
 
   // ── Estado presupuesto ────────────────────────────────────────────────────
@@ -545,7 +546,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                 className="flex items-center gap-3 px-5 py-3.5 bg-zinc-900/60 cursor-pointer hover:bg-zinc-900/80 transition-colors"
                 onClick={() => setExpandedCaps(prev => {
                   const next = new Set(prev);
-                  expanded ? next.delete(cap.id) : next.add(cap.id);
+                  if (expanded) { next.delete(cap.id); } else { next.add(cap.id); }
                   return next;
                 })}
               >

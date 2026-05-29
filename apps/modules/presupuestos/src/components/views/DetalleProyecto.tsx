@@ -1,14 +1,16 @@
-import { ArrowLeft, MapPin, Building2, Target, ListTodo, Wallet } from 'lucide-react';
+import { ArrowLeft, MapPin, Building2, Target, ListTodo, Wallet, TrendingUp } from 'lucide-react';
 import type { ProyectoRow } from '../../lib/proyectosApi';
 import type { ProyectoTab } from '../ProyectosSidebar';
 import { TabOKRs }        from './tabs/TabOKRs';
 import { TabKanban }      from './tabs/TabKanban';
 import { TabPresupuesto } from './tabs/TabPresupuesto';
+import { TabNumeros }     from './tabs/TabNumeros';
 
 const TABS: { id: ProyectoTab; label: string; icon: typeof Target }[] = [
   { id: 'objetivos',   label: 'Objetivos',   icon: Target },
   { id: 'tareas',      label: 'Tareas',      icon: ListTodo },
   { id: 'presupuesto', label: 'Presupuesto', icon: Wallet },
+  { id: 'numeros',     label: 'Números',     icon: TrendingUp },
 ];
 
 function estadoBadge(estado: string | null) {
@@ -101,6 +103,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, onTabCha
             isPrivateMode={isPrivateMode}
           />
         )}
+        {selectedTab === 'numeros' && <TabNumeros proyecto={proyecto} />}
       </div>
     </div>
   );

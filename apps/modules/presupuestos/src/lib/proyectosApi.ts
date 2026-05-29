@@ -265,3 +265,24 @@ export async function getSociedades(): Promise<SociedadRow[]> {
   const url = sbUrl('sociedades') + '?select=id_ref,nombre&order=nombre.asc';
   return req<SociedadRow[]>(url);
 }
+
+// ── Análisis financiero ───────────────────────────────────────────────────────
+
+import type { AnalisisFinanciero } from './analisisFinanciero';
+export type { AnalisisFinanciero } from './analisisFinanciero';
+
+export async function getAnalisisFinanciero(proyectoId: string): Promise<AnalisisFinanciero | null> {
+  const url = sbUrl('proyecto_analisis_financiero') + `?proyecto_id=eq.${encodeURIComponent(proyectoId)}&limit=1`;
+  const rows = await req<AnalisisFinanciero[]>(url);
+  return rows[0] ?? null;
+}
+
+export async function upsertAnalisisFinanciero(data: AnalisisFinanciero): Promise<AnalisisFinanciero> {
+  const url = sbUrl('proyecto_analisis_financiero');
+  const [row] = await req<AnalisisFinanciero[]>(url, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers: { Prefer: 'return=representation,resolution=merge-duplicates' },
+  });
+  return row!;
+}
