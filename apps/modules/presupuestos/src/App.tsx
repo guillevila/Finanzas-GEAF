@@ -2,9 +2,11 @@
 import { useState, useEffect } from 'react';
 import { ProyectosLayout } from './components/ProyectosLayout';
 import type { ProyectosView, ProyectoTab } from './components/ProyectosSidebar';
-import { VistaGlobal }     from './components/views/VistaGlobal';
+import { VistaGlobal }    from './components/views/VistaGlobal';
 import { DetalleProyecto } from './components/views/DetalleProyecto';
-import { getProyectos }    from './lib/proyectosApi';
+import { PanelTareas }    from './components/views/PanelTareas';
+import { Tesoreria }      from './components/views/Tesoreria';
+import { getProyectos }   from './lib/proyectosApi';
 import type { ProyectoRow } from './lib/proyectosApi';
 
 export function ProyectosDashboard() {
@@ -57,6 +59,14 @@ export function ProyectosDashboard() {
           isPrivateMode={isPrivateMode}
           onSelectProyecto={handleSelectProyecto}
         />
+      ) : view === 'tareas-global' ? (
+        <PanelTareas
+          proyectos={proyectos}
+          isPrivateMode={isPrivateMode}
+          onGoToProject={handleSelectProyecto}
+        />
+      ) : view === 'tesoreria' ? (
+        <Tesoreria isPrivateMode={isPrivateMode} />
       ) : proyectoActivo ? (
         <DetalleProyecto
           proyecto={proyectoActivo}

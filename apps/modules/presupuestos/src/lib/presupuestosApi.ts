@@ -145,6 +145,7 @@ export async function createPartida(data: {
   capitulo_id: string;
   descripcion: string;
   importe_presupuestado: number;
+  tipo_iva?: number;
   codigo?: string;
   proveedor_esperado?: string;
   notas?: string;
@@ -154,7 +155,7 @@ export async function createPartida(data: {
 
 export async function updatePartida(id: string, data: Partial<Pick<
   PresupuestoPartida,
-  'descripcion' | 'importe_presupuestado' | 'codigo' | 'proveedor_esperado' | 'notas'
+  'descripcion' | 'importe_presupuestado' | 'tipo_iva' | 'codigo' | 'proveedor_esperado' | 'notas'
 >>): Promise<void> {
   await req('PATCH', `presupuesto_partidas?id=eq.${id}`, { ...data, updated_at: new Date().toISOString() });
 }
@@ -188,6 +189,7 @@ export async function createPago(data: {
   presupuesto_id: string;
   partida_id: string;
   importe: number;
+  tipo_iva?: number;
   fecha_prevista: string;
   tipo_flujo: PagoTipoFlujo;
   descripcion?: string;
@@ -198,7 +200,7 @@ export async function createPago(data: {
 
 export async function updatePago(id: string, data: Partial<Pick<
   PresupuestoPago,
-  'descripcion' | 'importe' | 'fecha_prevista' | 'estado' | 'tipo_flujo' | 'factura_recibida_id' | 'notas'
+  'descripcion' | 'importe' | 'tipo_iva' | 'fecha_prevista' | 'estado' | 'tipo_flujo' | 'factura_recibida_id' | 'notas'
 >>): Promise<void> {
   await req('PATCH', `presupuesto_pagos?id=eq.${id}`, data);
 }

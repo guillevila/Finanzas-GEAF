@@ -70,12 +70,14 @@ $RECYCLE.BIN/
 IGNORE/
 
 # ─── Datos financieros sensibles ──────────────────────
-# Excluir cualquier Excel de libro mayor o base de datos
+# Excluir cualquier Excel o PDF de facturas/documentación
 # que pueda caer en la raíz durante desarrollo.
 *.xlsx
 *.xls
 *.XLSX
 *.XLS
+*.pdf
+*.PDF
 
 # ─── Misc ──────────────────────────────────────────────
 *.tgz

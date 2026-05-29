@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, CheckCircle, XCircle, Loader2, ChevronDown, ExternalLink, AlertCircle, Info,
-  Building2, UserCheck,
+  Building2, UserCheck, Link2, Unlink, Search,
 } from 'lucide-react';
 import type {
   FacturaRecibida, ConfiguracionContabilidad, RolAprobacion, OcrConfianza,
@@ -10,23 +10,406 @@ import type {
 } from '@alsari/types';
 import {
   avanzarEstadoFactura, registrarCorreccionOcr, insertAsientoBorrador,
+  searchPartidasPresupuesto, crearPagoDesdeFactura, desvincularFacturaDePresupuesto, marcarPagoComoPagado,
+  type PartidaParaVincular,
 } from '../lib/contabilidadApi';
 
 // ── PGC catalog ───────────────────────────────────────────────────────────────
 
-const CUENTAS_GASTO = [
-  { codigo: '600', descripcion: 'Compras de mercancías' },
-  { codigo: '621', descripcion: 'Arrendamientos' },
+const CUENTAS_GASTO: { codigo: string; descripcion: string }[] = [
+  // ══ GRUPO 1 — Financiación básica ═══════════════════════════════════════
+  { codigo: '100', descripcion: 'Capital social' },
+  { codigo: '101', descripcion: 'Fondo social' },
+  { codigo: '102', descripcion: 'Capital' },
+  { codigo: '108', descripcion: 'Acciones o participaciones propias en situaciones especiales' },
+  { codigo: '109', descripcion: 'Acciones o participaciones propias para reducción de capital' },
+  { codigo: '112', descripcion: 'Reserva legal' },
+  { codigo: '113', descripcion: 'Reservas voluntarias' },
+  { codigo: '114', descripcion: 'Reservas especiales' },
+  { codigo: '118', descripcion: 'Aportaciones de socios o propietarios' },
+  { codigo: '120', descripcion: 'Remanente' },
+  { codigo: '121', descripcion: 'Resultados negativos de ejercicios anteriores' },
+  { codigo: '129', descripcion: 'Resultado del ejercicio' },
+  { codigo: '130', descripcion: 'Subvenciones oficiales de capital' },
+  { codigo: '131', descripcion: 'Donaciones y legados de capital' },
+  { codigo: '132', descripcion: 'Otras subvenciones, donaciones y legados' },
+  { codigo: '133', descripcion: 'Ajustes por valoración en activos financieros disponibles para la venta' },
+  { codigo: '134', descripcion: 'Operaciones de cobertura' },
+  { codigo: '136', descripcion: 'Diferencias de conversión' },
+  { codigo: '140', descripcion: 'Provisión por retribuciones a largo plazo al personal' },
+  { codigo: '141', descripcion: 'Provisión para impuestos' },
+  { codigo: '142', descripcion: 'Provisión para otras responsabilidades' },
+  { codigo: '143', descripcion: 'Provisión por desmantelamiento, retiro o rehabilitación del inmovilizado' },
+  { codigo: '145', descripcion: 'Provisión para actuaciones medioambientales' },
+  { codigo: '146', descripcion: 'Provisión para reestructuraciones' },
+  { codigo: '160', descripcion: 'Deudas a largo plazo con entidades de crédito' },
+  { codigo: '161', descripcion: 'Deudas a largo plazo' },
+  { codigo: '162', descripcion: 'Deudas a largo plazo transformables en subvenciones' },
+  { codigo: '163', descripcion: 'Otras deudas a largo plazo con partes vinculadas' },
+  { codigo: '165', descripcion: 'Otros pasivos financieros a largo plazo a valor razonable' },
+  { codigo: '166', descripcion: 'Fianzas recibidas a largo plazo' },
+  { codigo: '167', descripcion: 'Depósitos recibidos a largo plazo' },
+  { codigo: '168', descripcion: 'Deudas a largo plazo por arrendamiento financiero' },
+  { codigo: '169', descripcion: 'Otros pasivos financieros a largo plazo' },
+  { codigo: '170', descripcion: 'Deudas a largo plazo con entidades de crédito del grupo' },
+  { codigo: '171', descripcion: 'Deudas a largo plazo con empresas del grupo' },
+  { codigo: '172', descripcion: 'Deudas a largo plazo con empresas asociadas' },
+  { codigo: '173', descripcion: 'Proveedores de inmovilizado a largo plazo, empresas del grupo' },
+  { codigo: '174', descripcion: 'Proveedores de inmovilizado a largo plazo, empresas asociadas' },
+  { codigo: '175', descripcion: 'Efectos a pagar a largo plazo, empresas del grupo' },
+  { codigo: '180', descripcion: 'Fianzas recibidas a largo plazo' },
+  { codigo: '181', descripcion: 'Anticipos recibidos por ventas a largo plazo' },
+  // ══ GRUPO 2 — Activo no corriente ════════════════════════════════════════
+  { codigo: '200', descripcion: 'Investigación' },
+  { codigo: '201', descripcion: 'Desarrollo' },
+  { codigo: '202', descripcion: 'Concesiones administrativas' },
+  { codigo: '203', descripcion: 'Propiedad industrial' },
+  { codigo: '204', descripcion: 'Fondo de comercio' },
+  { codigo: '205', descripcion: 'Derechos de traspaso' },
+  { codigo: '206', descripcion: 'Aplicaciones informáticas' },
+  { codigo: '209', descripcion: 'Anticipos para inmovilizaciones intangibles' },
+  { codigo: '210', descripcion: 'Terrenos y bienes naturales' },
+  { codigo: '211', descripcion: 'Construcciones' },
+  { codigo: '212', descripcion: 'Instalaciones técnicas' },
+  { codigo: '213', descripcion: 'Maquinaria' },
+  { codigo: '214', descripcion: 'Utillaje' },
+  { codigo: '215', descripcion: 'Otras instalaciones' },
+  { codigo: '216', descripcion: 'Mobiliario' },
+  { codigo: '217', descripcion: 'Equipos para procesos de información' },
+  { codigo: '218', descripcion: 'Elementos de transporte' },
+  { codigo: '219', descripcion: 'Otro inmovilizado material' },
+  { codigo: '220', descripcion: 'Inversiones en terrenos y bienes naturales' },
+  { codigo: '221', descripcion: 'Inversiones en construcciones' },
+  { codigo: '230', descripcion: 'Adaptación de terrenos y bienes naturales' },
+  { codigo: '231', descripcion: 'Construcciones en curso' },
+  { codigo: '232', descripcion: 'Instalaciones técnicas en montaje' },
+  { codigo: '233', descripcion: 'Maquinaria en montaje' },
+  { codigo: '237', descripcion: 'Equipos para procesos de información en montaje' },
+  { codigo: '239', descripcion: 'Anticipos para inmovilizaciones materiales' },
+  { codigo: '240', descripcion: 'Participaciones a largo plazo en empresas del grupo' },
+  { codigo: '241', descripcion: 'Valores representativos de deuda a largo plazo, empresas del grupo' },
+  { codigo: '242', descripcion: 'Créditos a largo plazo a empresas del grupo' },
+  { codigo: '243', descripcion: 'Participaciones a largo plazo en empresas asociadas' },
+  { codigo: '244', descripcion: 'Valores representativos de deuda a largo plazo, empresas asociadas' },
+  { codigo: '245', descripcion: 'Créditos a largo plazo a empresas asociadas' },
+  { codigo: '250', descripcion: 'Inversiones financieras a largo plazo en instrumentos de patrimonio' },
+  { codigo: '251', descripcion: 'Valores representativos de deuda a largo plazo' },
+  { codigo: '252', descripcion: 'Créditos a largo plazo' },
+  { codigo: '253', descripcion: 'Créditos a largo plazo por enajenación de inmovilizado' },
+  { codigo: '254', descripcion: 'Créditos a largo plazo al personal' },
+  { codigo: '255', descripcion: 'Activos por derivados financieros a largo plazo' },
+  { codigo: '258', descripcion: 'Imposiciones a largo plazo' },
+  { codigo: '259', descripcion: 'Desembolsos pendientes sobre participaciones a largo plazo' },
+  { codigo: '260', descripcion: 'Fianzas constituidas a largo plazo' },
+  { codigo: '261', descripcion: 'Depósitos constituidos a largo plazo' },
+  { codigo: '265', descripcion: 'Derechos de reembolso derivados de contratos de seguro' },
+  { codigo: '270', descripcion: 'Gastos de formalización de deudas' },
+  { codigo: '271', descripcion: 'Gastos por emisión de obligaciones y otros valores' },
+  { codigo: '272', descripcion: 'Gastos de formalización de deudas, empresas del grupo' },
+  { codigo: '280', descripcion: 'Amortización acumulada del inmovilizado intangible' },
+  { codigo: '281', descripcion: 'Amortización acumulada del inmovilizado material' },
+  { codigo: '282', descripcion: 'Amortización acumulada de inversiones inmobiliarias' },
+  { codigo: '290', descripcion: 'Deterioro de valor del inmovilizado intangible' },
+  { codigo: '291', descripcion: 'Deterioro de valor del inmovilizado material' },
+  { codigo: '292', descripcion: 'Deterioro de valor de inversiones inmobiliarias' },
+  { codigo: '293', descripcion: 'Deterioro de valor de participaciones a largo plazo, empresas del grupo' },
+  { codigo: '294', descripcion: 'Deterioro de valor de valores de deuda a largo plazo, empresas del grupo' },
+  { codigo: '295', descripcion: 'Deterioro de valor de créditos a largo plazo, empresas del grupo' },
+  { codigo: '296', descripcion: 'Deterioro de valor de participaciones a largo plazo, empresas asociadas' },
+  { codigo: '297', descripcion: 'Deterioro de valor de valores de deuda a largo plazo, empresas asociadas' },
+  { codigo: '298', descripcion: 'Deterioro de valor de participaciones a largo plazo' },
+  { codigo: '299', descripcion: 'Deterioro de valor de valores representativos de deuda a largo plazo' },
+  // ══ GRUPO 3 — Existencias ════════════════════════════════════════════════
+  { codigo: '300', descripcion: 'Mercaderías A' },
+  { codigo: '301', descripcion: 'Mercaderías B' },
+  { codigo: '310', descripcion: 'Materias primas A' },
+  { codigo: '311', descripcion: 'Materias primas B' },
+  { codigo: '320', descripcion: 'Elementos y conjuntos incorporables' },
+  { codigo: '321', descripcion: 'Combustibles' },
+  { codigo: '322', descripcion: 'Repuestos' },
+  { codigo: '325', descripcion: 'Materiales diversos' },
+  { codigo: '326', descripcion: 'Embalajes' },
+  { codigo: '327', descripcion: 'Envases' },
+  { codigo: '328', descripcion: 'Material de oficina' },
+  { codigo: '330', descripcion: 'Productos en curso A' },
+  { codigo: '331', descripcion: 'Productos en curso B' },
+  { codigo: '340', descripcion: 'Productos semiterminados A' },
+  { codigo: '341', descripcion: 'Productos semiterminados B' },
+  { codigo: '350', descripcion: 'Productos terminados A' },
+  { codigo: '351', descripcion: 'Productos terminados B' },
+  { codigo: '360', descripcion: 'Subproductos A' },
+  { codigo: '365', descripcion: 'Residuos A' },
+  { codigo: '368', descripcion: 'Materiales recuperados A' },
+  { codigo: '390', descripcion: 'Deterioro de valor de las mercaderías' },
+  { codigo: '391', descripcion: 'Deterioro de valor de materias primas' },
+  { codigo: '392', descripcion: 'Deterioro de valor de otros aprovisionamientos' },
+  { codigo: '393', descripcion: 'Deterioro de valor de productos en curso' },
+  { codigo: '394', descripcion: 'Deterioro de valor de productos semiterminados' },
+  { codigo: '395', descripcion: 'Deterioro de valor de productos terminados' },
+  { codigo: '396', descripcion: 'Deterioro de valor de subproductos, residuos y materiales recuperados' },
+  // ══ GRUPO 4 — Acreedores y deudores por operaciones comerciales ══════════
+  { codigo: '400', descripcion: 'Proveedores' },
+  { codigo: '401', descripcion: 'Proveedores, efectos comerciales a pagar' },
+  { codigo: '403', descripcion: 'Proveedores, empresas del grupo' },
+  { codigo: '404', descripcion: 'Proveedores, empresas asociadas' },
+  { codigo: '405', descripcion: 'Proveedores, otras partes vinculadas' },
+  { codigo: '406', descripcion: 'Envases y embalajes a devolver a proveedores' },
+  { codigo: '407', descripcion: 'Anticipos a proveedores' },
+  { codigo: '408', descripcion: 'Proveedores, facturas pendientes de recibir o de formalizar' },
+  { codigo: '409', descripcion: 'Proveedores, facturas pendientes de recibir o de formalizar (grupo)' },
+  { codigo: '410', descripcion: 'Acreedores por prestaciones de servicios' },
+  { codigo: '411', descripcion: 'Acreedores, efectos comerciales a pagar' },
+  { codigo: '419', descripcion: 'Acreedores por operaciones en común' },
+  { codigo: '430', descripcion: 'Clientes' },
+  { codigo: '431', descripcion: 'Clientes, efectos comerciales a cobrar' },
+  { codigo: '432', descripcion: 'Clientes, operaciones de factoring' },
+  { codigo: '433', descripcion: 'Clientes, empresas del grupo' },
+  { codigo: '434', descripcion: 'Clientes, empresas asociadas' },
+  { codigo: '435', descripcion: 'Clientes, otras partes vinculadas' },
+  { codigo: '436', descripcion: 'Clientes de dudoso cobro' },
+  { codigo: '437', descripcion: 'Envases y embalajes a devolver por clientes' },
+  { codigo: '438', descripcion: 'Anticipos de clientes' },
+  { codigo: '440', descripcion: 'Deudores' },
+  { codigo: '441', descripcion: 'Deudores, efectos comerciales a cobrar' },
+  { codigo: '446', descripcion: 'Deudores de dudoso cobro' },
+  { codigo: '449', descripcion: 'Deudores por operaciones en común' },
+  { codigo: '460', descripcion: 'Anticipos de remuneraciones' },
+  { codigo: '465', descripcion: 'Remuneraciones pendientes de pago' },
+  { codigo: '470', descripcion: 'H.P. deudora por diversos conceptos' },
+  { codigo: '471', descripcion: 'Organismos de la Seguridad Social, deudores' },
+  { codigo: '472', descripcion: 'H.P. IVA soportado' },
+  { codigo: '473', descripcion: 'H.P. retenciones y pagos a cuenta' },
+  { codigo: '474', descripcion: 'Activos por impuesto diferido' },
+  { codigo: '475', descripcion: 'H.P. acreedora por conceptos fiscales' },
+  { codigo: '4750', descripcion: 'H.P. acreedora por IVA' },
+  { codigo: '4751', descripcion: 'H.P. retenciones practicadas' },
+  { codigo: '4752', descripcion: 'H.P. acreedora por impuesto sobre sociedades' },
+  { codigo: '476', descripcion: 'Organismos de la Seguridad Social, acreedores' },
+  { codigo: '477', descripcion: 'H.P. IVA repercutido' },
+  { codigo: '478', descripcion: 'Pasivos por diferencias temporarias imponibles' },
+  { codigo: '479', descripcion: 'Pasivos por impuesto diferido' },
+  { codigo: '480', descripcion: 'Gastos anticipados' },
+  { codigo: '481', descripcion: 'Ingresos anticipados' },
+  { codigo: '485', descripcion: 'Gastos anticipados a largo plazo' },
+  { codigo: '486', descripcion: 'Ingresos anticipados a largo plazo' },
+  { codigo: '490', descripcion: 'Deterioro de valor de créditos por operaciones comerciales' },
+  { codigo: '493', descripcion: 'Deterioro de valor de créditos por operaciones comerciales, empresas del grupo' },
+  { codigo: '494', descripcion: 'Deterioro de valor de créditos por operaciones comerciales, empresas asociadas' },
+  { codigo: '495', descripcion: 'Deterioro de valor de créditos por operaciones con partes vinculadas' },
+  { codigo: '496', descripcion: 'Deterioro de valor de créditos por operaciones comerciales (otros)' },
+  { codigo: '499', descripcion: 'Provisiones por operaciones comerciales' },
+  // ══ GRUPO 5 — Cuentas financieras ═══════════════════════════════════════
+  { codigo: '500', descripcion: 'Obligaciones y bonos a corto plazo' },
+  { codigo: '501', descripcion: 'Obligaciones y bonos convertibles a corto plazo' },
+  { codigo: '505', descripcion: 'Deudas representadas en otros valores negociables a corto plazo' },
+  { codigo: '506', descripcion: 'Intereses a corto plazo de empréstitos y otras emisiones' },
+  { codigo: '507', descripcion: 'Dividendos de obligaciones y otros valores' },
+  { codigo: '509', descripcion: 'Valores negociables amortizados' },
+  { codigo: '510', descripcion: 'Deudas a corto plazo con entidades de crédito vinculadas' },
+  { codigo: '511', descripcion: 'Deudas a corto plazo con otras partes vinculadas' },
+  { codigo: '512', descripcion: 'Deudas a corto plazo con entidades de crédito' },
+  { codigo: '513', descripcion: 'Proveedores de inmovilizado a corto plazo, empresas del grupo' },
+  { codigo: '514', descripcion: 'Proveedores de inmovilizado a corto plazo, empresas asociadas' },
+  { codigo: '515', descripcion: 'Deudas a corto plazo por préstamos recibidos y otros conceptos' },
+  { codigo: '516', descripcion: 'Fianzas recibidas a corto plazo' },
+  { codigo: '517', descripcion: 'Depósitos recibidos a corto plazo' },
+  { codigo: '518', descripcion: 'Deudas por intereses' },
+  { codigo: '519', descripcion: 'Otras deudas a corto plazo' },
+  { codigo: '520', descripcion: 'Deudas a corto plazo con entidades de crédito' },
+  { codigo: '521', descripcion: 'Deudas a corto plazo' },
+  { codigo: '522', descripcion: 'Deudas a corto plazo transformables en subvenciones' },
+  { codigo: '523', descripcion: 'Proveedores de inmovilizado a corto plazo' },
+  { codigo: '524', descripcion: 'Acreedores por arrendamiento financiero a corto plazo' },
+  { codigo: '525', descripcion: 'Efectos a pagar a corto plazo' },
+  { codigo: '527', descripcion: 'Dividendos activos a pagar' },
+  { codigo: '528', descripcion: 'Intereses a corto plazo de deudas con partes vinculadas' },
+  { codigo: '529', descripcion: 'Provisiones a corto plazo' },
+  { codigo: '530', descripcion: 'Participaciones a corto plazo en empresas del grupo' },
+  { codigo: '531', descripcion: 'Valores representativos de deuda a corto plazo, empresas del grupo' },
+  { codigo: '532', descripcion: 'Créditos a corto plazo, empresas del grupo' },
+  { codigo: '533', descripcion: 'Participaciones a corto plazo en empresas asociadas' },
+  { codigo: '534', descripcion: 'Valores representativos de deuda a corto plazo, empresas asociadas' },
+  { codigo: '535', descripcion: 'Créditos a corto plazo, empresas asociadas' },
+  { codigo: '540', descripcion: 'Inversiones financieras a corto plazo en instrumentos de patrimonio' },
+  { codigo: '541', descripcion: 'Valores representativos de deuda a corto plazo' },
+  { codigo: '542', descripcion: 'Créditos a corto plazo' },
+  { codigo: '543', descripcion: 'Créditos a corto plazo por enajenación de inmovilizado' },
+  { codigo: '544', descripcion: 'Créditos a corto plazo al personal' },
+  { codigo: '545', descripcion: 'Dividendos a cobrar' },
+  { codigo: '546', descripcion: 'Intereses a corto plazo de valores representativos de deuda' },
+  { codigo: '547', descripcion: 'Intereses a corto plazo de créditos' },
+  { codigo: '548', descripcion: 'Imposiciones a corto plazo' },
+  { codigo: '549', descripcion: 'Desembolsos pendientes sobre participaciones a corto plazo' },
+  { codigo: '550', descripcion: 'Titular de la explotación' },
+  { codigo: '551', descripcion: 'Cuenta corriente con socios y administradores' },
+  { codigo: '552', descripcion: 'Cuenta corriente con otras empresas del grupo' },
+  { codigo: '553', descripcion: 'Cuenta corriente con otras partes vinculadas' },
+  { codigo: '554', descripcion: 'Cuenta corriente con uniones temporales de empresas y comunidades de bienes' },
+  { codigo: '555', descripcion: 'Partidas pendientes de aplicación' },
+  { codigo: '556', descripcion: 'Desembolsos exigidos sobre participaciones, empresas del grupo' },
+  { codigo: '557', descripcion: 'Desembolsos exigidos sobre participaciones, empresas asociadas' },
+  { codigo: '558', descripcion: 'Desembolsos exigidos sobre participaciones, otras' },
+  { codigo: '559', descripcion: 'Activos por derivados financieros a corto plazo' },
+  { codigo: '560', descripcion: 'Fianzas constituidas a corto plazo' },
+  { codigo: '561', descripcion: 'Depósitos constituidos a corto plazo' },
+  { codigo: '565', descripcion: 'Fianzas constituidas a corto plazo, partes vinculadas' },
+  { codigo: '566', descripcion: 'Depósitos constituidos a corto plazo, partes vinculadas' },
+  { codigo: '570', descripcion: 'Caja, euros' },
+  { codigo: '571', descripcion: 'Caja, moneda extranjera' },
+  { codigo: '572', descripcion: 'Bancos e instituciones de crédito c/c vista, euros' },
+  { codigo: '573', descripcion: 'Bancos e instituciones de crédito c/c vista, moneda extranjera' },
+  { codigo: '574', descripcion: 'Bancos e instituciones de crédito, cuentas de ahorro, euros' },
+  { codigo: '575', descripcion: 'Bancos e instituciones de crédito, cuentas de ahorro, moneda extranjera' },
+  { codigo: '576', descripcion: 'Inversiones a corto plazo de gran liquidez' },
+  { codigo: '580', descripcion: 'Activos no corrientes mantenidos para la venta' },
+  { codigo: '581', descripcion: 'Pasivos vinculados con activos no corrientes mantenidos para la venta' },
+  { codigo: '590', descripcion: 'Deterioro de valor de participaciones a corto plazo, empresas del grupo' },
+  { codigo: '593', descripcion: 'Deterioro de valor de valores de deuda a corto plazo, empresas del grupo' },
+  { codigo: '595', descripcion: 'Deterioro de valor de créditos a corto plazo, empresas del grupo' },
+  { codigo: '596', descripcion: 'Deterioro de valor de participaciones a corto plazo' },
+  { codigo: '597', descripcion: 'Deterioro de valor de valores representativos de deuda a corto plazo' },
+  { codigo: '598', descripcion: 'Deterioro de valor de créditos a corto plazo' },
+  // ══ GRUPO 6 — Compras y gastos ════════════════════════════════════════════
+  { codigo: '600', descripcion: 'Compras de mercaderías' },
+  { codigo: '601', descripcion: 'Compras de materias primas' },
+  { codigo: '602', descripcion: 'Compras de otros aprovisionamientos' },
+  { codigo: '606', descripcion: 'Descuentos sobre compras por pronto pago' },
+  { codigo: '607', descripcion: 'Trabajos realizados por otras empresas' },
+  { codigo: '608', descripcion: 'Devoluciones de compras y operaciones similares' },
+  { codigo: '609', descripcion: 'Rappels por compras' },
+  { codigo: '610', descripcion: 'Variación de existencias de mercaderías' },
+  { codigo: '611', descripcion: 'Variación de existencias de materias primas' },
+  { codigo: '612', descripcion: 'Variación de existencias de otros aprovisionamientos' },
+  { codigo: '620', descripcion: 'Gastos en investigación y desarrollo del ejercicio' },
+  { codigo: '621', descripcion: 'Arrendamientos y cánones' },
   { codigo: '622', descripcion: 'Reparaciones y conservación' },
-  { codigo: '623', descripcion: 'Servicios profesionales independientes' },
+  { codigo: '623', descripcion: 'Servicios de profesionales independientes' },
+  { codigo: '624', descripcion: 'Transportes' },
   { codigo: '625', descripcion: 'Primas de seguros' },
-  { codigo: '626', descripcion: 'Servicios bancarios' },
-  { codigo: '627', descripcion: 'Publicidad y propaganda' },
+  { codigo: '626', descripcion: 'Servicios bancarios y similares' },
+  { codigo: '627', descripcion: 'Publicidad, propaganda y relaciones públicas' },
   { codigo: '628', descripcion: 'Suministros' },
   { codigo: '629', descripcion: 'Otros servicios' },
+  { codigo: '630', descripcion: 'Impuesto sobre beneficios' },
   { codigo: '631', descripcion: 'Otros tributos' },
-  { codigo: '641', descripcion: 'Sueldos y salarios' },
-  { codigo: '642', descripcion: 'Seguridad Social empresa' },
+  { codigo: '632', descripcion: 'Responsabilidad fiscal por impuestos diferidos' },
+  { codigo: '633', descripcion: 'Ajustes negativos en la imposición sobre beneficios' },
+  { codigo: '634', descripcion: 'Ajustes negativos en la imposición indirecta' },
+  { codigo: '636', descripcion: 'Devolución de impuestos' },
+  { codigo: '638', descripcion: 'Ajuste positivo en la imposición sobre beneficios' },
+  { codigo: '639', descripcion: 'Ajustes positivos en la imposición indirecta' },
+  { codigo: '640', descripcion: 'Sueldos y salarios' },
+  { codigo: '641', descripcion: 'Indemnizaciones' },
+  { codigo: '642', descripcion: 'Seguridad Social a cargo de la empresa' },
+  { codigo: '643', descripcion: 'Retribuciones a largo plazo mediante sistemas de aportación definida' },
+  { codigo: '644', descripcion: 'Retribuciones a largo plazo mediante sistemas de prestación definida' },
+  { codigo: '645', descripcion: 'Retribuciones al personal mediante instrumentos de patrimonio' },
+  { codigo: '649', descripcion: 'Otros gastos sociales' },
+  { codigo: '650', descripcion: 'Pérdidas de créditos comerciales incobrables' },
+  { codigo: '651', descripcion: 'Resultados de operaciones en común' },
+  { codigo: '659', descripcion: 'Otras pérdidas en gestión corriente' },
+  { codigo: '660', descripcion: 'Gastos financieros por actualización de provisiones' },
+  { codigo: '661', descripcion: 'Intereses de obligaciones y bonos' },
+  { codigo: '662', descripcion: 'Intereses de deudas' },
+  { codigo: '663', descripcion: 'Pérdidas por valoración de instrumentos financieros a valor razonable' },
+  { codigo: '664', descripcion: 'Dividendos de participaciones consideradas pasivos financieros' },
+  { codigo: '665', descripcion: 'Intereses por descuento de efectos y operaciones de factoring' },
+  { codigo: '666', descripcion: 'Pérdidas en participaciones y valores representativos de deuda' },
+  { codigo: '667', descripcion: 'Pérdidas de créditos' },
+  { codigo: '668', descripcion: 'Diferencias negativas de cambio' },
+  { codigo: '669', descripcion: 'Otros gastos financieros' },
+  { codigo: '670', descripcion: 'Pérdidas procedentes del inmovilizado intangible' },
+  { codigo: '671', descripcion: 'Pérdidas procedentes del inmovilizado material' },
+  { codigo: '672', descripcion: 'Pérdidas procedentes de las inversiones inmobiliarias' },
+  { codigo: '673', descripcion: 'Pérdidas procedentes de participaciones a largo plazo en partes vinculadas' },
+  { codigo: '674', descripcion: 'Pérdidas por operaciones con obligaciones propias' },
+  { codigo: '675', descripcion: 'Pérdidas procedentes de participaciones en el capital a largo plazo' },
+  { codigo: '678', descripcion: 'Gastos excepcionales' },
+  { codigo: '679', descripcion: 'Gastos y pérdidas de otros ejercicios' },
+  { codigo: '680', descripcion: 'Amortización del inmovilizado intangible' },
+  { codigo: '681', descripcion: 'Amortización del inmovilizado material' },
+  { codigo: '682', descripcion: 'Amortización de las inversiones inmobiliarias' },
+  { codigo: '690', descripcion: 'Pérdidas por deterioro del inmovilizado intangible' },
+  { codigo: '691', descripcion: 'Pérdidas por deterioro del inmovilizado material' },
+  { codigo: '692', descripcion: 'Pérdidas por deterioro de las inversiones inmobiliarias' },
+  { codigo: '693', descripcion: 'Pérdidas por deterioro de existencias' },
+  { codigo: '694', descripcion: 'Pérdidas por deterioro de créditos por operaciones comerciales' },
+  { codigo: '695', descripcion: 'Dotaciones a las provisiones' },
+  { codigo: '696', descripcion: 'Pérdidas por deterioro de participaciones y valores a largo plazo' },
+  { codigo: '697', descripcion: 'Pérdidas por deterioro de créditos a largo plazo' },
+  { codigo: '698', descripcion: 'Pérdidas por deterioro de participaciones y valores a corto plazo' },
+  { codigo: '699', descripcion: 'Pérdidas por deterioro de créditos a corto plazo' },
+  // ══ GRUPO 7 — Ventas e ingresos ═══════════════════════════════════════════
+  { codigo: '700', descripcion: 'Ventas de mercaderías' },
+  { codigo: '701', descripcion: 'Ventas de productos terminados' },
+  { codigo: '702', descripcion: 'Ventas de productos semiterminados' },
+  { codigo: '703', descripcion: 'Ventas de subproductos y residuos' },
+  { codigo: '704', descripcion: 'Ventas de envases y embalajes' },
+  { codigo: '705', descripcion: 'Prestaciones de servicios' },
+  { codigo: '706', descripcion: 'Descuentos sobre ventas por pronto pago' },
+  { codigo: '708', descripcion: 'Devoluciones de ventas y operaciones similares' },
+  { codigo: '709', descripcion: 'Rappels sobre ventas' },
+  { codigo: '710', descripcion: 'Variación de existencias de productos en curso' },
+  { codigo: '711', descripcion: 'Variación de existencias de productos semiterminados' },
+  { codigo: '712', descripcion: 'Variación de existencias de productos terminados' },
+  { codigo: '713', descripcion: 'Variación de existencias de subproductos, residuos y materiales recuperados' },
+  { codigo: '720', descripcion: 'Trabajos realizados para el inmovilizado intangible' },
+  { codigo: '721', descripcion: 'Trabajos realizados para el inmovilizado material' },
+  { codigo: '722', descripcion: 'Trabajos realizados para inversiones inmobiliarias' },
+  { codigo: '731', descripcion: 'Trabajos realizados para el inmovilizado material en curso' },
+  { codigo: '740', descripcion: 'Subvenciones, donaciones y legados a la explotación' },
+  { codigo: '741', descripcion: 'Subvenciones oficiales a la explotación' },
+  { codigo: '747', descripcion: 'Otras subvenciones, donaciones y legados trasladados al resultado' },
+  { codigo: '750', descripcion: 'Ingresos por arrendamientos' },
+  { codigo: '751', descripcion: 'Ingresos de propiedad industrial cedida en explotación' },
+  { codigo: '752', descripcion: 'Ingresos por comisiones' },
+  { codigo: '753', descripcion: 'Ingresos por servicios al personal' },
+  { codigo: '754', descripcion: 'Ingresos por servicios diversos' },
+  { codigo: '755', descripcion: 'Ingresos por prestaciones de servicios al personal' },
+  { codigo: '759', descripcion: 'Ingresos por servicios diversos' },
+  { codigo: '760', descripcion: 'Ingresos de participaciones en instrumentos de patrimonio' },
+  { codigo: '761', descripcion: 'Ingresos de valores representativos de deuda' },
+  { codigo: '762', descripcion: 'Ingresos de créditos a largo plazo' },
+  { codigo: '763', descripcion: 'Ingresos de créditos a corto plazo' },
+  { codigo: '765', descripcion: 'Descuentos sobre compras por pronto pago' },
+  { codigo: '766', descripcion: 'Beneficios en participaciones y valores representativos de deuda' },
+  { codigo: '767', descripcion: 'Ingresos de créditos' },
+  { codigo: '768', descripcion: 'Diferencias positivas de cambio' },
+  { codigo: '769', descripcion: 'Otros ingresos financieros' },
+  { codigo: '770', descripcion: 'Beneficios procedentes del inmovilizado intangible' },
+  { codigo: '771', descripcion: 'Beneficios procedentes del inmovilizado material' },
+  { codigo: '772', descripcion: 'Beneficios procedentes de las inversiones inmobiliarias' },
+  { codigo: '773', descripcion: 'Beneficios procedentes de participaciones a largo plazo, partes vinculadas' },
+  { codigo: '774', descripcion: 'Beneficios por operaciones con obligaciones propias' },
+  { codigo: '775', descripcion: 'Subvenciones, donaciones y legados de capital transferidos al resultado' },
+  { codigo: '778', descripcion: 'Ingresos excepcionales' },
+  { codigo: '779', descripcion: 'Ingresos y beneficios de ejercicios anteriores' },
+  { codigo: '790', descripcion: 'Reversión del deterioro del inmovilizado intangible' },
+  { codigo: '791', descripcion: 'Reversión del deterioro del inmovilizado material' },
+  { codigo: '792', descripcion: 'Reversión del deterioro de inversiones inmobiliarias' },
+  { codigo: '793', descripcion: 'Reversión del deterioro de existencias' },
+  { codigo: '794', descripcion: 'Reversión del deterioro de créditos por operaciones comerciales' },
+  { codigo: '795', descripcion: 'Exceso de provisiones' },
+  { codigo: '796', descripcion: 'Reversión del deterioro de participaciones y valores a largo plazo' },
+  { codigo: '797', descripcion: 'Reversión del deterioro de créditos a largo plazo' },
+  { codigo: '798', descripcion: 'Reversión del deterioro de participaciones y valores a corto plazo' },
+  { codigo: '799', descripcion: 'Reversión del deterioro de créditos a corto plazo' },
+  // ══ GRUPO 8 — Gastos imputados al patrimonio neto ════════════════════════
+  { codigo: '800', descripcion: 'Pérdidas en activos financieros disponibles para la venta' },
+  { codigo: '801', descripcion: 'Pérdidas en instrumentos de cobertura' },
+  { codigo: '802', descripcion: 'Transferencia de beneficios en activos financieros disponibles para la venta' },
+  { codigo: '810', descripcion: 'Pérdidas actuariales y ajustes por el efecto de límite del activo' },
+  { codigo: '811', descripcion: 'Transferencia de pérdidas actuariales' },
+  { codigo: '820', descripcion: 'Diferencias de conversión negativas' },
+  { codigo: '821', descripcion: 'Transferencia de diferencias de conversión negativas' },
+  // ══ GRUPO 9 — Ingresos imputados al patrimonio neto ══════════════════════
+  { codigo: '900', descripcion: 'Beneficios en activos financieros disponibles para la venta' },
+  { codigo: '901', descripcion: 'Beneficios en instrumentos de cobertura' },
+  { codigo: '902', descripcion: 'Transferencia de pérdidas en activos financieros disponibles para la venta' },
+  { codigo: '910', descripcion: 'Ingresos por valoración de instrumentos de cobertura' },
+  { codigo: '911', descripcion: 'Transferencia de ingresos actuariales' },
+  { codigo: '920', descripcion: 'Diferencias de conversión positivas' },
+  { codigo: '921', descripcion: 'Transferencia de diferencias de conversión positivas' },
 ];
 
 const TIPOS_IVA = [
@@ -47,16 +430,20 @@ const TIPOS_OPERACION: { value: TipoOperacion; label: string }[] = [
 
 function sugerirCuenta(concepto: string, proveedor: string): string {
   const t = (concepto + ' ' + proveedor).toLowerCase();
-  if (/arrendamiento|alquiler/.test(t))                           return '621';
-  if (/reparaci|reforma|obra|mantenimiento/.test(t))              return '622';
-  if (/notari|abogad|asesor|gestor|consultor|honorario/.test(t))  return '623';
-  if (/seguro/.test(t))                                           return '625';
-  if (/banco|comisi[oó]n|custodia/.test(t))                       return '626';
-  if (/publicidad|marketing/.test(t))                             return '627';
-  if (/agua|luz|electricidad|gas|suministro/.test(t))             return '628';
-  if (/material|construcci|sanitar/.test(t))                      return '600';
-  if (/impuesto|tasa|tributo/.test(t))                            return '631';
-  if (/sueldo|n[oó]mina|salario/.test(t))                        return '641';
+  if (/arrendamiento|alquiler|c[aá]non/.test(t))                      return '621';
+  if (/reparaci|reforma|obra|mantenimiento|rehabilitaci/.test(t))      return '622';
+  if (/notari|abogad|asesor|gestor|consultor|honorario|arquitecto|ingenier|aparejador/.test(t)) return '623';
+  if (/transporte|mensajer[ií]a|envio|env[ií]o|log[ií]stica/.test(t)) return '624';
+  if (/seguro/.test(t))                                                return '625';
+  if (/banco|comisi[oó]n|custodia|financier|interés|inter[eé]s/.test(t)) return '626';
+  if (/publicidad|marketing|propaganda|relaciones p[uú]blicas/.test(t)) return '627';
+  if (/agua|luz|electricidad|gas|suministro|energ[ií]a|tel[eé]fono|internet/.test(t)) return '628';
+  if (/impuesto|ibi|tasa|tributo|licencia|gravamen/.test(t))           return '631';
+  if (/sueldo|n[oó]mina|salario/.test(t))                             return '640';
+  if (/indemnizaci/.test(t))                                           return '641';
+  if (/seguridad social|ss |cotizaci/.test(t))                         return '642';
+  if (/amortizaci[oó]n|depreciac/.test(t))                            return '681';
+  if (/material|suministro|mercanc[ií]a|producto/.test(t))            return '600';
   return '629';
 }
 
@@ -174,25 +561,36 @@ function Field({
 // ── Select Field — portal-based (evita fondo blanco en Chrome/Windows) ────────
 
 function SelectField({
-  label, value, onChange, options, disabled = false, hint,
+  label, value, onChange, options, disabled = false, hint, searchable = false,
 }: {
   label: string; value: string; onChange: (v: string) => void;
   options: { value: string; label: string }[];
-  disabled?: boolean; hint?: string | undefined;
+  disabled?: boolean; hint?: string | undefined; searchable?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const [pos, setPos]   = useState({ top: 0, left: 0, width: 0 });
-  const btnRef          = useRef<HTMLButtonElement>(null);
-  const selectedLabel   = options.find(o => o.value === value)?.label ?? '';
+  const [open, setOpen]       = useState(false);
+  const [q, setQ]             = useState('');
+  const [pos, setPos]         = useState({ top: 0, left: 0, width: 0 });
+  const btnRef                = useRef<HTMLButtonElement>(null);
+  const searchRef             = useRef<HTMLInputElement>(null);
+  const selectedLabel         = options.find(o => o.value === value)?.label ?? '';
+
+  const filtered = searchable && q
+    ? options.filter(o => o.label.toLowerCase().includes(q.toLowerCase()) || o.value.includes(q))
+    : options;
 
   function openMenu() {
     if (disabled || !btnRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
-    const menuH = Math.min(options.length * 36 + 8, 280);
+    const menuH = Math.min(filtered.length * 36 + (searchable ? 44 : 0) + 8, 320);
     const top = (window.innerHeight - r.bottom) < menuH ? r.top - menuH - 4 : r.bottom + 4;
     setPos({ top, left: r.left, width: r.width });
+    setQ('');
     setOpen(true);
   }
+
+  useEffect(() => {
+    if (open && searchable) setTimeout(() => searchRef.current?.focus(), 10);
+  }, [open, searchable]);
 
   useEffect(() => {
     if (!open) return;
@@ -225,21 +623,38 @@ function SelectField({
           <div className="fixed inset-0 z-[9998]" onMouseDown={() => setOpen(false)} />
           <div
             style={{ top: pos.top, left: pos.left, width: pos.width }}
-            className="fixed z-[9999] bg-zinc-900 border border-white/10 rounded-lg shadow-2xl overflow-y-auto max-h-[280px] py-1"
+            className="fixed z-[9999] bg-zinc-900 border border-white/10 rounded-lg shadow-2xl flex flex-col max-h-[320px]"
           >
-            {options.map(o => (
-              <button
-                key={o.value}
-                type="button"
-                onMouseDown={e => { e.stopPropagation(); onChange(o.value); setOpen(false); }}
-                className={`w-full text-left px-3 py-2 text-sm transition-colors
-                  ${o.value === value
-                    ? 'bg-white/[0.08] text-white font-medium'
-                    : 'text-zinc-300 hover:bg-white/[0.04] hover:text-white'}`}
-              >
-                {o.label}
-              </button>
-            ))}
+            {searchable && (
+              <div className="px-2 pt-2 pb-1 shrink-0">
+                <input
+                  ref={searchRef}
+                  type="text"
+                  value={q}
+                  onChange={e => setQ(e.target.value)}
+                  onMouseDown={e => e.stopPropagation()}
+                  placeholder="Buscar cuenta..."
+                  className="w-full px-2.5 py-1.5 bg-zinc-800 border border-white/[0.08] rounded-md text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-white/20"
+                />
+              </div>
+            )}
+            <div className="overflow-y-auto flex-1 py-1">
+              {filtered.length === 0 ? (
+                <p className="px-3 py-2 text-xs text-zinc-600">Sin resultados</p>
+              ) : filtered.map(o => (
+                <button
+                  key={o.value}
+                  type="button"
+                  onMouseDown={e => { e.stopPropagation(); onChange(o.value); setOpen(false); setQ(''); }}
+                  className={`w-full text-left px-3 py-2 text-sm transition-colors
+                    ${o.value === value
+                      ? 'bg-white/[0.08] text-white font-medium'
+                      : 'text-zinc-300 hover:bg-white/[0.04] hover:text-white'}`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
           </div>
         </>,
         document.body,
@@ -301,9 +716,84 @@ export function FacturaReviewPanel({
   const [error, setError]                 = useState<string | null>(null);
   const [rechazando, setRechazando]       = useState(false);
   const [motivoRechazo, setMotivoRechazo] = useState('');
+  const [showVincular, setShowVincular]       = useState(false);
+  const [partidas, setPartidas]               = useState<PartidaParaVincular[]>([]);
+  const [loadingPartidas, setLoadingPartidas] = useState(false);
+  const [queryPartidas, setQueryPartidas]     = useState('');
+  const [vincularando, setVincularando]       = useState(false);
+  const [partidaVinculada, setPartidaVinculada] = useState<PartidaParaVincular | null>(null);
+  const [expandedGroups, setExpandedGroups]     = useState<Set<string>>(new Set());
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
   const sociedadNombre = sociedades?.find(s => s.id === factura.sociedad_id_ref)?.nombre ?? null;
+
+  // Cargar partidas cuando se abre el modal
+  useEffect(() => {
+    if (!showVincular) return;
+    setLoadingPartidas(true);
+    searchPartidasPresupuesto()
+      .then(rows => { setPartidas(rows); setLoadingPartidas(false); })
+      .catch(() => setLoadingPartidas(false));
+  }, [showVincular]);
+
+  const partidasFiltered = useMemo(() => {
+    const q = queryPartidas.toLowerCase();
+    if (!q) return partidas;
+    return partidas.filter(p =>
+      p.presupuesto_nombre.toLowerCase().includes(q) ||
+      p.descripcion.toLowerCase().includes(q) ||
+      p.capitulo_nombre.toLowerCase().includes(q) ||
+      (p.proyecto_nombre?.toLowerCase().includes(q) ?? false) ||
+      (p.proveedor_esperado?.toLowerCase().includes(q) ?? false),
+    );
+  }, [partidas, queryPartidas]);
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, { key: string; capitulo: string; presupuesto: string; partidas: PartidaParaVincular[] }>();
+    for (const p of partidasFiltered) {
+      const key = `${p.presupuesto_id}__${p.capitulo_id}`;
+      if (!map.has(key)) map.set(key, { key, capitulo: p.capitulo_nombre, presupuesto: p.presupuesto_nombre, partidas: [] });
+      map.get(key)!.partidas.push(p);
+    }
+    return Array.from(map.values());
+  }, [partidasFiltered]);
+
+  useEffect(() => {
+    setExpandedGroups(queryPartidas ? new Set(grouped.map(g => g.key)) : new Set());
+  }, [queryPartidas, grouped]);
+
+  async function handleVincularPartida(partida: PartidaParaVincular) {
+    setVincularando(true);
+    setError(null);
+    try {
+      const pago = await crearPagoDesdeFactura(partida, {
+        id: factura.id,
+        base_imponible: factura.base_imponible,
+        tipo_iva: factura.tipo_iva,
+        fecha_factura: factura.fecha_factura,
+        fecha_vencimiento: factura.fecha_vencimiento,
+        numero_factura: factura.numero_factura,
+        proveedor_nombre: factura.proveedor_nombre,
+        estado: factura.estado,
+      });
+      setPartidaVinculada(partida);
+      setShowVincular(false);
+      setQueryPartidas('');
+      setExpandedGroups(new Set());
+      onUpdate({ ...factura, presupuesto_pago_id: pago.id });
+    } catch (e) {
+      setShowVincular(false);
+      setError(e instanceof Error ? e.message : 'Error al crear el pago en presupuesto');
+    }
+    setVincularando(false);
+  }
+
+  async function handleDesvincular() {
+    if (!factura.presupuesto_pago_id) return;
+    await desvincularFacturaDePresupuesto(factura.id, factura.presupuesto_pago_id).catch(() => {});
+    setPartidaVinculada(null);
+    onUpdate({ ...factura, presupuesto_pago_id: null });
+  }
 
   const [form, setForm] = useState<DraftForm>({
     sociedad_id_ref:   factura.sociedad_id_ref,
@@ -443,7 +933,9 @@ export function FacturaReviewPanel({
     setSaving(true);
     setError(null);
     try {
-      await avanzarEstadoFactura(factura.id, 'pagada');
+      const ops: Promise<void>[] = [avanzarEstadoFactura(factura.id, 'pagada')];
+      if (factura.presupuesto_pago_id) ops.push(marcarPagoComoPagado(factura.presupuesto_pago_id));
+      await Promise.all(ops);
       onUpdate({ ...factura, estado: 'pagada' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al marcar como pagada');
@@ -723,6 +1215,7 @@ export function FacturaReviewPanel({
             options={CUENTAS_GASTO.map(cc => ({ value: cc.codigo, label: `${cc.codigo} — ${cc.descripcion}` }))}
             disabled={isReadOnly}
             hint={form.cuenta_gasto === sugerida ? 'sugerida por OCR' : undefined}
+            searchable
           />
 
           {/* Tabla minimal */}
@@ -754,6 +1247,143 @@ export function FacturaReviewPanel({
 
           {!isReadOnly && (
             <p className="text-[10px] text-zinc-700">Se creará en Diario Borrador al dar visto bueno.</p>
+          )}
+        </div>
+
+        <hr className="border-white/[0.06]" />
+
+        {/* Vinculación a presupuesto */}
+        <div className="space-y-3">
+          <SectionLabel>Presupuesto</SectionLabel>
+
+          {(partidaVinculada ?? factura.presupuesto_pago_id) ? (
+            <div className="flex items-center gap-3">
+              <div className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-lg bg-blue-500/8 border border-blue-500/15">
+                <Link2 size={12} className="text-blue-400 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-blue-300 truncate">
+                    {partidaVinculada
+                      ? `${partidaVinculada.presupuesto_nombre} · ${partidaVinculada.descripcion}`
+                      : 'Vinculada a partida de presupuesto'
+                    }
+                  </p>
+                  {partidaVinculada && (
+                    <p className="text-[10px] text-blue-400/60">{partidaVinculada.capitulo_nombre}</p>
+                  )}
+                </div>
+              </div>
+              <button
+                onClick={() => void handleDesvincular()}
+                className="p-2 text-zinc-600 hover:text-rose-400 transition-colors rounded-md hover:bg-rose-500/10"
+                title="Desvincular y eliminar pago creado"
+              >
+                <Unlink size={13} />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setShowVincular(true)}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border border-dashed border-white/[0.1] text-xs font-medium text-zinc-500 hover:text-blue-400 hover:border-blue-500/30 hover:bg-blue-500/5 transition-all"
+            >
+              <Link2 size={12} /> Enfrentar a partida de presupuesto
+            </button>
+          )}
+
+          {/* Modal búsqueda de partidas */}
+          {showVincular && createPortal(
+            <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+              <div className="w-full max-w-lg bg-zinc-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-white/[0.06] flex items-center gap-3">
+                  <Link2 size={15} className="text-blue-400 shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-white">Enfrentar a partida de presupuesto</p>
+                    <p className="text-[11px] text-zinc-500 truncate">
+                      {factura.proveedor_nombre} · {fmt(factura.total_a_pagar)}
+                      {' · '}Se creará un pago en la partida seleccionada
+                    </p>
+                  </div>
+                  <button onClick={() => { setShowVincular(false); setQueryPartidas(''); setExpandedGroups(new Set()); }} className="p-1 text-zinc-600 hover:text-white transition-colors">
+                    <X size={14} />
+                  </button>
+                </div>
+                <div className="px-4 py-3 border-b border-white/[0.04]">
+                  <div className="relative">
+                    <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                    <input
+                      type="text"
+                      placeholder="Buscar partida, presupuesto o proyecto..."
+                      value={queryPartidas}
+                      onChange={e => setQueryPartidas(e.target.value)}
+                      className="w-full pl-8 pr-4 py-2 bg-zinc-800/60 border border-white/[0.06] rounded-xl text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/40 transition-all"
+                      autoFocus
+                    />
+                  </div>
+                </div>
+                <div className="overflow-y-auto max-h-72">
+                  {loadingPartidas ? (
+                    <div className="flex items-center justify-center py-10">
+                      <Loader2 size={18} className="animate-spin text-blue-400" />
+                    </div>
+                  ) : partidasFiltered.length === 0 ? (
+                    <div className="py-10 text-center text-zinc-600 text-sm">Sin partidas disponibles</div>
+                  ) : grouped.map(group => (
+                    <div key={group.key} className="border-b border-white/[0.04] last:border-0">
+                      {/* Capítulo header */}
+                      <button
+                        onClick={() => setExpandedGroups(prev => {
+                          const next = new Set(prev);
+                          if (next.has(group.key)) next.delete(group.key); else next.add(group.key);
+                          return next;
+                        })}
+                        className="w-full flex items-center gap-3 px-5 py-3 text-left hover:bg-white/[0.02] transition-colors"
+                      >
+                        <ChevronDown
+                          size={12}
+                          className={`text-zinc-500 shrink-0 transition-transform duration-150 ${expandedGroups.has(group.key) ? '' : '-rotate-90'}`}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-zinc-200">{group.capitulo}</p>
+                          <p className="text-[10px] text-zinc-600 truncate">
+                            {group.presupuesto} · {group.partidas.length} partida{group.partidas.length !== 1 ? 's' : ''}
+                          </p>
+                        </div>
+                      </button>
+                      {/* Partidas expandidas */}
+                      {expandedGroups.has(group.key) && (
+                        <div className="border-t border-white/[0.04]">
+                          {group.partidas.map(p => (
+                            <button
+                              key={p.id}
+                              disabled={vincularando}
+                              onClick={() => void handleVincularPartida(p)}
+                              className="w-full flex items-center gap-3 pl-11 pr-5 py-3 text-left border-b border-white/[0.03] last:border-0 hover:bg-blue-500/5 hover:border-blue-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-zinc-200 truncate">{p.descripcion}</p>
+                                {p.proveedor_esperado && (
+                                  <p className="text-[10px] text-zinc-600 truncate">{p.proveedor_esperado}</p>
+                                )}
+                              </div>
+                              <div className="shrink-0 text-right">
+                                <p className="text-sm font-semibold text-white">{fmt(p.importe_presupuestado)}</p>
+                                {p.tipo_iva > 0 && (
+                                  <p className="text-[10px] text-amber-400/70">IVA {p.tipo_iva}%</p>
+                                )}
+                              </div>
+                              {vincularando
+                                ? <Loader2 size={13} className="animate-spin text-blue-400 shrink-0" />
+                                : <ChevronDown size={13} className="text-zinc-600 shrink-0 -rotate-90" />
+                              }
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>,
+            document.body,
           )}
         </div>
 

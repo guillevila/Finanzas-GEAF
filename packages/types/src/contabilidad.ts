@@ -131,6 +131,7 @@ export type FacturaRecibida = {
   contacto_id: string | null;               // FK a contactos (auto-creado por OCR)
   ocr_raw: Record<string, unknown> | null;
   ocr_confianza: OcrConfianza | null;
+  presupuesto_pago_id: string | null;   // FK a presupuesto_pagos — vinculación bidireccional
   archivo_url: string | null;
   notas: string | null;
   created_at: string;

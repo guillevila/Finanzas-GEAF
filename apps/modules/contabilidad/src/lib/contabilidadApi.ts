@@ -136,7 +136,10 @@ export async function updateFacturaRecibida(
     { ...data, updated_at: new Date().toISOString() });
 }
 
-export async function deleteFacturaRecibida(id: string): Promise<void> {
+export async function deleteFacturaRecibida(id: string, presupuestoPagoId?: string | null): Promise<void> {
+  if (presupuestoPagoId) {
+    await req('DELETE', `presupuesto_pagos?id=eq.${encodeURIComponent(presupuestoPagoId)}`).catch(() => {});
+  }
   await req<void>('DELETE', `facturas_recibidas?id=eq.${encodeURIComponent(id)}`);
 }
 
@@ -393,6 +396,119 @@ export async function updateContacto(
 
 export async function deleteContacto(id: string): Promise<void> {
   await req<void>('DELETE', `contactos?id=eq.${encodeURIComponent(id)}`);
+}
+
+// ── Vinculación factura → partida de presupuesto ──────────────────────────────
+// Flujo: seleccionar partida → crear pago automático → enlazar FKs
+
+export type PartidaParaVincular = {
+  id: string;
+  presupuesto_id: string;
+  capitulo_id: string;
+  descripcion: string;
+  importe_presupuestado: number;
+  tipo_iva: number;
+  proveedor_esperado: string | null;
+  presupuesto_nombre: string;
+  proyecto_nombre: string | null;
+  capitulo_nombre: string;
+};
+
+export async function searchPartidasPresupuesto(query?: string): Promise<PartidaParaVincular[]> {
+  const [partidas, capitulos, presupuestos] = await Promise.all([
+    req<Array<{
+      id: string; presupuesto_id: string; capitulo_id: string;
+      descripcion: string; importe_presupuestado: number;
+      tipo_iva: number; proveedor_esperado: string | null;
+    }>>('GET', 'presupuesto_partidas?select=id,presupuesto_id,capitulo_id,descripcion,importe_presupuestado,tipo_iva,proveedor_esperado&order=created_at.asc&limit=500'),
+    req<Array<{ id: string; nombre: string }>>('GET', 'presupuesto_capitulos?select=id,nombre'),
+    req<Array<{ id: string; nombre: string; proyecto_nombre: string | null }>>('GET', 'presupuestos?select=id,nombre,proyecto_nombre'),
+  ]);
+
+  const capMap    = new Map(capitulos.map(c => [c.id, c]));
+  const presupMap = new Map(presupuestos.map(p => [p.id, p]));
+
+  const results = partidas.map(r => ({
+    id: r.id,
+    presupuesto_id: r.presupuesto_id,
+    capitulo_id: r.capitulo_id,
+    descripcion: r.descripcion,
+    importe_presupuestado: r.importe_presupuestado,
+    tipo_iva: r.tipo_iva,
+    proveedor_esperado: r.proveedor_esperado,
+    presupuesto_nombre: presupMap.get(r.presupuesto_id)?.nombre ?? '—',
+    proyecto_nombre: presupMap.get(r.presupuesto_id)?.proyecto_nombre ?? null,
+    capitulo_nombre: capMap.get(r.capitulo_id)?.nombre ?? '—',
+  }));
+
+  if (!query) return results;
+  const q = query.toLowerCase();
+  return results.filter(r =>
+    r.presupuesto_nombre.toLowerCase().includes(q) ||
+    r.descripcion.toLowerCase().includes(q) ||
+    r.capitulo_nombre.toLowerCase().includes(q) ||
+    (r.proyecto_nombre?.toLowerCase().includes(q) ?? false) ||
+    (r.proveedor_esperado?.toLowerCase().includes(q) ?? false),
+  );
+}
+
+export type PagoCreado = { id: string };
+
+export async function crearPagoDesdeFactura(
+  partida: PartidaParaVincular,
+  factura: { id: string; base_imponible: number; tipo_iva: number; fecha_factura: string; fecha_vencimiento: string | null; numero_factura: string | null; proveedor_nombre: string; estado: string },
+): Promise<PagoCreado> {
+  const fechaPago = factura.fecha_vencimiento ?? factura.fecha_factura;
+  const descripcion = factura.numero_factura
+    ? `Fra. ${factura.numero_factura} — ${factura.proveedor_nombre}`
+    : factura.proveedor_nombre;
+  const estadoPago = factura.estado === 'pagada' ? 'pagado' : 'pendiente';
+
+  // Crear pago
+  const res = await fetch(url('presupuesto_pagos'), {
+    method: 'POST',
+    headers: headers({ Prefer: 'return=representation' }),
+    body: JSON.stringify({
+      presupuesto_id:   partida.presupuesto_id,
+      partida_id:       partida.id,
+      descripcion,
+      importe:          factura.base_imponible,
+      tipo_iva:         factura.tipo_iva,
+      fecha_prevista:   fechaPago,
+      tipo_flujo:       'gasto',
+      estado:           estadoPago,
+      factura_recibida_id: factura.id,
+    }),
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`POST presupuesto_pagos: ${res.status} — ${txt.slice(0, 300)}`);
+  }
+  const rows = await res.json() as PagoCreado[];
+  if (!Array.isArray(rows) || !rows[0]?.id) throw new Error('No se pudo crear el pago (respuesta vacía)');
+  const pago = rows[0];
+
+  // Actualizar factura con el FK inverso
+  await req('PATCH', `facturas_recibidas?id=eq.${factura.id}`, {
+    presupuesto_pago_id: pago.id,
+    updated_at: new Date().toISOString(),
+  });
+
+  return pago;
+}
+
+export async function marcarPagoComoPagado(pagoId: string): Promise<void> {
+  await req('PATCH', `presupuesto_pagos?id=eq.${pagoId}`, { estado: 'pagado' });
+}
+
+export async function desvincularFacturaDePresupuesto(facturaId: string, pagoId: string): Promise<void> {
+  await Promise.all([
+    req('PATCH', `facturas_recibidas?id=eq.${facturaId}`, {
+      presupuesto_pago_id: null,
+      updated_at: new Date().toISOString(),
+    }),
+    req('PATCH', `presupuesto_pagos?id=eq.${pagoId}`, { factura_recibida_id: null }),
+  ]);
 }
 
 // ── Auth: usuario actual ──────────────────────────────────────────────────────

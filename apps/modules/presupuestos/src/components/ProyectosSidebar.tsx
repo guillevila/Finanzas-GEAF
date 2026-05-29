@@ -1,7 +1,7 @@
-import { LayoutGrid, FolderKanban, Target, ListTodo, Wallet, ChevronRight } from 'lucide-react';
+import { LayoutGrid, FolderKanban, Target, ListTodo, Wallet, ChevronRight, BarChart3, CheckSquare, Home } from 'lucide-react';
 import type { ProyectoRow } from '../lib/proyectosApi';
 
-export type ProyectosView = 'global' | 'detalle';
+export type ProyectosView = 'global' | 'detalle' | 'tareas-global' | 'tesoreria';
 export type ProyectoTab   = 'objetivos' | 'tareas' | 'presupuesto';
 
 type Props = {
@@ -36,29 +36,48 @@ export function ProyectosSidebar({
   return (
     <aside className="w-56 shrink-0 flex flex-col h-full border-r border-white/[0.06] bg-zinc-950/60 backdrop-blur-sm">
       {/* Header */}
-      <div className="px-4 pt-5 pb-4 border-b border-white/[0.06]">
-        <div className="flex items-center gap-2">
-          <FolderKanban size={16} className="text-blue-400" />
-          <span className="text-xs font-black text-white uppercase tracking-widest">Proyectos</span>
+      <div className="h-14 flex items-center gap-3 px-4 border-b border-white/[0.06] shrink-0">
+        <button
+          onClick={() => { window.location.href = '/'; }}
+          title="Volver al inicio"
+          className="flex items-center justify-center w-7 h-7 rounded-lg bg-zinc-800 border border-white/[0.12] text-zinc-400 hover:text-white hover:border-white/20 transition-all shrink-0"
+        >
+          <Home size={13} />
+        </button>
+        <div className="flex items-center gap-2 min-w-0">
+          <FolderKanban size={14} className="text-blue-400 shrink-0" />
+          <span className="text-xs font-black text-white uppercase tracking-widest truncate">Proyectos</span>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-2 py-3 space-y-6">
 
-        {/* Vista global */}
+        {/* Vistas principales */}
         <div>
           <p className="px-2 mb-1 text-[9px] font-black text-zinc-600 uppercase tracking-widest">Vista</p>
-          <button
-            onClick={() => onViewChange('global')}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
-              selectedView === 'global'
-                ? 'bg-blue-600/15 border border-blue-500/20 text-blue-300'
-                : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
-            }`}
-          >
-            <LayoutGrid size={13} />
-            Todos los proyectos
-          </button>
+          <div className="space-y-0.5">
+            {([
+              { id: 'global' as ProyectosView,       label: 'Proyectos',    icon: LayoutGrid   },
+              { id: 'tareas-global' as ProyectosView, label: 'Cuadro tareas', icon: CheckSquare },
+              { id: 'tesoreria' as ProyectosView,     label: 'Tesorería',    icon: BarChart3    },
+            ] as { id: ProyectosView; label: string; icon: typeof LayoutGrid }[]).map(item => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => onViewChange(item.id)}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
+                    selectedView === item.id
+                      ? 'bg-blue-600/15 border border-blue-500/20 text-blue-300'
+                      : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
+                  }`}
+                >
+                  <Icon size={13} />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Tabs cuando hay proyecto seleccionado */}

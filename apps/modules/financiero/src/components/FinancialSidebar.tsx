@@ -2,7 +2,7 @@ import {
   Building2, Globe, Crown,
   Eye, EyeOff, Database, Wallet,
   TrendingUp, LayoutGrid, Calendar, Briefcase, ChevronDown,
-  Users,
+  Users, Home, PanelLeftClose,
 } from 'lucide-react';
 import type { SocietyOption, ViewOption } from '@alsari/types';
 
@@ -52,8 +52,10 @@ type Props = {
   selectedView: string;
   availableViews: ViewOption[];   // overview + project IDs for current society
   isPrivateMode: boolean;
+  isOpen: boolean;
   onViewChange: (viewId: string) => void;
   onTogglePrivacy: () => void;
+  onToggleSidebar: () => void;
 };
 
 export function FinancialSidebar({
@@ -61,8 +63,10 @@ export function FinancialSidebar({
   selectedView,
   availableViews,
   isPrivateMode,
+  isOpen,
   onViewChange,
   onTogglePrivacy,
+  onToggleSidebar,
 }: Props) {
   const projects = availableViews.filter(v => v.id !== 'overview');
   const isEntityContext = ENTITY_VIEWS.has(selectedView) || projects.some(p => p.id === selectedView);
@@ -80,12 +84,29 @@ export function FinancialSidebar({
   };
 
   return (
-    <div className="w-72 h-screen fixed left-16 top-0 bg-zinc-950 border-r border-white/5 flex flex-col z-50 overflow-hidden">
+    <div className={`w-72 h-screen fixed left-0 top-0 bg-zinc-950 border-r border-white/5 flex flex-col z-50 overflow-hidden transition-all duration-200
+      ${isOpen ? 'translate-x-0 opacity-100' : '-translate-x-full opacity-0 pointer-events-none'}`}>
 
-      {/* Logo */}
-      <div className="h-16 flex items-center justify-center border-b border-white/5 shrink-0">
-        <img src="/logo.png" alt="Alsari Capital" className="h-8 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
-          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+      {/* Header: home + logo + cerrar */}
+      <div className="h-14 flex items-center gap-2 px-3 border-b border-white/5 shrink-0">
+        <button
+          onClick={() => { window.location.href = '/'; }}
+          title="Volver al inicio"
+          className="flex items-center justify-center w-7 h-7 rounded-lg bg-zinc-800 border border-white/[0.12] text-zinc-400 hover:text-white hover:border-white/20 transition-all shrink-0"
+        >
+          <Home size={13} />
+        </button>
+        <div className="flex-1 flex justify-center">
+          <img src="/logo.png" alt="Alsari Capital" className="h-7 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
+            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+        </div>
+        <button
+          onClick={onToggleSidebar}
+          title="Ocultar panel"
+          className="flex items-center justify-center w-7 h-7 rounded-lg text-zinc-600 hover:text-zinc-300 hover:bg-white/[0.04] transition-all shrink-0"
+        >
+          <PanelLeftClose size={13} />
+        </button>
       </div>
 
       {/* Nav sections */}

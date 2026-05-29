@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   Upload, Loader2, AlertTriangle, X, FileText,
-  RefreshCw, CheckCircle, Clock, XCircle, CreditCard,
+  RefreshCw, CheckCircle, Clock, XCircle, CreditCard, Plus,
 } from 'lucide-react';
 import {
   getFacturasRecibidas, procesarFacturaPdf, getConfiguracion,
@@ -35,7 +35,12 @@ const FILTROS: Array<{ key: EstadoFacturaRecibida | 'todas'; label: string }> = 
 
 // ── UploadZone ────────────────────────────────────────────────────────────────
 
-type UploadState = 'idle' | 'uploading' | 'done' | 'error';
+type QueueItem = {
+  localId: string;
+  file: File;
+  status: 'pending' | 'processing' | 'done' | 'error';
+  error?: string;
+};
 
 function UploadZone({
   sociedades, onCreated,
@@ -43,93 +48,133 @@ function UploadZone({
   sociedades: { id: string; nombre: string }[];
   onCreated: (f: FacturaRecibida, file: File) => void;
 }) {
-  const [state, setState] = useState<UploadState>('idle');
-  const [err, setErr]     = useState('');
+  const [queue, setQueue]       = useState<QueueItem[]>([]);
   const [dragging, setDragging] = useState(false);
-  const fileRef           = useRef<HTMLInputElement>(null);
+  const fileRef                 = useRef<HTMLInputElement>(null);
 
-  const process = useCallback(async (file: File) => {
+  // Procesamiento secuencial: un archivo a la vez
+  useEffect(() => {
+    const pending    = queue.find(i => i.status === 'pending');
+    const processing = queue.some(i => i.status === 'processing');
+    if (!pending || processing) return;
+
     const sociedadId = sociedades[0]?.id ?? '';
-    if (!sociedadId) { setErr('No hay sociedades configuradas'); return; }
-    setState('uploading');
-    setErr('');
-    try {
-      const factura = await procesarFacturaPdf(file, sociedadId);
-      onCreated(factura, file);
-      setState('done');
-      setTimeout(() => setState('idle'), 2000);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Error procesando factura');
-      setState('error');
+    if (!sociedadId) {
+      setQueue(q => q.map(i => i.localId === pending.localId
+        ? { ...i, status: 'error', error: 'Sin sociedad configurada' } : i));
+      return;
     }
-  }, [sociedades, onCreated]);
+
+    setQueue(q => q.map(i => i.localId === pending.localId ? { ...i, status: 'processing' } : i));
+
+    procesarFacturaPdf(pending.file, sociedadId)
+      .then(factura => {
+        onCreated(factura, pending.file);
+        setQueue(q => q.map(i => i.localId === pending.localId ? { ...i, status: 'done' } : i));
+      })
+      .catch(e => {
+        setQueue(q => q.map(i => i.localId === pending.localId
+          ? { ...i, status: 'error', error: e instanceof Error ? e.message : 'Error OCR' } : i));
+      });
+  }, [queue, sociedades, onCreated]);
+
+  const addFiles = (files: FileList | File[]) => {
+    const arr = Array.from(files).filter(f => /\.(pdf|jpg|jpeg|png)$/i.test(f.name));
+    if (!arr.length) return;
+    setQueue(q => [...q, ...arr.map(file => ({
+      localId: `${Date.now()}-${Math.random()}`,
+      file,
+      status: 'pending' as const,
+    }))]);
+  };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) void process(f);
+    if (e.target.files?.length) addFiles(e.target.files);
     if (fileRef.current) fileRef.current.value = '';
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    const f = e.dataTransfer.files[0];
-    if (f) void process(f);
+    if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
   };
+
+  const allFinished = queue.length > 0 && queue.every(i => i.status === 'done' || i.status === 'error');
+  const hasActive   = queue.some(i => i.status === 'pending' || i.status === 'processing');
 
   return (
     <div className="rounded-2xl border border-white/5 bg-zinc-900/40 p-5 space-y-4">
       <div className="flex items-center gap-3">
-        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest flex-1">Subir factura</p>
+        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest flex-1">Subir facturas</p>
+        {allFinished && (
+          <button
+            onClick={() => setQueue([])}
+            className="text-[10px] text-zinc-500 hover:text-zinc-300 transition-colors"
+          >
+            Limpiar
+          </button>
+        )}
       </div>
 
-      <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFile} className="hidden" />
-      <div
-        onClick={() => state === 'idle' && fileRef.current?.click()}
-        onDragOver={e => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={handleDrop}
-        className={`border border-dashed rounded-xl py-8 flex flex-col items-center gap-3 transition-all cursor-pointer
-          ${dragging ? 'border-blue-500/50 bg-blue-500/5' : 'border-white/10 hover:border-white/20 hover:bg-white/[0.01]'}
-          ${state !== 'idle' ? 'pointer-events-none' : ''}`}
-      >
-        {state === 'idle' && (
-          <>
-            <Upload size={20} className="text-zinc-500" />
-            <div className="text-center">
-              <p className="text-sm font-bold text-zinc-400">Arrastra el PDF aquí o haz clic</p>
-              <p className="text-xs text-zinc-600 mt-0.5">PDF, JPG o PNG · Claude analiza y extrae los datos</p>
+      <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" multiple onChange={handleFile} className="hidden" />
+
+      {queue.length === 0 ? (
+        // Zona vacía
+        <div
+          onClick={() => fileRef.current?.click()}
+          onDragOver={e => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
+          className={`border border-dashed rounded-xl py-8 flex flex-col items-center gap-3 transition-all cursor-pointer
+            ${dragging ? 'border-blue-500/50 bg-blue-500/5' : 'border-white/10 hover:border-white/20 hover:bg-white/[0.01]'}`}
+        >
+          <Upload size={20} className="text-zinc-500" />
+          <div className="text-center">
+            <p className="text-sm font-bold text-zinc-400">Arrastra los PDFs aquí o haz clic</p>
+            <p className="text-xs text-zinc-600 mt-0.5">PDF, JPG o PNG · Puedes seleccionar varios a la vez</p>
+          </div>
+        </div>
+      ) : (
+        // Lista de cola
+        <div className="space-y-1.5">
+          {queue.map(item => (
+            <div key={item.localId} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-zinc-800/50">
+              <div className="shrink-0 w-4 flex justify-center">
+                {item.status === 'pending'    && <Clock size={12} className="text-zinc-500" />}
+                {item.status === 'processing' && <Loader2 size={12} className="animate-spin text-blue-400" />}
+                {item.status === 'done'       && <CheckCircle size={12} className="text-emerald-400" />}
+                {item.status === 'error'      && <AlertTriangle size={12} className="text-red-400" />}
+              </div>
+              <span className="flex-1 text-xs text-zinc-300 truncate">{item.file.name}</span>
+              <span className={`text-[10px] shrink-0 ${
+                item.status === 'pending'    ? 'text-zinc-600' :
+                item.status === 'processing' ? 'text-blue-400' :
+                item.status === 'done'       ? 'text-emerald-400' :
+                'text-red-400'
+              }`}>
+                {item.status === 'pending'    && 'En cola'}
+                {item.status === 'processing' && 'Procesando…'}
+                {item.status === 'done'       && 'Lista'}
+                {item.status === 'error'      && (item.error?.slice(0, 35) ?? 'Error')}
+              </span>
             </div>
-          </>
-        )}
-        {state === 'uploading' && (
-          <>
-            <Loader2 size={20} className="animate-spin text-blue-400" />
-            <p className="text-sm text-zinc-400">Analizando con OCR…</p>
-          </>
-        )}
-        {state === 'done' && (
-          <>
-            <CheckCircle size={20} className="text-emerald-400" />
-            <p className="text-sm font-bold text-emerald-300">¡Factura procesada y lista para revisar!</p>
-          </>
-        )}
-        {state === 'error' && (
-          <>
-            <AlertTriangle size={20} className="text-red-400" />
-            <div className="text-center space-y-1">
-              <p className="text-sm text-red-300">Error al procesar</p>
-              {err && <p className="text-xs text-zinc-500 max-w-xs">{err.slice(0, 150)}</p>}
-              <button
-                onClick={e => { e.stopPropagation(); setState('idle'); setErr(''); }}
-                className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
-              >
-                Reintentar
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+          ))}
+
+          {/* Añadir más mientras hay activos */}
+          {hasActive && (
+            <button
+              onClick={() => fileRef.current?.click()}
+              onDragOver={e => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={handleDrop}
+              className={`w-full flex items-center justify-center gap-2 border border-dashed rounded-lg py-2 text-xs transition-all
+                ${dragging ? 'border-blue-500/50 bg-blue-500/5 text-blue-400' : 'border-white/[0.07] text-zinc-600 hover:text-zinc-400 hover:border-white/20'}`}
+            >
+              <Plus size={11} />Añadir más
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -267,6 +312,8 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
   const [showUpload, setShowUpload]   = useState(true);
   // URLs locales de PDFs subidos en esta sesión (factura.id → objectURL)
   const [sessionPdfUrls, setSessionPdfUrls] = useState<Record<string, string>>({});
+  // Cola de facturas recién procesadas por OCR pendientes de revisar
+  const [reviewQueue, setReviewQueue] = useState<FacturaRecibida[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -283,6 +330,14 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
 
   useEffect(() => { void load(); }, [load]);
 
+  // Auto-avance: cuando el modal se cierra y hay facturas en cola, abre la siguiente
+  useEffect(() => {
+    if (selected !== null || reviewQueue.length === 0) return;
+    const [next, ...rest] = reviewQueue;
+    setReviewQueue(rest);
+    setSelected(next ?? null);
+  }, [selected, reviewQueue]);
+
   const visible = filtro === 'todas'
     ? facturas
     : facturas.filter(f => f.estado === filtro);
@@ -293,15 +348,15 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
       return acc;
     }, {});
 
-  const handleCreated = (f: FacturaRecibida, file: File) => {
+  const handleCreated = useCallback((f: FacturaRecibida, file: File) => {
     // Guardamos ObjectURL del PDF para mostrarlo en el modal sin volver a subirlo
     const objectUrl = URL.createObjectURL(file);
     setSessionPdfUrls(prev => ({ ...prev, [f.id]: objectUrl }));
     setFacturas(prev => [f, ...prev]);
-    setSelected(f);
     setFiltro('borrador_ocr');
-    setShowUpload(false);
-  };
+    // Añadir a la cola de revisión; el useEffect auto-abrirá si el modal está cerrado
+    setReviewQueue(prev => [...prev, f]);
+  }, []);
 
   const handleUpdate = (updated: FacturaRecibida) => {
     setFacturas(prev => prev.map(f => f.id === updated.id ? updated : f));
@@ -309,8 +364,9 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
   };
 
   const handleDelete = async (id: string) => {
+    const factura = facturas.find(f => f.id === id);
     try {
-      await deleteFacturaRecibida(id);
+      await deleteFacturaRecibida(id, factura?.presupuesto_pago_id);
       setFacturas(prev => prev.filter(f => f.id !== id));
       if (selected?.id === id) setSelected(null);
     } catch { /* silently */ }
@@ -328,6 +384,16 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
         >
           <Upload size={13} />Subir PDF
         </button>
+
+        {/* Badge de cola de revisión */}
+        {reviewQueue.length > 0 && (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20">
+            <Clock size={12} className="text-amber-400 shrink-0" />
+            <span className="text-xs font-bold text-amber-300">
+              {reviewQueue.length} en cola para revisar
+            </span>
+          </div>
+        )}
         <button
           onClick={() => setShowConfig(v => !v)}
           className={`flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border transition-all
