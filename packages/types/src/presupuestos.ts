@@ -113,3 +113,49 @@ export type ProyectoTarea = {
   created_at: string;
   updated_at: string;
 };
+
+// ── Métricas por Proyecto ─────────────────────────────────────────────────────
+
+export type TipoAnalisisExtendido =
+  | 'compra_venta'
+  | 'renta'
+  | 'alternativo'
+  | 'explotacion'
+  | 'prestamo'
+  | 'capex_interno';
+
+export type FuenteFlujo = 'flujo_manual' | 'presupuesto_pago' | 'factura_recibida';
+
+export type FlujoProyectoConsolidado = {
+  proyecto_id_ref: string;
+  fecha: string;
+  importe: number;
+  tipo_flujo: string;
+  concepto: string | null;
+  fuente: FuenteFlujo;
+  sociedad_id_ref: string | null;
+  factura_id: string | null;
+  presupuesto_pago_id: string | null;
+  estado: string | null;
+  es_real: boolean;
+  es_previsto: boolean;
+};
+
+export type MetricasProyectoResumen = {
+  proyecto_id_ref: string;
+  sociedad_id_ref: string | null;
+  tipo_analisis: TipoAnalisisExtendido | null;
+  inversion_total_proyectada: number | null;
+  gasto_real_acumulado: number | null;
+  ingreso_real_acumulado: number | null;
+  saldo_neto_real: number | null;
+  presupuesto_total_aprobado: number | null;
+  presupuesto_pagado: number | null;
+  presupuesto_pendiente: number | null;
+  desviacion_presupuesto_importe: number | null;
+  desviacion_presupuesto_pct: number | null;
+  facturas_pendientes_importe: number | null;
+  facturas_pagadas_importe: number | null;
+  flujos_manuales_importe: number | null;
+  ultimo_movimiento_fecha: string | null;
+};

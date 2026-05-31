@@ -76,4 +76,8 @@ export type {
   ProyectoObjetivo,
   ProyectoKR,
   ProyectoTarea,
+  TipoAnalisisExtendido,
+  FuenteFlujo,
+  FlujoProyectoConsolidado,
+  MetricasProyectoResumen,
 } from './presupuestos';

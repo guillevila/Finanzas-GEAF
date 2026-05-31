@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Save, Loader2, AlertTriangle, TrendingUp, PiggyBank, BarChart3, Pencil } from 'lucide-react';
+import { Save, Loader2, AlertTriangle, TrendingUp, PiggyBank, BarChart3, Pencil, Building2, Landmark, Wrench } from 'lucide-react';
 import {
   type AnalisisFinanciero, type TipoAnalisis, type Semaforo,
   calcKpisCV, calcKpisRenta, calcKpisAlternativo,
@@ -244,15 +244,21 @@ function KpisAlternativoView({ analisis, proyecto }: { analisis: AnalisisFinanci
 // ── Componente principal ──────────────────────────────────────────────────────
 
 const TIPO_LABEL: Record<TipoAnalisis, string> = {
-  compra_venta: 'Compra / Venta',
-  renta:        'Renta',
-  alternativo:  'Alternativo',
+  compra_venta:  'Compra / Venta',
+  renta:         'Renta',
+  alternativo:   'Alternativo',
+  explotacion:   'Explotación',
+  prestamo:      'Préstamo / Inversión',
+  capex_interno: 'CAPEX Interno',
 };
 
 const TIPO_ICON: Record<TipoAnalisis, typeof TrendingUp> = {
-  compra_venta: TrendingUp,
-  renta:        PiggyBank,
-  alternativo:  BarChart3,
+  compra_venta:  TrendingUp,
+  renta:         PiggyBank,
+  alternativo:   BarChart3,
+  explotacion:   Building2,
+  prestamo:      Landmark,
+  capex_interno: Wrench,
 };
 
 type Props = {
@@ -331,7 +337,7 @@ export function TabNumeros({ proyecto }: Props) {
     </div>
   );
 
-  const TipoIcon = TIPO_ICON[tipo];
+  const TipoIcon = TIPO_ICON[tipo] ?? null;
 
   return (
     <div className="space-y-6">
@@ -340,7 +346,7 @@ export function TabNumeros({ proyecto }: Props) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-violet-500/10 border border-violet-500/20">
-            <TipoIcon size={16} className="text-violet-400" />
+            {TipoIcon && <TipoIcon size={16} className="text-violet-400" />}
           </div>
           <div>
             <h2 className="text-sm font-black text-white">Análisis financiero</h2>
@@ -381,7 +387,7 @@ export function TabNumeros({ proyecto }: Props) {
               <p className={lbl}>Tipo de proyecto</p>
               <div className="flex gap-2 flex-wrap">
                 {(['compra_venta','renta','alternativo'] as TipoAnalisis[]).map(t => {
-                  const Icon = TIPO_ICON[t];
+                  const Icon = TIPO_ICON[t] ?? null;
                   return (
                     <button
                       key={t} type="button"
@@ -392,7 +398,7 @@ export function TabNumeros({ proyecto }: Props) {
                           : 'border-white/10 text-zinc-400 hover:border-white/20 hover:text-zinc-200'
                       }`}
                     >
-                      <Icon size={13} />
+                      {Icon && <Icon size={13} />}
                       {TIPO_LABEL[t]}
                     </button>
                   );
