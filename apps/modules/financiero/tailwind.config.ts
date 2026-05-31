@@ -8,6 +8,7 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      colors: { zinc: { 950: '#14141e', 900: '#1e1f2a', 800: '#2a2b38' } },
       animation: { 'fade-in': 'fadeIn 0.5s ease-out forwards' },
       keyframes: {
         fadeIn: {
