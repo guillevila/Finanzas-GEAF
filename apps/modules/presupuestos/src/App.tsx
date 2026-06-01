@@ -84,8 +84,10 @@ export function ProyectosDashboard() {
           proyecto={proyectoActivo}
           selectedTab={selectedTab}
           isPrivateMode={isPrivateMode}
+          sociedades={sociedades}
           onTabChange={setSelectedTab}
           onBack={() => handleViewChange('global')}
+          onUpdated={p => setProyectos(prev => prev.map(x => x.id_ref === p.id_ref ? p : x))}
         />
       ) : (
         <div className="flex items-center justify-center h-40 text-zinc-600 text-sm">

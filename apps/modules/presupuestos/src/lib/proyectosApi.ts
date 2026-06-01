@@ -341,12 +341,32 @@ export async function getAnalisisFinanciero(proyectoId: string): Promise<Analisi
   return rows[0] ?? null;
 }
 
+// Columnas añadidas en migración 003 — si no están aplicadas, se omiten del payload
+const M003_FIELDS = [
+  'horizonte_analisis_anios', 'valor_residual_estimado',
+  'metodo_valor_residual', 'fecha_inicio_explotacion',
+] as const;
+
 export async function upsertAnalisisFinanciero(data: AnalisisFinanciero): Promise<AnalisisFinanciero> {
-  const url = sbUrl('proyecto_analisis_financiero');
-  const [row] = await req<AnalisisFinanciero[]>(url, {
+  const url = sbUrl('proyecto_analisis_financiero') + '?on_conflict=proyecto_id';
+  const opts: RequestInit = {
     method: 'POST',
     body: JSON.stringify(data),
     headers: { Prefer: 'return=representation,resolution=merge-duplicates' },
-  });
-  return row!;
+  };
+  try {
+    const [row] = await req<AnalisisFinanciero[]>(url, opts);
+    return row!;
+  } catch (e) {
+    // Migración 003 no aplicada: reintentar sin los campos nuevos de horizonte
+    const msg = e instanceof Error ? e.message : String(e);
+    const esMigration003 = M003_FIELDS.some(f => msg.includes(f));
+    if (esMigration003) {
+      const compat = { ...data } as Record<string, unknown>;
+      for (const f of M003_FIELDS) delete compat[f];
+      const [row] = await req<AnalisisFinanciero[]>(url, { ...opts, body: JSON.stringify(compat) });
+      return row!;
+    }
+    throw e;
+  }
 }

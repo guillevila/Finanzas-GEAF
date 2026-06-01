@@ -108,7 +108,7 @@ export async function upsertAnalisisFinancieroProyecto(
   proyectoId: string,
   data: Partial<AnalisisFinanciero>
 ): Promise<AnalisisFinanciero> {
-  const url = sbUrl('proyecto_analisis_financiero');
+  const url = sbUrl('proyecto_analisis_financiero') + '?on_conflict=proyecto_id';
   const payload = { ...data, proyecto_id: proyectoId };
   const rows = await req<AnalisisFinanciero[]>(url, {
     method: 'POST',

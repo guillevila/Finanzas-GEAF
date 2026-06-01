@@ -97,13 +97,54 @@ export async function createPresupuesto(data: {
 export async function updatePresupuesto(id: string, data: Partial<Pick<
   Presupuesto,
   'nombre' | 'tipo' | 'proyecto_id_ref' | 'proyecto_nombre' | 'sociedad_id_ref' | 'estado' |
-  'fecha_inicio' | 'fecha_fin' | 'notas'
+  'fecha_inicio' | 'fecha_fin' | 'notas' | 'es_presupuesto_maestro' | 'fecha_aprobacion' | 'aprobado_por'
 >>): Promise<void> {
   await req('PATCH', `presupuestos?id=eq.${id}`, { ...data, updated_at: new Date().toISOString() });
 }
 
+/**
+ * Marca un presupuesto como maestro del proyecto.
+ * Primero desactiva cualquier maestro existente, luego activa el indicado.
+ * Respeta el índice único parcial: nunca habrá dos maestros simultáneos.
+ */
+export async function marcarPresupuestoMaestro(
+  proyectoIdRef: string,
+  presupuestoId: string
+): Promise<void> {
+  // Paso 1: quitar maestro a todos los presupuestos del proyecto
+  await req(
+    'PATCH',
+    `presupuestos?proyecto_id_ref=eq.${encodeURIComponent(proyectoIdRef)}&es_presupuesto_maestro=eq.true`,
+    { es_presupuesto_maestro: false, updated_at: new Date().toISOString() }
+  );
+  // Paso 2: marcar el nuevo como maestro
+  await req(
+    'PATCH',
+    `presupuestos?id=eq.${presupuestoId}`,
+    { es_presupuesto_maestro: true, updated_at: new Date().toISOString() }
+  );
+}
+
+/** Obtiene el presupuesto maestro de un proyecto, o null si no existe. */
+export async function getMaestroPresupuesto(proyectoIdRef: string): Promise<Presupuesto | null> {
+  const rows = await req<Presupuesto[]>(
+    'GET',
+    `presupuestos?proyecto_id_ref=eq.${encodeURIComponent(proyectoIdRef)}&es_presupuesto_maestro=eq.true&select=*&limit=1`
+  );
+  return rows[0] ?? null;
+}
+
 export async function deletePresupuesto(id: string): Promise<void> {
   await req('DELETE', `presupuestos?id=eq.${id}`);
+}
+
+export async function updateNombreProyectoEnPresupuestos(
+  proyectoIdRef: string,
+  nuevoNombre: string
+): Promise<void> {
+  await req('PATCH', `presupuestos?proyecto_id_ref=eq.${encodeURIComponent(proyectoIdRef)}`, {
+    proyecto_nombre: nuevoNombre,
+  });
 }
 
 // ── Capítulos ─────────────────────────────────────────────────────────────────

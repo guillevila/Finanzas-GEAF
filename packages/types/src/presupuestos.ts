@@ -14,11 +14,29 @@ export type Presupuesto = {
   fecha_inicio: string | null;
   fecha_fin: string | null;
   notas: string | null;
+  es_presupuesto_maestro: boolean;
+  fecha_aprobacion: string | null;
+  aprobado_por: string | null;
   created_at: string;
   updated_at: string;
   // Calculados en cliente
   importe_total?: number;
   importe_pagado?: number;
+};
+
+export type EscenarioTipo = 'conservador' | 'base' | 'optimista';
+
+export type EscenarioFinanciero = {
+  id: string;
+  proyecto_id_ref: string;
+  tipo_analisis: string;
+  nombre: string;
+  escenario: EscenarioTipo;
+  parametros: Record<string, unknown>;
+  resultado: Record<string, unknown>;
+  es_activo: boolean;
+  created_at: string;
+  updated_at: string;
 };
 
 export type PresupuestoCapitulo = {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FolderOpen, PlusCircle, Trash2, Archive } from 'lucide-react';
+import { FolderOpen, PlusCircle, Trash2, Archive, Star } from 'lucide-react';
 import type { Presupuesto } from '@alsari/types';
 import { getPresupuestos, deletePresupuesto } from '../../lib/presupuestosApi';
 import type { PresupuestosView } from '../PresupuestosSidebar';
@@ -123,6 +123,11 @@ export function ListaPresupuestos({ isPrivateMode, onNavigate, onSelectPresupues
                     <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest ${ESTADO_STYLES[p.estado]}`}>
                       {TIPO_LABEL[p.tipo] ?? p.tipo}
                     </span>
+                    {p.es_presupuesto_maestro && (
+                      <span className="flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        <Star size={8} className="fill-current" /> Maestro
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-3 mt-1 text-xs text-zinc-500">
                     {p.proyecto_nombre && <span>{p.proyecto_nombre}</span>}

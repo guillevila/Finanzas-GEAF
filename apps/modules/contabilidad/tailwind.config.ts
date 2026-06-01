@@ -1,4 +1,4 @@
-import type { Config } from 'tailwindcss';
+﻿import type { Config } from 'tailwindcss';
 
 const config: Config = {
   content: [
@@ -8,7 +8,7 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      colors: ({ colors }: { colors: Record<string, Record<string, string>> }) => ({ zinc: { ...colors['zinc'], 800: '#2a2b38', 900: '#1e1f2a', 950: '#14141e' } }),
+      colors: { zinc: { 50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#d4d4d8', 400: '#a1a1aa', 500: '#71717a', 600: '#52525b', 700: '#3f3f46', 800: '#2a2b38', 900: '#1e1f2a', 950: '#14141e' } },
       animation: { 'fade-in': 'fadeIn 0.3s ease-out forwards' },
       keyframes: {
         fadeIn: {
@@ -22,3 +22,4 @@ const config: Config = {
 };
 
 export default config;
+

@@ -38,6 +38,13 @@ export type AnalisisFinanciero = {
   plazo_ejecucion_obra_meses?: number | null;
   contingencia_obra_pct?: number | null;
 
+  // ── Compra / Venta — duración de la operación (para TIR) ───────────────────
+  // Prioridad: fecha_inicio_operacion+fecha_salida_prevista > fechas del proyecto
+  //            > plazo_total_operacion_meses > plazo_ejecucion_obra_meses (fallback)
+  fecha_inicio_operacion?: string | null;
+  fecha_salida_prevista?: string | null;
+  plazo_total_operacion_meses?: number | null;
+
   // ── Renta ───────────────────────────────────────────────────────────────────
   renta_mensual_bruta?: number | null;
   gastos_operativos_anuales?: number | null;
@@ -53,6 +60,12 @@ export type AnalisisFinanciero = {
   ibi_anual?: number | null;
   seguro_anual?: number | null;
   capex_mantenimiento_anual?: number | null;  // compartido con explotacion
+
+  // ── Renta — horizonte de análisis (TIR sin venta real) ─────────────────────
+  horizonte_analisis_anios?: number | null;      // años del análisis (default 10)
+  valor_residual_estimado?: number | null;       // solo si metodo = 'manual'
+  metodo_valor_residual?: string | null;         // 'manual'|'valor_actual'|'crecimiento_anual'|'cap_rate_salida'
+  fecha_inicio_explotacion?: string | null;      // fallback de fecha_inicio del proyecto
 
   // ── Alternativo ─────────────────────────────────────────────────────────────
   descripcion_operacion?: string | null;
@@ -343,6 +356,8 @@ export function calcularTirRentaConValorResidual(
   if (equity <= 0 || horizonteAnios <= 0) return null;
   const cashflowAnual = noi - servicioDeudaAnual;
   const netoPorVenta = valorReversion - deudaPendienteEnSalida;
+  // Sin retorno positivo total la TIR no existe (proyecto destruye valor)
+  if (cashflowAnual * horizonteAnios + netoPorVenta <= 0) return null;
   // Bisección numérica
   let lo = -0.5, hi = 5.0;
   for (let i = 0; i < 100; i++) {
@@ -487,6 +502,8 @@ export type KpisCompraVenta = {
   van: number | null;
   ltv: number | null;
   costeM2: number | null;
+  anosUsados: number | null;      // plazo efectivo usado para TIR/VAN
+  usaFallbackObra: boolean;       // true = se usó plazo obra por falta de plazo total
 };
 
 export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fechaSalida: string | null, superficieM2: number | null, gastoRealAcumulado?: number): KpisCompraVenta {
@@ -499,22 +516,49 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
   const tasa      = a.tasa_descuento ?? 0.08;
   const pctEquity = (a.porcentaje_equity ?? 100) / 100;
 
-  if (!compra && !obra && !venta) return { inversionTotal: null, margenBruto: null, margenPct: null, moic: null, tirEquity: null, van: null, ltv: null, costeM2: null };
+  if (!compra && !obra && !venta) return {
+    inversionTotal: null, margenBruto: null, margenPct: null, moic: null,
+    tirEquity: null, van: null, ltv: null, costeM2: null,
+    anosUsados: null, usaFallbackObra: false,
+  };
 
-  const inversionTotal = compra + gastosAdq + obra + gastosVta + costeFin;
+  // ── Resolución del plazo con prioridad ──────────────────────────────────────
+  // 1. Fechas propias del análisis (más precisas)
+  // 2. Fechas del proyecto
+  // 3. Plazo total operación en meses
+  // 4. Fallback: plazo de obra (solo construcción, puede subestimar la operación)
+  let anosUsados: number | null = null;
+  let usaFallbackObra = false;
+
+  if (a.fecha_inicio_operacion && a.fecha_salida_prevista) {
+    anosUsados = duracionAnos(a.fecha_inicio_operacion, a.fecha_salida_prevista);
+  }
+  if (anosUsados === null && fechaInicio && fechaSalida) {
+    anosUsados = duracionAnos(fechaInicio, fechaSalida);
+  }
+  if (anosUsados === null && a.plazo_total_operacion_meses && a.plazo_total_operacion_meses > 0) {
+    anosUsados = a.plazo_total_operacion_meses / 12;
+  }
+  if (anosUsados === null && a.plazo_ejecucion_obra_meses && a.plazo_ejecucion_obra_meses > 0) {
+    anosUsados = a.plazo_ejecucion_obra_meses / 12;
+    usaFallbackObra = true;
+  }
+
+  const comisionAgente = venta > 0 && a.comision_agente_pct ? venta * (a.comision_agente_pct / 100) : 0;
+  const ivaNoRecup     = a.iva_soportado_obra ?? 0;
+  const inversionTotal = compra + gastosAdq + obra + gastosVta + costeFin + comisionAgente + ivaNoRecup;
   const equity         = inversionTotal * pctEquity;
   const deuda          = inversionTotal * (1 - pctEquity);
   const margenBruto    = venta > 0 ? venta - inversionTotal : null;
   const margenPct      = venta > 0 && margenBruto !== null ? margenBruto / venta : null;
   const moic           = equity > 0 && venta > 0 ? venta / equity : null;
   const retornoEquity  = venta - deuda;
-  const anos           = duracionAnos(fechaInicio, fechaSalida);
-  const tirEquity      = equity > 0 && anos ? tirDosFlujosAnual(equity, retornoEquity, anos) : null;
-  const van            = equity > 0 && anos ? (retornoEquity / (1 + tasa) ** anos) - equity : null;
+  const tirEquity      = equity > 0 && anosUsados ? tirDosFlujosAnual(equity, retornoEquity, anosUsados) : null;
+  const van            = equity > 0 && anosUsados ? (retornoEquity / (1 + tasa) ** anosUsados) - equity : null;
   const ltv            = deuda > 0 && (compra + (a.presupuesto_obra ?? 0)) > 0 ? deuda / (compra + (a.presupuesto_obra ?? 0)) : null;
   const costeM2        = superficieM2 && superficieM2 > 0 ? inversionTotal / superficieM2 : null;
 
-  return { inversionTotal, margenBruto, margenPct, moic, tirEquity, van, ltv, costeM2 };
+  return { inversionTotal, margenBruto, margenPct, moic, tirEquity, van, ltv, costeM2, anosUsados, usaFallbackObra };
 }
 
 export type KpisRenta = {
@@ -584,3 +628,304 @@ export function calcKpisAlternativo(a: AnalisisFinanciero, fechaInicio: string |
 }
 
 export { duracionAnos };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SEMÁFOROS POR TIPO
+// ─────────────────────────────────────────────────────────────────────────────
+
+export function semaforoYieldRenta(y: number | null): Semaforo {
+  if (y === null) return 'neutro';
+  if (y > 0.06) return 'verde';
+  if (y >= 0.04) return 'ambar';
+  return 'rojo';
+}
+
+export function semaforoDSCR(d: number | null): Semaforo {
+  if (d === null) return 'neutro';
+  if (d > 1.3) return 'verde';
+  if (d >= 1.1) return 'ambar';
+  return 'rojo';
+}
+
+export function semaforoLTV(ltv: number | null): Semaforo {
+  if (ltv === null) return 'neutro';
+  if (ltv < 0.5) return 'verde';
+  if (ltv <= 0.7) return 'ambar';
+  return 'rojo';
+}
+
+export function semaforoMargenCV(m: number | null): Semaforo {
+  if (m === null) return 'neutro';
+  if (m > 0.18) return 'verde';
+  if (m >= 0.10) return 'ambar';
+  return 'rojo';
+}
+
+export function semaforoMargenEbitda(m: number | null): Semaforo {
+  if (m === null) return 'neutro';
+  if (m > 0.20) return 'verde';
+  if (m >= 0.10) return 'ambar';
+  return 'rojo';
+}
+
+export function semaforoPayback(p: number | null): Semaforo {
+  if (p === null) return 'neutro';
+  if (p < 3) return 'verde';
+  if (p <= 5) return 'ambar';
+  return 'rojo';
+}
+
+export function semaforoProbImpago(p: number | null): Semaforo {
+  if (p === null) return 'neutro';
+  if (p < 0.03) return 'verde';
+  if (p <= 0.10) return 'ambar';
+  return 'rojo';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// KPIs RENTA EXTENDIDOS
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type KpisRentaExtended = {
+  inversionTotal: number | null;
+  rentaAnualBruta: number | null;
+  gastosAnualesTotal: number | null;
+  noIAnual: number | null;
+  yieldBruto: number | null;
+  yieldNetoCoste: number | null;
+  yieldNetoValorActual: number | null;
+  cashOnCash: number | null;
+  dscr: number | null;
+  paybackAnos: number | null;
+  margenLatente: number | null;
+  ltv: number | null;
+  valorReversion: number | null;
+  tirConResidual: number | null;
+  // Horizonte y valor residual
+  valorResidualUsado: number | null;
+  horizonteUsado: number | null;
+  metodoResidualLabel: string | null;
+  tirSinDatos: boolean; // true = faltan datos para calcular TIR
+};
+
+const METODO_LABEL: Record<string, string> = {
+  manual:            'Manual',
+  valor_actual:      'Valor actual estimado',
+  crecimiento_anual: 'Crecimiento anual del activo',
+  cap_rate_salida:   'Cap rate de salida',
+};
+
+function calcValorResidualRenta(
+  a: AnalisisFinanciero,
+  noi: number,
+  horizonte: number
+): number | null {
+  const metodo = a.metodo_valor_residual ?? 'valor_actual';
+  if (metodo === 'manual') return a.valor_residual_estimado ?? null;
+  if (metodo === 'valor_actual') return a.valoracion_actual ?? null;
+  if (metodo === 'crecimiento_anual') {
+    if (a.valoracion_actual == null) return null;
+    const g = (a.tasa_crecimiento_anual_pct ?? 2) / 100;
+    return a.valoracion_actual * Math.pow(1 + g, horizonte);
+  }
+  if (metodo === 'cap_rate_salida') {
+    if (!a.cap_rate_salida_pct || a.cap_rate_salida_pct <= 0 || noi <= 0) return null;
+    return noi / (a.cap_rate_salida_pct / 100);
+  }
+  return a.valoracion_actual ?? null;
+}
+
+export function calcKpisRentaExtended(
+  a: AnalisisFinanciero,
+  fechaInicio: string | null,
+  fechaSalida: string | null,
+): KpisRentaExtended {
+  const compra      = a.precio_adquisicion ?? 0;
+  const gastosAdq   = a.gastos_adquisicion ?? 0;
+  const capex       = a.capex_inicial ?? 0;
+  const rentaMes    = a.renta_mensual_bruta ?? 0;
+  const tasaOcup    = a.tasa_ocupacion_prevista_pct ?? 100;
+  const pctEquity   = (a.porcentaje_equity ?? 100) / 100;
+  const hipotecaMes = a.cuota_hipoteca_mensual ?? 0;
+  const deudaHip    = a.deuda_hipotecaria ?? 0;
+  const valoracion  = a.valoracion_actual ?? null;
+  const tasa        = a.tasa_descuento ?? 0.08;
+  const capRata     = a.cap_rate_salida_pct ?? null;
+  const gastosOp    = a.gastos_operativos_anuales ?? 0;
+  const ibi         = a.ibi_anual ?? 0;
+  const seguro      = a.seguro_anual ?? 0;
+  const capexMant   = a.capex_mantenimiento_anual ?? 0;
+
+  // Horizonte: explícito en análisis > fechas del proyecto > default 10 años
+  const fiEfectiva        = a.fecha_inicio_explotacion ?? fechaInicio;
+  const horizonteDeFechas = duracionAnos(fiEfectiva, fechaSalida);
+  const horizonteUsado    = a.horizonte_analisis_anios
+    ?? (horizonteDeFechas != null ? Math.round(horizonteDeFechas) : 10); // default 10 años
+
+  const metodo            = a.metodo_valor_residual ?? 'valor_actual';
+  const metodoResidualLabel = METODO_LABEL[metodo] ?? metodo;
+
+  const null_result: KpisRentaExtended = {
+    inversionTotal: null, rentaAnualBruta: null, gastosAnualesTotal: null,
+    noIAnual: null, yieldBruto: null, yieldNetoCoste: null, yieldNetoValorActual: null,
+    cashOnCash: null, dscr: null, paybackAnos: null, margenLatente: null, ltv: null,
+    valorReversion: null, tirConResidual: null,
+    valorResidualUsado: null, horizonteUsado: null, metodoResidualLabel, tirSinDatos: false,
+  };
+
+  if (!compra && !rentaMes) return null_result;
+
+  const inversionTotal     = compra + gastosAdq + capex;
+  const equity             = inversionTotal * pctEquity;
+  const rentaEfectiva      = rentaMes * 12 * (tasaOcup / 100);
+  const gastosAnualesTotal = gastosOp + ibi + seguro + capexMant;
+  const noIAnual           = rentaEfectiva - gastosAnualesTotal;
+  const rentaAnualBruta    = rentaMes * 12;
+  const yieldBruto         = compra > 0 ? rentaAnualBruta / compra : null;
+  const yieldNetoCoste     = inversionTotal > 0 ? noIAnual / inversionTotal : null;
+  const yieldNetoValorActual = valoracion && valoracion > 0 ? noIAnual / valoracion : null;
+  const servDeudaAnual     = hipotecaMes * 12;
+  const cashOnCash         = equity > 0 ? (noIAnual - servDeudaAnual) / equity : null;
+  const dscr               = servDeudaAnual > 0 ? noIAnual / servDeudaAnual : null;
+  const cashflowAnual      = noIAnual - servDeudaAnual;
+  const paybackAnos        = equity > 0 && cashflowAnual > 0 ? equity / cashflowAnual : null;
+  const margenLatente      = valoracion != null ? valoracion - inversionTotal : null;
+  const ltv                = deudaHip > 0 && valoracion && valoracion > 0 ? deudaHip / valoracion : null;
+
+  // valorReversion clásico (cap rate): se mantiene para compatibilidad
+  const valorReversion     = noIAnual > 0 && capRata && capRata > 0
+    ? calcularValorReversion(noIAnual, capRata) : null;
+
+  // Valor residual según método elegido + horizonte
+  const hAnios = horizonteUsado ?? 10;
+  const valorResidualUsado = calcValorResidualRenta(a, noIAnual, hAnios);
+
+  // TIR con residual — requiere equity > 0, horizonte y valor residual
+  const tirSinDatos = equity <= 0 || horizonteUsado === null || valorResidualUsado === null;
+  const tirConResidual = tirSinDatos ? null
+    : calcularTirRentaConValorResidual(equity, noIAnual, servDeudaAnual, valorResidualUsado, deudaHip, hAnios, tasa);
+
+  return {
+    inversionTotal, rentaAnualBruta, gastosAnualesTotal, noIAnual,
+    yieldBruto, yieldNetoCoste, yieldNetoValorActual,
+    cashOnCash, dscr, paybackAnos, margenLatente, ltv,
+    valorReversion, tirConResidual,
+    valorResidualUsado, horizonteUsado, metodoResidualLabel, tirSinDatos,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// KPIs EXPLOTACIÓN
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type KpisExplotacion = {
+  ingresosAnuales: number | null;
+  rentaMensualMedia: number | null;
+  ebitdaAnual: number | null;
+  margenEbitda: number | null;
+  breakEvenIngresos: number | null;
+  fcfAnual: number | null;
+  paybackOperativo: number | null;
+};
+
+export function calcKpisExplotacion(a: AnalisisFinanciero): KpisExplotacion {
+  const ingresos     = a.ingresos_anuales_previstos ?? 0;
+  const costesVarPct = a.costes_variables_pct ?? 0;
+  const costosFijos  = a.costes_fijos_anuales ?? 0;
+  const capex        = a.capex_mantenimiento_anual ?? 0;
+  const inversion    = (a.precio_adquisicion ?? 0) + (a.inversion_circulante ?? 0);
+
+  if (!ingresos && !costosFijos) return {
+    ingresosAnuales: null, rentaMensualMedia: null, ebitdaAnual: null,
+    margenEbitda: null, breakEvenIngresos: null, fcfAnual: null, paybackOperativo: null,
+  };
+
+  const ebitdaAnual       = calcularEBITDA(ingresos, costesVarPct, costosFijos);
+  const margenEbitda      = calcularMargenEbitda(ebitdaAnual, ingresos);
+  const pctMC             = 100 - costesVarPct;
+  const breakEvenIngresos = pctMC > 0 ? calcularBreakEven(costosFijos, pctMC) : null;
+  const fcfAnual          = calcularFCF(ebitdaAnual, capex);
+  const paybackOperativo  = inversion > 0 && fcfAnual > 0 ? calcularPaybackOperativo(inversion, fcfAnual) : null;
+
+  return {
+    ingresosAnuales: ingresos > 0 ? ingresos : null,
+    rentaMensualMedia: ingresos > 0 ? ingresos / 12 : null,
+    ebitdaAnual,
+    margenEbitda,
+    breakEvenIngresos,
+    fcfAnual,
+    paybackOperativo,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// KPIs PRÉSTAMO / INVERSIÓN FINANCIERA
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type KpisPrestamo = {
+  cuotaMensual: number | null;
+  interesTotales: number | null;
+  perdidaEsperada: number | null;
+  tirInstrumento: number | null;
+  capitalPendienteActual: number | null;
+};
+
+export function calcKpisPrestamo(a: AnalisisFinanciero): KpisPrestamo {
+  const nominal    = a.nominal_prestamo ?? 0;
+  const tipoInt    = (a.tipo_interes_pct ?? 0) / 100;
+  const plazoMeses = a.plazo_meses ?? 0;
+  const probImpago = (a.probabilidad_impago_pct ?? 0) / 100;
+  const lgd        = (a.lgd_pct ?? 0) / 100;
+
+  if (!nominal) return {
+    cuotaMensual: null, interesTotales: null, perdidaEsperada: null,
+    tirInstrumento: null, capitalPendienteActual: null,
+  };
+
+  const sistema = ((a.sistema_amortizacion ?? 'frances') as 'frances' | 'aleman' | 'bullet');
+  const cuadro  = plazoMeses > 0 && tipoInt >= 0
+    ? calcularCuadroAmortizacion(nominal, tipoInt, plazoMeses, sistema)
+    : [];
+
+  return {
+    cuotaMensual:           cuadro[0]?.cuota ?? null,
+    interesTotales:         cuadro.length > 0 ? cuadro.reduce((s, c) => s + c.interes, 0) : null,
+    perdidaEsperada:        probImpago > 0 && lgd > 0 ? calcularPerdidaEsperada(nominal, probImpago, lgd) : null,
+    tirInstrumento:         cuadro.length > 0 ? calcularTirInstrumento(nominal, cuadro) : null,
+    capitalPendienteActual: nominal,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// KPIs CAPEX INTERNO
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type KpisCapexInterno = {
+  paybackCapex: number | null;
+  vanCapex: number | null;
+  tirCapex: number | null;
+  depreciacionAnual: number | null;
+  valorResidual: number | null;
+};
+
+export function calcKpisCapexInterno(a: AnalisisFinanciero): KpisCapexInterno {
+  const inversion      = a.precio_adquisicion ?? 0;
+  const beneficioAnual = a.beneficio_esperado_anual ?? 0;
+  const vidaUtil       = a.vida_util_activo_anios ?? 0;
+  const vrPct          = a.valor_residual_pct ?? 0;
+  const tasa           = a.tasa_descuento_interna ?? (a.tasa_descuento ?? 0.08);
+  const tipoD          = ((a.depreciacion_tipo ?? 'lineal') as 'lineal' | 'acelerada');
+
+  if (!inversion && !beneficioAnual) return {
+    paybackCapex: null, vanCapex: null, tirCapex: null,
+    depreciacionAnual: null, valorResidual: null,
+  };
+
+  return {
+    paybackCapex:     inversion > 0 && beneficioAnual > 0 ? calcularPaybackCapex(inversion, beneficioAnual) : null,
+    vanCapex:         inversion > 0 && vidaUtil > 0 ? calcularVanCapex(inversion, beneficioAnual, vidaUtil, vrPct, tasa) : null,
+    tirCapex:         inversion > 0 && vidaUtil > 0 ? calcularTirCapex(inversion, beneficioAnual, vidaUtil, vrPct) : null,
+    depreciacionAnual: inversion > 0 && vidaUtil > 0 ? calcularDepreciacionAnual(inversion, vidaUtil, vrPct, tipoD) : null,
+    valorResidual:    inversion > 0 ? calcularValorResidualCapex(inversion, vrPct) : null,
+  };
+}

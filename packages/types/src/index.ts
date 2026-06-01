@@ -80,4 +80,7 @@ export type {
   FuenteFlujo,
   FlujoProyectoConsolidado,
   MetricasProyectoResumen,
+  EscenarioTipo,
+  EscenarioFinanciero,
+  PagoTipoIva,
 } from './presupuestos';

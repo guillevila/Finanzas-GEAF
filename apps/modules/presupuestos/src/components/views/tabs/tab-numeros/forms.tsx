@@ -1,0 +1,331 @@
+// Formularios de parámetros por tipo de proyecto
+import type { TipoAnalisis } from '../../../../lib/analisisFinanciero';
+import { NumInput, PctInput, SelectInput, TextAreaInput, lbl, inp } from './shared';
+
+export type FormData = Record<string, string>;
+type SetFn = (k: string, v: string) => void;
+
+// ── Compra / Reforma / Venta ──────────────────────────────────────────────────
+
+export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
+  const total = ['precio_adquisicion','gastos_adquisicion','presupuesto_obra','gastos_venta','coste_financiero_deuda']
+    .reduce((s, k) => s + (parseFloat(form[k] ?? '0') || 0), 0);
+  const pct     = parseFloat(form['porcentaje_equity'] ?? '100') || 100;
+  const equityC = total * pct / 100;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <NumInput label="Precio adquisición *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Precio escritura / oferta firmada" />
+        <NumInput label="Gastos adquisición" value={form['gastos_adquisicion'] ?? ''} onChange={v => set('gastos_adquisicion', v)} hint="ITP/AJD, notaría, registro (~8-12%)" />
+        <NumInput label="Gastos financiación / notaría" value={form['gastos_financiacion_notarial'] ?? ''} onChange={v => set('gastos_financiacion_notarial', v)} />
+        <NumInput label="Presupuesto obra / reforma *" value={form['presupuesto_obra'] ?? ''} onChange={v => set('presupuesto_obra', v)} />
+        <NumInput label="IVA soportado obra" value={form['iva_soportado_obra'] ?? ''} onChange={v => set('iva_soportado_obra', v)} hint="Si no recuperable (no promotor)" />
+        <PctInput label="Contingencia obra %" value={form['contingencia_obra_pct'] ?? ''} onChange={v => set('contingencia_obra_pct', v)} hint="% sobre presupuesto obra" />
+        <NumInput label="Gastos venta" value={form['gastos_venta'] ?? ''} onChange={v => set('gastos_venta', v)} hint="Plusvalía, comunidad, notaría venta — sin comisión agente" />
+        <PctInput label="Comisión agente %" value={form['comision_agente_pct'] ?? ''} onChange={v => set('comision_agente_pct', v)} hint="Se calcula sobre precio de venta previsto y suma al coste" />
+        <NumInput label="Precio venta previsto *" value={form['precio_venta_previsto'] ?? ''} onChange={v => set('precio_venta_previsto', v)} />
+        <NumInput label="Precio venta reservado" value={form['precio_venta_reservado'] ?? ''} onChange={v => set('precio_venta_reservado', v)} hint="Si hay contrato de arras firmado" />
+        <NumInput label="Anticipo comprador" value={form['anticipo_comprador'] ?? ''} onChange={v => set('anticipo_comprador', v)} hint="Señal recibida" />
+        <NumInput label="Deuda promotora" value={form['deuda_promotora'] ?? ''} onChange={v => set('deuda_promotora', v)} hint="Préstamo promotor si aplica" />
+        <NumInput label="Coste financiero deuda" value={form['coste_financiero_deuda'] ?? ''} onChange={v => set('coste_financiero_deuda', v)} hint="Intereses totales del préstamo" />
+        <NumInput label="Superficie m²" value={form['superficie_arrendable_m2'] ?? ''} onChange={v => set('superficie_arrendable_m2', v)} suffix="m²" step="1" hint="Para coste/m² y precio/m²" />
+        <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para VAN (ej. 8%)" />
+      </div>
+
+      {/* Duración de la operación */}
+      <div className="border-t border-white/[0.05] pt-4 space-y-3">
+        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Duración de la operación</p>
+        <p className="text-[11px] text-zinc-600">Para calcular la TIR se usa la duración total desde entrada hasta venta, no solo la obra. Introduce las fechas o el plazo total.</p>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={lbl}>Fecha inicio operación</label>
+            <input type="date" className={inp}
+              value={form['fecha_inicio_operacion'] ?? ''}
+              onChange={e => set('fecha_inicio_operacion', e.target.value)} />
+            <p className="text-[10px] text-zinc-600 mt-0.5">Fecha de firma / entrada en el activo</p>
+          </div>
+          <div>
+            <label className={lbl}>Fecha salida prevista</label>
+            <input type="date" className={inp}
+              value={form['fecha_salida_prevista'] ?? ''}
+              onChange={e => set('fecha_salida_prevista', e.target.value)} />
+            <p className="text-[10px] text-zinc-600 mt-0.5">Fecha prevista de venta o desinversión</p>
+          </div>
+          <div>
+            <label className={lbl}>Plazo total operación (meses)</label>
+            <input type="number" min="1" max="600" step="1" className={inp}
+              value={form['plazo_total_operacion_meses'] ?? ''} placeholder="ej. 36"
+              onChange={e => set('plazo_total_operacion_meses', e.target.value)} />
+            <p className="text-[10px] text-zinc-600 mt-0.5">Alternativa si no hay fechas fijas</p>
+          </div>
+          <div>
+            <label className={lbl}>Plazo ejecución obra (meses)</label>
+            <input type="number" min="0" step="1" className={inp}
+              value={form['plazo_ejecucion_obra_meses'] ?? ''} placeholder="0"
+              onChange={e => set('plazo_ejecucion_obra_meses', e.target.value)} />
+            <p className="text-[10px] text-zinc-600 mt-0.5">Solo fase constructiva — no equivale al plazo total</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label className={lbl}>% que financia Alsari *</label>
+        <div className="relative">
+          <input type="number" min="0" max="100" step="1" className={`${inp} pr-8`}
+            value={form['porcentaje_equity'] ?? '100'} onChange={e => set('porcentaje_equity', e.target.value)} />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
+        </div>
+        {total > 0 && (
+          <p className="text-[10px] text-zinc-500 mt-1">
+            Equity: <strong>{equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong>
+            {' · '}Deuda: {(total - equityC).toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Patrimonial en renta ──────────────────────────────────────────────────────
+
+export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
+  const total = ['precio_adquisicion','gastos_adquisicion','capex_inicial']
+    .reduce((s, k) => s + (parseFloat(form[k] ?? '0') || 0), 0);
+  const pct     = parseFloat(form['porcentaje_equity'] ?? '100') || 100;
+  const equityC = total * pct / 100;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <NumInput label="Coste histórico / inversión *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Precio compra + gastos formalización" />
+        <NumInput label="Gastos adquisición" value={form['gastos_adquisicion'] ?? ''} onChange={v => set('gastos_adquisicion', v)} hint="ITP/AJD, notaría (~8-10%)" />
+        <NumInput label="CAPEX inicial" value={form['capex_inicial'] ?? ''} onChange={v => set('capex_inicial', v)} hint="Reforma antes de arrendar" />
+        <NumInput label="Valor actual estimado" value={form['valoracion_actual'] ?? ''} onChange={v => set('valoracion_actual', v)} hint="Tasación / valor de mercado hoy" />
+        <div>
+          <label className={lbl}>Renta mensual bruta *</label>
+          <div className="relative">
+            <input type="number" min="0" step="50" className={`${inp} pr-14`}
+              value={form['renta_mensual_bruta'] ?? ''} placeholder="0"
+              onChange={e => set('renta_mensual_bruta', e.target.value)} />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">€/mes</span>
+          </div>
+        </div>
+        <PctInput label="Tasa ocupación prevista %" value={form['tasa_ocupacion_prevista_pct'] ?? '100'} onChange={v => set('tasa_ocupacion_prevista_pct', v)} hint="Normalmente 90-100%" />
+        <NumInput label="Gastos operativos anuales" value={form['gastos_operativos_anuales'] ?? ''} onChange={v => set('gastos_operativos_anuales', v)} hint="Comunidad, mantenimiento, etc." />
+        <NumInput label="IBI anual" value={form['ibi_anual'] ?? ''} onChange={v => set('ibi_anual', v)} />
+        <NumInput label="Seguro anual" value={form['seguro_anual'] ?? ''} onChange={v => set('seguro_anual', v)} />
+        <NumInput label="CAPEX mantenimiento anual" value={form['capex_mantenimiento_anual'] ?? ''} onChange={v => set('capex_mantenimiento_anual', v)} hint="Dotación anual estimada" />
+        <NumInput label="Deuda hipotecaria" value={form['deuda_hipotecaria'] ?? ''} onChange={v => set('deuda_hipotecaria', v)} hint="Saldo vivo actual" />
+        <div>
+          <label className={lbl}>Cuota hipoteca mensual</label>
+          <div className="relative">
+            <input type="number" min="0" step="50" className={`${inp} pr-14`}
+              value={form['cuota_hipoteca_mensual'] ?? ''} placeholder="0"
+              onChange={e => set('cuota_hipoteca_mensual', e.target.value)} />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">€/mes</span>
+          </div>
+        </div>
+        <NumInput label="Superficie arrendable m²" value={form['superficie_arrendable_m2'] ?? ''} onChange={v => set('superficie_arrendable_m2', v)} suffix="m²" step="1" />
+        <div>
+          <label className={lbl}>Renta por m²</label>
+          <div className="relative">
+            <input type="number" min="0" step="0.5" className={`${inp} pr-14`}
+              value={form['renta_por_m2'] ?? ''} placeholder="0"
+              onChange={e => set('renta_por_m2', e.target.value)} />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">€/m²</span>
+          </div>
+        </div>
+        <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para TIR con residual (ej. 5%)" />
+      </div>
+
+      {/* Horizonte de análisis */}
+      <div className="border-t border-white/[0.05] pt-4 space-y-3">
+        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Horizonte de análisis</p>
+        <p className="text-[11px] text-zinc-600">Permite calcular TIR sin necesidad de una venta real. Se asume un valor residual teórico al final del horizonte.</p>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={lbl}>Horizonte (años)</label>
+            <input type="number" min="1" max="50" step="1" className={inp}
+              value={form['horizonte_analisis_anios'] ?? '10'}
+              onChange={e => set('horizonte_analisis_anios', e.target.value)}
+            />
+            <p className="text-[10px] text-zinc-600 mt-0.5">Por defecto: 10 años</p>
+          </div>
+          <div>
+            <label className={lbl}>Fecha inicio explotación</label>
+            <input type="date" className={inp}
+              value={form['fecha_inicio_explotacion'] ?? ''}
+              onChange={e => set('fecha_inicio_explotacion', e.target.value)}
+            />
+            <p className="text-[10px] text-zinc-600 mt-0.5">Si es distinta a la fecha de inicio del proyecto</p>
+          </div>
+          <SelectInput label="Método valor residual" value={form['metodo_valor_residual'] ?? 'valor_actual'}
+            onChange={v => set('metodo_valor_residual', v)}
+            options={[
+              { value: 'valor_actual',      label: 'Valor actual estimado' },
+              { value: 'cap_rate_salida',   label: 'Cap rate de salida sobre NOI' },
+              { value: 'crecimiento_anual', label: 'Crecimiento anual del activo' },
+              { value: 'manual',            label: 'Manual (introducir directamente)' },
+            ]}
+          />
+          {(form['metodo_valor_residual'] ?? 'valor_actual') === 'manual' && (
+            <NumInput label="Valor residual estimado" value={form['valor_residual_estimado'] ?? ''} onChange={v => set('valor_residual_estimado', v)} hint="Valor teórico del activo al corte" />
+          )}
+          {(form['metodo_valor_residual'] ?? '') === 'cap_rate_salida' && (
+            <PctInput label="Cap rate de salida %" value={form['cap_rate_salida_pct'] ?? ''} onChange={v => set('cap_rate_salida_pct', v)} hint="NOI / cap_rate = valor residual" />
+          )}
+          {(form['metodo_valor_residual'] ?? '') === 'crecimiento_anual' && (
+            <PctInput label="Crecimiento anual del activo %" value={form['tasa_crecimiento_anual_pct'] ?? ''} onChange={v => set('tasa_crecimiento_anual_pct', v)} hint="Apreciación anual estimada del inmueble" />
+          )}
+        </div>
+      </div>
+
+      <div>
+        <label className={lbl}>% que financia Alsari *</label>
+        <div className="relative">
+          <input type="number" min="0" max="100" step="1" className={`${inp} pr-8`}
+            value={form['porcentaje_equity'] ?? '100'} onChange={e => set('porcentaje_equity', e.target.value)} />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
+        </div>
+        {total > 0 && (
+          <p className="text-[10px] text-zinc-500 mt-1">
+            Entrada: {equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
+            {' · '}Hipoteca: {(total - equityC).toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Negocio operativo (explotación) ──────────────────────────────────────────
+
+export function FormExplotacion({ form, set }: { form: FormData; set: SetFn }) {
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      <NumInput label="Inversión inicial" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Activo fijo o desembolso inicial" />
+      <NumInput label="Capital circulante" value={form['inversion_circulante'] ?? ''} onChange={v => set('inversion_circulante', v)} hint="Stock, tesorería operativa, etc." />
+      <NumInput label="Ingresos anuales previstos *" value={form['ingresos_anuales_previstos'] ?? ''} onChange={v => set('ingresos_anuales_previstos', v)} />
+      <PctInput label="Costes variables %" value={form['costes_variables_pct'] ?? ''} onChange={v => set('costes_variables_pct', v)} hint="% sobre ingresos" />
+      <NumInput label="Costes fijos anuales *" value={form['costes_fijos_anuales'] ?? ''} onChange={v => set('costes_fijos_anuales', v)} hint="Personal, alquiler, suministros..." />
+      <NumInput label="EBITDA objetivo anual" value={form['ebitda_objetivo_anual'] ?? ''} onChange={v => set('ebitda_objetivo_anual', v)} hint="Referencia de management" />
+      <NumInput label="CAPEX mantenimiento anual" value={form['capex_mantenimiento_anual'] ?? ''} onChange={v => set('capex_mantenimiento_anual', v)} />
+      <PctInput label="Tasa crecimiento anual %" value={form['tasa_crecimiento_anual_pct'] ?? ''} onChange={v => set('tasa_crecimiento_anual_pct', v)} hint="Crecimiento previsto de ingresos" />
+      <div>
+        <label className={lbl}>Año break-even previsto</label>
+        <input type="number" min="2020" max="2060" step="1" className={inp}
+          value={form['anio_break_even_previsto'] ?? ''} placeholder="ej. 2026"
+          onChange={e => set('anio_break_even_previsto', e.target.value)} />
+      </div>
+      <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para VAN (ej. 10%)" />
+    </div>
+  );
+}
+
+// ── Préstamo / Inversión financiera ──────────────────────────────────────────
+
+export function FormPrestamo({ form, set }: { form: FormData; set: SetFn }) {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <SelectInput label="Tipo de instrumento" value={form['tipo_instrumento'] ?? 'prestamo'} onChange={v => set('tipo_instrumento', v)}
+          options={[
+            { value: 'prestamo', label: 'Préstamo' },
+            { value: 'bono', label: 'Bono / Pagaré' },
+            { value: 'participativo', label: 'Préstamo participativo' },
+            { value: 'linea_credito', label: 'Línea de crédito' },
+            { value: 'otro', label: 'Otro' },
+          ]}
+        />
+        <NumInput label="Nominal *" value={form['nominal_prestamo'] ?? ''} onChange={v => set('nominal_prestamo', v)} hint="Capital prestado o invertido" />
+        <PctInput label="Tipo interés anual %" value={form['tipo_interes_pct'] ?? ''} onChange={v => set('tipo_interes_pct', v)} hint="TIN anual" />
+        <div>
+          <label className={lbl}>Plazo (meses)</label>
+          <input type="number" min="1" max="600" step="1" className={inp}
+            value={form['plazo_meses'] ?? ''} placeholder="0"
+            onChange={e => set('plazo_meses', e.target.value)} />
+        </div>
+        <SelectInput label="Sistema de amortización" value={form['sistema_amortizacion'] ?? 'frances'} onChange={v => set('sistema_amortizacion', v)}
+          options={[
+            { value: 'frances', label: 'Francés (cuota constante)' },
+            { value: 'aleman', label: 'Alemán (amortización constante)' },
+            { value: 'bullet', label: 'Bullet (solo intereses)' },
+          ]}
+        />
+        <div>
+          <label className={lbl}>Fecha vencimiento</label>
+          <input type="date" className={inp}
+            value={form['fecha_vencimiento_instrumento'] ?? ''}
+            onChange={e => set('fecha_vencimiento_instrumento', e.target.value)} />
+        </div>
+        <div>
+          <label className={lbl}>Colateral / garantía</label>
+          <input type="text" className={inp} placeholder="Ej: hipoteca sobre inmueble X"
+            value={form['colateral'] ?? ''} onChange={e => set('colateral', e.target.value)} />
+        </div>
+        <div>
+          <label className={lbl}>Rating interno</label>
+          <input type="text" className={inp} placeholder="Ej: A, BBB, especulativo..."
+            value={form['rating_interno'] ?? ''} onChange={e => set('rating_interno', e.target.value)} />
+        </div>
+        <PctInput label="Probabilidad impago %" value={form['probabilidad_impago_pct'] ?? ''} onChange={v => set('probabilidad_impago_pct', v)} hint="PD para cálculo de pérdida esperada" />
+        <PctInput label="LGD % (pérdida en caso de impago)" value={form['lgd_pct'] ?? ''} onChange={v => set('lgd_pct', v)} hint="Loss Given Default — estima recuperación" />
+        <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para VAN / pricing (ej. 6%)" />
+      </div>
+    </div>
+  );
+}
+
+// ── CAPEX interno ─────────────────────────────────────────────────────────────
+
+export function FormCapex({ form, set }: { form: FormData; set: SetFn }) {
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      <NumInput label="Inversión inicial *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Coste total del activo o proyecto" />
+      <NumInput label="Beneficio / ahorro anual esperado *" value={form['beneficio_esperado_anual'] ?? ''} onChange={v => set('beneficio_esperado_anual', v)} hint="Ingreso adicional o coste evitado" />
+      <div>
+        <label className={lbl}>Vida útil (años)</label>
+        <input type="number" min="1" max="50" step="1" className={inp}
+          value={form['vida_util_activo_anios'] ?? ''} placeholder="0"
+          onChange={e => set('vida_util_activo_anios', e.target.value)} />
+      </div>
+      <PctInput label="Valor residual %" value={form['valor_residual_pct'] ?? ''} onChange={v => set('valor_residual_pct', v)} hint="% del coste al final de vida útil" />
+      <SelectInput label="Método de depreciación" value={form['depreciacion_tipo'] ?? 'lineal'} onChange={v => set('depreciacion_tipo', v)}
+        options={[
+          { value: 'lineal', label: 'Lineal (cuotas iguales)' },
+          { value: 'acelerada', label: 'Acelerada (doble saldo decreciente)' },
+        ]}
+      />
+      <PctInput label="Tasa descuento interna %" value={form['tasa_descuento_interna'] ? String(parseFloat(form['tasa_descuento_interna'] ?? '0') * 100) : ''} onChange={v => set('tasa_descuento_interna', String(parseFloat(v) / 100))} hint="WACC o tasa mínima de retorno" />
+      <NumInput label="CAPEX mantenimiento anual" value={form['capex_mantenimiento_anual'] ?? ''} onChange={v => set('capex_mantenimiento_anual', v)} hint="Coste recurrente de mantenimiento" />
+    </div>
+  );
+}
+
+// ── Alternativo ───────────────────────────────────────────────────────────────
+
+export function FormAlternativo({ form, set }: { form: FormData; set: SetFn }) {
+  return (
+    <div className="space-y-4">
+      <TextAreaInput label="Descripción de la operación"
+        value={form['descripcion_operacion'] ?? ''} onChange={v => set('descripcion_operacion', v)}
+        placeholder="Ej: Participación 30% en empresa X, earn-out vinculado a KPIs…" />
+      <div className="grid grid-cols-2 gap-4">
+        <NumInput label="Equity aportado por Alsari *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Total desembolsado" />
+        <NumInput label="Retorno previsto total *" value={form['retorno_previsto_total'] ?? ''} onChange={v => set('retorno_previsto_total', v)} hint="Suma de todos los cobros esperados" />
+        <NumInput label="Valoración actual" value={form['valoracion_actual'] ?? ''} onChange={v => set('valoracion_actual', v)} hint="Tasación / estimación mercado" />
+        <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para VAN (ej. 8%)" />
+      </div>
+    </div>
+  );
+}
+
+// ── Selector de tipo ──────────────────────────────────────────────────────────
+
+export const TIPO_LABEL: Record<TipoAnalisis, string> = {
+  renta:         'Patrimonial en renta',
+  compra_venta:  'Compra / reforma / venta',
+  explotacion:   'Negocio operativo',
+  prestamo:      'Préstamo / inv. financiera',
+  capex_interno: 'CAPEX interno',
+  alternativo:   'Alternativo',
+};
