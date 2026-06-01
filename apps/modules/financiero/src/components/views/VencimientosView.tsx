@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { formatCurrency } from '@alsari/utils';
-import { Calendar, AlertTriangle, Clock, CheckCircle2, RefreshCw, Plus, X, ChevronDown } from 'lucide-react';
+import { Calendar, AlertTriangle, Clock, CheckCircle2, RefreshCw, Plus, X, ChevronDown, List, LayoutGrid } from 'lucide-react';
 import {
   getVencimientos, insertVencimiento, updateVencimiento, deleteVencimiento,
 } from '../../lib/vencimientosImport';
@@ -38,6 +38,164 @@ function urgencyStyle(dias: number, estado: EstadoVencimiento) {
   return { dot: 'bg-emerald-500', text: 'text-zinc-400', badge: 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20' };
 }
 
+// ── Helpers de formato ────────────────────────────────────────────────────────
+
+function fmtMonth(yyyymm: string) {
+  const [y, m] = yyyymm.split('-');
+  const names = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                 'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  return `${names[parseInt(m ?? '1') - 1] ?? m} ${y}`;
+}
+
+// ── Vista Calendario ──────────────────────────────────────────────────────────
+
+function CalendarioVencimientos({
+  items, isPrivateMode, sociedadOptions,
+  onToggleEstado, onDelete,
+}: {
+  items: Vencimiento[];
+  isPrivateMode: boolean;
+  sociedadOptions: { id: string; nombre: string }[];
+  onToggleEstado: (item: Vencimiento) => void;
+  onDelete: (id: string) => void;
+}) {
+  const activos = items.filter(i => i.estado !== 'gestionado');
+
+  const byYear = useMemo(() => {
+    const byMonth = new Map<string, Vencimiento[]>();
+    activos.forEach(v => {
+      const key = v.fecha_vencimiento.slice(0, 7);
+      if (!byMonth.has(key)) byMonth.set(key, []);
+      byMonth.get(key)!.push(v);
+    });
+    const sorted = Array.from(byMonth.entries()).sort(([a], [b]) => a.localeCompare(b));
+    const byYearMap = new Map<string, [string, Vencimiento[]][]>();
+    sorted.forEach(([month, vs]) => {
+      const year = month.slice(0, 4);
+      if (!byYearMap.has(year)) byYearMap.set(year, []);
+      byYearMap.get(year)!.push([month, vs]);
+    });
+    return Array.from(byYearMap.entries()).sort(([a], [b]) => a.localeCompare(b));
+  }, [activos]);
+
+  const totalPendiente = activos.reduce((s, v) => s + (v.importe ?? 0), 0);
+
+  return (
+    <div className="space-y-8">
+      {/* Resumen total */}
+      <div className="flex flex-wrap gap-4">
+        <div className="rounded-2xl border border-white/[0.06] bg-zinc-900/30 px-5 py-3 flex items-center gap-3">
+          <Calendar size={14} className="text-amber-400" />
+          <div>
+            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Pendiente total</p>
+            <p className="text-lg font-black text-white">
+              {isPrivateMode ? '••••' : formatCurrency(totalPendiente)}
+            </p>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-white/[0.06] bg-zinc-900/30 px-5 py-3 flex items-center gap-3">
+          <Clock size={14} className="text-zinc-400" />
+          <div>
+            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Vencimientos activos</p>
+            <p className="text-lg font-black text-white">{activos.length}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Timeline por año */}
+      {byYear.map(([year, months]) => (
+        <div key={year}>
+          <div className="flex items-center gap-3 mb-4">
+            <p className="text-xs font-black text-zinc-500 uppercase tracking-widest">{year}</p>
+            <div className="flex-1 h-px bg-white/[0.05]" />
+            <p className="text-xs text-zinc-600">
+              {isPrivateMode ? '••••' : formatCurrency(
+                months.flatMap(([, vs]) => vs).reduce((s, v) => s + (v.importe ?? 0), 0)
+              )}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {months.map(([month, vencimientos]) => {
+              const totalMes = vencimientos.reduce((s, v) => s + (v.importe ?? 0), 0);
+              const hoyStr = new Date().toISOString().slice(0, 10);
+              const vencido = vencimientos.some(v => v.fecha_vencimiento < hoyStr);
+              const urgente = !vencido && vencimientos.some(v => diasHasta(v.fecha_vencimiento) <= 30);
+
+              return (
+                <div key={month} className={`rounded-2xl border p-4 space-y-3 ${
+                  vencido ? 'border-rose-500/25 bg-rose-500/[0.04]' :
+                  urgente ? 'border-amber-500/25 bg-amber-500/[0.03]' :
+                  'border-white/[0.06] bg-zinc-900/20'
+                }`}>
+                  {/* Cabecera mes */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      {vencido && <AlertTriangle size={11} className="text-rose-400" />}
+                      {urgente && <Clock size={11} className="text-amber-400" />}
+                      <p className={`text-sm font-black ${vencido ? 'text-rose-300' : urgente ? 'text-amber-300' : 'text-white'}`}>
+                        {fmtMonth(month)}
+                      </p>
+                    </div>
+                    <p className={`text-sm font-black ${vencido ? 'text-rose-400' : urgente ? 'text-amber-400' : 'text-zinc-300'}`}>
+                      {isPrivateMode ? '••••' : formatCurrency(totalMes)}
+                    </p>
+                  </div>
+
+                  {/* Vencimientos del mes */}
+                  <div className="space-y-2">
+                    {vencimientos.map(v => {
+                      const dias = diasHasta(v.fecha_vencimiento);
+                      const urg = urgencyStyle(dias, v.estado);
+                      const tipoCfg = TIPO_CONFIG[v.tipo];
+                      const soc = sociedadOptions.find(s => s.id === v.sociedad_id);
+                      return (
+                        <div key={v.id} className="group flex items-start gap-2 py-1 rounded-lg hover:bg-white/[0.02] transition-colors px-1">
+                          <div className={`w-2 h-2 rounded-full shrink-0 mt-1 ${urg.dot}`} />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold text-zinc-200 truncate">{v.titulo}</p>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full border ${tipoCfg.bg} ${tipoCfg.color}`}>
+                                {tipoCfg.label}
+                              </span>
+                              {soc && <span className="text-[9px] text-zinc-600">{soc.nombre}</span>}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {v.importe != null && (
+                              <span className={`text-[11px] font-bold text-zinc-400 ${isPrivateMode ? 'blur-sm' : ''}`}>
+                                {formatCurrency(v.importe)}
+                              </span>
+                            )}
+                            <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity">
+                              <button onClick={() => onToggleEstado(v)}
+                                className="p-1 rounded text-zinc-600 hover:text-emerald-400 transition-colors">
+                                <CheckCircle2 size={11} />
+                              </button>
+                              <button onClick={() => onDelete(v.id)}
+                                className="p-1 rounded text-zinc-600 hover:text-rose-400 transition-colors">
+                                <X size={11} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
+      {activos.length === 0 && (
+        <div className="text-center py-8 text-zinc-600 text-sm">No hay vencimientos activos</div>
+      )}
+    </div>
+  );
+}
+
 const EMPTY_FORM: VencimientoInput = {
   titulo: '', tipo: 'seguro', fecha_vencimiento: '',
   importe: null, sociedad_id: null, notas: null,
@@ -52,6 +210,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
   const [form, setForm] = useState<VencimientoInput>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [filterTipo, setFilterTipo] = useState<TipoVencimiento | 'todos'>('todos');
+  const [vista, setVista] = useState<'lista' | 'calendario'>('calendario');
 
   const load = async () => {
     setLoading(true); setError(null);
@@ -117,6 +276,17 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
               <AlertTriangle size={11} /> {upcoming} próximos
             </span>
           )}
+          {/* Toggle lista/calendario */}
+          <div className="flex gap-0.5 p-0.5 bg-zinc-900 border border-white/10 rounded-lg">
+            <button onClick={() => setVista('calendario')}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-all ${vista === 'calendario' ? 'bg-zinc-700 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}>
+              <LayoutGrid size={12} /> Calendario
+            </button>
+            <button onClick={() => setVista('lista')}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-all ${vista === 'lista' ? 'bg-zinc-700 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}>
+              <List size={12} /> Lista
+            </button>
+          </div>
           <button onClick={() => { void load(); }} className="p-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
@@ -209,85 +379,97 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
         </div>
       )}
 
-      {/* Filter */}
-      {items.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap">
-          {(['todos', ...Object.keys(TIPO_CONFIG)] as (TipoVencimiento | 'todos')[]).map(t => (
-            <button key={t} onClick={() => setFilterTipo(t)}
-              className={`text-[11px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border transition-all
-                ${filterTipo === t
-                  ? t === 'todos' ? 'bg-white/10 border-white/20 text-white' : `${TIPO_CONFIG[t as TipoVencimiento].bg} ${TIPO_CONFIG[t as TipoVencimiento].color}`
-                  : 'border-white/5 text-zinc-600 hover:text-zinc-400'
-                }`}>
-              {t === 'todos' ? 'Todos' : TIPO_CONFIG[t as TipoVencimiento].label}
-            </button>
-          ))}
-        </div>
+      {/* Vista Calendario */}
+      {!loading && vista === 'calendario' && (
+        items.length === 0 ? (
+          <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-12 text-center space-y-3">
+            <Calendar size={36} className="text-zinc-700 mx-auto" />
+            <p className="text-sm font-black uppercase tracking-widest text-zinc-600">Sin vencimientos registrados</p>
+          </div>
+        ) : (
+          <CalendarioVencimientos
+            items={items}
+            isPrivateMode={isPrivateMode}
+            sociedadOptions={sociedadOptions}
+            onToggleEstado={item => { void handleToggleEstado(item); }}
+            onDelete={id => { void handleDelete(id); }}
+          />
+        )
       )}
 
-      {/* List */}
-      {!loading && filtered.length === 0 ? (
-        <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-12 text-center space-y-3">
-          <Calendar size={36} className="text-zinc-700 mx-auto" />
-          <p className="text-sm font-black uppercase tracking-widest text-zinc-600">Sin vencimientos registrados</p>
-          <p className="text-xs text-zinc-600">Añade seguros, vencimientos de deuda, contratos e impuestos</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {filtered.map(item => {
-            const dias = diasHasta(item.fecha_vencimiento);
-            const urg = urgencyStyle(dias, item.estado);
-            const tipoCfg = TIPO_CONFIG[item.tipo];
-            const sociedad = sociedadOptions.find(s => s.id === item.sociedad_id);
-            return (
-              <div key={item.id}
-                className={`rounded-xl border bg-white/[0.02] px-5 py-4 flex items-center gap-4 group transition-all hover:bg-white/[0.03]
-                  ${item.estado === 'gestionado' ? 'border-white/[0.04] opacity-60' : 'border-white/[0.07]'}`}>
+      {/* Vista Lista */}
+      {!loading && vista === 'lista' && (
+        <>
+          {/* Filter */}
+          {items.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              {(['todos', ...Object.keys(TIPO_CONFIG)] as (TipoVencimiento | 'todos')[]).map(t => (
+                <button key={t} onClick={() => setFilterTipo(t)}
+                  className={`text-[11px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border transition-all
+                    ${filterTipo === t
+                      ? t === 'todos' ? 'bg-white/10 border-white/20 text-white' : `${TIPO_CONFIG[t as TipoVencimiento].bg} ${TIPO_CONFIG[t as TipoVencimiento].color}`
+                      : 'border-white/5 text-zinc-600 hover:text-zinc-400'
+                    }`}>
+                  {t === 'todos' ? 'Todos' : TIPO_CONFIG[t as TipoVencimiento].label}
+                </button>
+              ))}
+            </div>
+          )}
 
-                {/* Urgency dot */}
-                <div className={`w-2 h-2 rounded-full shrink-0 ${urg.dot}`} />
-
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-sm font-bold ${item.estado === 'gestionado' ? 'text-zinc-500 line-through' : 'text-white'}`}>{item.titulo}</span>
-                    <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${tipoCfg.bg} ${tipoCfg.color}`}>{tipoCfg.label}</span>
-                    {item.recurrencia && <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">{RECURRENCIA_LABELS[item.recurrencia]}</span>}
+          {filtered.length === 0 ? (
+            <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-12 text-center space-y-3">
+              <Calendar size={36} className="text-zinc-700 mx-auto" />
+              <p className="text-sm font-black uppercase tracking-widest text-zinc-600">Sin vencimientos registrados</p>
+              <p className="text-xs text-zinc-600">Añade seguros, vencimientos de deuda, contratos e impuestos</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {filtered.map(item => {
+                const dias = diasHasta(item.fecha_vencimiento);
+                const urg = urgencyStyle(dias, item.estado);
+                const tipoCfg = TIPO_CONFIG[item.tipo];
+                const sociedad = sociedadOptions.find(s => s.id === item.sociedad_id);
+                return (
+                  <div key={item.id}
+                    className={`rounded-xl border bg-white/[0.02] px-5 py-4 flex items-center gap-4 group transition-all hover:bg-white/[0.03]
+                      ${item.estado === 'gestionado' ? 'border-white/[0.04] opacity-60' : 'border-white/[0.07]'}`}>
+                    <div className={`w-2 h-2 rounded-full shrink-0 ${urg.dot}`} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`text-sm font-bold ${item.estado === 'gestionado' ? 'text-zinc-500 line-through' : 'text-white'}`}>{item.titulo}</span>
+                        <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${tipoCfg.bg} ${tipoCfg.color}`}>{tipoCfg.label}</span>
+                        {item.recurrencia && <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">{RECURRENCIA_LABELS[item.recurrencia]}</span>}
+                      </div>
+                      <div className="flex items-center gap-3 mt-1">
+                        <span className={`text-xs font-bold ${urg.text}`}>
+                          {item.estado === 'gestionado' ? 'Gestionado'
+                            : dias < 0 ? `Vencido hace ${Math.abs(dias)} días`
+                            : dias === 0 ? 'Vence hoy'
+                            : `${dias} días`}
+                        </span>
+                        <span className="text-xs text-zinc-600">{formatDate(item.fecha_vencimiento)}</span>
+                        {sociedad && <span className="text-xs text-zinc-600">{sociedad.nombre}</span>}
+                        {item.notas && <span className="text-xs text-zinc-700 truncate max-w-[200px]">{item.notas}</span>}
+                      </div>
+                    </div>
+                    {item.importe !== null && (
+                      <p className={`text-sm font-black text-zinc-300 shrink-0 ${isPrivateMode ? 'blur-sm' : ''}`}>{v(item.importe)}</p>
+                    )}
+                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                      <button onClick={() => { void handleToggleEstado(item); }}
+                        className={`p-1.5 rounded-lg transition-all ${item.estado === 'gestionado' ? 'text-zinc-500 hover:text-amber-400 bg-zinc-800' : 'text-zinc-500 hover:text-emerald-400 bg-zinc-800'}`}>
+                        {item.estado === 'gestionado' ? <Clock size={13} /> : <CheckCircle2 size={13} />}
+                      </button>
+                      <button onClick={() => { void handleDelete(item.id); }} className="p-1.5 rounded-lg bg-zinc-800 text-zinc-500 hover:text-rose-400 transition-all">
+                        <X size={13} />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3 mt-1">
-                    <span className={`text-xs font-bold ${urg.text}`}>
-                      {item.estado === 'gestionado'
-                        ? 'Gestionado'
-                        : dias < 0
-                          ? `Vencido hace ${Math.abs(dias)} días`
-                          : dias === 0 ? 'Vence hoy'
-                          : `${dias} días`}
-                    </span>
-                    <span className="text-xs text-zinc-600">{formatDate(item.fecha_vencimiento)}</span>
-                    {sociedad && <span className="text-xs text-zinc-600">{sociedad.nombre}</span>}
-                    {item.notas && <span className="text-xs text-zinc-700 truncate max-w-[200px]">{item.notas}</span>}
-                  </div>
-                </div>
-
-                {/* Amount */}
-                {item.importe !== null && (
-                  <p className={`text-sm font-black text-zinc-300 shrink-0 ${isPrivateMode ? 'blur-sm' : ''}`}>{v(item.importe)}</p>
-                )}
-
-                {/* Actions */}
-                <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                  <button onClick={() => { void handleToggleEstado(item); }}
-                    className={`p-1.5 rounded-lg transition-all ${item.estado === 'gestionado' ? 'text-zinc-500 hover:text-amber-400 bg-zinc-800' : 'text-zinc-500 hover:text-emerald-400 bg-zinc-800'}`}>
-                    {item.estado === 'gestionado' ? <Clock size={13} /> : <CheckCircle2 size={13} />}
-                  </button>
-                  <button onClick={() => { void handleDelete(item.id); }} className="p-1.5 rounded-lg bg-zinc-800 text-zinc-500 hover:text-rose-400 transition-all">
-                    <X size={13} />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
