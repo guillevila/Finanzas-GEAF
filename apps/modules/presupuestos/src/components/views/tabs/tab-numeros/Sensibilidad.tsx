@@ -153,10 +153,10 @@ function calcCVRows(a: AnalisisFinanciero, fi: string | null, fs: string | null)
   const s3  = calcKpisCV({ ...a, presupuesto_obra:      pct(a.presupuesto_obra,       0.10) }, fi, fs, sup);
   const s4  = calcKpisCV({ ...a, gastos_venta:          pct(a.gastos_venta,           0.15) }, fi, fs, sup);
   return [
-    buildSensRow('Precio venta −5%',  'Beneficio esperado',   b.margenBruto, s1.margenBruto, 'eur'),
-    buildSensRow('Precio venta −10%', 'Beneficio esperado',   b.margenBruto, s2.margenBruto, 'eur'),
-    buildSensRow('Obra +10%',         'Margen sobre venta',   b.margenPct,   s3.margenPct,   'pct'),
-    buildSensRow('Gastos venta +15%', 'Margen sobre venta',   b.margenPct,   s4.margenPct,   'pct'),
+    buildSensRow('Precio venta −5%',  'Beneficio neto',       b.beneficioNeto, s1.beneficioNeto, 'eur'),
+    buildSensRow('Precio venta −10%', 'Beneficio neto',       b.beneficioNeto, s2.beneficioNeto, 'eur'),
+    buildSensRow('Obra +10%',         'Margen sobre venta',   b.margenPct,     s3.margenPct,     'pct'),
+    buildSensRow('Gastos venta +15%', 'Beneficio neto',       b.beneficioNeto, s4.beneficioNeto, 'eur'),
   ];
 }
 

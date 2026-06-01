@@ -46,10 +46,10 @@ const KPIS_POR_TIPO: Record<TipoAnalisis, KpiDef[]> = {
     { key: 'valorReversion',   label: 'Valor residual',             render: v => typeof v === 'number' ? fmt(v)    : '—' },
   ],
   compra_venta: [
-    { key: 'margenBruto',      label: 'Beneficio esperado',         render: v => typeof v === 'number' ? fmt(v)    : '—' },
-    { key: 'margenPct',        label: 'Margen sobre venta',         render: v => typeof v === 'number' ? fmtPct(v) : '—' },
-    { key: 'moic',             label: 'MOIC',                       render: v => typeof v === 'number' ? fmtX(v)   : '—' },
-    { key: 'tirEquity',        label: 'TIR estimada',               render: v => typeof v === 'number' ? fmtPct(v) : '—' },
+    { key: 'margenBruto',      label: 'Beneficio antes IS',         render: v => typeof v === 'number' ? fmt(v)    : '—' },
+    { key: 'beneficioNeto',    label: 'Beneficio neto',             render: v => typeof v === 'number' ? fmt(v)    : '—' },
+    { key: 'moic',             label: 'MOIC neto',                  render: v => typeof v === 'number' ? fmtX(v)   : '—' },
+    { key: 'tirEquity',        label: 'TIR neta',                   render: v => typeof v === 'number' ? fmtPct(v) : '—' },
   ],
   explotacion: [
     { key: 'ebitdaAnual',      label: 'EBITDA anual',               render: v => typeof v === 'number' ? fmt(v)    : '—' },

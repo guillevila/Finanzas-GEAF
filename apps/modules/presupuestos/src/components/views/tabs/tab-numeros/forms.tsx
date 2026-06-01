@@ -30,6 +30,7 @@ export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
         <NumInput label="Coste financiero deuda" value={form['coste_financiero_deuda'] ?? ''} onChange={v => set('coste_financiero_deuda', v)} hint="Intereses totales del préstamo" />
         <NumInput label="Superficie m²" value={form['superficie_arrendable_m2'] ?? ''} onChange={v => set('superficie_arrendable_m2', v)} suffix="m²" step="1" hint="Para coste/m² y precio/m²" />
         <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para VAN (ej. 8%)" />
+        <PctInput label="Impuesto de sociedades %" value={form['impuesto_sociedades_pct'] ?? '26'} onChange={v => set('impuesto_sociedades_pct', v)} hint="Sobre beneficio bruto. Por defecto 26%" />
       </div>
 
       {/* Duración de la operación */}

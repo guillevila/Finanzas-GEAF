@@ -53,7 +53,7 @@ const NUM_FIELDS: (keyof AnalisisFinanciero)[] = [
   'beneficio_esperado_anual','vida_util_activo_anios','valor_residual_pct',
   'tasa_descuento_interna','equity_aportado',
   'horizonte_analisis_anios','valor_residual_estimado',
-  'plazo_total_operacion_meses',
+  'plazo_total_operacion_meses','impuesto_sociedades_pct',
 ];
 
 const STR_FIELDS: (keyof AnalisisFinanciero)[] = [

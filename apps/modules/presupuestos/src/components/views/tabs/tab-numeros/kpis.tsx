@@ -15,74 +15,155 @@ import { KpiCard, KpiGrid, SectionHint, fmt, fmtPct, fmtX, fmtAno, safe } from '
 export function KpisCV({ analisis, proyecto }: { analisis: AnalisisFinanciero; proyecto: ProyectoRow }) {
   const k = calcKpisCV(analisis, proyecto.fecha_inicio, proyecto.fecha_prevista_salida, analisis.superficie_arrendable_m2 ?? null);
   const pct = analisis.porcentaje_equity ?? 100;
+  const isPct = analisis.impuesto_sociedades_pct ?? 26;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* Resumen equity */}
       {k.inversionTotal && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 rounded-xl bg-zinc-800/40 border border-white/[0.06] text-xs text-zinc-400">
           <span>Equity Alsari: <strong className="text-white">{fmt(k.inversionTotal * pct / 100)}</strong></span>
           <span className="text-zinc-700">·</span>
-          <span>Deuda: <strong className="text-zinc-300">{fmt(k.inversionTotal * (1 - pct / 100))}</strong></span>
-          <span className="text-zinc-700">·</span>
           <span>Financiación propia: <strong className="text-zinc-300">{pct}%</strong></span>
           {k.anosUsados && <><span className="text-zinc-700">·</span><span>Horizonte: <strong className="text-zinc-300">{k.anosUsados.toFixed(1)} años</strong></span></>}
+          <span className="text-zinc-700">·</span>
+          <span>IS estimado: <strong className="text-zinc-300">{isPct}%</strong></span>
         </div>
       )}
-      <KpiGrid cols={4}>
-        <KpiCard
-          label="Coste total del proyecto"
-          value={safe(k.inversionTotal, fmt)}
-          sub="Compra, gastos, obra y financiación"
-          tooltip="Suma de compra, gastos de adquisición, obra, financiación, contingencias, IVA no recuperable y gastos de venta."
-        />
-        <KpiCard
-          label="Beneficio esperado"
-          value={safe(k.margenBruto, fmt)}
-          sub={k.margenPct != null ? fmtPct(k.margenPct) + ' sobre precio de venta' : undefined}
-          semaforo={semaforoMargenCV(k.margenPct)}
-          tooltip="Diferencia entre el precio de venta previsto y el coste total del proyecto."
-        />
-        <KpiCard
-          label="TIR estimada"
-          value={safe(k.tirEquity, fmtPct)}
-          sub={k.anosUsados ? `${k.anosUsados.toFixed(1)} años` : undefined}
-          semaforo={semaforoTir(k.tirEquity)}
-          tooltip="Rentabilidad anualizada del proyecto teniendo en cuenta inversión, plazo y salida prevista."
-        />
-        <KpiCard
-          label="Múltiplo sobre capital (MOIC)"
-          value={safe(k.moic, fmtX)}
-          sub="Capital recuperado / capital invertido"
-          semaforo={k.moic != null ? (k.moic >= 1.5 ? 'verde' : k.moic >= 1.2 ? 'ambar' : 'rojo') : 'neutro'}
-          tooltip="Dinero total recuperado dividido entre dinero invertido. Un MOIC de 1,5x significa recuperar 1,5 euros por cada euro invertido."
-        />
-      </KpiGrid>
-      <KpiGrid cols={3}>
-        <KpiCard
-          label="Valor actual neto (VAN)"
-          value={safe(k.van, fmt)}
-          sub={`Tasa ${fmtPct(analisis.tasa_descuento ?? 0.08)}`}
-          semaforo={k.van != null ? (k.van > 0 ? 'verde' : 'rojo') : 'neutro'}
-          tooltip="Valor presente de los flujos futuros del proyecto descontados a la tasa exigida. Un VAN positivo indica que el proyecto crea valor."
-        />
-        {k.ltv != null && (
+
+      {/* ── Resultado del proyecto ── */}
+      <div className="space-y-2">
+        <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Resultado del proyecto</p>
+        <KpiGrid cols={3}>
           <KpiCard
-            label="Endeudamiento sobre coste (LTV)"
-            value={fmtPct(k.ltv)}
-            sub="Deuda / coste del activo"
-            semaforo={semaforoLTV(k.ltv)}
-            tooltip="Deuda dividida entre el coste del activo. Mide el nivel de apalancamiento del proyecto."
+            label="Coste total del proyecto"
+            value={safe(k.inversionTotal, fmt)}
+            sub="Compra, gastos, obra y financiación"
+            tooltip="Suma de compra, gastos de adquisición, obra, financiación, contingencias, IVA no recuperable y gastos de venta."
           />
-        )}
-        {k.costeM2 != null && (
+          <KpiCard
+            label="Beneficio antes de impuestos"
+            value={safe(k.margenBruto, fmt)}
+            sub={k.margenPct != null ? fmtPct(k.margenPct) + ' sobre precio de venta' : undefined}
+            semaforo={semaforoMargenCV(k.margenPct)}
+            tooltip="Diferencia entre el precio de venta previsto y el coste total del proyecto, antes de aplicar impuesto de sociedades."
+          />
+          <KpiCard
+            label="Impuesto de sociedades estimado"
+            value={k.impuestoSociedades != null ? fmt(k.impuestoSociedades) : '—'}
+            sub={`${isPct}% sobre beneficio bruto positivo`}
+            tooltip={`Impuesto de sociedades estimado al ${isPct}% sobre el beneficio bruto. Solo se aplica si hay beneficio positivo.`}
+          />
+        </KpiGrid>
+        <KpiGrid cols={2}>
+          <KpiCard
+            label="Beneficio neto esperado"
+            value={safe(k.beneficioNeto, fmt)}
+            sub="Beneficio antes IS − impuesto estimado"
+            semaforo={k.beneficioNeto != null ? (k.beneficioNeto > 0 ? 'verde' : 'rojo') : 'neutro'}
+            tooltip="Beneficio después de aplicar el impuesto de sociedades estimado. Es el resultado económico real para el inversor."
+          />
+          {analisis.precio_venta_previsto && k.inversionTotal && (
+            <KpiCard
+              label="Precio mínimo de venta"
+              value={fmt(k.inversionTotal)}
+              sub={`Precio previsto: ${fmt(analisis.precio_venta_previsto)} · Margen: ${safe(k.margenBruto, v => fmtPct(v / (analisis.precio_venta_previsto ?? 1)))}`}
+              tooltip="Precio de venta mínimo necesario para no perder dinero en el proyecto."
+            />
+          )}
+        </KpiGrid>
+      </div>
+
+      {/* ── Rentabilidad sobre equity ── */}
+      <div className="space-y-2">
+        <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Rentabilidad sobre equity</p>
+        <KpiGrid cols={4}>
+          <KpiCard
+            label="TIR neta estimada"
+            value={safe(k.tirEquity, fmtPct)}
+            sub={k.anosUsados ? `${k.anosUsados.toFixed(1)} años · después IS` : undefined}
+            semaforo={semaforoTir(k.tirEquity)}
+            tooltip="Rentabilidad anualizada neta del equity invertido, después de aplicar el impuesto de sociedades estimado."
+          />
+          <KpiCard
+            label="MOIC neto"
+            value={safe(k.moic, fmtX)}
+            sub="(equity + beneficio neto) / equity"
+            semaforo={k.moic != null ? (k.moic >= 1.5 ? 'verde' : k.moic >= 1.2 ? 'ambar' : 'rojo') : 'neutro'}
+            tooltip="Múltiplo neto sobre el capital invertido, calculado sobre el beneficio después de impuestos."
+          />
+          <KpiCard
+            label="Valor actual neto (VAN)"
+            value={safe(k.van, fmt)}
+            sub={`Tasa ${fmtPct(analisis.tasa_descuento ?? 0.08)} · neto IS`}
+            semaforo={k.van != null ? (k.van > 0 ? 'verde' : 'rojo') : 'neutro'}
+            tooltip="Valor presente del beneficio neto descontado a la tasa exigida. Un VAN positivo indica que el proyecto crea valor por encima del coste de capital."
+          />
+          <KpiCard
+            label="TIR antes de impuestos"
+            value={safe(k.tirPreTax, fmtPct)}
+            sub={k.anosUsados ? `${k.anosUsados.toFixed(1)} años · pre IS` : undefined}
+            semaforo="neutro"
+            tooltip="TIR calculada sobre el beneficio bruto sin descontar el impuesto de sociedades. Referencia para comparar con proyectos sin IS."
+          />
+        </KpiGrid>
+      </div>
+
+      {/* ── Financiación ── */}
+      {(k.ltvDeudaBancaria != null || k.financiacionExternaTotalPct != null) && (
+        <div className="space-y-2">
+          <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Financiación</p>
+          <KpiGrid cols={4}>
+            {analisis.deuda_promotora != null && analisis.deuda_promotora > 0 && (
+              <KpiCard
+                label="Deuda bancaria / promotora"
+                value={fmt(analisis.deuda_promotora)}
+                sub="Préstamo promotor"
+                tooltip="Importe del préstamo promotor o financiación bancaria de la operación."
+              />
+            )}
+            {analisis.anticipo_comprador != null && analisis.anticipo_comprador > 0 && (
+              <KpiCard
+                label="Anticipos de compradores"
+                value={fmt(analisis.anticipo_comprador)}
+                sub="Señal / arras recibidas"
+                tooltip="Anticipos o señales recibidas de compradores que financian parcialmente el proyecto."
+              />
+            )}
+            {k.ltvDeudaBancaria != null && (
+              <KpiCard
+                label="Endeudamiento bancario sobre coste"
+                value={fmtPct(k.ltvDeudaBancaria)}
+                sub="Deuda promotora / coste total"
+                semaforo={semaforoLTV(k.ltvDeudaBancaria)}
+                tooltip="Deuda bancaria dividida entre el coste total del proyecto. Mide cuánto del coste se financia con deuda bancaria."
+              />
+            )}
+            {k.financiacionExternaTotalPct != null && (
+              <KpiCard
+                label="Financiación externa total"
+                value={fmtPct(k.financiacionExternaTotalPct)}
+                sub="(Deuda + anticipos) / coste total"
+                semaforo={semaforoLTV(k.financiacionExternaTotalPct)}
+                tooltip="Porcentaje del coste total cubierto por deuda bancaria más anticipos de compradores."
+              />
+            )}
+          </KpiGrid>
+        </div>
+      )}
+
+      {/* Coste/m² */}
+      {k.costeM2 != null && (
+        <KpiGrid cols={2}>
           <KpiCard
             label="Coste por metro cuadrado"
             value={fmt(k.costeM2)}
             sub="Coste total / superficie"
             tooltip="Coste total del proyecto dividido entre la superficie. Sirve para comparar activos o promociones similares."
           />
-        )}
-      </KpiGrid>
+        </KpiGrid>
+      )}
+
       {k.usaFallbackObra && (
         <SectionHint>
           TIR calculada usando el plazo de obra como estimación. Para mayor precisión, introduce el plazo total de la operación en "Editar parámetros" → sección "Duración de la operación".
@@ -91,11 +172,6 @@ export function KpisCV({ analisis, proyecto }: { analisis: AnalisisFinanciero; p
       {!k.anosUsados && k.inversionTotal && (
         <SectionHint>
           Añade fecha de inicio y salida prevista, o plazo total de operación, para calcular la TIR.
-        </SectionHint>
-      )}
-      {analisis.precio_venta_previsto && k.inversionTotal && (
-        <SectionHint>
-          Precio mínimo de venta: {fmt(k.inversionTotal)}  ·  Precio previsto: {fmt(analisis.precio_venta_previsto)}  ·  Margen de seguridad: {safe(k.margenBruto, v => fmtPct(v / (analisis.precio_venta_previsto ?? 1)))}
         </SectionHint>
       )}
     </div>

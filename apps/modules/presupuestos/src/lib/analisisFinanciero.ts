@@ -45,6 +45,9 @@ export type AnalisisFinanciero = {
   fecha_salida_prevista?: string | null;
   plazo_total_operacion_meses?: number | null;
 
+  // ── Compra / Venta — fiscalidad ─────────────────────────────────────────────
+  impuesto_sociedades_pct?: number | null;  // default 26%; aplicado sobre beneficio bruto positivo
+
   // ── Renta ───────────────────────────────────────────────────────────────────
   renta_mensual_bruta?: number | null;
   gastos_operativos_anuales?: number | null;
@@ -495,15 +498,24 @@ function tirDosFlujosAnual(equity: number, retornoNeto: number, anos: number): n
 
 export type KpisCompraVenta = {
   inversionTotal: number | null;
-  margenBruto: number | null;
-  margenPct: number | null;
-  moic: number | null;
-  tirEquity: number | null;
-  van: number | null;
-  ltv: number | null;
+  // Resultado del proyecto
+  margenBruto: number | null;                  // beneficio antes de impuestos (venta - coste)
+  margenPct: number | null;                    // margenBruto / venta
+  impuestoSociedades: number | null;           // IS estimado sobre beneficio positivo
+  beneficioNeto: number | null;                // margenBruto - impuestoSociedades
+  // Rentabilidad sobre equity
+  moic: number | null;                         // MOIC neto: (equity+beneficioNeto)/equity
+  moicPreTax: number | null;                   // MOIC antes IS: (equity+margenBruto)/equity
+  tirEquity: number | null;                    // TIR neta después IS (métrica principal)
+  tirPreTax: number | null;                    // TIR antes IS (referencia)
+  van: number | null;                          // VAN neto
+  // Financiación
+  ltvDeudaBancaria: number | null;             // deuda_promotora / coste_total
+  financiacionExternaTotalPct: number | null;  // (deuda_promotora + anticipo) / coste_total
+  ltv: number | null;                          // alias de ltvDeudaBancaria (compat)
   costeM2: number | null;
-  anosUsados: number | null;      // plazo efectivo usado para TIR/VAN
-  usaFallbackObra: boolean;       // true = se usó plazo obra por falta de plazo total
+  anosUsados: number | null;
+  usaFallbackObra: boolean;
 };
 
 export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fechaSalida: string | null, superficieM2: number | null, gastoRealAcumulado?: number): KpisCompraVenta {
@@ -516,17 +528,18 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
   const tasa      = a.tasa_descuento ?? 0.08;
   const pctEquity = (a.porcentaje_equity ?? 100) / 100;
 
-  if (!compra && !obra && !venta) return {
-    inversionTotal: null, margenBruto: null, margenPct: null, moic: null,
-    tirEquity: null, van: null, ltv: null, costeM2: null,
-    anosUsados: null, usaFallbackObra: false,
+  const NULL_RESULT: KpisCompraVenta = {
+    inversionTotal: null, margenBruto: null, margenPct: null,
+    impuestoSociedades: null, beneficioNeto: null,
+    moic: null, moicPreTax: null, tirEquity: null, tirPreTax: null, van: null,
+    ltvDeudaBancaria: null, financiacionExternaTotalPct: null, ltv: null,
+    costeM2: null, anosUsados: null, usaFallbackObra: false,
   };
+  if (!compra && !obra && !venta) return NULL_RESULT;
 
   // ── Resolución del plazo con prioridad ──────────────────────────────────────
-  // 1. Fechas propias del análisis (más precisas)
-  // 2. Fechas del proyecto
-  // 3. Plazo total operación en meses
-  // 4. Fallback: plazo de obra (solo construcción, puede subestimar la operación)
+  // 1. Fechas propias del análisis  2. Fechas del proyecto
+  // 3. Plazo total operación        4. Fallback: plazo de obra (aviso en UI)
   let anosUsados: number | null = null;
   let usaFallbackObra = false;
 
@@ -548,17 +561,50 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
   const ivaNoRecup     = a.iva_soportado_obra ?? 0;
   const inversionTotal = compra + gastosAdq + obra + gastosVta + costeFin + comisionAgente + ivaNoRecup;
   const equity         = inversionTotal * pctEquity;
-  const deuda          = inversionTotal * (1 - pctEquity);
   const margenBruto    = venta > 0 ? venta - inversionTotal : null;
   const margenPct      = venta > 0 && margenBruto !== null ? margenBruto / venta : null;
-  const moic           = equity > 0 && venta > 0 ? venta / equity : null;
-  const retornoEquity  = venta - deuda;
-  const tirEquity      = equity > 0 && anosUsados ? tirDosFlujosAnual(equity, retornoEquity, anosUsados) : null;
-  const van            = equity > 0 && anosUsados ? (retornoEquity / (1 + tasa) ** anosUsados) - equity : null;
-  const ltv            = deuda > 0 && (compra + (a.presupuesto_obra ?? 0)) > 0 ? deuda / (compra + (a.presupuesto_obra ?? 0)) : null;
-  const costeM2        = superficieM2 && superficieM2 > 0 ? inversionTotal / superficieM2 : null;
 
-  return { inversionTotal, margenBruto, margenPct, moic, tirEquity, van, ltv, costeM2, anosUsados, usaFallbackObra };
+  // ── Fiscalidad ──────────────────────────────────────────────────────────────
+  const isPct              = (a.impuesto_sociedades_pct ?? 26) / 100;
+  const impuestoSociedades = margenBruto != null ? Math.max(margenBruto, 0) * isPct : null;
+  const beneficioNeto      = margenBruto != null && impuestoSociedades != null
+    ? margenBruto - impuestoSociedades : null;
+
+  // ── Rentabilidad sobre equity ───────────────────────────────────────────────
+  // Retorno pre-tax = equity + margenBruto (matemáticamente = venta - deuda_implícita)
+  // Retorno neto    = equity + beneficioNeto
+  const retornoPreTax  = margenBruto  != null ? equity + margenBruto  : 0;
+  const retornoNeto    = beneficioNeto != null ? equity + beneficioNeto : 0;
+
+  const moicPreTax = equity > 0 && margenBruto  != null ? (equity + margenBruto)  / equity : null;
+  const moic       = equity > 0 && beneficioNeto != null ? (equity + beneficioNeto) / equity : null;
+
+  const tirPreTax = equity > 0 && anosUsados && retornoPreTax > 0
+    ? tirDosFlujosAnual(equity, retornoPreTax, anosUsados) : null;
+  const tirEquity = equity > 0 && anosUsados && retornoNeto > 0
+    ? tirDosFlujosAnual(equity, retornoNeto, anosUsados) : null;
+
+  const van = equity > 0 && anosUsados && retornoNeto > 0
+    ? (retornoNeto / (1 + tasa) ** anosUsados) - equity : null;
+
+  // ── Financiación ────────────────────────────────────────────────────────────
+  // LTV sobre coste total con deuda real, no con deuda implícita por % equity
+  const deudaPromotora    = a.deuda_promotora    ?? 0;
+  const anticipoComprador = a.anticipo_comprador ?? 0;
+  const ltvDeudaBancaria  = deudaPromotora > 0 && inversionTotal > 0
+    ? deudaPromotora / inversionTotal : null;
+  const financiacionExternaTotalPct = (deudaPromotora + anticipoComprador) > 0 && inversionTotal > 0
+    ? (deudaPromotora + anticipoComprador) / inversionTotal : null;
+  const ltv = ltvDeudaBancaria;  // alias para compat con Escenarios/Sensibilidad
+
+  const costeM2 = superficieM2 && superficieM2 > 0 ? inversionTotal / superficieM2 : null;
+
+  return {
+    inversionTotal, margenBruto, margenPct, impuestoSociedades, beneficioNeto,
+    moic, moicPreTax, tirEquity, tirPreTax, van,
+    ltvDeudaBancaria, financiacionExternaTotalPct, ltv,
+    costeM2, anosUsados, usaFallbackObra,
+  };
 }
 
 export type KpisRenta = {
