@@ -1,15 +1,33 @@
-import { ArrowLeft, MapPin, Building2, Target, ListTodo, Wallet } from 'lucide-react';
-import type { ProyectoRow } from '../../lib/proyectosApi';
+import { useState } from 'react';
+import {
+  ArrowLeft, MapPin, Building2, Target, ListTodo, Wallet, TrendingUp,
+  Pencil, Save, Loader2, X, AlertTriangle, Plus, Trash2,
+} from 'lucide-react';
+import type { ProyectoRow, SociedadRow } from '../../lib/proyectosApi';
+import { updateProyecto, getParticipacionesByProyecto, setParticipaciones } from '../../lib/proyectosApi';
+import { updateNombreProyectoEnPresupuestos } from '../../lib/presupuestosApi';
 import type { ProyectoTab } from '../ProyectosSidebar';
 import { TabOKRs }        from './tabs/TabOKRs';
 import { TabKanban }      from './tabs/TabKanban';
 import { TabPresupuesto } from './tabs/TabPresupuesto';
+import { TabNumeros }     from './tabs/TabNumeros';
 
 const TABS: { id: ProyectoTab; label: string; icon: typeof Target }[] = [
   { id: 'objetivos',   label: 'Objetivos',   icon: Target },
   { id: 'tareas',      label: 'Tareas',      icon: ListTodo },
   { id: 'presupuesto', label: 'Presupuesto', icon: Wallet },
+  { id: 'numeros',     label: 'Números',     icon: TrendingUp },
 ];
+
+const TIPOS_ACTIVO = [
+  'Inmueble residencial', 'Inmueble comercial', 'Suelo',
+  'Embarcación', 'Empresa', 'Otro',
+];
+
+const lbl = 'block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1';
+const inp = 'w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors [color-scheme:dark]';
+
+type Part = { sociedad_id_ref: string; porcentaje: string };
 
 function estadoBadge(estado: string | null) {
   const map: Record<string, string> = {
@@ -24,49 +42,289 @@ type Props = {
   proyecto: ProyectoRow;
   selectedTab: ProyectoTab;
   isPrivateMode: boolean;
+  sociedades: SociedadRow[];
   onTabChange: (t: ProyectoTab) => void;
   onBack: () => void;
+  onUpdated?: (p: ProyectoRow) => void;
 };
 
-export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, onTabChange, onBack }: Props) {
+export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedades, onTabChange, onBack, onUpdated }: Props) {
+  const [editing,     setEditing]     = useState(false);
+  const [nombre,      setNombre]      = useState('');
+  const [tipoActivo,  setTipoActivo]  = useState('');
+  const [ubicacion,   setUbicacion]   = useState('');
+  const [estado,      setEstado]      = useState('');
+  const [fechaInicio, setFechaInicio] = useState('');
+  const [fechaSalida, setFechaSalida] = useState('');
+  const [parts,       setParts]       = useState<Part[]>([]);
+  const [saving,      setSaving]      = useState(false);
+  const [error,       setError]       = useState('');
+
+  async function handleStartEdit() {
+    setNombre(proyecto.nombre);
+    setTipoActivo(proyecto.tipo_activo ?? '');
+    setUbicacion(proyecto.ubicacion ?? '');
+    setEstado(proyecto.estado ?? 'activo');
+    setFechaInicio(proyecto.fecha_inicio ?? '');
+    setFechaSalida(proyecto.fecha_prevista_salida ?? '');
+    setError('');
+
+    // Cargar participaciones actuales
+    try {
+      const ps = await getParticipacionesByProyecto(proyecto.id_ref);
+      setParts(
+        ps.length > 0
+          ? ps.map(p => ({ sociedad_id_ref: p.sociedad_id_ref, porcentaje: String(p.porcentaje) }))
+          : [{ sociedad_id_ref: proyecto.sociedad_tenedora ?? '', porcentaje: '100' }]
+      );
+    } catch {
+      setParts([{ sociedad_id_ref: proyecto.sociedad_tenedora ?? '', porcentaje: '100' }]);
+    }
+
+    setEditing(true);
+  }
+
+  const setPart = (i: number, field: keyof Part, value: string) =>
+    setParts(p => p.map((row, idx) => idx === i ? { ...row, [field]: value } : row));
+
+  const totalPct = parts.reduce((s, p) => s + (parseFloat(p.porcentaje) || 0), 0);
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    if (!nombre.trim()) { setError('El nombre es obligatorio.'); return; }
+
+    const validParts = parts.filter(p => p.sociedad_id_ref && parseFloat(p.porcentaje) > 0);
+    if (validParts.length === 0) { setError('Añade al menos una sociedad.'); return; }
+    if (totalPct > 100.01) { setError(`La suma de participaciones (${totalPct.toFixed(0)}%) supera el 100%.`); return; }
+
+    const socisPcts = validParts.map(p => ({
+      sociedad_id_ref: p.sociedad_id_ref,
+      porcentaje: parseFloat(p.porcentaje),
+    }));
+    const principal = [...socisPcts].sort((a, b) => b.porcentaje - a.porcentaje)[0]!;
+
+    setSaving(true); setError('');
+    try {
+      const data = {
+        nombre:               nombre.trim(),
+        tipo_activo:          tipoActivo  || null,
+        ubicacion:            ubicacion   || null,
+        estado:               estado      || 'activo',
+        sociedad_tenedora:    principal.sociedad_id_ref,
+        fecha_inicio:         fechaInicio || null,
+        fecha_prevista_salida: fechaSalida || null,
+      };
+      await updateProyecto(proyecto.id_ref, data);
+      await setParticipaciones(proyecto.id_ref, socisPcts);
+      if (nombre.trim() !== proyecto.nombre) {
+        await updateNombreProyectoEnPresupuestos(proyecto.id_ref, nombre.trim());
+      }
+      onUpdated?.({ ...proyecto, ...data });
+      setEditing(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al guardar.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div className="space-y-5 animate-fade-in">
 
-      {/* Header */}
-      <div>
-        <button
-          onClick={onBack}
-          className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors mb-3"
-        >
-          <ArrowLeft size={13} /> Todos los proyectos
-        </button>
+      {/* Header — modo lectura */}
+      {!editing && (
+        <div>
+          <button
+            onClick={onBack}
+            className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors mb-3"
+          >
+            <ArrowLeft size={13} /> Todos los proyectos
+          </button>
 
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-black text-white">{proyecto.nombre}</h1>
-            <div className="flex items-center gap-3 mt-1 flex-wrap">
-              {proyecto.sociedad_tenedora && (
-                <div className="flex items-center gap-1 text-zinc-500">
-                  <Building2 size={11} />
-                  <span className="text-xs">{proyecto.sociedad_tenedora}</span>
-                </div>
-              )}
-              {proyecto.ubicacion && (
-                <div className="flex items-center gap-1 text-zinc-500">
-                  <MapPin size={11} />
-                  <span className="text-xs">{proyecto.ubicacion}</span>
-                </div>
-              )}
-              {proyecto.tipo_activo && (
-                <span className="text-xs text-zinc-600 capitalize">{proyecto.tipo_activo}</span>
-              )}
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-xl font-black text-white">{proyecto.nombre}</h1>
+              <div className="flex items-center gap-3 mt-1 flex-wrap">
+                {proyecto.sociedad_tenedora && (
+                  <div className="flex items-center gap-1 text-zinc-500">
+                    <Building2 size={11} />
+                    <span className="text-xs">{proyecto.sociedad_tenedora}</span>
+                  </div>
+                )}
+                {proyecto.ubicacion && (
+                  <div className="flex items-center gap-1 text-zinc-500">
+                    <MapPin size={11} />
+                    <span className="text-xs">{proyecto.ubicacion}</span>
+                  </div>
+                )}
+                {proyecto.tipo_activo && (
+                  <span className="text-xs text-zinc-600 capitalize">{proyecto.tipo_activo}</span>
+                )}
+                {proyecto.fecha_inicio && (
+                  <span className="text-xs text-zinc-600">
+                    {new Date(proyecto.fecha_inicio).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    {proyecto.fecha_prevista_salida && (
+                      <> → {new Date(proyecto.fecha_prevista_salida).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</>
+                    )}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => void handleStartEdit()}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-500 hover:text-white border border-white/10 hover:border-white/20 rounded-lg transition-all"
+              >
+                <Pencil size={11} /> Editar
+              </button>
+              <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg border ${estadoBadge(proyecto.estado)}`}>
+                {proyecto.estado ?? '—'}
+              </span>
             </div>
           </div>
-          <span className={`shrink-0 text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg border ${estadoBadge(proyecto.estado)}`}>
-            {proyecto.estado ?? '—'}
-          </span>
         </div>
-      </div>
+      )}
+
+      {/* Header — modo edición */}
+      {editing && (
+        <div>
+          <button
+            onClick={onBack}
+            className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors mb-3"
+          >
+            <ArrowLeft size={13} /> Todos los proyectos
+          </button>
+
+          <form onSubmit={e => void handleSave(e)} className="rounded-2xl border border-blue-500/20 bg-zinc-900/40 p-5 space-y-5">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Editar proyecto</p>
+              <button type="button" onClick={() => setEditing(false)} className="p-1 text-zinc-600 hover:text-zinc-300 transition-colors">
+                <X size={14} />
+              </button>
+            </div>
+
+            {/* Datos básicos */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
+                <label className={lbl}>Nombre *</label>
+                <input className={inp} value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Nombre del proyecto" />
+              </div>
+
+              <div>
+                <label className={lbl}>Tipo de activo</label>
+                <select className={inp} value={tipoActivo} onChange={e => setTipoActivo(e.target.value)}>
+                  <option value="">— Seleccionar —</option>
+                  {TIPOS_ACTIVO.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className={lbl}>Estado</label>
+                <select className={inp} value={estado} onChange={e => setEstado(e.target.value)}>
+                  <option value="activo">Activo</option>
+                  <option value="pausado">Pausado</option>
+                  <option value="cerrado">Cerrado</option>
+                </select>
+              </div>
+
+              <div className="col-span-2">
+                <label className={lbl}>Ubicación</label>
+                <input className={inp} value={ubicacion} onChange={e => setUbicacion(e.target.value)} placeholder="Ej: Málaga, Torremolinos..." />
+              </div>
+
+              <div>
+                <label className={lbl}>Fecha de inicio</label>
+                <input type="date" className={inp} value={fechaInicio} onChange={e => setFechaInicio(e.target.value)} />
+              </div>
+
+              <div>
+                <label className={lbl}>Salida prevista</label>
+                <input type="date" className={inp} value={fechaSalida} onChange={e => setFechaSalida(e.target.value)} />
+              </div>
+            </div>
+
+            {/* Propiedad */}
+            <div className="border-t border-white/[0.05] pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <p className={lbl + ' mb-0'}>Propiedad del holding</p>
+                {totalPct < 99.9 && totalPct > 0 && (
+                  <span className="text-[10px] text-zinc-600">{(100 - totalPct).toFixed(0)}% en manos de terceros</span>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                {parts.map((p, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <select
+                      className={`${inp} flex-1`}
+                      value={p.sociedad_id_ref}
+                      onChange={e => setPart(i, 'sociedad_id_ref', e.target.value)}
+                    >
+                      <option value="">— Sociedad del holding —</option>
+                      {sociedades.map(s => (
+                        <option key={s.id_ref} value={s.id_ref}>{s.nombre}</option>
+                      ))}
+                    </select>
+                    <div className="relative w-24 shrink-0">
+                      <input
+                        type="number" min="0.01" max="100" step="0.01"
+                        className={`${inp} pr-7`}
+                        placeholder="100"
+                        value={p.porcentaje}
+                        onChange={e => setPart(i, 'porcentaje', e.target.value)}
+                      />
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-500">%</span>
+                    </div>
+                    {parts.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setParts(ps => ps.filter((_, idx) => idx !== i))}
+                        className="text-zinc-600 hover:text-red-400 transition-colors shrink-0"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {totalPct > 100.01 && (
+                <p className="text-xs text-red-400 flex items-center gap-1.5">
+                  <AlertTriangle size={12} /> La suma supera el 100% ({totalPct.toFixed(0)}%)
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setParts(ps => [...ps, { sociedad_id_ref: '', porcentaje: '' }])}
+                className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+              >
+                <Plus size={12} /> Añadir otra sociedad del holding
+              </button>
+            </div>
+
+            {error && (
+              <p className="text-xs text-red-400 flex items-center gap-1.5">
+                <AlertTriangle size={12} /> {error}
+              </p>
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex items-center gap-2 px-4 py-2 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50"
+              >
+                {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
+                Guardar cambios
+              </button>
+              <button type="button" onClick={() => setEditing(false)} className="px-3 py-2 text-xs font-bold text-zinc-500 hover:text-zinc-300 transition-colors">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex items-center gap-1 border-b border-white/[0.06] pb-0">
@@ -101,6 +359,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, onTabCha
             isPrivateMode={isPrivateMode}
           />
         )}
+        {selectedTab === 'numeros' && <TabNumeros proyecto={proyecto} />}
       </div>
     </div>
   );

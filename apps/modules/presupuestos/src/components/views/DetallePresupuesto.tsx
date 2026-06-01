@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft, Plus, Trash2, ChevronDown, ChevronRight,
-  CheckCircle2, Save, X, Calendar, Pencil, Link2, Unlink, Search, Loader2,
+  CheckCircle2, Save, X, Calendar, Pencil, Link2, Unlink, Search, Loader2, Star,
 } from 'lucide-react';
 import type {
   Presupuesto, PresupuestoCapitulo, PresupuestoPartida, PresupuestoPago,
@@ -12,6 +12,7 @@ import {
   createCapitulo, createPartida, createPago,
   updatePresupuesto, updatePartida, updatePago,
   deleteCapitulo, deletePartida, deletePago,
+  marcarPresupuestoMaestro,
 } from '../../lib/presupuestosApi';
 import { searchFacturasParaVincular, vincularPagoAFactura, desvincularPago, getFacturasMini, type FacturaParaVincular, type FacturaMini } from '../../lib/facturasLink';
 
@@ -180,6 +181,9 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
   const [editPagoFecha,   setEditPagoFecha]   = useState('');
   const [editPagoTipo,    setEditPagoTipo]    = useState<'gasto'|'ingreso'>('gasto');
   const [saving,          setSaving]          = useState(false);
+  const [maestroError,    setMaestroError]    = useState('');
+  const [editingNombre,   setEditingNombre]   = useState(false);
+  const [nombreDraft,     setNombreDraft]     = useState('');
   const [modalVincularPago, setModalVincularPago] = useState<PresupuestoPago | null>(null);
   const [facturasMap,     setFacturasMap]     = useState<Map<string, FacturaMini>>(new Map());
 
@@ -212,6 +216,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
     setLoading(false);
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void loadAll(); }, [presupuestoId]);
 
   // ── Estado presupuesto ────────────────────────────────────────────────────
@@ -220,6 +225,48 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
     if (!presupuesto) return;
     await updatePresupuesto(presupuestoId, { estado: to }).catch(() => {});
     setPresupuesto({ ...presupuesto, estado: to });
+  }
+
+  // ── Edición inline del nombre ─────────────────────────────────────────────
+
+  function handleStartNombre() {
+    if (!presupuesto) return;
+    setNombreDraft(presupuesto.nombre);
+    setEditingNombre(true);
+  }
+
+  async function handleSaveNombre() {
+    if (!presupuesto || !nombreDraft.trim()) { setEditingNombre(false); return; }
+    const nuevo = nombreDraft.trim();
+    if (nuevo === presupuesto.nombre) { setEditingNombre(false); return; }
+    await updatePresupuesto(presupuestoId, { nombre: nuevo }).catch(() => {});
+    setPresupuesto({ ...presupuesto, nombre: nuevo });
+    setEditingNombre(false);
+  }
+
+  // ── Presupuesto maestro ───────────────────────────────────────────────────
+
+  async function handleMarcarMaestro() {
+    if (!presupuesto || !presupuesto.proyecto_id_ref) return;
+    const esMaestroActual = presupuesto.es_presupuesto_maestro;
+    if (!esMaestroActual) {
+      const ok = window.confirm(
+        '¿Marcar este presupuesto como maestro del proyecto?\n\nSi ya existe otro presupuesto maestro, se reemplazará por este.'
+      );
+      if (!ok) return;
+    }
+    setMaestroError('');
+    try {
+      await marcarPresupuestoMaestro(presupuesto.proyecto_id_ref, presupuestoId);
+      setPresupuesto({ ...presupuesto, es_presupuesto_maestro: true });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes('42703') || msg.includes('es_presupuesto_maestro')) {
+        setMaestroError('Falta aplicar la migración de presupuesto maestro en Supabase (20260531000001).');
+      } else {
+        setMaestroError('No se pudo marcar el presupuesto maestro: ' + msg.slice(0, 120));
+      }
+    }
   }
 
   // ── Capítulos ─────────────────────────────────────────────────────────────
@@ -489,24 +536,74 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
         )}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-xl font-black text-white">{presupuesto.nombre}</h2>
+            {editingNombre ? (
+              <input
+                autoFocus
+                className="text-xl font-black text-white bg-transparent border-b border-blue-500 outline-none w-full max-w-md"
+                value={nombreDraft}
+                onChange={e => setNombreDraft(e.target.value)}
+                onBlur={() => void handleSaveNombre()}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') { e.preventDefault(); void handleSaveNombre(); }
+                  if (e.key === 'Escape') setEditingNombre(false);
+                }}
+              />
+            ) : (
+              <button
+                onClick={handleStartNombre}
+                className="text-xl font-black text-white hover:text-zinc-300 transition-colors text-left group flex items-center gap-2"
+                title="Haz clic para editar el nombre"
+              >
+                {presupuesto.nombre}
+                <Pencil size={13} className="text-zinc-700 group-hover:text-zinc-500 transition-colors shrink-0" />
+              </button>
+            )}
             <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest ${ESTADO_STYLES[presupuesto.estado]}`}>
               {presupuesto.estado}
             </span>
+            {presupuesto.es_presupuesto_maestro && (
+              <span className="flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                <Star size={9} className="fill-current" /> Maestro
+              </span>
+            )}
           </div>
           {presupuesto.proyecto_nombre && (
             <p className="text-sm text-zinc-500 mt-0.5">{presupuesto.proyecto_nombre}</p>
           )}
         </div>
-        {siguienteEstado && (
-          <button
-            onClick={() => void handleEstado(siguienteEstado.to)}
-            className="shrink-0 px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-bold hover:bg-emerald-600/30 transition-colors"
-          >
-            {siguienteEstado.label}
-          </button>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {presupuesto.proyecto_id_ref && (
+            <button
+              onClick={() => void handleMarcarMaestro()}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                presupuesto.es_presupuesto_maestro
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-400 cursor-default'
+                  : 'border-white/10 text-zinc-400 hover:border-amber-500/30 hover:text-amber-400'
+              }`}
+              title={presupuesto.es_presupuesto_maestro ? 'Presupuesto maestro activo' : 'Marcar como presupuesto maestro'}
+            >
+              <Star size={11} className={presupuesto.es_presupuesto_maestro ? 'fill-current' : ''} />
+              {presupuesto.es_presupuesto_maestro ? 'Maestro' : 'Marcar maestro'}
+            </button>
+          )}
+          {siguienteEstado && (
+            <button
+              onClick={() => void handleEstado(siguienteEstado.to)}
+              className="px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-bold hover:bg-emerald-600/30 transition-colors"
+            >
+              {siguienteEstado.label}
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Error presupuesto maestro */}
+      {maestroError && (
+        <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-amber-500/20 bg-amber-500/5 text-xs text-amber-400">
+          <span className="shrink-0 mt-0.5">⚠</span>
+          <span>{maestroError}</span>
+        </div>
+      )}
 
       {/* Resumen global */}
       <div className="grid grid-cols-3 gap-3">
@@ -545,7 +642,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                 className="flex items-center gap-3 px-5 py-3.5 bg-zinc-900/60 cursor-pointer hover:bg-zinc-900/80 transition-colors"
                 onClick={() => setExpandedCaps(prev => {
                   const next = new Set(prev);
-                  expanded ? next.delete(cap.id) : next.add(cap.id);
+                  if (expanded) { next.delete(cap.id); } else { next.add(cap.id); }
                   return next;
                 })}
               >

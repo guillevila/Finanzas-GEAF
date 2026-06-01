@@ -42,11 +42,11 @@ textarea {
 }
 
 ::-webkit-scrollbar-track {
-  background: #18181b;
+  background: #1e1f2a;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #2a2b38;
   border-radius: 9999px;
 }
 
