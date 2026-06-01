@@ -1,7 +1,7 @@
 import {
   Building2, Globe, Crown,
   Eye, EyeOff, Database, Wallet,
-  TrendingUp, LayoutGrid, Calendar, Briefcase, ChevronDown,
+  TrendingUp, Calendar, Briefcase, ChevronDown,
   Users, Home, PanelLeftClose,
 } from 'lucide-react';
 import type { SocietyOption, ViewOption } from '@alsari/types';
@@ -26,7 +26,6 @@ const SECTIONS: { label: string; items: NavItemDef[] }[] = [
     label: 'FINANZAS',
     items: [
       { id: 'cashflow',  label: 'Cashflow',   icon: TrendingUp, on: 'bg-violet-600/10 border-violet-500/30 text-violet-200', ico: 'bg-violet-600/20 text-violet-400' },
-      { id: 'workspace', label: 'Workspace',  icon: LayoutGrid, on: 'bg-indigo-600/10 border-indigo-500/30 text-indigo-200', ico: 'bg-indigo-600/20 text-indigo-400' },
     ],
   },
   {

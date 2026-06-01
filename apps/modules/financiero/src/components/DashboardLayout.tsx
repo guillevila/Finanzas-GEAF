@@ -5,7 +5,6 @@ import { EntidadesView } from './views/EntidadesView';
 import { Overview } from './views/Overview';
 import { ProjectView } from './views/ProjectView';
 import { CorporateMap } from './CorporateMap';
-import { Workspace } from './views/Workspace';
 import { MaestroView } from './views/MaestroView';
 import { PatrimonioView } from './views/PatrimonioView';
 import { CashflowView } from './views/CashflowView';
@@ -19,13 +18,12 @@ const PERSONA_IDS: Record<string, string> = {
 };
 
 // Global modules: header shows module name, not entity name
-const GLOBAL_VIEWS = new Set(['entidades', 'map', 'cashflow', 'workspace', 'patrimonio', 'vencimientos', 'maestro']);
+const GLOBAL_VIEWS = new Set(['entidades', 'map', 'cashflow', 'patrimonio', 'vencimientos', 'maestro']);
 
 const VIEW_NAMES: Record<string, string> = {
   entidades:    'Entidades',
   map:          'Mapa Corporativo',
   cashflow:     'Cashflow',
-  workspace:    'Workspace',
   patrimonio:   'Activos Patrimoniales',
   vencimientos: 'Vencimientos',
   maestro:      'Datos Maestros',
@@ -167,8 +165,6 @@ export function DashboardLayout({
               isPrivateMode={isPrivateMode}
               sociedadOptions={data.sociedades.map(s => ({ id: s['ID-Ref'], nombre: s['Nombre de la Sociedad'] }))}
             />
-          ) : selectedView === 'workspace' ? (
-            <Workspace />
           ) : selectedView === 'maestro' ? (
             <MaestroView
               {...(onRefreshData ? { onRefresh: onRefreshData } : {})}
