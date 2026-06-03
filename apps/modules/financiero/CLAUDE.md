@@ -57,10 +57,37 @@ App.tsx → fetch /api/data (CF Worker)
 
 ## 🔐 Datos y permisos
 
-Datos: CF Worker en `localhost:8787` (dev) / Cloudflare Workers (prod).  
-Endpoint principal: `GET /api/data` — devuelve todo el estado del holding.  
-Endpoint workspace: `GET /api/workspace/:year/:week`.  
-No usa Supabase para datos (Fase 2+).
+Datos: **100% Supabase** (PostgREST directo con auth bridge).
+Auth bridge: `window.alsariToken` inyectado por el host. Si no existe, cae al `anon key`. Ver `src/lib/vencimientosImport.ts` como patrón de referencia.
+
+### Schema de `vencimientos` (tabla crítica)
+
+```typescript
+type TipoVencimiento = 'seguro' | 'deuda' | 'contrato' | 'impuesto' | 'compromiso' | 'otro' | 'pignorado';
+type EstadoVencimiento = 'pendiente' | 'gestionado' | 'vencido';
+
+type Vencimiento = {
+  id: string;
+  titulo: string;
+  tipo: TipoVencimiento;
+  fecha_vencimiento: string; // YYYY-MM-DD
+  importe: number | null;
+  sociedad_id: string | null;
+  notas: string | null;
+  estado: EstadoVencimiento;
+  recurrencia: 'anual' | 'semestral' | 'trimestral' | 'mensual' | null;
+  es_entrada: boolean;       // true = cobro (holding recibe), false = pago (holding paga)
+  created_at: string;
+};
+```
+
+**Regla de negocio `es_entrada`:** si el holding/Javier es el Prestamista/Acreedor en el Excel → `true` (entrada). Si paga (seguros, gastos) → `false`. Los préstamos a Perisur, Ivan, Ivaltia, Procourval, earn-out Evariste y precio aplazado Álvaro son **entradas**. Los seguros son **salidas**.
+
+**Fondos pignorados Santander** — 3 filas en BD con `tipo='pignorado'`, `es_entrada=true`:
+- Tramo 1: 2027-10-23 · 550.000€ (50%)
+- Tramo 2: 2028-10-23 · 275.000€ (25%)
+- Tramo 3: 2029-10-23 · 275.000€ (25%)
+Aval bancario constituido para garantizar responsabilidades frente a Evariste por venta de Rialsa.
 
 ---
 

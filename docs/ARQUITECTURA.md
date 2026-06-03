@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.4.1 · 2026-05-26 — Contabilidad: vincular factura↔partida presupuesto con ciclo de vida acoplado, PGC 2007 completo (9 grupos ~220 cuentas), selector cuenta con búsqueda. Presupuestos: acordeón por capítulo en modal de vinculación, botón Home en sidebar.
+**Última actualización:** v0.4.2 · 2026-06-03 — Financiero/Vencimientos: tipo `pignorado` + campo `es_entrada` (dirección de flujo), 3 tramos reales fondos pignorados Santander, indicadores ↑/↓ en calendario y lista, resumen "Por cobrar / Por pagar".
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -115,6 +115,11 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   **Datos 100% en Supabase**: `sociedades`, `proyectos`, `kpis_sociedades`,
   `kpis_proyectos`, `balance_sumas_saldos`, `vencimientos`, `flujos_caja_proyectos`.
   Exporta `FinancieroDashboard`.
+  **Schema `vencimientos`** (tabla clave, ver migraciones `20260520*`, `20260601*`, `20260602*`):
+  - `tipo`: `'seguro'|'deuda'|'contrato'|'impuesto'|'compromiso'|'otro'|'pignorado'`
+  - `es_entrada` (bool): `true` = cobro/entrada de caja, `false` = pago/salida. Todos los préstamos donde el holding es prestamista son entradas. Los seguros y gastos son salidas.
+  - **Fondos pignorados Santander**: 3 tramos reales (no uno solo) — oct-2027 550k€, oct-2028 275k€, oct-2029 275k€. Tipo `pignorado`, `es_entrada=true`. Condicionados a no-reclamaciones de Evariste (aval bancario por venta de Rialsa).
+  - Regla operativa: al añadir un nuevo vencimiento, usar el toggle Salida/Entrada según si el holding paga o cobra.
 - `contabilidad` ✅ — Módulo de contabilidad operativa (Fase 4). Fusiona y reemplaza
   el antiguo `facturas`. **7 vistas** en dos secciones sidebar:
   - **CONTABILIDAD**
@@ -164,7 +169,7 @@ El módulo `proyectos` aún consume el CF Worker — su migración a Supabase es
 |---------|-----------|
 | `workers/cf-api/` | **CF Worker (Wrangler v3)** — backend operativo de Fase 2. Lee Google Sheets vía JWT de service account, gestiona ingesta IMAP de facturas con Gemini, sube a Drive, envía emails vía sidecar. Puerto `8787` en local. `GCP_PRIVATE_KEY` en `.dev.vars` (gitignored). |
 | `python/` | **Sistema RAG (Streamlit + LangChain + OpenAI + pgvector)** — base de conocimiento vectorial del holding sobre Supabase. Scheduler para ingestas periódicas, scripts de mantenimiento. `.env` local (gitignored) con credenciales. |
-| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). `20260522*`: ficha legal de sociedades (domicilio, email, teléfono, logo_url) + tabla `cuentas_bancarias_sociedad` + campos de pago en `facturas_emitidas`. `20260525*`: módulo presupuestos (4 tablas + FK en facturas_recibidas). `20260526*`: correcciones ciclo de vida factura↔pago (FK bidireccional, default correcto en `presupuesto_pago_id`). Aplicadas vía Supabase Management API con PAT (`SUPABASE_PAT` en `.env.local`). |
+| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). `20260522*`: ficha legal de sociedades (domicilio, email, teléfono, logo_url) + tabla `cuentas_bancarias_sociedad` + campos de pago en `facturas_emitidas`. `20260525*`: módulo presupuestos (4 tablas + FK en facturas_recibidas). `20260526*`: correcciones ciclo de vida factura↔pago (FK bidireccional, default correcto en `presupuesto_pago_id`). `20260601*`: añade tipo `pignorado` al CHECK de `vencimientos`, inserta 3 tramos fondos pignorados Santander. `20260602*`: añade columna `es_entrada` (bool, default false) a `vencimientos`, marca pignorados como entradas. Aplicadas vía `supabase db query --linked` (CLI v2.103+ conectado al proyecto remoto — no requiere PAT, usa sesión del CLI). |
 | `supabase/functions/` | Edge Functions (TypeScript, Deno runtime). `procesar-factura`: OCR de facturas PDF/imagen con Claude Vision → crea `borrador_ocr` en BD. |
 | `integrations/` | MCPs, conectores externos (Gmail, Drive, etc.) — pendiente. |
 

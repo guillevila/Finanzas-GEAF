@@ -11,6 +11,30 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Integración Contabilidad ↔ Presupuestos: enfrentar factura a partida, ciclo de vida bidireccional, PGC completo.**
 
+#### `@alsari/financiero` — Vencimientos: fondos pignorados por tramos + dirección de flujo (2026-06-03)
+
+**Modelo de datos:**
+- Nuevo tipo `'pignorado'` en el CHECK de la tabla `vencimientos` (migración `20260601*`).
+- Nueva columna `es_entrada: boolean` (default `false`) para distinguir cobros de pagos (migración `20260602*`). Regla: `true` = el holding recibe dinero; `false` = el holding paga.
+- **Categorización correcta de todos los vencimientos existentes** según el Excel "Calendario de Pagos - Alsari.xlsx" (columna Prestamista = Acreedor = quien cobra = entrada). Todos los préstamos donde Javier/Iván son prestamistas son entradas; el seguro es salida.
+
+**Fondos pignorados Santander:**
+- Eliminada la entrada incorrecta (1.100.000€ todo en oct-2029, tipo "otro").
+- Sustituida por **3 tramos reales** según el calendario:
+  - Tramo 1: 23-oct-2027 · 550.000€ (50%) — liberación condicionada a no-reclamaciones de Evariste
+  - Tramo 2: 23-oct-2028 · 275.000€ (25%)
+  - Tramo 3: 23-oct-2029 · 275.000€ (25%) — recuperación total
+- Tipo `pignorado`, `es_entrada = true`.
+- Contexto de negocio: aval bancario Santander por 1.051.378€ constituido para garantizar responsabilidades de Javier frente a Evariste tras la venta del 57% de Rialsa Obras S.L. El banco bloqueó 1.100.000€ de liquidez de Javier.
+
+**UI:**
+- Indicador **↑ verde** (emerald) para entradas, **↓ gris** para salidas en calendario y vista lista.
+- Resumen separado: card "Por pagar" (rose) + card "Por cobrar" (emerald).
+- Meses con solo entradas: borde esmeralda, icono ↑, sin alarma roja/ámbar.
+- Totales por año: muestra obligaciones + ↑ liberaciones separados.
+- Formulario: toggle Salida/Entrada al crear nuevos vencimientos.
+- Vista lista: texto contextual ("Cobro en X días" / "Por cobrar — X días de retraso").
+
 ### Added
 
 #### `@alsari/contabilidad` — Enfrentar factura a partida de presupuesto (2026-05-26)
