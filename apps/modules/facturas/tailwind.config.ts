@@ -8,7 +8,7 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      colors: ({ colors }: { colors: Record<string, unknown> }) => ({ zinc: { ...colors['zinc'], 800: '#2a2b38', 900: '#1e1f2a', 950: '#14141e' } }),
+      colors: ({ colors }) => ({ zinc: { ...(colors['zinc'] as Record<string, string>), 800: '#2a2b38', 900: '#1e1f2a', 950: '#14141e' } }),
       animation: { 'fade-in': 'fadeIn 0.5s ease-out forwards' },
       keyframes: {
         fadeIn: {
