@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import type {
   Presupuesto, PresupuestoCapitulo, PresupuestoPartida, PresupuestoPago,
-  PresupuestoEstado, PresupuestoTipo, PagoEstado, PagoTipoFlujo,
+  PresupuestoEstado, PresupuestoTipo, PagoEstado, PagoTipoFlujo, RecurrenciaPartida,
 } from '@alsari/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
@@ -190,8 +190,63 @@ export async function createPartida(data: {
   codigo?: string;
   proveedor_esperado?: string;
   notas?: string;
+  recurrencia?: RecurrenciaPartida;
+  fecha_inicio_recurrencia?: string;
+  fecha_fin_recurrencia?: string;
 }): Promise<PresupuestoPartida> {
-  return post<PresupuestoPartida>('presupuesto_partidas', data);
+  const partida = await post<PresupuestoPartida>('presupuesto_partidas', data);
+
+  // Si es recurrente, generar los pagos automáticamente
+  if (data.recurrencia && data.fecha_inicio_recurrencia && data.fecha_fin_recurrencia) {
+    const fechas = generarFechasRecurrentes(
+      data.fecha_inicio_recurrencia,
+      data.fecha_fin_recurrencia,
+      data.recurrencia,
+    );
+    if (fechas.length > 0) {
+      const importePorPeriodo = parseFloat(
+        (data.importe_presupuestado / fechas.length).toFixed(2)
+      );
+      await Promise.all(
+        fechas.map(fecha =>
+          createPago({
+            presupuesto_id: data.presupuesto_id,
+            partida_id: partida.id,
+            importe: importePorPeriodo,
+            tipo_iva: (data.tipo_iva as 0 | 4 | 10 | 21) ?? 0,
+            fecha_prevista: fecha,
+            tipo_flujo: 'gasto',
+            descripcion: `${data.descripcion} (${formatMesAnio(fecha)})`,
+          })
+        )
+      );
+    }
+  }
+
+  return partida;
+}
+
+function generarFechasRecurrentes(
+  inicio: string,
+  fin: string,
+  recurrencia: RecurrenciaPartida,
+): string[] {
+  const fechas: string[] = [];
+  const d = new Date(inicio);
+  const finDate = new Date(fin);
+  const mesesMap: Record<RecurrenciaPartida, number> = { mensual: 1, trimestral: 3, semestral: 6, anual: 12 };
+  const mesesAvance = mesesMap[recurrencia];
+
+  while (d <= finDate) {
+    fechas.push(d.toISOString().slice(0, 10));
+    d.setMonth(d.getMonth() + mesesAvance);
+  }
+  return fechas;
+}
+
+function formatMesAnio(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
 }
 
 export async function updatePartida(id: string, data: Partial<Pick<

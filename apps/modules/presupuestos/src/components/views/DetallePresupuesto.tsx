@@ -158,11 +158,14 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
   // Formularios inline
   const [newCapNombre,   setNewCapNombre]   = useState('');
   const [addingCap,      setAddingCap]      = useState(false);
-  const [addingPartida,  setAddingPartida]  = useState<string | null>(null);   // capitulo_id
-  const [newPartDesc,    setNewPartDesc]    = useState('');
-  const [newPartImporte, setNewPartImporte] = useState('');
-  const [newPartIva,     setNewPartIva]     = useState<0|4|10|21>(0);
-  const [newPartProv,    setNewPartProv]    = useState('');
+  const [addingPartida,      setAddingPartida]      = useState<string | null>(null);
+  const [newPartDesc,        setNewPartDesc]        = useState('');
+  const [newPartImporte,     setNewPartImporte]     = useState('');
+  const [newPartIva,         setNewPartIva]         = useState<0|4|10|21>(0);
+  const [newPartProv,        setNewPartProv]        = useState('');
+  const [newPartRecurrencia, setNewPartRecurrencia] = useState<'mensual'|'trimestral'|'semestral'|'anual'|''>('');
+  const [newPartFechaInicio, setNewPartFechaInicio] = useState('');
+  const [newPartFechaFin,    setNewPartFechaFin]    = useState('');
   const [addingPago,     setAddingPago]     = useState<string | null>(null);   // partida_id
   const [newPagoDesc,    setNewPagoDesc]    = useState('');
   const [newPagoImporte, setNewPagoImporte] = useState('');
@@ -295,6 +298,8 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
 
   async function handleAddPartida(capituloId: string) {
     if (!newPartDesc.trim() || !newPartImporte) return;
+    // Validar recurrencia: si se activa, necesita ambas fechas
+    if (newPartRecurrencia && (!newPartFechaInicio || !newPartFechaFin)) return;
     setSaving(true);
     const p = await createPartida({
       presupuesto_id: presupuestoId,
@@ -302,7 +307,10 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
       descripcion: newPartDesc.trim(),
       importe_presupuestado: parseFloat(newPartImporte.replace(',', '.')),
       tipo_iva: newPartIva,
-      ...(newPartProv.trim() && { proveedor_esperado: newPartProv.trim() }),
+      ...(newPartProv.trim()    && { proveedor_esperado: newPartProv.trim() }),
+      ...(newPartRecurrencia    && { recurrencia: newPartRecurrencia }),
+      ...(newPartFechaInicio    && { fecha_inicio_recurrencia: newPartFechaInicio }),
+      ...(newPartFechaFin       && { fecha_fin_recurrencia:    newPartFechaFin }),
     }).catch(() => null);
     if (p) {
       setCapitulos(prev => prev.map(c =>
@@ -312,6 +320,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
       ));
     }
     setNewPartDesc(''); setNewPartImporte(''); setNewPartIva(0); setNewPartProv('');
+    setNewPartRecurrencia(''); setNewPartFechaInicio(''); setNewPartFechaFin('');
     setAddingPartida(null);
     setSaving(false);
   }
@@ -966,14 +975,14 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
 
                   {/* Formulario nueva partida */}
                   {addingPartida === cap.id ? (
-                    <div className="px-5 py-4 bg-zinc-950/30 space-y-2">
+                    <div className="px-5 py-4 bg-zinc-950/30 space-y-3">
                       <div className="flex flex-wrap gap-2 items-end">
                         <div>
                           <label className="field-label">Descripción</label>
-                          <input className="field-input w-52" placeholder="Ej. Hormigón armado" value={newPartDesc} onChange={e => setNewPartDesc(e.target.value)} />
+                          <input className="field-input w-52" placeholder="Ej. Alquiler oficina" value={newPartDesc} onChange={e => setNewPartDesc(e.target.value)} />
                         </div>
                         <div>
-                          <label className="field-label">Base imponible €</label>
+                          <label className="field-label">Importe total €</label>
                           <input className="field-input w-36" type="number" placeholder="0" value={newPartImporte} onChange={e => setNewPartImporte(e.target.value)} />
                         </div>
                         <div>
@@ -990,13 +999,54 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                           <input className="field-input w-40" placeholder="Opcional" value={newPartProv} onChange={e => setNewPartProv(e.target.value)} />
                         </div>
                         <div className="flex gap-1">
-                          <button onClick={() => void handleAddPartida(cap.id)} disabled={saving} className="px-3 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold hover:bg-emerald-600/30 transition-colors">
+                          <button onClick={() => void handleAddPartida(cap.id)} disabled={saving || (!!newPartRecurrencia && (!newPartFechaInicio || !newPartFechaFin))} className="px-3 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold hover:bg-emerald-600/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
                             <Save size={12} />
                           </button>
-                          <button onClick={() => setAddingPartida(null)} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
+                          <button onClick={() => { setAddingPartida(null); setNewPartRecurrencia(''); setNewPartFechaInicio(''); setNewPartFechaFin(''); }} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
                             <X size={12} />
                           </button>
                         </div>
+                      </div>
+
+                      {/* Recurrencia */}
+                      <div className="flex flex-wrap gap-2 items-end pt-1 border-t border-white/[0.04]">
+                        <div>
+                          <label className="field-label">Pago recurrente</label>
+                          <select className="field-input w-36" value={newPartRecurrencia} onChange={e => setNewPartRecurrencia(e.target.value as typeof newPartRecurrencia)}>
+                            <option value="">Pago único</option>
+                            <option value="mensual">Mensual</option>
+                            <option value="trimestral">Trimestral</option>
+                            <option value="semestral">Semestral</option>
+                            <option value="anual">Anual</option>
+                          </select>
+                        </div>
+                        {newPartRecurrencia && (
+                          <>
+                            <div>
+                              <label className="field-label">Primer pago</label>
+                              <input className="field-input w-36" type="date" value={newPartFechaInicio} onChange={e => setNewPartFechaInicio(e.target.value)} />
+                            </div>
+                            <div>
+                              <label className="field-label">Último pago</label>
+                              <input className="field-input w-36" type="date" value={newPartFechaFin} onChange={e => setNewPartFechaFin(e.target.value)} />
+                            </div>
+                            {newPartImporte && newPartFechaInicio && newPartFechaFin && (() => {
+                              const meses = { mensual: 1, trimestral: 3, semestral: 6, anual: 12 }[newPartRecurrencia] ?? 1;
+                              const d1 = new Date(newPartFechaInicio);
+                              const d2 = new Date(newPartFechaFin);
+                              const nPagos = Math.max(1, Math.round(((d2.getFullYear() - d1.getFullYear()) * 12 + d2.getMonth() - d1.getMonth()) / meses) + 1);
+                              const porPago = (parseFloat(newPartImporte) / nPagos).toFixed(2);
+                              return (
+                                <div className="flex items-center gap-2 px-3 py-1.5 rounded bg-violet-500/5 border border-violet-500/15 text-[11px]">
+                                  <span className="text-zinc-500">Se generarán</span>
+                                  <span className="font-bold text-violet-300">{nPagos} pagos</span>
+                                  <span className="text-zinc-500">de</span>
+                                  <span className="font-bold text-violet-300">{fmtEur(parseFloat(porPago))}</span>
+                                </div>
+                              );
+                            })()}
+                          </>
+                        )}
                       </div>
                       {newPartImporte && newPartIva > 0 && (
                         <div className="flex items-center gap-3 px-3 py-1.5 rounded bg-amber-500/5 border border-amber-500/15">

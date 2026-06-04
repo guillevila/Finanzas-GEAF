@@ -83,4 +83,5 @@ export type {
   EscenarioTipo,
   EscenarioFinanciero,
   PagoTipoIva,
+  RecurrenciaPartida,
 } from './presupuestos';

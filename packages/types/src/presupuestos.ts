@@ -48,6 +48,8 @@ export type PresupuestoCapitulo = {
   partidas?: PresupuestoPartida[];
 };
 
+export type RecurrenciaPartida = 'mensual' | 'trimestral' | 'semestral' | 'anual';
+
 export type PresupuestoPartida = {
   id: string;
   presupuesto_id: string;
@@ -58,6 +60,9 @@ export type PresupuestoPartida = {
   tipo_iva: PagoTipoIva;
   proveedor_esperado: string | null;
   notas: string | null;
+  recurrencia: RecurrenciaPartida | null;
+  fecha_inicio_recurrencia: string | null;
+  fecha_fin_recurrencia: string | null;
   created_at: string;
   updated_at: string;
   pagos?: PresupuestoPago[];
