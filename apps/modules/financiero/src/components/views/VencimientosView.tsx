@@ -340,15 +340,18 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
   async function handleEdit(item: Vencimiento) {
     setEditingId(item.id);
     setForm(vencimientoToInput(item));
-    // Cargar sociedades del vencimiento
-    const socs = socMap.get(item.id) ?? await getVencimientoSociedades(item.id);
-    setSocPcts(
-      socs.length > 0
-        ? socs.map(s => ({ sociedad_id: s.sociedad_id, porcentaje: Number(s.porcentaje) }))
-        : item.sociedad_id
-          ? [{ sociedad_id: item.sociedad_id, porcentaje: 100 }]
-          : [],
-    );
+    try {
+      const socs = socMap.get(item.id) ?? await getVencimientoSociedades(item.id);
+      setSocPcts(
+        socs.length > 0
+          ? socs.map(s => ({ sociedad_id: s.sociedad_id, porcentaje: Number(s.porcentaje) }))
+          : item.sociedad_id
+            ? [{ sociedad_id: item.sociedad_id, porcentaje: 100 }]
+            : [],
+      );
+    } catch {
+      setSocPcts(item.sociedad_id ? [{ sociedad_id: item.sociedad_id, porcentaje: 100 }] : []);
+    }
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
