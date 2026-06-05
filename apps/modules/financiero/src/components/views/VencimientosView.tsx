@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { formatCurrency } from '@alsari/utils';
-import { Calendar, AlertTriangle, Clock, CheckCircle2, RefreshCw, Plus, X, ChevronDown, List, LayoutGrid, ArrowUp, ArrowDown, Pencil } from 'lucide-react';
+import { Calendar, AlertTriangle, Clock, CheckCircle2, RefreshCw, Plus, X, ChevronDown, List, LayoutGrid, ArrowUp, ArrowDown, Pencil, Building2 } from 'lucide-react';
 import {
   getVencimientos, insertVencimiento, updateVencimiento, deleteVencimiento,
+  getVencimientoSociedades, setVencimientoSociedades,
 } from '../../lib/vencimientosImport';
-import type { Vencimiento, TipoVencimiento, EstadoVencimiento, VencimientoInput } from '../../lib/vencimientosImport';
+import type { Vencimiento, TipoVencimiento, EstadoVencimiento, VencimientoInput, VencimientoSociedad } from '../../lib/vencimientosImport';
 
 type Props = {
   isPrivateMode: boolean;
@@ -57,12 +58,13 @@ function fmtMonth(yyyymm: string) {
 // ── Vista Calendario ──────────────────────────────────────────────────────────
 
 function CalendarioVencimientos({
-  items, isPrivateMode, sociedadOptions,
+  items, isPrivateMode, sociedadOptions, socMap,
   onToggleEstado, onDelete, onEdit,
 }: {
   items: Vencimiento[];
   isPrivateMode: boolean;
   sociedadOptions: { id: string; nombre: string }[];
+  socMap: Map<string, VencimientoSociedad[]>;
   onToggleEstado: (item: Vencimiento) => void;
   onDelete: (id: string) => void;
   onEdit: (item: Vencimiento) => void;
@@ -199,17 +201,24 @@ function CalendarioVencimientos({
                         const dias    = diasHasta(v.fecha_vencimiento);
                         const sty     = v.es_entrada ? entradaStyle(dias, v.estado) : salidaStyle(dias, v.estado);
                         const tipoCfg = TIPO_CONFIG[v.tipo];
-                        const soc     = sociedadOptions.find(s => s.id === v.sociedad_id);
                         return (
                           <div key={v.id} className="group flex items-start gap-2 py-1 rounded-lg hover:bg-white/[0.02] transition-colors px-1">
                             <div className={`w-2 h-2 rounded-full shrink-0 mt-1 ${sty.dot}`} />
                             <div className="flex-1 min-w-0">
                               <p className="text-xs font-bold text-zinc-200 truncate">{v.titulo}</p>
-                              <div className="flex items-center gap-2 mt-0.5">
+                              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                                 <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full border ${tipoCfg.bg} ${tipoCfg.color}`}>
                                   {tipoCfg.label}
                                 </span>
-                                {soc && <span className="text-[9px] text-zinc-600">{soc.nombre}</span>}
+                                {(socMap.get(v.id) ?? []).map(s => {
+                                  const sNom = sociedadOptions.find(o => o.id === s.sociedad_id)?.nombre ?? s.sociedad_id;
+                                  return (
+                                    <span key={s.sociedad_id} className="flex items-center gap-0.5 text-[9px] text-zinc-600">
+                                      <Building2 size={8} />
+                                      {sNom}{(socMap.get(v.id) ?? []).length > 1 ? ` ${Number(s.porcentaje).toFixed(0)}%` : ''}
+                                    </span>
+                                  );
+                                })}
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -257,14 +266,23 @@ function CalendarioVencimientos({
   );
 }
 
+type SociedadPct = { sociedad_id: string; porcentaje: number };
+
 const EMPTY_FORM: VencimientoInput = {
   titulo: '', tipo: 'seguro', fecha_vencimiento: '',
   importe: null, sociedad_id: null, notas: null,
   estado: 'pendiente', recurrencia: null, es_entrada: false,
 };
 
-function formIsValid(form: VencimientoInput): boolean {
-  return !!(form.titulo && form.fecha_vencimiento && form.sociedad_id);
+function sumPct(rows: SociedadPct[]): number {
+  return rows.reduce((s, r) => s + r.porcentaje, 0);
+}
+
+function formIsValid(form: VencimientoInput, socPcts: SociedadPct[]): boolean {
+  if (!form.titulo || !form.fecha_vencimiento) return false;
+  if (socPcts.length === 0) return false;
+  const sum = sumPct(socPcts);
+  return sum >= 99 && sum <= 101;
 }
 
 function vencimientoToInput(v: Vencimiento): VencimientoInput {
@@ -282,13 +300,24 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<VencimientoInput>(EMPTY_FORM);
+  const [socPcts, setSocPcts] = useState<SociedadPct[]>([]);
+  // Map de vencimientoId → sus sociedades (para display en listas/calendario)
+  const [socMap, setSocMap] = useState<Map<string, VencimientoSociedad[]>>(new Map());
   const [saving, setSaving] = useState(false);
   const [filterTipo, setFilterTipo] = useState<TipoVencimiento | 'todos'>('todos');
   const [vista, setVista] = useState<'lista' | 'calendario'>('calendario');
 
   const load = async () => {
     setLoading(true); setError(null);
-    try { setItems(await getVencimientos()); }
+    try {
+      const vencimientos = await getVencimientos();
+      setItems(vencimientos);
+      // Cargar todas las sociedades en paralelo
+      const allSocs = await Promise.all(
+        vencimientos.map(v => getVencimientoSociedades(v.id).then(socs => [v.id, socs] as [string, VencimientoSociedad[]]))
+      );
+      setSocMap(new Map(allSocs));
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'Error'); }
     finally { setLoading(false); }
   };
@@ -308,9 +337,18 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
     return isPrivateMode ? '••••' : formatCurrency(n);
   };
 
-  function handleEdit(item: Vencimiento) {
+  async function handleEdit(item: Vencimiento) {
     setEditingId(item.id);
     setForm(vencimientoToInput(item));
+    // Cargar sociedades del vencimiento
+    const socs = socMap.get(item.id) ?? await getVencimientoSociedades(item.id);
+    setSocPcts(
+      socs.length > 0
+        ? socs.map(s => ({ sociedad_id: s.sociedad_id, porcentaje: Number(s.porcentaje) }))
+        : item.sociedad_id
+          ? [{ sociedad_id: item.sociedad_id, porcentaje: 100 }]
+          : [],
+    );
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -319,18 +357,29 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
     setShowForm(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setSocPcts([]);
   }
 
   const handleSave = async () => {
-    if (!formIsValid(form)) return;
+    if (!formIsValid(form, socPcts)) return;
     setSaving(true);
     try {
+      // sociedad_id principal = la de mayor porcentaje (para backward compat)
+      const primaria = [...socPcts].sort((a, b) => b.porcentaje - a.porcentaje)[0];
+      const payload = { ...form, sociedad_id: primaria?.sociedad_id ?? null };
+
+      let id: string;
       if (editingId) {
-        await updateVencimiento(editingId, form);
+        await updateVencimiento(editingId, payload);
+        id = editingId;
       } else {
-        await insertVencimiento(form);
+        const nuevo = await insertVencimiento(payload);
+        id = nuevo.id;
       }
+      await setVencimientoSociedades(id, socPcts);
+
       setForm(EMPTY_FORM);
+      setSocPcts([]);
       setEditingId(null);
       setShowForm(false);
       void load();
@@ -452,24 +501,66 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                 onChange={e => setForm(f => ({ ...f, importe: e.target.value ? parseFloat(e.target.value) : null }))}
                 className="w-full mt-1.5 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50" />
             </div>
-            <div>
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">
-                Sociedad <span className="text-red-400">*</span>
-              </label>
-              <div className="relative mt-1.5">
-                <select value={form.sociedad_id ?? ''} onChange={e => setForm(f => ({ ...f, sociedad_id: e.target.value || null }))}
-                  className={`w-full appearance-none bg-zinc-900 border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 pr-8 ${
-                    !form.sociedad_id ? 'border-amber-500/40' : 'border-white/10'
-                  }`}>
-                  <option value="">— Selecciona una sociedad —</option>
-                  {sociedadOptions.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-                </select>
-                <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
+            {/* Editor multi-sociedad */}
+            <div className="col-span-2">
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">
+                  Sociedades <span className="text-red-400">*</span>
+                </label>
+                {socPcts.length > 0 && (
+                  <span className={`text-[10px] font-black ${Math.abs(sumPct(socPcts) - 100) < 1 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    {sumPct(socPcts).toFixed(0)}% asignado
+                  </span>
+                )}
               </div>
-              {!form.sociedad_id && (
-                <p className="text-[10px] text-amber-500/80 mt-1">
-                  Obligatorio para tesorería por sociedad
+              <div className="space-y-2">
+                {socPcts.map((row, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <select
+                        value={row.sociedad_id}
+                        onChange={e => setSocPcts(prev => prev.map((r, i) => i === idx ? { ...r, sociedad_id: e.target.value } : r))}
+                        className="w-full appearance-none bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500/50 pr-8"
+                      >
+                        <option value="">— Sociedad —</option>
+                        {sociedadOptions.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+                      </select>
+                      <ChevronDown size={12} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <input
+                        type="number"
+                        min={1} max={100} step={1}
+                        value={row.porcentaje}
+                        onChange={e => setSocPcts(prev => prev.map((r, i) => i === idx ? { ...r, porcentaje: Math.min(100, Math.max(1, Number(e.target.value))) } : r))}
+                        className="w-16 bg-zinc-900 border border-white/10 rounded-xl px-2 py-2 text-sm text-white text-right focus:outline-none focus:border-amber-500/50"
+                      />
+                      <span className="text-xs text-zinc-500">%</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSocPcts(prev => prev.filter((_, i) => i !== idx))}
+                      className="p-1.5 rounded-lg text-zinc-600 hover:text-rose-400 transition-colors"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setSocPcts(prev => [...prev, { sociedad_id: '', porcentaje: 100 - sumPct(prev) > 0 ? 100 - sumPct(prev) : 0 }])}
+                  className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-amber-300 transition-colors font-semibold"
+                >
+                  <Plus size={12} /> Añadir sociedad
+                </button>
+              </div>
+              {socPcts.length > 0 && Math.abs(sumPct(socPcts) - 100) >= 1 && (
+                <p className="text-[10px] text-amber-500/80 mt-1.5">
+                  Los porcentajes deben sumar 100% (ahora: {sumPct(socPcts).toFixed(0)}%)
                 </p>
+              )}
+              {socPcts.length === 0 && (
+                <p className="text-[10px] text-amber-500/80 mt-1">Añade al menos una sociedad</p>
               )}
             </div>
             <div>
@@ -493,7 +584,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={handleCancelForm} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 text-sm font-bold hover:border-white/20 transition-all">Cancelar</button>
-            <button onClick={() => { void handleSave(); }} disabled={saving || !formIsValid(form)}
+            <button onClick={() => { void handleSave(); }} disabled={saving || !formIsValid(form, socPcts)}
               className="px-6 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold hover:bg-amber-500 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
               {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Guardar'}
             </button>
@@ -520,9 +611,10 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
             items={items}
             isPrivateMode={isPrivateMode}
             sociedadOptions={sociedadOptions}
+            socMap={socMap}
             onToggleEstado={item => { void handleToggleEstado(item); }}
             onDelete={id => { void handleDelete(id); }}
-            onEdit={handleEdit}
+            onEdit={item => { void handleEdit(item); }}
           />
         )
       )}
@@ -556,7 +648,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                 const dias     = diasHasta(item.fecha_vencimiento);
                 const sty      = item.es_entrada ? entradaStyle(dias, item.estado) : salidaStyle(dias, item.estado);
                 const tipoCfg  = TIPO_CONFIG[item.tipo];
-                const sociedad = sociedadOptions.find(s => s.id === item.sociedad_id);
+                const itemSocs = socMap.get(item.id) ?? [];
                 return (
                   <div key={item.id}
                     className={`rounded-xl border bg-white/[0.02] px-5 py-4 flex items-center gap-4 group transition-all hover:bg-white/[0.03]
@@ -567,6 +659,15 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                         <span className={`text-sm font-bold ${item.estado === 'gestionado' ? 'text-zinc-500 line-through' : 'text-white'}`}>{item.titulo}</span>
                         <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${tipoCfg.bg} ${tipoCfg.color}`}>{tipoCfg.label}</span>
                         {item.recurrencia && <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">{RECURRENCIA_LABELS[item.recurrencia]}</span>}
+                        {itemSocs.map(s => {
+                          const sNom = sociedadOptions.find(o => o.id === s.sociedad_id)?.nombre ?? s.sociedad_id;
+                          return (
+                            <span key={s.sociedad_id} className="flex items-center gap-0.5 text-[9px] text-zinc-500 bg-zinc-800/50 px-1.5 py-0.5 rounded-full">
+                              <Building2 size={8} />
+                              {sNom}{itemSocs.length > 1 ? ` ${Number(s.porcentaje).toFixed(0)}%` : ''}
+                            </span>
+                          );
+                        })}
                       </div>
                       <div className="flex items-center gap-3 mt-1">
                         <span className={`text-xs font-bold ${sty.text}`}>
@@ -578,7 +679,6 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                           }
                         </span>
                         <span className="text-xs text-zinc-600">{formatDate(item.fecha_vencimiento)}</span>
-                        {sociedad && <span className="text-xs text-zinc-600">{sociedad.nombre}</span>}
                         {item.notas && <span className="text-xs text-zinc-700 truncate max-w-[200px]">{item.notas}</span>}
                       </div>
                     </div>
@@ -589,7 +689,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                       </p>
                     )}
                     <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                      <button onClick={() => handleEdit(item)}
+                      <button onClick={() => { void handleEdit(item); }}
                         className="p-1.5 rounded-lg bg-zinc-800 text-zinc-500 hover:text-amber-400 transition-all"
                         title="Editar">
                         <Pencil size={13} />
