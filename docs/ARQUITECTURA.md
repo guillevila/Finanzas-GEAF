@@ -3,7 +3,7 @@
 > Documento vivo. Estado técnico actual del sistema.
 > **Claude actualiza este archivo inmediatamente cuando cambia algo relevante.**
 
-**Última actualización:** v0.4.2 · 2026-06-03 — Financiero/Vencimientos: tipo `pignorado` + campo `es_entrada` (dirección de flujo), 3 tramos reales fondos pignorados Santander, indicadores ↑/↓ en calendario y lista, resumen "Por cobrar / Por pagar".
+**Última actualización:** v0.4.4 · 2026-06-05 — Vencimientos multi-sociedad con tabla `vencimiento_sociedades`, vista `cashflow_consolidado` (flujos + vencimientos por porcentaje), selector multi-sociedad + horizonte en CashflowView, presupuesto de ingresos separado del de gastos, recurrencia automática de partidas (mensual/trimestral/semestral/anual).
 **Mantenedor técnico:** Claude (con validación de Guille)
 
 ---
@@ -113,13 +113,15 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   (tab Contabilidad en Maestro): sube Excel contable → parser PGC → KPIs derivados
   automáticamente en `kpis_sociedades`. Sin dependencia de Excel externo ni CF Worker.
   **Datos 100% en Supabase**: `sociedades`, `proyectos`, `kpis_sociedades`,
-  `kpis_proyectos`, `balance_sumas_saldos`, `vencimientos`, `flujos_caja_proyectos`.
+  `kpis_proyectos`, `balance_sumas_saldos`, `vencimientos`, `vencimiento_sociedades`, `flujos_caja_proyectos`.
   Exporta `FinancieroDashboard`.
-  **Schema `vencimientos`** (tabla clave, ver migraciones `20260520*`, `20260601*`, `20260602*`):
+  **Schema `vencimientos`** (tabla clave, ver migraciones `20260520*`, `20260601*`, `20260602*`, `20260605*`):
   - `tipo`: `'seguro'|'deuda'|'contrato'|'impuesto'|'compromiso'|'otro'|'pignorado'`
   - `es_entrada` (bool): `true` = cobro/entrada de caja, `false` = pago/salida. Todos los préstamos donde el holding es prestamista son entradas. Los seguros y gastos son salidas.
   - **Fondos pignorados Santander**: 3 tramos reales (no uno solo) — oct-2027 550k€, oct-2028 275k€, oct-2029 275k€. Tipo `pignorado`, `es_entrada=true`. Condicionados a no-reclamaciones de Evariste (aval bancario por venta de Rialsa).
-  - Regla operativa: al añadir un nuevo vencimiento, usar el toggle Salida/Entrada según si el holding paga o cobra.
+  - **Multi-sociedad**: tabla `vencimiento_sociedades` (vencimiento_id, sociedad_id, porcentaje). Un vencimiento puede asignarse a N sociedades con distribución porcentual que debe sumar 100. Perisur y Fondos Pignorados van al 50% Javier / 50% Iván.
+  - Regla operativa: al añadir un nuevo vencimiento, asignar sociedades con porcentaje. El botón Guardar queda bloqueado hasta que los porcentajes sumen 100.
+  **Vista `cashflow_consolidado`** (creada migración `20260605000002`): unifica `flujos_proyecto_consolidados` (facturas recibidas, presupuesto_pagos, flujos manuales) y vencimientos distribuidos por sociedad según porcentaje. Usada por `CashflowView.tsx` con selector multi-sociedad (dropdown checkboxes) y selector de horizonte (3m/6m/12m/todo). Meses futuros con fondo azul. KPIs dobles: reales (cobradas/pagadas/neto) y previstos (por cobrar/por pagar/saldo neto total). Saldo acumulado mes a mes.
 - `contabilidad` ✅ — Módulo de contabilidad operativa (Fase 4). Fusiona y reemplaza
   el antiguo `facturas`. **7 vistas** en dos secciones sidebar:
   - **CONTABILIDAD**
@@ -133,13 +135,23 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   - **CONFIGURACIÓN**
     - **Mis Empresas** — Ficha legal de cada sociedad (CIF, domicilio social, localidad, CP, email). Gestión de cuentas bancarias por sociedad (alias, titular, IBAN, banco, SWIFT). Datos usados en facturas emitidas y comunicaciones.
   Datos 100% en Supabase (12 tablas: +`cuentas_bancarias_sociedad`, +campos en `sociedades` y `facturas_emitidas`). Exporta `ContabilidadDashboard`.
-- `presupuestos` ✅ — Módulo de presupuestación y tesorería forward (Fase 5). **4 vistas:**
+- `presupuestos` ✅ — Módulo de presupuestación y tesorería forward (Fase 5). **5 vistas:**
   - **Dashboard** — KPIs (presupuestos activos, pagos próximos 30d, total presupuestado, vencidos), próximos 5 pagos, grid de presupuestos activos con barra de progreso.
   - **Calendario de Pagos** — Cronograma mensual de todos los pagos con filtros de horizonte (3m/6m/12m/todo), tipo (gasto/ingreso) y estado. Saldo previsto (ingresos − gastos pendientes). Acción inline marcar pagado.
   - **Mis Presupuestos** — Lista filtrable con progress bars. Detalle jerárquico completo: capítulos → partidas → pagos. Gestión inline de toda la jerarquía. Transiciones de estado borrador→activo→cerrado.
-    **Modelo de pagos:** los `presupuesto_pagos` **no se crean manualmente** desde este módulo; se generan exclusivamente al vincular una factura recibida a una partida desde el módulo de Contabilidad. El importe pagado de una partida refleja en tiempo real las facturas aprobadas y pagadas. Botón Home en sidebar para volver al OS.
+    **Modelo de pagos:** los `presupuesto_pagos` se pueden generar de dos formas: (1) vinculando una factura recibida a una partida desde el módulo de Contabilidad; (2) al crear una **partida recurrente** — el sistema genera automáticamente los pagos individuales según la frecuencia y el rango de fechas. Botón Home en sidebar para volver al OS.
   - **Nuevo Presupuesto** — 5 tipos con descripción contextual (obra, explotación, capex, corporativo, tesorería).
-  Datos en Supabase (4 tablas: `presupuestos`, `presupuesto_capitulos`, `presupuesto_partidas`, `presupuesto_pagos`). FK bidireccional: `facturas_recibidas.presupuesto_pago_id` ↔ `presupuesto_pagos.factura_recibida_id`. Puerto 5176. Exporta `PresupuestosDashboard`.
+  - **Tesorería forward** — Posición neta proyectada consolidando tres fuentes sin doble conteo.
+    - **Multi-sociedad**: selector de pills (toggle individual + "Todas"). Refetch automático al cambiar.
+    - **Horizonte temporal**: tabs 7d / 15d / 30d / 60d / 90d / 6m / 12m / Todo.
+    - **KPIs**: Caja disponible · Salidas Nd · Entradas Nd · Posición neta (déficit/superávit).
+    - **Alertas**: sección de vencidos sin pagar (pasados) + aviso de posición negativa futura + aviso de ítems sin sociedad.
+    - **Desgloses**: por sociedad (salidas/entradas/neto) y por fuente (presupuestos / vencimientos / facturas).
+    - **Anti-doble conteo**: facturas ya vinculadas a un `presupuesto_pago_id` no aparecen en la rama de facturas.
+    - **Derivación de sociedad**: un presupuesto creado desde un proyecto hereda `proyectos.sociedad_tenedora` automáticamente sin pedirla al usuario (`COALESCE` en la vista SQL).
+  **Presupuesto de Ingresos** (añadido sesión 2026-06-05): tab "Presupuesto Ingreso" separada de "Presupuesto Gasto" en cada proyecto. Misma estructura jerárquica (capítulos → partidas → pagos). Columna `categoria` en `presupuestos` (`gasto`|`ingreso`). Columna `factura_emitida_id` en `presupuesto_pagos` para vincular cobros a facturas emitidas (ciclo UI pendiente).
+  **Recurrencia automática** (añadido sesión 2026-06-05): al crear una partida se puede activar recurrencia (mensual/trimestral/semestral/anual) con fecha de primer y último pago. La API genera los pagos automáticamente, distribuyendo el importe a partes iguales. Preview en tiempo real en el formulario.
+  **Datos en Supabase (4 tablas + vista consolidada):** `presupuestos` (+`categoria`), `presupuesto_capitulos`, `presupuesto_partidas` (+`recurrencia`, `fecha_inicio_recurrencia`, `fecha_fin_recurrencia`), `presupuesto_pagos` (+`factura_emitida_id`). FK bidireccional: `facturas_recibidas.presupuesto_pago_id` ↔ `presupuesto_pagos.factura_recibida_id`. Vista `compromisos_tesoreria` consolida pagos + vencimientos + facturas con derivación de sociedad. Puerto 5176. Exporta `PresupuestosDashboard`.
 - `proyectos` ✅ — Dashboard de proyectos del holding (migrado Fase 1). Vista de
   tarjetas por proyecto con KPIs (capital expuesto, valoración, margen) y detalle
   individual. Puerto 5175. Exporta `ProyectosDashboard`.
@@ -169,7 +181,7 @@ El módulo `proyectos` aún consume el CF Worker — su migración a Supabase es
 |---------|-----------|
 | `workers/cf-api/` | **CF Worker (Wrangler v3)** — backend operativo de Fase 2. Lee Google Sheets vía JWT de service account, gestiona ingesta IMAP de facturas con Gemini, sube a Drive, envía emails vía sidecar. Puerto `8787` en local. `GCP_PRIVATE_KEY` en `.dev.vars` (gitignored). |
 | `python/` | **Sistema RAG (Streamlit + LangChain + OpenAI + pgvector)** — base de conocimiento vectorial del holding sobre Supabase. Scheduler para ingestas periódicas, scripts de mantenimiento. `.env` local (gitignored) con credenciales. |
-| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). `20260522*`: ficha legal de sociedades (domicilio, email, teléfono, logo_url) + tabla `cuentas_bancarias_sociedad` + campos de pago en `facturas_emitidas`. `20260525*`: módulo presupuestos (4 tablas + FK en facturas_recibidas). `20260526*`: correcciones ciclo de vida factura↔pago (FK bidireccional, default correcto en `presupuesto_pago_id`). `20260601*`: añade tipo `pignorado` al CHECK de `vencimientos`, inserta 3 tramos fondos pignorados Santander. `20260602*`: añade columna `es_entrada` (bool, default false) a `vencimientos`, marca pignorados como entradas. Aplicadas vía `supabase db query --linked` (CLI v2.103+ conectado al proyecto remoto — no requiere PAT, usa sesión del CLI). |
+| `supabase/migrations/` | Migraciones SQL versionadas. `20260518*`: libro mayor y datos maestros. `20260519*`: detalle proyecto y patrimonio. `20260520*`: vencimientos, cashflow, sumas y saldos, CAPEX activos. `20260521*`: módulo contabilidad completo (movimientos, facturas, asientos, plan cuentas, reglas, reconciliación, OCR workflow). `20260522*`: ficha legal de sociedades (domicilio, email, teléfono, logo_url) + tabla `cuentas_bancarias_sociedad` + campos de pago en `facturas_emitidas`. `20260525*`: módulo presupuestos (4 tablas + FK en facturas_recibidas). `20260526*`: correcciones ciclo de vida factura↔pago (FK bidireccional, default correcto en `presupuesto_pago_id`). `20260601*`: añade tipo `pignorado` al CHECK de `vencimientos`, inserta 3 tramos fondos pignorados Santander. `20260602*`: añade columna `es_entrada` (bool, default false) a `vencimientos`, marca pignorados como entradas. `20260604*`: (1) limpia columna `sociedad_id_ref` duplicada en vencimientos, añade `recurrencia` a `presupuesto_partidas`; (2) reconstruye `compromisos_tesoreria` con 4 bugs corregidos — columna de sociedad en vencimientos, derivación COALESCE desde proyecto, dirección `es_entrada`, eliminación del filtro de fecha pasada. Añade campos de trazabilidad: `es_entrada`, `estado`, `fuente`, IDs de origen. `20260605*`: (0) tabla `vencimiento_sociedades` con RLS + índices; (1) datos de distribución por sociedad de todos los vencimientos existentes; (2) vista `cashflow_consolidado` unificando flujos + vencimientos distribuidos por porcentaje; (3) reconstrucción de `flujos_proyecto_consolidados` con COALESCE sociedad, estados `estimado/confirmado/facturado`, exclusión de `sin_fecha`; (4) columna `categoria` en `presupuestos`, `factura_emitida_id` en `presupuesto_pagos`. Aplicadas vía `supabase db query --linked` (CLI v2.103+ conectado al proyecto remoto — no requiere PAT, usa sesión del CLI). |
 | `supabase/functions/` | Edge Functions (TypeScript, Deno runtime). `procesar-factura`: OCR de facturas PDF/imagen con Claude Vision → crea `borrador_ocr` en BD. |
 | `integrations/` | MCPs, conectores externos (Gmail, Drive, etc.) — pendiente. |
 
@@ -294,11 +306,11 @@ Guille abre Antigravity en la carpeta del proyecto
 | `apps/modules/financiero` | ✅ Completo | 5 vistas, modo privado, recharts, governance docs |
 | `apps/modules/proyectos` | ✅ Completo | Dashboard + detalle por proyecto, governance docs |
 | `apps/modules/contabilidad` | ✅ Completo | OCR, workflow facturas, movimientos, diario, reconciliación, facturas emitidas (PDF A4), mis empresas, vincular factura↔partida con ciclo de vida acoplado, PGC completo (~220 cuentas) |
-| `apps/modules/presupuestos` | ✅ Completo | Dashboard, calendario pagos, mis presupuestos (jerarquía + accordeón vincular), nuevo presupuesto. Pagos 100% generados desde facturas. |
+| `apps/modules/presupuestos` | ✅ Completo | Dashboard, calendario pagos, mis presupuestos (jerarquía + recurrencia + vincular), nuevo presupuesto. Presupuesto de ingresos separado del de gastos. Pagos generados desde facturas o por recurrencia automática. |
 | `services/supabase/functions/procesar-factura` | ✅ Desplegado | Claude Vision OCR → borrador BD |
 | Autenticación | ✅ Completo | Supabase Auth: middleware + login + route group (app) + window.alsariToken bridge para módulos Vite |
 | Supabase: schema contabilidad | ✅ Aplicado | 12 tablas, RLS, seed reglas categorización, ficha legal sociedades, cuentas bancarias |
-| Supabase: schema financiero | ✅ Aplicado | kpis, proyectos, sumas_saldos, vencimientos, patrimonio |
+| Supabase: schema financiero | ✅ Aplicado | kpis, proyectos, sumas_saldos, vencimientos, patrimonio, vencimiento_sociedades, cashflow_consolidado |
 | CI/CD | ✅ Configurado | Workflow `.github/workflows/ci.yml` listo |
 | Deploy a producción | ❌ No iniciado | Vercel pendiente de configurar |
 
