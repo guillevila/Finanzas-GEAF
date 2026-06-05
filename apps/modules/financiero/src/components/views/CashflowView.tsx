@@ -469,7 +469,7 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
                             {f.concepto ?? `Flujo ${f.proyecto_id_ref}`}
                           </p>
                           {f.sociedad_id_ref && (
-                            <p className="text-[10px] text-zinc-600">{f.sociedad_id_ref}</p>
+                            <p className="text-[10px] text-zinc-600">{socNombre(f.sociedad_id_ref)}</p>
                           )}
                         </div>
 
