@@ -41,9 +41,10 @@ async function req<T>(path: string): Promise<T> {
 }
 
 export type FiltrosFlujoHolding = {
-  sociedadId?: string;
-  desde?: string;      // ISO date YYYY-MM-DD
-  hasta?: string;      // ISO date YYYY-MM-DD
+  sociedadId?:  string;          // una sola sociedad (legacy)
+  sociedadIds?: string[];        // varias sociedades — usa in.()
+  desde?: string;
+  hasta?: string;
   soloReales?: boolean;
   soloPendientes?: boolean;
   limit?: number;
@@ -53,29 +54,36 @@ export async function getFlujosHolding(
   filtros: FiltrosFlujoHolding = {}
 ): Promise<FlujoHolding[]> {
   const params = new URLSearchParams();
-  params.set('order', 'fecha.desc');
-  params.set('limit', String(filtros.limit ?? 1000));
+  params.set('order', 'fecha.asc');
+  params.set('limit', String(filtros.limit ?? 1500));
 
-  if (filtros.sociedadId) {
-    params.set('sociedad_id_ref', `eq.${filtros.sociedadId}`);
+  const ids = filtros.sociedadIds?.length
+    ? filtros.sociedadIds
+    : filtros.sociedadId
+      ? [filtros.sociedadId]
+      : [];
+
+  if (ids.length === 1) {
+    params.set('sociedad_id_ref', `eq.${ids[0]}`);
+  } else if (ids.length > 1) {
+    params.set('sociedad_id_ref', `in.(${ids.join(',')})`);
   }
-  if (filtros.desde) {
-    params.set('fecha', `gte.${filtros.desde}`);
-  }
-  if (filtros.hasta) {
-    // Para 'hasta' usamos AND lógico — PostgREST necesita dos params distintos
-    // Supabase REST no permite dos filtros sobre el mismo campo en URLSearchParams,
-    // usamos el header Range o simplemente filtramos en cliente
-  }
-  if (filtros.soloReales)    params.set('es_real',    'eq.true');
-  if (filtros.soloPendientes) params.set('es_real',   'eq.false');
+
+  if (filtros.desde) params.set('fecha', `gte.${filtros.desde}`);
+  if (filtros.soloReales)     params.set('es_real', 'eq.true');
+  if (filtros.soloPendientes) params.set('es_real', 'eq.false');
 
   const rows = await req<FlujoHolding[]>(`cashflow_consolidado?${params.toString()}`);
 
-  // Filtro de 'hasta' en cliente (PostgREST no permite dos filtros gte/lte sobre
-  // el mismo campo en el mismo request sin usar AND explícito)
-  if (filtros.hasta) {
-    return rows.filter(r => r.fecha <= filtros.hasta!);
-  }
-  return rows;
+  // Filtro 'hasta' en cliente (PostgREST no permite gte+lte sobre el mismo campo
+  // en una sola request sin RPC)
+  return filtros.hasta ? rows.filter(r => r.fecha <= filtros.hasta!) : rows;
+}
+
+// ── Fetch de sociedades disponibles para el selector ─────────────────────────
+
+export type SociedadOpcion = { id_ref: string; nombre: string };
+
+export async function getSociedadesCashflow(): Promise<SociedadOpcion[]> {
+  return req<SociedadOpcion[]>('sociedades?select=id_ref,nombre&order=nombre.asc');
 }

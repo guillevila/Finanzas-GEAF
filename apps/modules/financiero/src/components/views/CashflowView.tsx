@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { formatCurrency } from '@alsari/utils';
 import type { DashboardData, SocietyOption } from '@alsari/types';
 import {
   TrendingUp, TrendingDown, Minus, RefreshCw, AlertTriangle,
-  CheckCircle2, Clock, Calendar,
+  CheckCircle2, Clock, Calendar, Building2, ChevronDown, X,
 } from 'lucide-react';
-import { getFlujosHolding, type FlujoHolding } from '../../lib/cashflowHoldingApi';
+import { getFlujosHolding, getSociedadesCashflow, type FlujoHolding, type SociedadOpcion } from '../../lib/cashflowHoldingApi';
 
 // ── Capas de flujo ─────────────────────────────────────────────────────────────
 
@@ -80,18 +80,49 @@ type Props = {
 };
 
 export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
-  const [flujos, setFlujos]     = useState<FlujoHolding[]>([]);
-  const [loading, setLoading]   = useState(true);
-  const [error, setError]       = useState<string | null>(null);
-  const [filtro, setFiltro]     = useState<FiltroVista>('todos');
-  const [horizonte, setHorizonte] = useState<Horizonte>('6m');
+  const [flujos, setFlujos]         = useState<FlujoHolding[]>([]);
+  const [loading, setLoading]       = useState(true);
+  const [error, setError]           = useState<string | null>(null);
+  const [filtro, setFiltro]         = useState<FiltroVista>('todos');
+  const [horizonte, setHorizonte]   = useState<Horizonte>('6m');
+  const [sociedades, setSociedades] = useState<SociedadOpcion[]>([]);
+  const [selSocs, setSelSocs]       = useState<string[]>(
+    selectedSociety.idRef ? [selectedSociety.idRef] : [],
+  );
+  const [dropOpen, setDropOpen]     = useState(false);
+  const dropRef                     = useRef<HTMLDivElement>(null);
+
+  // Cerrar dropdown al clicar fuera
+  useEffect(() => {
+    function onOutside(e: MouseEvent) {
+      if (dropRef.current && !dropRef.current.contains(e.target as Node)) {
+        setDropOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
+
+  // Cargar lista de sociedades disponibles
+  useEffect(() => {
+    getSociedadesCashflow().then(setSociedades).catch(() => {});
+  }, []);
+
+  // Sincronizar con el selector global cuando cambia
+  useEffect(() => {
+    if (selectedSociety.idRef) {
+      setSelSocs([selectedSociety.idRef]);
+    } else {
+      setSelSocs([]);
+    }
+  }, [selectedSociety.idRef]);
 
   const load = async () => {
     setLoading(true); setError(null);
     try {
       const { desde, hasta } = horizonDates(horizonte);
       const rows = await getFlujosHolding({
-        ...(selectedSociety.idRef ? { sociedadId: selectedSociety.idRef } : {}),
+        ...(selSocs.length > 0 ? { sociedadIds: selSocs } : {}),
         ...(horizonte !== 'todo' ? { desde, hasta } : {}),
       });
       setFlujos(rows);
@@ -103,7 +134,17 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
   };
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void load(); }, [selectedSociety.idRef, horizonte]);
+  useEffect(() => { void load(); }, [selSocs.join(','), horizonte]);
+
+  function toggleSoc(id: string) {
+    setSelSocs(prev =>
+      prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id],
+    );
+  }
+
+  function socNombre(id: string) {
+    return sociedades.find(s => s.id_ref === id)?.nombre ?? id;
+  }
 
   // ── KPIs de posición actual (CF Worker) ────────────────────────────────────
   const finSoc = useMemo(() => {
@@ -162,17 +203,90 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
     <div className="space-y-8">
 
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-            <TrendingUp className="text-violet-400" size={22} />
-            Cashflow · {selectedSociety.nombre}
-          </h2>
-          <p className="text-xs text-zinc-500 mt-1">
-            Flujos reales consolidados — facturas, presupuestos y registros manuales
-          </p>
+          <div>
+            <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+              <TrendingUp className="text-violet-400" size={22} />
+              Cashflow
+            </h2>
+            <p className="text-xs text-zinc-500 mt-1">
+              Facturas · presupuestos · vencimientos — distribuidos por sociedad
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Desplegable multi-sociedad */}
+          <div className="relative" ref={dropRef}>
+            <button
+              onClick={() => setDropOpen(v => !v)}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-sm text-zinc-200 hover:border-white/20 transition-all min-w-[180px]"
+            >
+              <Building2 size={13} className="text-blue-400 shrink-0" />
+              <span className="flex-1 text-left truncate text-xs font-semibold">
+                {selSocs.length === 0
+                  ? 'Todas las sociedades'
+                  : selSocs.length === 1
+                    ? socNombre(selSocs[0]!)
+                    : `${selSocs.length} sociedades`
+                }
+              </span>
+              <ChevronDown size={12} className={`text-zinc-500 transition-transform ${dropOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {dropOpen && (
+              <div className="absolute top-full mt-1 left-0 z-50 w-64 bg-zinc-900 border border-white/10 rounded-xl shadow-xl overflow-hidden">
+                {/* Todas */}
+                <button
+                  onClick={() => { setSelSocs([]); setDropOpen(false); }}
+                  className={`w-full flex items-center gap-2 px-4 py-2.5 text-sm text-left transition-colors hover:bg-white/[0.04] ${
+                    selSocs.length === 0 ? 'text-blue-300 font-bold' : 'text-zinc-400'
+                  }`}
+                >
+                  <span className={`w-3.5 h-3.5 rounded border shrink-0 flex items-center justify-center ${
+                    selSocs.length === 0 ? 'bg-blue-500 border-blue-500' : 'border-zinc-600'
+                  }`}>
+                    {selSocs.length === 0 && <span className="w-1.5 h-1.5 rounded-sm bg-white" />}
+                  </span>
+                  Todas las sociedades
+                </button>
+                <div className="h-px bg-white/[0.06]" />
+                <div className="max-h-64 overflow-y-auto">
+                  {sociedades.map(s => {
+                    const sel = selSocs.includes(s.id_ref);
+                    return (
+                      <button
+                        key={s.id_ref}
+                        onClick={() => toggleSoc(s.id_ref)}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-left transition-colors hover:bg-white/[0.04]"
+                      >
+                        <span className={`w-3.5 h-3.5 rounded border shrink-0 flex items-center justify-center transition-colors ${
+                          sel ? 'bg-blue-500 border-blue-500' : 'border-zinc-600'
+                        }`}>
+                          {sel && <span className="w-1.5 h-1.5 rounded-sm bg-white" />}
+                        </span>
+                        <span className={`truncate ${sel ? 'text-white font-semibold' : 'text-zinc-400'}`}>
+                          {s.nombre}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {selSocs.length > 0 && (
+                  <>
+                    <div className="h-px bg-white/[0.06]" />
+                    <button
+                      onClick={() => setSelSocs([])}
+                      className="w-full flex items-center gap-1.5 px-4 py-2 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+                    >
+                      <X size={10} /> Limpiar selección
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Selector horizonte */}
           <div className="flex gap-0.5 p-0.5 bg-zinc-900 border border-white/10 rounded-xl">
             {(Object.keys(HORIZONTE_LABELS) as Horizonte[]).map(h => (
