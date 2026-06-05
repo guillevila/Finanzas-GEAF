@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { formatCurrency } from '@alsari/utils';
-import { Calendar, AlertTriangle, Clock, CheckCircle2, RefreshCw, Plus, X, ChevronDown, List, LayoutGrid, ArrowUp, ArrowDown } from 'lucide-react';
+import { Calendar, AlertTriangle, Clock, CheckCircle2, RefreshCw, Plus, X, ChevronDown, List, LayoutGrid, ArrowUp, ArrowDown, Pencil } from 'lucide-react';
 import {
   getVencimientos, insertVencimiento, updateVencimiento, deleteVencimiento,
 } from '../../lib/vencimientosImport';
@@ -58,13 +58,14 @@ function fmtMonth(yyyymm: string) {
 
 function CalendarioVencimientos({
   items, isPrivateMode, sociedadOptions,
-  onToggleEstado, onDelete,
+  onToggleEstado, onDelete, onEdit,
 }: {
   items: Vencimiento[];
   isPrivateMode: boolean;
   sociedadOptions: { id: string; nombre: string }[];
   onToggleEstado: (item: Vencimiento) => void;
   onDelete: (id: string) => void;
+  onEdit: (item: Vencimiento) => void;
 }) {
   const activos = items.filter(i => i.estado !== 'gestionado');
 
@@ -222,6 +223,11 @@ function CalendarioVencimientos({
                                 </span>
                               )}
                               <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity">
+                                <button onClick={() => onEdit(v)}
+                                  className="p-1 rounded text-zinc-600 hover:text-amber-400 transition-colors"
+                                  title="Editar">
+                                  <Pencil size={11} />
+                                </button>
                                 <button onClick={() => onToggleEstado(v)}
                                   className="p-1 rounded text-zinc-600 hover:text-emerald-400 transition-colors">
                                   <CheckCircle2 size={11} />
@@ -257,11 +263,24 @@ const EMPTY_FORM: VencimientoInput = {
   estado: 'pendiente', recurrencia: null, es_entrada: false,
 };
 
+function formIsValid(form: VencimientoInput): boolean {
+  return !!(form.titulo && form.fecha_vencimiento && form.sociedad_id);
+}
+
+function vencimientoToInput(v: Vencimiento): VencimientoInput {
+  return {
+    titulo: v.titulo, tipo: v.tipo, fecha_vencimiento: v.fecha_vencimiento,
+    importe: v.importe, sociedad_id: v.sociedad_id, notas: v.notas,
+    estado: v.estado, recurrencia: v.recurrencia, es_entrada: v.es_entrada,
+  };
+}
+
 export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
   const [items, setItems] = useState<Vencimiento[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<VencimientoInput>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [filterTipo, setFilterTipo] = useState<TipoVencimiento | 'todos'>('todos');
@@ -289,12 +308,30 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
     return isPrivateMode ? '••••' : formatCurrency(n);
   };
 
+  function handleEdit(item: Vencimiento) {
+    setEditingId(item.id);
+    setForm(vencimientoToInput(item));
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handleCancelForm() {
+    setShowForm(false);
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+  }
+
   const handleSave = async () => {
-    if (!form.titulo || !form.fecha_vencimiento) return;
+    if (!formIsValid(form)) return;
     setSaving(true);
     try {
-      await insertVencimiento(form);
+      if (editingId) {
+        await updateVencimiento(editingId, form);
+      } else {
+        await insertVencimiento(form);
+      }
       setForm(EMPTY_FORM);
+      setEditingId(null);
       setShowForm(false);
       void load();
     } finally { setSaving(false); }
@@ -346,7 +383,10 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
           <button onClick={() => { void load(); }} className="p-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
-          <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600/20 border border-amber-500/30 text-amber-300 text-xs font-bold hover:bg-amber-600/30 transition-all">
+          <button
+            onClick={() => { setEditingId(null); setForm(EMPTY_FORM); setShowForm(!showForm); }}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600/20 border border-amber-500/30 text-amber-300 text-xs font-bold hover:bg-amber-600/30 transition-all"
+          >
             <Plus size={13} /> Añadir
           </button>
         </div>
@@ -356,8 +396,10 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
       {showForm && (
         <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.03] p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-black text-amber-300 uppercase tracking-widest">Nuevo Vencimiento</p>
-            <button onClick={() => setShowForm(false)} className="text-zinc-600 hover:text-zinc-400"><X size={16} /></button>
+            <p className="text-sm font-black text-amber-300 uppercase tracking-widest">
+              {editingId ? 'Editar Vencimiento' : 'Nuevo Vencimiento'}
+            </p>
+            <button onClick={handleCancelForm} className="text-zinc-600 hover:text-zinc-400"><X size={16} /></button>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
@@ -411,15 +453,24 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                 className="w-full mt-1.5 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50" />
             </div>
             <div>
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Sociedad (opcional)</label>
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">
+                Sociedad <span className="text-red-400">*</span>
+              </label>
               <div className="relative mt-1.5">
                 <select value={form.sociedad_id ?? ''} onChange={e => setForm(f => ({ ...f, sociedad_id: e.target.value || null }))}
-                  className="w-full appearance-none bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 pr-8">
-                  <option value="">Sin sociedad asignada</option>
+                  className={`w-full appearance-none bg-zinc-900 border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 pr-8 ${
+                    !form.sociedad_id ? 'border-amber-500/40' : 'border-white/10'
+                  }`}>
+                  <option value="">— Selecciona una sociedad —</option>
                   {sociedadOptions.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
                 </select>
                 <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
               </div>
+              {!form.sociedad_id && (
+                <p className="text-[10px] text-amber-500/80 mt-1">
+                  Obligatorio para tesorería por sociedad
+                </p>
+              )}
             </div>
             <div>
               <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Recurrencia (opcional)</label>
@@ -441,10 +492,10 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
             </div>
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 text-sm font-bold hover:border-white/20 transition-all">Cancelar</button>
-            <button onClick={() => { void handleSave(); }} disabled={saving || !form.titulo || !form.fecha_vencimiento}
+            <button onClick={handleCancelForm} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 text-sm font-bold hover:border-white/20 transition-all">Cancelar</button>
+            <button onClick={() => { void handleSave(); }} disabled={saving || !formIsValid(form)}
               className="px-6 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold hover:bg-amber-500 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
-              {saving ? 'Guardando...' : 'Guardar'}
+              {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Guardar'}
             </button>
           </div>
         </div>
@@ -471,6 +522,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
             sociedadOptions={sociedadOptions}
             onToggleEstado={item => { void handleToggleEstado(item); }}
             onDelete={id => { void handleDelete(id); }}
+            onEdit={handleEdit}
           />
         )
       )}
@@ -537,6 +589,11 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                       </p>
                     )}
                     <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                      <button onClick={() => handleEdit(item)}
+                        className="p-1.5 rounded-lg bg-zinc-800 text-zinc-500 hover:text-amber-400 transition-all"
+                        title="Editar">
+                        <Pencil size={13} />
+                      </button>
                       <button onClick={() => { void handleToggleEstado(item); }}
                         className={`p-1.5 rounded-lg transition-all ${item.estado === 'gestionado' ? 'text-zinc-500 hover:text-amber-400 bg-zinc-800' : 'text-zinc-500 hover:text-emerald-400 bg-zinc-800'}`}>
                         {item.estado === 'gestionado' ? <Clock size={13} /> : <CheckCircle2 size={13} />}
