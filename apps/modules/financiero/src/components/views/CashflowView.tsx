@@ -167,12 +167,16 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
 
   // ── KPIs de flujos ─────────────────────────────────────────────────────────
   const kpis = useMemo(() => {
-    const reales      = flujos.filter(f => f.es_real);
-    const pendientes  = flujos.filter(f => !f.es_real && f.importe < 0);
-    const entradas    = reales.filter(f => f.importe > 0).reduce((s, f) => s + f.importe, 0);
-    const salidas     = reales.filter(f => f.importe < 0).reduce((s, f) => s + Math.abs(f.importe), 0);
-    const comprometido = pendientes.reduce((s, f) => s + Math.abs(f.importe), 0);
-    return { entradas, salidas, neto: entradas - salidas, comprometido };
+    const reales    = flujos.filter(f => f.es_real);
+    const previstos = flujos.filter(f => !f.es_real);
+    const entradasReal   = reales.filter(f => f.importe > 0).reduce((s, f) => s + f.importe, 0);
+    const salidasReal    = reales.filter(f => f.importe < 0).reduce((s, f) => s + Math.abs(f.importe), 0);
+    const entradasPrev   = previstos.filter(f => f.importe > 0).reduce((s, f) => s + f.importe, 0);
+    const salidasPrev    = previstos.filter(f => f.importe < 0).reduce((s, f) => s + Math.abs(f.importe), 0);
+    return {
+      entradasReal, salidasReal, netoReal: entradasReal - salidasReal,
+      entradasPrev, salidasPrev, netoTotal: entradasReal - salidasReal + entradasPrev - salidasPrev,
+    };
   }, [flujos]);
 
   // ── Agrupar por mes (orden cronológico: pasado→futuro) ────────────────────
@@ -340,40 +344,67 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
         </div>
       )}
 
-      {/* KPIs de flujos reales */}
+      {/* KPIs de flujos */}
       {!loading && flujos.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Flujos registrados en la app</p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-1">
-                <TrendingUp size={12} className="text-emerald-400" />
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Entradas reales</p>
+        <div className="space-y-3">
+          {/* Fila 1: Reales (confirmados) */}
+          <div>
+            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-2">Reales · confirmados</p>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.03] p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingUp size={11} className="text-emerald-400" />
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Entradas cobradas</p>
+                </div>
+                <p className="text-xl font-black text-emerald-400">{fmt(kpis.entradasReal, isPrivateMode)}</p>
               </div>
-              <p className="text-xl font-black text-emerald-400">{fmt(kpis.entradas, isPrivateMode)}</p>
+              <div className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.03] p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingDown size={11} className="text-rose-400" />
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Salidas pagadas</p>
+                </div>
+                <p className="text-xl font-black text-rose-400">{fmt(kpis.salidasReal, isPrivateMode)}</p>
+              </div>
+              <div className={`rounded-2xl border p-4 ${kpis.netoReal >= 0 ? 'border-blue-500/15 bg-blue-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'}`}>
+                <div className="flex items-center gap-2 mb-1">
+                  <Minus size={11} className={kpis.netoReal >= 0 ? 'text-blue-400' : 'text-rose-400'} />
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Neto real</p>
+                </div>
+                <p className={`text-xl font-black ${kpis.netoReal >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>
+                  {kpis.netoReal >= 0 ? '+' : ''}{fmt(kpis.netoReal, isPrivateMode)}
+                </p>
+              </div>
             </div>
-            <div className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-1">
-                <TrendingDown size={12} className="text-rose-400" />
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Salidas reales</p>
+          </div>
+
+          {/* Fila 2: Previstos (pendientes) */}
+          <div>
+            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-2">Previstos · pendientes</p>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-emerald-500/10 bg-emerald-500/[0.02] p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingUp size={11} className="text-emerald-600" />
+                  <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Por cobrar</p>
+                </div>
+                <p className="text-xl font-black text-emerald-600">{fmt(kpis.entradasPrev, isPrivateMode)}</p>
               </div>
-              <p className="text-xl font-black text-rose-400">{fmt(kpis.salidas, isPrivateMode)}</p>
-            </div>
-            <div className={`rounded-2xl border p-5 ${kpis.neto >= 0 ? 'border-blue-500/15 bg-blue-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'}`}>
-              <div className="flex items-center gap-2 mb-1">
-                <Minus size={12} className={kpis.neto >= 0 ? 'text-blue-400' : 'text-rose-400'} />
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Neto real</p>
+              <div className="rounded-2xl border border-rose-500/10 bg-rose-500/[0.02] p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingDown size={11} className="text-rose-600" />
+                  <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Por pagar</p>
+                </div>
+                <p className="text-xl font-black text-rose-600">{fmt(kpis.salidasPrev, isPrivateMode)}</p>
               </div>
-              <p className={`text-xl font-black ${kpis.neto >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>
-                {fmt(kpis.neto, isPrivateMode)}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-amber-500/15 bg-amber-500/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-1">
-                <Clock size={12} className="text-amber-400" />
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Comprometido pendiente</p>
+              <div className={`rounded-2xl border p-4 ${kpis.netoTotal >= 0 ? 'border-violet-500/15 bg-violet-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'}`}>
+                <div className="flex items-center gap-2 mb-1">
+                  <Clock size={11} className={kpis.netoTotal >= 0 ? 'text-violet-400' : 'text-rose-400'} />
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Saldo neto total</p>
+                </div>
+                <p className={`text-xl font-black ${kpis.netoTotal >= 0 ? 'text-violet-400' : 'text-rose-400'}`}>
+                  {kpis.netoTotal >= 0 ? '+' : ''}{fmt(kpis.netoTotal, isPrivateMode)}
+                </p>
+                <p className="text-[9px] text-zinc-600 mt-0.5">real + previsto</p>
               </div>
-              <p className="text-xl font-black text-amber-400">{fmt(kpis.comprometido, isPrivateMode)}</p>
             </div>
           </div>
         </div>
