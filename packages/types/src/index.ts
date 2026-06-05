@@ -62,6 +62,7 @@ export type {
 export type {
   PresupuestoEstado,
   PresupuestoTipo,
+  PresupuestoCategoria,
   PagoEstado,
   PagoTipoFlujo,
   Presupuesto,

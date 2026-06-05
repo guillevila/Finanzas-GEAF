@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
 import type {
   Presupuesto, PresupuestoCapitulo, PresupuestoPartida, PresupuestoPago,
-  PresupuestoEstado, PresupuestoTipo, PagoEstado, PagoTipoFlujo, RecurrenciaPartida,
+  PresupuestoEstado, PresupuestoTipo, PresupuestoCategoria,
+  PagoEstado, PagoTipoFlujo, RecurrenciaPartida,
 } from '@alsari/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
@@ -84,6 +85,7 @@ export async function getPresupuesto(id: string): Promise<Presupuesto> {
 export async function createPresupuesto(data: {
   nombre: string;
   tipo: PresupuestoTipo;
+  categoria?: PresupuestoCategoria;
   proyecto_id_ref?: string;
   proyecto_nombre?: string;
   sociedad_id_ref?: string;
@@ -91,7 +93,11 @@ export async function createPresupuesto(data: {
   fecha_fin?: string;
   notas?: string;
 }): Promise<Presupuesto> {
-  return post<Presupuesto>('presupuestos', { ...data, estado: 'borrador' as PresupuestoEstado });
+  return post<Presupuesto>('presupuestos', {
+    ...data,
+    categoria: data.categoria ?? 'gasto',
+    estado: 'borrador' as PresupuestoEstado,
+  });
 }
 
 export async function updatePresupuesto(id: string, data: Partial<Pick<
@@ -193,8 +199,10 @@ export async function createPartida(data: {
   recurrencia?: RecurrenciaPartida;
   fecha_inicio_recurrencia?: string;
   fecha_fin_recurrencia?: string;
+  tipo_flujo_recurrencia?: PagoTipoFlujo;
 }): Promise<PresupuestoPartida> {
-  const partida = await post<PresupuestoPartida>('presupuesto_partidas', data);
+  const { tipo_flujo_recurrencia, ...partidaData } = data;
+  const partida = await post<PresupuestoPartida>('presupuesto_partidas', partidaData);
 
   // Si es recurrente, generar los pagos automáticamente
   if (data.recurrencia && data.fecha_inicio_recurrencia && data.fecha_fin_recurrencia) {
@@ -215,7 +223,7 @@ export async function createPartida(data: {
             importe: importePorPeriodo,
             tipo_iva: (data.tipo_iva as 0 | 4 | 10 | 21) ?? 0,
             fecha_prevista: fecha,
-            tipo_flujo: 'gasto',
+            tipo_flujo: tipo_flujo_recurrencia ?? 'gasto',
             descripcion: `${data.descripcion} (${formatMesAnio(fecha)})`,
           })
         )
@@ -251,7 +259,8 @@ function formatMesAnio(iso: string): string {
 
 export async function updatePartida(id: string, data: Partial<Pick<
   PresupuestoPartida,
-  'descripcion' | 'importe_presupuestado' | 'tipo_iva' | 'codigo' | 'proveedor_esperado' | 'notas'
+  'descripcion' | 'importe_presupuestado' | 'tipo_iva' | 'codigo' | 'proveedor_esperado' | 'notas' |
+  'recurrencia' | 'fecha_inicio_recurrencia' | 'fecha_fin_recurrencia'
 >>): Promise<void> {
   await req('PATCH', `presupuesto_partidas?id=eq.${id}`, { ...data, updated_at: new Date().toISOString() });
 }
@@ -296,7 +305,8 @@ export async function createPago(data: {
 
 export async function updatePago(id: string, data: Partial<Pick<
   PresupuestoPago,
-  'descripcion' | 'importe' | 'tipo_iva' | 'fecha_prevista' | 'estado' | 'tipo_flujo' | 'factura_recibida_id' | 'notas'
+  'descripcion' | 'importe' | 'tipo_iva' | 'fecha_prevista' | 'estado' | 'tipo_flujo' |
+  'factura_recibida_id' | 'factura_emitida_id' | 'notas'
 >>): Promise<void> {
   await req('PATCH', `presupuesto_pagos?id=eq.${id}`, data);
 }
