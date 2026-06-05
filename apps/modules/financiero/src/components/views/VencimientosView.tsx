@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { formatCurrency } from '@alsari/utils';
 import { Calendar, AlertTriangle, Clock, CheckCircle2, RefreshCw, Plus, X, ChevronDown, List, LayoutGrid, ArrowUp, ArrowDown, Pencil, Building2 } from 'lucide-react';
 import {
@@ -306,6 +306,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
   const [saving, setSaving] = useState(false);
   const [filterTipo, setFilterTipo] = useState<TipoVencimiento | 'todos'>('todos');
   const [vista, setVista] = useState<'lista' | 'calendario'>('calendario');
+  const formRef = useRef<HTMLDivElement>(null);
 
   const load = async () => {
     setLoading(true); setError(null);
@@ -340,20 +341,20 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
   async function handleEdit(item: Vencimiento) {
     setEditingId(item.id);
     setForm(vencimientoToInput(item));
-    try {
-      const socs = socMap.get(item.id) ?? await getVencimientoSociedades(item.id);
-      setSocPcts(
-        socs.length > 0
-          ? socs.map(s => ({ sociedad_id: s.sociedad_id, porcentaje: Number(s.porcentaje) }))
-          : item.sociedad_id
-            ? [{ sociedad_id: item.sociedad_id, porcentaje: 100 }]
-            : [],
-      );
-    } catch {
-      setSocPcts(item.sociedad_id ? [{ sociedad_id: item.sociedad_id, porcentaje: 100 }] : []);
-    }
+    // Abre el formulario inmediatamente con fallback; las sociedades llegan después
+    setSocPcts(item.sociedad_id ? [{ sociedad_id: item.sociedad_id, porcentaje: 100 }] : []);
     setShowForm(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Scroll al formulario una vez que React lo haya pintado
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    // Carga las sociedades reales en paralelo y actualiza
+    try {
+      const socs = socMap.get(item.id)?.length
+        ? socMap.get(item.id)!
+        : await getVencimientoSociedades(item.id);
+      if (socs.length > 0) {
+        setSocPcts(socs.map(s => ({ sociedad_id: s.sociedad_id, porcentaje: Number(s.porcentaje) })));
+      }
+    } catch { /* fallback ya puesto arriba */ }
   }
 
   function handleCancelForm() {
@@ -446,7 +447,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
 
       {/* Add form */}
       {showForm && (
-        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.03] p-6 space-y-4">
+        <div ref={formRef} className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.03] p-6 space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm font-black text-amber-300 uppercase tracking-widest">
               {editingId ? 'Editar Vencimiento' : 'Nuevo Vencimiento'}
