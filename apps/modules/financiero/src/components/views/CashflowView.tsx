@@ -28,12 +28,14 @@ const FUENTE_LABEL: Record<string, string> = {
   factura_recibida: 'Factura',
   presupuesto_pago: 'Presupuesto',
   flujo_manual:     'Manual',
+  vencimiento:      'Vencimiento',
 };
 
 const FUENTE_COLOR: Record<string, string> = {
   factura_recibida: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
   presupuesto_pago: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
   flujo_manual:     'bg-zinc-800 text-zinc-500 border-white/10',
+  vencimiento:      'bg-teal-500/10 text-teal-400 border-teal-500/20',
 };
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -51,6 +53,25 @@ function fmtMonth(yyyymm: string) {
 // ── Componente principal ───────────────────────────────────────────────────────
 
 type FiltroVista = 'todos' | 'real' | 'pendiente';
+type Horizonte   = '3m' | '6m' | '12m' | 'todo';
+
+const HORIZONTE_LABELS: Record<Horizonte, string> = {
+  '3m': '3 meses', '6m': '6 meses', '12m': '12 meses', 'todo': 'Todo',
+};
+
+function horizonDates(h: Horizonte): { desde: string; hasta: string } {
+  const hoy   = new Date();
+  const desde = new Date(hoy); desde.setMonth(hoy.getMonth() - 1);
+  const hasta = new Date(hoy);
+  if (h === '3m')  hasta.setMonth(hoy.getMonth() + 3);
+  if (h === '6m')  hasta.setMonth(hoy.getMonth() + 6);
+  if (h === '12m') hasta.setMonth(hoy.getMonth() + 12);
+  if (h === 'todo') hasta.setFullYear(hoy.getFullYear() + 10);
+  return {
+    desde: desde.toISOString().slice(0, 10),
+    hasta: hasta.toISOString().slice(0, 10),
+  };
+}
 
 type Props = {
   data: DashboardData;
@@ -63,14 +84,17 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState<string | null>(null);
   const [filtro, setFiltro]     = useState<FiltroVista>('todos');
+  const [horizonte, setHorizonte] = useState<Horizonte>('6m');
 
   const load = async () => {
     setLoading(true); setError(null);
     try {
-      const data = await getFlujosHolding({
+      const { desde, hasta } = horizonDates(horizonte);
+      const rows = await getFlujosHolding({
         ...(selectedSociety.idRef ? { sociedadId: selectedSociety.idRef } : {}),
+        ...(horizonte !== 'todo' ? { desde, hasta } : {}),
       });
-      setFlujos(data);
+      setFlujos(rows);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error cargando flujos');
     } finally {
@@ -79,7 +103,7 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
   };
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void load(); }, [selectedSociety.idRef]);
+  useEffect(() => { void load(); }, [selectedSociety.idRef, horizonte]);
 
   // ── KPIs de posición actual (CF Worker) ────────────────────────────────────
   const finSoc = useMemo(() => {
@@ -111,7 +135,7 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
     return { entradas, salidas, neto: entradas - salidas, comprometido };
   }, [flujos]);
 
-  // ── Agrupar por mes ────────────────────────────────────────────────────────
+  // ── Agrupar por mes (orden cronológico: pasado→futuro) ────────────────────
   const porMes = useMemo(() => {
     const map = new Map<string, FlujoHolding[]>();
     [...flujosFiltrados].forEach(f => {
@@ -119,7 +143,17 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(f);
     });
-    return Array.from(map.entries()).sort(([a], [b]) => b.localeCompare(a));
+    // Ordenar cada mes: más reciente primero dentro del mes
+    map.forEach(items => items.sort((a, b) => b.fecha.localeCompare(a.fecha)));
+    const sorted = Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
+
+    // Calcular saldo acumulado mes a mes
+    let saldo = 0;
+    return sorted.map(([mes, items]) => {
+      const netoMes = items.reduce((s, f) => s + f.importe, 0);
+      saldo += netoMes;
+      return { mes, items, netoMes, saldoAcumulado: saldo };
+    });
   }, [flujosFiltrados]);
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -138,13 +172,29 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
             Flujos reales consolidados — facturas, presupuestos y registros manuales
           </p>
         </div>
-        <button
-          onClick={() => { void load(); }}
-          className="p-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all"
-          title="Recargar"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Selector horizonte */}
+          <div className="flex gap-0.5 p-0.5 bg-zinc-900 border border-white/10 rounded-xl">
+            {(Object.keys(HORIZONTE_LABELS) as Horizonte[]).map(h => (
+              <button
+                key={h}
+                onClick={() => setHorizonte(h)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  horizonte === h ? 'bg-zinc-700 text-white' : 'text-zinc-500 hover:text-zinc-300'
+                }`}
+              >
+                {HORIZONTE_LABELS[h]}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => { void load(); }}
+            className="p-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all"
+            title="Recargar"
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
       </div>
 
       {/* Posición actual (CF Worker — datos bancarios reales) */}
@@ -250,16 +300,31 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
         </div>
       ) : (
         <div className="space-y-4">
-          {porMes.map(([mes, items]) => {
-            const netoMes = items.reduce((s, f) => s + f.importe, 0);
+          {porMes.map(({ mes, items, netoMes, saldoAcumulado }) => {
+            const esFuturo = mes >= new Date().toISOString().slice(0, 7);
             return (
-              <div key={mes} className="rounded-2xl border border-white/[0.06] bg-zinc-900/20 overflow-hidden">
+              <div key={mes} className={`rounded-2xl border overflow-hidden ${
+                esFuturo ? 'border-blue-500/10 bg-blue-500/[0.02]' : 'border-white/[0.06] bg-zinc-900/20'
+              }`}>
                 {/* Cabecera mes */}
-                <div className="flex items-center justify-between px-5 py-3 border-b border-white/[0.05] bg-zinc-900/40">
-                  <p className="text-xs font-black text-white uppercase tracking-widest">{fmtMonth(mes)}</p>
-                  <span className={`text-xs font-black ${netoMes >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {netoMes >= 0 ? '+' : ''}{fmt(netoMes, isPrivateMode)}
-                  </span>
+                <div className={`flex items-center justify-between px-5 py-3 border-b border-white/[0.05] ${
+                  esFuturo ? 'bg-blue-500/[0.04]' : 'bg-zinc-900/40'
+                }`}>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs font-black text-white uppercase tracking-widest">{fmtMonth(mes)}</p>
+                    {esFuturo && <span className="text-[9px] font-black text-blue-400/60 uppercase tracking-widest">Previsto</span>}
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span className={`text-xs font-black ${netoMes >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {netoMes >= 0 ? '+' : ''}{fmt(netoMes, isPrivateMode)}
+                    </span>
+                    <div className="text-right">
+                      <p className="text-[9px] text-zinc-600 uppercase tracking-widest">Saldo acum.</p>
+                      <span className={`text-xs font-black ${saldoAcumulado >= 0 ? 'text-zinc-300' : 'text-red-400'}`}>
+                        {fmt(saldoAcumulado, isPrivateMode)}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Filas */}
