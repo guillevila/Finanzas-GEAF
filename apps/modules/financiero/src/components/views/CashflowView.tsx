@@ -149,15 +149,14 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
   // ── KPIs de posición actual (CF Worker) ────────────────────────────────────
   const finSoc = useMemo(() => {
     if (!data.finanzas_sociedades) return null;
-    if (!selectedSociety.idRef) {
-      const caja  = data.finanzas_sociedades.reduce((s, f) => s + (Number(f['Caja Disponible']) || 0), 0);
-      const deuda = data.finanzas_sociedades.reduce((s, f) => s + (Number(f['Deuda Bancaria'])  || 0), 0);
-      return { caja, deuda };
-    }
-    const f = data.finanzas_sociedades.find(f => f['ID-Ref'] === selectedSociety.idRef);
-    if (!f) return null;
-    return { caja: Number(f['Caja Disponible']) || 0, deuda: Number(f['Deuda Bancaria']) || 0 };
-  }, [data.finanzas_sociedades, selectedSociety]);
+    const base = selSocs.length === 0
+      ? data.finanzas_sociedades
+      : data.finanzas_sociedades.filter(f => selSocs.includes(f['ID-Ref'] as string));
+    if (base.length === 0) return null;
+    const caja  = base.reduce((s, f) => s + (Number(f['Caja Disponible']) || 0), 0);
+    const deuda = base.reduce((s, f) => s + (Number(f['Deuda Bancaria'])  || 0), 0);
+    return { caja, deuda };
+  }, [data.finanzas_sociedades, selSocs]);
 
   // ── Filtro de vista ────────────────────────────────────────────────────────
   const flujosFiltrados = useMemo(() => {
