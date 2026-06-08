@@ -40,8 +40,27 @@ type TitularFilter = 'todos' | string; // string = persona.id o 'sociedades'
 
 // ── Cálculos derivados ────────────────────────────────────────────────────────
 
+// Calcula la deuda ajustada restando los meses transcurridos × cuota mensual
+// desde la fecha de valoración. Si no hay cuota o fecha, devuelve deuda_viva tal cual.
+function deudaAjustada(a: ActivoPatrimonio): number {
+  const base = a.deuda_viva ?? 0;
+  if (!base || !a.cuota_mensual || !a.fecha_valoracion) return base;
+  const meses = Math.floor(
+    (Date.now() - new Date(a.fecha_valoracion).getTime()) / (1000 * 60 * 60 * 24 * 30.44)
+  );
+  if (meses <= 0) return base;
+  return Math.max(0, base - a.cuota_mensual * meses);
+}
+
+function mesesDesdeValoracion(a: ActivoPatrimonio): number {
+  if (!a.fecha_valoracion || !a.cuota_mensual || !(a.deuda_viva ?? 0)) return 0;
+  return Math.max(0, Math.floor(
+    (Date.now() - new Date(a.fecha_valoracion).getTime()) / (1000 * 60 * 60 * 24 * 30.44)
+  ));
+}
+
 function valorNeto(a: ActivoPatrimonio): number {
-  return (a.valor_actual * a.porcentaje_propiedad / 100) - (a.deuda_viva ?? 0);
+  return (a.valor_actual * a.porcentaje_propiedad / 100) - deudaAjustada(a);
 }
 
 function plusvaliaLatente(a: ActivoPatrimonio): number | null {
@@ -385,7 +404,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
   const kpis = useMemo(() => {
     const neto  = activosFiltrados.reduce((s, a) => s + valorNeto(a), 0);
     const bruto = activosFiltrados.reduce((s, a) => s + a.valor_actual * a.porcentaje_propiedad / 100, 0);
-    const deuda = activosFiltrados.reduce((s, a) => s + (a.deuda_viva ?? 0), 0);
+    const deuda = activosFiltrados.reduce((s, a) => s + deudaAjustada(a), 0);
     const apalancamiento = bruto > 0 ? (deuda / bruto) * 100 : null;
 
     const rentaMensualTotal = activosFiltrados.reduce((s, a) => s + (a.renta_mensual ?? 0), 0);
@@ -406,7 +425,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
     const bycat = Object.fromEntries(CATEGORIAS.map(cat => {
       const items = activosFiltrados.filter(a => a.categoria === cat.id);
       const catNeto     = items.reduce((s, a) => s + valorNeto(a), 0);
-      const catDeuda    = items.reduce((s, a) => s + (a.deuda_viva ?? 0), 0);
+      const catDeuda    = items.reduce((s, a) => s + deudaAjustada(a), 0);
       const catRenta    = items.reduce((s, a) => s + (a.renta_mensual ?? 0), 0);
       const catPvItems  = items.map(a => plusvaliaLatente(a)).filter((p): p is number => p != null);
       const catPv       = catPvItems.length > 0 ? catPvItems.reduce((s, p) => s + p, 0) : null;
@@ -684,7 +703,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                               </span>
                             )}
                             {activo.deuda_viva > 0 && !isOpen && (
-                              <span className="text-[9px] font-black text-rose-400/70 shrink-0">· Deuda {v(activo.deuda_viva)}</span>
+                              <span className="text-[9px] font-black text-rose-400/70 shrink-0">· Deuda {v(deudaAjustada(activo))}</span>
                             )}
                           </button>
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -720,10 +739,21 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                                 <Stat label="Capital expuesto" value={v(ce)}
                                   tooltip="Parte del valor actual que corresponde a tu porcentaje de propiedad. Es tu exposición real al activo." />
                               )}
-                              {activo.deuda_viva > 0 && (
-                                <Stat label="Deuda viva" value={v(activo.deuda_viva)} negative
-                                  tooltip="Saldo pendiente de hipoteca o préstamo vinculado a este activo. Se resta del valor bruto para obtener el patrimonio neto." />
-                              )}
+                              {activo.deuda_viva > 0 && (() => {
+                                const dAdj  = deudaAjustada(activo);
+                                const meses = mesesDesdeValoracion(activo);
+                                const ajustado = meses > 0 && dAdj < activo.deuda_viva;
+                                return (
+                                  <Stat
+                                    label={ajustado ? `Deuda viva (−${meses}m)` : 'Deuda viva'}
+                                    value={v(dAdj)}
+                                    negative
+                                    tooltip={ajustado
+                                      ? `Ajustada automáticamente: ${v(activo.deuda_viva)} registrada − ${meses} mes${meses > 1 ? 'es' : ''} × ${v(activo.cuota_mensual ?? 0)}/mes desde ${new Date(activo.fecha_valoracion!).toLocaleDateString('es-ES')}. Edita la ficha para registrar el saldo real.`
+                                      : 'Saldo pendiente de hipoteca o préstamo. Se resta del valor bruto para obtener el patrimonio neto.'}
+                                  />
+                                );
+                              })()}
                               {pv != null && (
                                 <Stat label="Plusvalía latente" value={v(pv)} highlight={pv > 0} negative={pv < 0}
                                   tooltip="Diferencia entre el valor actual y el precio de adquisición. No está realizada — solo se materializa al vender." />
@@ -733,7 +763,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                                   tooltip="Rendimiento sobre el precio de adquisición. Mide cuánto ha ganado o perdido el activo en términos porcentuales desde la compra." />
                               )}
                               {activo.categoria === 'inmobiliario' && activo.deuda_viva > 0 && activo.valor_actual > 0 && (
-                                <Stat label="LTV" value={`${((activo.deuda_viva / activo.valor_actual) * 100).toFixed(1)}%`}
+                                <Stat label="LTV" value={`${((deudaAjustada(activo) / activo.valor_actual) * 100).toFixed(1)}%`}
                                   tooltip="Loan-to-Value: ratio deuda/valor del inmueble. Por encima del 80% el activo está muy apalancado y tiene menos colchón ante bajadas de precio." />
                               )}
                               {rb != null && (
