@@ -4,8 +4,10 @@ import {
   ChevronDown, ChevronRight, Trash2, ArrowRight, GripVertical,
 } from 'lucide-react';
 import {
-  DndContext, closestCenter, PointerSensor, useSensor, useSensors,
-  type DragEndEvent,
+  DndContext, closestCenter, closestCorners,
+  PointerSensor, useSensor, useSensors,
+  useDraggable, useDroppable, DragOverlay,
+  type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import {
   SortableContext, verticalListSortingStrategy,
@@ -135,32 +137,107 @@ function InlineAddForm({ onAdd, onCancel }: {
   );
 }
 
-// ── Columna Kanban ────────────────────────────────────────────────────────────
+// ── Tarjeta arrastrable ───────────────────────────────────────────────────────
 
-function KanbanColumn({ col, tareas, colIdx, onMove, onDelete, onAdd }: {
+function DraggableTaskCard({ tarea, onDelete, ghost = false }: {
+  tarea: ProyectoTarea;
+  onDelete: (id: string) => void;
+  ghost?: boolean;
+}) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: tarea.id });
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const style = transform
+    ? { transform: `translate(${transform.x}px, ${transform.y}px)` }
+    : undefined;
+
+  const overdue  = isOverdue(tarea);
+  const dateStr  = fmtDate(tarea.fecha_limite);
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`group bg-zinc-900/80 border rounded-lg p-2.5 transition-colors select-none ${
+        ghost            ? 'shadow-2xl ring-1 ring-blue-500/40 opacity-95' :
+        isDragging       ? 'opacity-30' :
+        overdue          ? 'border-red-500/30 bg-red-500/5' :
+        'border-white/[0.06] hover:border-white/[0.12]'
+      }`}
+    >
+      {deletingId === tarea.id ? (
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] text-zinc-500 flex-1">¿Eliminar?</span>
+          <button onClick={() => { onDelete(tarea.id); setDeletingId(null); }} className="text-red-400 text-[10px] font-bold">Sí</button>
+          <button onClick={() => setDeletingId(null)} className="text-zinc-600 text-[10px]">No</button>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-start gap-1.5">
+            {/* Grip de arrastre */}
+            <span
+              {...attributes}
+              {...listeners}
+              className="cursor-grab active:cursor-grabbing text-zinc-700 hover:text-zinc-500 mt-0.5 shrink-0 touch-none"
+            >
+              <GripVertical size={11} />
+            </span>
+            <p className="text-xs text-white font-medium leading-snug flex-1">{tarea.titulo}</p>
+          </div>
+          <div className="flex items-center gap-1 flex-wrap mt-1.5 ml-4">
+            <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${catColor(tarea.categoria)}`}>
+              {tarea.categoria}
+            </span>
+            {dateStr && (
+              <div className={`flex items-center gap-0.5 ${dateColor(tarea.fecha_limite)}`}>
+                <Calendar size={9} />
+                <span className="text-[9px]">{dateStr}</span>
+              </div>
+            )}
+            {!ghost && (
+              <button
+                onClick={() => setDeletingId(tarea.id)}
+                className="ml-auto opacity-0 group-hover:opacity-100 text-zinc-700 hover:text-red-400 transition-all"
+              >
+                <Trash2 size={10} />
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ── Columna Kanban (droppable) ────────────────────────────────────────────────
+
+function KanbanColumn({ col, tareas, activeId, onDelete, onAdd }: {
   col: typeof COLUMNAS[number];
   tareas: ProyectoTarea[];
-  colIdx: number;
-  onMove: (t: ProyectoTarea, dir: 'prev' | 'next') => void;
+  activeId: string | null;
   onDelete: (id: string) => void;
   onAdd: (titulo: string, cat: TareaCategoria, fecha: string) => Promise<void>;
 }) {
-  const [adding, setAdding]       = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const { setNodeRef, isOver } = useDroppable({ id: col.id });
+  const [adding, setAdding]   = useState(false);
 
   return (
-    <div className={`flex flex-col rounded-xl border ${col.bg} p-2 min-h-[200px]`}>
-      {/* Cabecera columna */}
+    <div
+      ref={setNodeRef}
+      className={`flex flex-col rounded-xl border p-2 min-h-[200px] transition-colors ${
+        isOver && activeId
+          ? `${col.bg} ring-1 ring-inset ${col.color.replace('text-', 'ring-')}/40`
+          : col.bg
+      }`}
+    >
+      {/* Cabecera */}
       <div className="flex items-center justify-between px-1 mb-2 shrink-0">
         <div className="flex items-center gap-1.5">
           <div className={`w-1.5 h-1.5 rounded-full ${col.dot}`} />
           <span className={`text-[10px] font-black uppercase tracking-widest ${col.color}`}>{col.label}</span>
           <span className="text-[9px] font-bold text-zinc-600 bg-zinc-800/50 rounded-full px-1.5">{tareas.length}</span>
         </div>
-        <button
-          onClick={() => setAdding(true)}
-          className={`${col.color} opacity-50 hover:opacity-100 transition-opacity`}
-        >
+        <button onClick={() => setAdding(true)} className={`${col.color} opacity-50 hover:opacity-100 transition-opacity`}>
           <Plus size={11} />
         </button>
       </div>
@@ -177,56 +254,77 @@ function KanbanColumn({ col, tareas, colIdx, onMove, onDelete, onAdd }: {
 
       {/* Tarjetas */}
       <div className="flex flex-col gap-1.5 flex-1">
-        {tareas.map(tarea => {
-          const dateStr   = fmtDate(tarea.fecha_limite);
-          const isDeleting = deletingId === tarea.id;
-          const overdue   = isOverdue(tarea);
-
-          return (
-            <div
-              key={tarea.id}
-              className={`group bg-zinc-900/80 border rounded-lg p-2.5 transition-all hover:border-white/[0.12] ${
-                overdue ? 'border-red-500/30 bg-red-500/5' : 'border-white/[0.06]'
-              }`}
-            >
-              {isDeleting ? (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] text-zinc-500 flex-1">¿Eliminar?</span>
-                  <button onClick={() => { onDelete(tarea.id); setDeletingId(null); }} className="text-red-400 text-[10px] font-bold">Sí</button>
-                  <button onClick={() => setDeletingId(null)} className="text-zinc-600 text-[10px]">No</button>
-                </div>
-              ) : (
-                <>
-                  <p className="text-xs text-white font-medium leading-snug mb-1.5">{tarea.titulo}</p>
-                  <div className="flex items-center gap-1 flex-wrap">
-                    <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${catColor(tarea.categoria)}`}>
-                      {tarea.categoria}
-                    </span>
-                    {dateStr && (
-                      <div className={`flex items-center gap-0.5 ${dateColor(tarea.fecha_limite)}`}>
-                        <Calendar size={9} />
-                        <span className="text-[9px]">{dateStr}</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                    {colIdx > 0 && (
-                      <button onClick={() => onMove(tarea, 'prev')} className="text-[9px] text-zinc-600 hover:text-zinc-300 px-1.5 py-0.5 rounded bg-zinc-800/60">←</button>
-                    )}
-                    {colIdx < COLUMNAS.length - 1 && (
-                      <button onClick={() => onMove(tarea, 'next')} className="text-[9px] text-zinc-600 hover:text-zinc-300 px-1.5 py-0.5 rounded bg-zinc-800/60">→</button>
-                    )}
-                    <button onClick={() => setDeletingId(tarea.id)} className="ml-auto text-zinc-700 hover:text-red-400 transition-colors">
-                      <Trash2 size={10} />
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          );
-        })}
+        {tareas.map(tarea => (
+          <DraggableTaskCard key={tarea.id} tarea={tarea} onDelete={onDelete} />
+        ))}
       </div>
     </div>
+  );
+}
+
+// ── Kanban de un proyecto (DndContext propio para DnD entre columnas) ─────────
+
+function ProjectKanbanBoard({ proyectoId, tareas, showDone, filterCat, onColumnChange, onDelete, onAdd }: {
+  proyectoId: string;
+  tareas: ProyectoTarea[];
+  showDone: boolean;
+  filterCat: TareaCategoria | 'all';
+  onColumnChange: (tareaId: string, newCol: TareaColumna) => Promise<void>;
+  onDelete: (id: string) => void;
+  onAdd: (proyectoId: string, col: TareaColumna, titulo: string, cat: TareaCategoria, fecha: string) => Promise<void>;
+}) {
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
+  const activeTarea = activeId ? tareas.find(t => t.id === activeId) : null;
+
+  const filtered = tareas.filter(t => {
+    if (t.columna === 'backlog') return false;
+    if (!showDone && t.columna === 'done') return false;
+    if (filterCat !== 'all' && t.categoria !== filterCat) return false;
+    return true;
+  });
+
+  function handleDragStart(e: DragStartEvent) {
+    setActiveId(String(e.active.id));
+  }
+
+  async function handleDragEnd(e: DragEndEvent) {
+    const { active, over } = e;
+    setActiveId(null);
+    if (!over) return;
+    const newCol = String(over.id) as TareaColumna;
+    if (!COLUMNAS.find(c => c.id === newCol)) return; // drop fuera de columna
+    const tarea = tareas.find(t => t.id === String(active.id));
+    if (!tarea || tarea.columna === newCol) return;
+    await onColumnChange(String(active.id), newCol);
+  }
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCorners}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+    >
+      <div className="grid grid-cols-4 gap-2">
+        {COLUMNAS.map(col => (
+          <KanbanColumn
+            key={col.id}
+            col={col}
+            activeId={activeId}
+            tareas={filtered.filter(t => t.columna === col.id).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))}
+            onDelete={onDelete}
+            onAdd={(titulo, cat, fecha) => onAdd(proyectoId, col.id, titulo, cat, fecha)}
+          />
+        ))}
+      </div>
+
+      {/* Ghost card mientras arrastras */}
+      <DragOverlay dropAnimation={null}>
+        {activeTarea ? <DraggableTaskCard tarea={activeTarea} onDelete={() => undefined} ghost /> : null}
+      </DragOverlay>
+    </DndContext>
   );
 }
 
@@ -353,14 +451,12 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
     setTareas(prev => [...prev, t]);
   }
 
-  async function handleMove(tarea: ProyectoTarea, dir: 'prev' | 'next') {
-    const idx     = COLUMNAS.findIndex(c => c.id === tarea.columna);
-    const nextIdx = dir === 'next' ? idx + 1 : idx - 1;
-    if (nextIdx < 0 || nextIdx >= COLUMNAS.length) return;
-    const nextCol = COLUMNAS[nextIdx]!.id;
-    setTareas(prev => prev.map(t => t.id === tarea.id ? { ...t, columna: nextCol } : t));
-    await updateTarea(tarea.id, { columna: nextCol }).catch(() => {
-      setTareas(prev => prev.map(t => t.id === tarea.id ? tarea : t));
+  async function handleMoveToColumn(tareaId: string, newCol: TareaColumna) {
+    const tarea = tareas.find(t => t.id === tareaId);
+    if (!tarea) return;
+    setTareas(prev => prev.map(t => t.id === tareaId ? { ...t, columna: newCol } : t));
+    await updateTarea(tareaId, { columna: newCol }).catch(() => {
+      setTareas(prev => prev.map(t => t.id === tareaId ? tarea : t));
     });
   }
 
@@ -587,37 +683,25 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
                           </div>
                         </div>
 
-                {/* ── Kanban del proyecto ───────────────────────────────────── */}
-                {isOpen && (
-                  <div className="px-4 pb-4">
-                    <div className="grid grid-cols-4 gap-2">
-                      {COLUMNAS.map((col, colIdx) => {
-                        const colTareas = proyTareas
-                          .filter(t => t.columna === col.id)
-                          .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
-
-                        return (
-                          <KanbanColumn
-                            key={col.id}
-                            col={col}
-                            tareas={colTareas}
-                            colIdx={colIdx}
-                            onMove={handleMove}
-                            onDelete={handleDelete}
-                            onAdd={(titulo, cat, fecha) =>
-                              handleAdd(proyectoId, col.id, titulo, cat, fecha)
-                            }
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
+                        {/* ── Kanban del proyecto ─────────────────────────── */}
+                        {isOpen && (
+                          <div className="px-4 pb-4">
+                            <ProjectKanbanBoard
+                              proyectoId={proyectoId}
+                              tareas={tareas.filter(t => t.proyecto_id === proyectoId)}
+                              showDone={showDone}
+                              filterCat={filterCat}
+                              onColumnChange={handleMoveToColumn}
+                              onDelete={handleDelete}
+                              onAdd={handleAdd}
+                            />
+                          </div>
+                        )}
+                      </div>
                     )}
-                  </div>
-                )}
-              </SortableProject>
-            );
-          })}
+                  </SortableProject>
+                );
+              })}
             </div>
           </SortableContext>
         </DndContext>
