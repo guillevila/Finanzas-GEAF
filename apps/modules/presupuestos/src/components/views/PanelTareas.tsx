@@ -213,7 +213,7 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
       style={style}
       className={`group bg-zinc-900/80 border rounded-lg p-2.5 transition-colors select-none ${
         ghost      ? 'shadow-2xl ring-1 ring-blue-500/40 opacity-95' :
-        isDragging ? 'opacity-30' :
+        isDragging ? 'opacity-0' :
         overdue    ? 'border-red-500/30 bg-red-500/5' :
         'border-white/[0.06] hover:border-white/[0.12]'
       }`}
