@@ -280,7 +280,7 @@ Guille abre Antigravity en la carpeta del proyecto
 |----------|-----|--------------|
 | **Supabase** | BD + Auth + Storage + Edge Functions | Alta (datos del holding) |
 | **GitHub** | Repositorio privado, CI/CD | Alta (código propietario) |
-| **Vercel** (planificado) | Hosting del Host OS | Media |
+| **Vercel** | Hosting del Host OS — `https://alsari-capital-os-host.vercel.app/` | Media |
 | **Anthropic API** | Claude embebido en módulos (futuro) | Media (API key) |
 | **Resend** (opcional) | Emails transaccionales | Media |
 
@@ -312,7 +312,7 @@ Guille abre Antigravity en la carpeta del proyecto
 | Supabase: schema contabilidad | ✅ Aplicado | 12 tablas, RLS, seed reglas categorización, ficha legal sociedades, cuentas bancarias |
 | Supabase: schema financiero | ✅ Aplicado | kpis, proyectos, sumas_saldos, vencimientos, patrimonio, vencimiento_sociedades, cashflow_consolidado |
 | CI/CD | ✅ Configurado | Workflow `.github/workflows/ci.yml` listo |
-| Deploy a producción | ❌ No iniciado | Vercel pendiente de configurar |
+| Deploy a producción | ✅ En producción | Vercel: `https://alsari-capital-os-host.vercel.app/` |
 
 **Leyenda:** ✅ Completo · 🚧 En curso · ⏸️ Aplazado · ❌ No iniciado.
 

@@ -271,7 +271,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
       if (d < today) continue;
       if (cutoff && d > cutoff) continue;
       const id = c.sociedad_id_ref ?? '__sin_sociedad__';
-      if (!map.has(id)) map.set(id, { nombre: c.sociedad_id_ref ? sociedadName(c.sociedad_id_ref) : 'Sin sociedad', salidas: 0, entradas: 0 });
+      if (!map.has(id)) map.set(id, { nombre: c.sociedad_id_ref ? (sociedades.find(s => s.id_ref === c.sociedad_id_ref)?.nombre ?? c.sociedad_id_ref) : 'Sin sociedad', salidas: 0, entradas: 0 });
       const entry = map.get(id)!;
       if (c.es_entrada) entry.entradas += Number(c.importe);
       else entry.salidas += Math.abs(Number(c.importe));
