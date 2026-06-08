@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   CheckSquare, AlertTriangle, Plus, X, Check, Calendar,
-  ChevronDown, ChevronRight, Trash2, ArrowRight, GripVertical,
+  ChevronDown, ChevronRight, Trash2, ArrowRight, GripVertical, Pencil,
 } from 'lucide-react';
 import {
-  DndContext, closestCenter, closestCorners,
+  DndContext, closestCenter, pointerWithin,
   PointerSensor, useSensor, useSensors,
   useDraggable, useDroppable, DragOverlay,
   type DragEndEvent, type DragStartEvent,
@@ -139,42 +139,94 @@ function InlineAddForm({ onAdd, onCancel }: {
 
 // ── Tarjeta arrastrable ───────────────────────────────────────────────────────
 
-function DraggableTaskCard({ tarea, onDelete, ghost = false }: {
+function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
   tarea: ProyectoTarea;
   onDelete: (id: string) => void;
+  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string }) => Promise<void>;
   ghost?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: tarea.id });
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [mode, setMode] = useState<'view' | 'edit' | 'delete'>('view');
+  const [editTitulo,    setEditTitulo]    = useState(tarea.titulo);
+  const [editCategoria, setEditCategoria] = useState<TareaCategoria>(tarea.categoria);
+  const [editFecha,     setEditFecha]     = useState(tarea.fecha_limite ?? '');
+  const [saving,        setSaving]        = useState(false);
+
+  function openEdit() {
+    setEditTitulo(tarea.titulo);
+    setEditCategoria(tarea.categoria);
+    setEditFecha(tarea.fecha_limite ?? '');
+    setMode('edit');
+  }
+
+  async function saveEdit() {
+    if (!editTitulo.trim()) return;
+    setSaving(true);
+    await onEdit(tarea.id, { titulo: editTitulo.trim(), categoria: editCategoria, fecha_limite: editFecha });
+    setSaving(false);
+    setMode('view');
+  }
 
   const style = transform
     ? { transform: `translate(${transform.x}px, ${transform.y}px)` }
     : undefined;
 
-  const overdue  = isOverdue(tarea);
-  const dateStr  = fmtDate(tarea.fecha_limite);
+  const overdue = isOverdue(tarea);
+  const dateStr = fmtDate(tarea.fecha_limite);
+
+  if (mode === 'edit') {
+    return (
+      <div className="bg-zinc-900/90 border border-blue-500/30 rounded-lg p-2.5 space-y-1.5">
+        <input
+          autoFocus
+          value={editTitulo}
+          onChange={e => setEditTitulo(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') void saveEdit(); if (e.key === 'Escape') setMode('view'); }}
+          className="w-full bg-transparent text-xs text-white outline-none"
+        />
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <select
+            value={editCategoria}
+            onChange={e => setEditCategoria(e.target.value as TareaCategoria)}
+            className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+          >
+            {CATEGORIAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+          <input
+            type="date"
+            value={editFecha}
+            onChange={e => setEditFecha(e.target.value)}
+            className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+          />
+          <button onClick={() => void saveEdit()} disabled={saving || !editTitulo.trim()} className="ml-auto text-emerald-400 disabled:opacity-40">
+            <Check size={12} />
+          </button>
+          <button onClick={() => setMode('view')} className="text-zinc-600 hover:text-zinc-400"><X size={12} /></button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
       ref={setNodeRef}
       style={style}
       className={`group bg-zinc-900/80 border rounded-lg p-2.5 transition-colors select-none ${
-        ghost            ? 'shadow-2xl ring-1 ring-blue-500/40 opacity-95' :
-        isDragging       ? 'opacity-30' :
-        overdue          ? 'border-red-500/30 bg-red-500/5' :
+        ghost      ? 'shadow-2xl ring-1 ring-blue-500/40 opacity-95' :
+        isDragging ? 'opacity-30' :
+        overdue    ? 'border-red-500/30 bg-red-500/5' :
         'border-white/[0.06] hover:border-white/[0.12]'
       }`}
     >
-      {deletingId === tarea.id ? (
+      {mode === 'delete' ? (
         <div className="flex items-center gap-1.5">
           <span className="text-[10px] text-zinc-500 flex-1">¿Eliminar?</span>
-          <button onClick={() => { onDelete(tarea.id); setDeletingId(null); }} className="text-red-400 text-[10px] font-bold">Sí</button>
-          <button onClick={() => setDeletingId(null)} className="text-zinc-600 text-[10px]">No</button>
+          <button onClick={() => onDelete(tarea.id)} className="text-red-400 text-[10px] font-bold">Sí</button>
+          <button onClick={() => setMode('view')} className="text-zinc-600 text-[10px]">No</button>
         </div>
       ) : (
         <>
           <div className="flex items-start gap-1.5">
-            {/* Grip de arrastre */}
             <span
               {...attributes}
               {...listeners}
@@ -195,12 +247,14 @@ function DraggableTaskCard({ tarea, onDelete, ghost = false }: {
               </div>
             )}
             {!ghost && (
-              <button
-                onClick={() => setDeletingId(tarea.id)}
-                className="ml-auto opacity-0 group-hover:opacity-100 text-zinc-700 hover:text-red-400 transition-all"
-              >
-                <Trash2 size={10} />
-              </button>
+              <div className="ml-auto flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                <button onClick={openEdit} className="text-zinc-600 hover:text-blue-400 transition-colors">
+                  <Pencil size={10} />
+                </button>
+                <button onClick={() => setMode('delete')} className="text-zinc-600 hover:text-red-400 transition-colors">
+                  <Trash2 size={10} />
+                </button>
+              </div>
             )}
           </div>
         </>
@@ -211,11 +265,12 @@ function DraggableTaskCard({ tarea, onDelete, ghost = false }: {
 
 // ── Columna Kanban (droppable) ────────────────────────────────────────────────
 
-function KanbanColumn({ col, tareas, activeId, onDelete, onAdd }: {
+function KanbanColumn({ col, tareas, activeId, onDelete, onEdit, onAdd }: {
   col: typeof COLUMNAS[number];
   tareas: ProyectoTarea[];
   activeId: string | null;
   onDelete: (id: string) => void;
+  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string }) => Promise<void>;
   onAdd: (titulo: string, cat: TareaCategoria, fecha: string) => Promise<void>;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.id });
@@ -255,7 +310,7 @@ function KanbanColumn({ col, tareas, activeId, onDelete, onAdd }: {
       {/* Tarjetas */}
       <div className="flex flex-col gap-1.5 flex-1">
         {tareas.map(tarea => (
-          <DraggableTaskCard key={tarea.id} tarea={tarea} onDelete={onDelete} />
+          <DraggableTaskCard key={tarea.id} tarea={tarea} onDelete={onDelete} onEdit={onEdit} />
         ))}
       </div>
     </div>
@@ -264,13 +319,14 @@ function KanbanColumn({ col, tareas, activeId, onDelete, onAdd }: {
 
 // ── Kanban de un proyecto (DndContext propio para DnD entre columnas) ─────────
 
-function ProjectKanbanBoard({ proyectoId, tareas, showDone, filterCat, onColumnChange, onDelete, onAdd }: {
+function ProjectKanbanBoard({ proyectoId, tareas, showDone, filterCat, onColumnChange, onDelete, onEdit, onAdd }: {
   proyectoId: string;
   tareas: ProyectoTarea[];
   showDone: boolean;
   filterCat: TareaCategoria | 'all';
   onColumnChange: (tareaId: string, newCol: TareaColumna) => Promise<void>;
   onDelete: (id: string) => void;
+  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string }) => Promise<void>;
   onAdd: (proyectoId: string, col: TareaColumna, titulo: string, cat: TareaCategoria, fecha: string) => Promise<void>;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -303,7 +359,7 @@ function ProjectKanbanBoard({ proyectoId, tareas, showDone, filterCat, onColumnC
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={pointerWithin}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
@@ -315,6 +371,7 @@ function ProjectKanbanBoard({ proyectoId, tareas, showDone, filterCat, onColumnC
             activeId={activeId}
             tareas={filtered.filter(t => t.columna === col.id).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))}
             onDelete={onDelete}
+            onEdit={onEdit}
             onAdd={(titulo, cat, fecha) => onAdd(proyectoId, col.id, titulo, cat, fecha)}
           />
         ))}
@@ -322,7 +379,7 @@ function ProjectKanbanBoard({ proyectoId, tareas, showDone, filterCat, onColumnC
 
       {/* Ghost card mientras arrastras */}
       <DragOverlay dropAnimation={null}>
-        {activeTarea ? <DraggableTaskCard tarea={activeTarea} onDelete={() => undefined} ghost /> : null}
+        {activeTarea ? <DraggableTaskCard tarea={activeTarea} onDelete={() => undefined} onEdit={async () => undefined} ghost /> : null}
       </DragOverlay>
     </DndContext>
   );
@@ -463,6 +520,17 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
   async function handleDelete(id: string) {
     setTareas(prev => prev.filter(t => t.id !== id));
     await deleteTarea(id).catch(() => {});
+  }
+
+  async function handleEdit(id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string }) {
+    const prev = tareas.find(t => t.id === id);
+    if (!prev) return;
+    const updated = { ...prev, titulo: data.titulo, categoria: data.categoria, fecha_limite: data.fecha_limite || null };
+    setTareas(list => list.map(t => t.id === id ? updated : t));
+    const patch: Parameters<typeof updateTarea>[1] = { titulo: data.titulo, categoria: data.categoria };
+    if (data.fecha_limite) patch.fecha_limite = data.fecha_limite;
+    await updateTarea(id, patch)
+      .catch(() => setTareas(list => list.map(t => t.id === id ? prev : t)));
   }
 
   async function handleNewFormSave() {
@@ -693,6 +761,7 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
                               filterCat={filterCat}
                               onColumnChange={handleMoveToColumn}
                               onDelete={handleDelete}
+                              onEdit={handleEdit}
                               onAdd={handleAdd}
                             />
                           </div>
