@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { ProyectoObjetivo, ProyectoKR, ProyectoTarea, TareaColumna, ObjetivoEstado } from '@alsari/types';
+import type { ProyectoObjetivo, ProyectoKR, ProyectoTarea, TareaColumna, TareaRecurrencia, ObjetivoEstado } from '@alsari/types';
 
 // ── Auth / Supabase client ─────────────────────────────────────────────────────
 
@@ -248,6 +248,7 @@ export async function createTarea(data: {
   columna?: TareaColumna;
   categoria?: string;
   fecha_limite?: string;
+  recurrencia?: TareaRecurrencia;
   orden?: number;
 }): Promise<ProyectoTarea> {
   const [item] = await req<ProyectoTarea[]>(sbUrl('proyecto_tareas'), {
@@ -264,6 +265,7 @@ export async function updateTarea(id: string, data: Partial<{
   columna: TareaColumna;
   categoria: string;
   fecha_limite: string;
+  recurrencia: TareaRecurrencia;
   orden: number;
 }>): Promise<void> {
   await req(sbUrl(`proyecto_tareas?id=eq.${id}`), {

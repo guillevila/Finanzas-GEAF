@@ -96,8 +96,9 @@ export type PresupuestoPago = {
 // ── Módulo Proyectos ──────────────────────────────────────────
 
 export type ProyectoEstadoKanban = 'activo' | 'pausado' | 'cerrado';
-export type TareaColumna  = 'backlog' | 'todo' | 'doing' | 'on_hold' | 'done';
-export type TareaCategoria = 'general' | 'obra' | 'legal' | 'financiero';
+export type TareaColumna    = 'backlog' | 'todo' | 'doing' | 'on_hold' | 'done';
+export type TareaCategoria  = 'general' | 'obra' | 'legal' | 'financiero';
+export type TareaRecurrencia = 'diaria' | 'semanal' | 'quincenal' | 'mensual' | 'trimestral' | 'anual';
 export type KRUnidad      = 'porcentaje' | 'euros' | 'numero' | 'fecha' | 'booleano';
 export type ObjetivoEstado = 'activo' | 'completado' | 'cancelado';
 
@@ -135,6 +136,7 @@ export type ProyectoTarea = {
   columna: TareaColumna;
   categoria: TareaCategoria;
   fecha_limite: string | null;
+  recurrencia: TareaRecurrencia | null;
   orden: number;
   created_at: string;
   updated_at: string;

@@ -14,7 +14,7 @@ import {
   useSortable, arrayMove,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { ProyectoTarea, TareaColumna, TareaCategoria } from '@alsari/types';
+import type { ProyectoTarea, TareaColumna, TareaCategoria, TareaRecurrencia } from '@alsari/types';
 import { getAllTareas, createTarea, updateTarea, deleteTarea } from '../../lib/proyectosApi';
 import type { ProyectoRow } from '../../lib/proyectosApi';
 
@@ -66,6 +66,27 @@ function dateColor(d: string | null) {
   if (days < 0)  return 'text-red-400';
   if (days <= 7) return 'text-amber-400';
   return 'text-zinc-500';
+}
+
+// ── Recurrencia ───────────────────────────────────────────────────────────────
+
+const RECURRENCIAS: { id: TareaRecurrencia; label: string }[] = [
+  { id: 'diaria',      label: 'Diaria'      },
+  { id: 'semanal',     label: 'Semanal'     },
+  { id: 'quincenal',   label: 'Quincenal'   },
+  { id: 'mensual',     label: 'Mensual'     },
+  { id: 'trimestral',  label: 'Trimestral'  },
+  { id: 'anual',       label: 'Anual'       },
+];
+
+const RECURRENCIA_DIAS: Record<TareaRecurrencia, number> = {
+  diaria: 1, semanal: 7, quincenal: 14, mensual: 30, trimestral: 91, anual: 365,
+};
+
+function nextFecha(base: string | null, recurrencia: TareaRecurrencia): string {
+  const d = base ? new Date(base + 'T00:00:00') : new Date();
+  d.setDate(d.getDate() + RECURRENCIA_DIAS[recurrencia]);
+  return d.toISOString().slice(0, 10);
 }
 
 function isOverdue(t: ProyectoTarea) {
@@ -142,15 +163,16 @@ function InlineAddForm({ onAdd, onCancel }: {
 function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
   tarea: ProyectoTarea;
   onDelete: (id: string) => void;
-  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string }) => Promise<void>;
+  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string; recurrencia: TareaRecurrencia | '' }) => Promise<void>;
   ghost?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: tarea.id });
-  const [mode, setMode]             = useState<'view' | 'edit' | 'delete'>('view');
+  const [mode, setMode]               = useState<'view' | 'edit' | 'delete'>('view');
   const [editTitulo,    setEditTitulo]    = useState(tarea.titulo);
   const [editCategoria, setEditCategoria] = useState<TareaCategoria>(tarea.categoria);
   const [editFecha,     setEditFecha]     = useState(tarea.fecha_limite ?? '');
   const [editDesc,      setEditDesc]      = useState(tarea.descripcion ?? '');
+  const [editRecurr,    setEditRecurr]    = useState<TareaRecurrencia | ''>(tarea.recurrencia ?? '');
   const [saving,        setSaving]        = useState(false);
 
   function openEdit() {
@@ -158,13 +180,14 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
     setEditCategoria(tarea.categoria);
     setEditFecha(tarea.fecha_limite ?? '');
     setEditDesc(tarea.descripcion ?? '');
+    setEditRecurr(tarea.recurrencia ?? '');
     setMode('edit');
   }
 
   async function saveEdit() {
     if (!editTitulo.trim()) return;
     setSaving(true);
-    await onEdit(tarea.id, { titulo: editTitulo.trim(), categoria: editCategoria, fecha_limite: editFecha, descripcion: editDesc });
+    await onEdit(tarea.id, { titulo: editTitulo.trim(), categoria: editCategoria, fecha_limite: editFecha, descripcion: editDesc, recurrencia: editRecurr });
     setSaving(false);
     setMode('view');
   }
@@ -209,6 +232,14 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
             onChange={e => setEditFecha(e.target.value)}
             className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
           />
+          <select
+            value={editRecurr}
+            onChange={e => setEditRecurr(e.target.value as TareaRecurrencia | '')}
+            className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+          >
+            <option value="">Sin recurrencia</option>
+            {RECURRENCIAS.map(r => <option key={r.id} value={r.id}>↻ {r.label}</option>)}
+          </select>
           <button onClick={() => void saveEdit()} disabled={saving || !editTitulo.trim()} className="ml-auto text-emerald-400 disabled:opacity-40">
             <Check size={12} />
           </button>
@@ -264,6 +295,11 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
                 <span className="text-[9px]">{dateStr}</span>
               </div>
             )}
+            {tarea.recurrencia && (
+              <span className="text-[9px] font-bold text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded">
+                ↻ {RECURRENCIAS.find(r => r.id === tarea.recurrencia)?.label}
+              </span>
+            )}
             {!ghost && (
               <div className="ml-auto flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
                 <button onClick={openEdit} className="text-zinc-600 hover:text-blue-400 transition-colors">
@@ -288,7 +324,7 @@ function KanbanColumn({ col, tareas, activeId, onDelete, onEdit, onAdd }: {
   tareas: ProyectoTarea[];
   activeId: string | null;
   onDelete: (id: string) => void;
-  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string }) => Promise<void>;
+  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string; recurrencia: TareaRecurrencia | '' }) => Promise<void>;
   onAdd: (titulo: string, cat: TareaCategoria, fecha: string) => Promise<void>;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.id });
@@ -358,7 +394,7 @@ function ProjectKanbanBoard({ proyectoId, tareas, filterCat, onColumnChange, onD
   filterCat: TareaCategoria | 'all';
   onColumnChange: (tareaId: string, newCol: TareaColumna) => Promise<void>;
   onDelete: (id: string) => void;
-  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string }) => Promise<void>;
+  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string; recurrencia: TareaRecurrencia | '' }) => Promise<void>;
   onAdd: (proyectoId: string, col: TareaColumna, titulo: string, cat: TareaCategoria, fecha: string) => Promise<void>;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -411,7 +447,7 @@ function ProjectKanbanBoard({ proyectoId, tareas, filterCat, onColumnChange, onD
 
       {/* Ghost card mientras arrastras */}
       <DragOverlay dropAnimation={null}>
-        {activeTarea ? <DraggableTaskCard tarea={activeTarea} onDelete={() => undefined} onEdit={() => Promise.resolve()} ghost /> : null}
+        {activeTarea ? <DraggableTaskCard tarea={activeTarea} onDelete={() => undefined} onEdit={async () => undefined} ghost /> : null}
       </DragOverlay>
     </DndContext>
   );
@@ -546,20 +582,36 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
     await updateTarea(tareaId, { columna: newCol }).catch(() => {
       setTareas(prev => prev.map(t => t.id === tareaId ? tarea : t));
     });
+    // Si la tarea es recurrente y acaba de marcarse como Done → crear siguiente ocurrencia
+    if (newCol === 'done' && tarea.recurrencia) {
+      const nuevaData = {
+        proyecto_id: tarea.proyecto_id,
+        titulo:      tarea.titulo,
+        categoria:   tarea.categoria,
+        columna:     'todo' as const,
+        recurrencia: tarea.recurrencia,
+        fecha_limite: nextFecha(tarea.fecha_limite, tarea.recurrencia),
+        orden:       0,
+        ...(tarea.descripcion ? { descripcion: tarea.descripcion } : {}),
+      };
+      const nueva = await createTarea(nuevaData).catch(() => null);
+      if (nueva) setTareas(prev => [...prev, nueva]);
+    }
   }
-
   async function handleDelete(id: string) {
     setTareas(prev => prev.filter(t => t.id !== id));
     await deleteTarea(id).catch(() => {});
   }
 
-  async function handleEdit(id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string }) {
+  async function handleEdit(id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string; recurrencia: TareaRecurrencia | '' }) {
     const prev = tareas.find(t => t.id === id);
     if (!prev) return;
-    const updated = { ...prev, titulo: data.titulo, categoria: data.categoria, fecha_limite: data.fecha_limite || null, descripcion: data.descripcion || null };
+    const recurrencia = (data.recurrencia || null) as TareaRecurrencia | null;
+    const updated = { ...prev, titulo: data.titulo, categoria: data.categoria, fecha_limite: data.fecha_limite || null, descripcion: data.descripcion || null, recurrencia };
     setTareas(list => list.map(t => t.id === id ? updated : t));
     const patch: Parameters<typeof updateTarea>[1] = { titulo: data.titulo, categoria: data.categoria, descripcion: data.descripcion };
     if (data.fecha_limite) patch.fecha_limite = data.fecha_limite;
+    if (data.recurrencia)  patch.recurrencia  = data.recurrencia as TareaRecurrencia;
     await updateTarea(id, patch)
       .catch(() => setTareas(list => list.map(t => t.id === id ? prev : t)));
   }

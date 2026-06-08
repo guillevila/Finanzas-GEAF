@@ -72,6 +72,7 @@ export type {
   ProyectoEstadoKanban,
   TareaColumna,
   TareaCategoria,
+  TareaRecurrencia,
   KRUnidad,
   ObjetivoEstado,
   ProyectoObjetivo,
