@@ -1,12 +1,14 @@
-export type PresupuestoEstado = 'borrador' | 'activo' | 'cerrado';
-export type PresupuestoTipo   = 'obra' | 'explotacion' | 'capex' | 'corporativo' | 'tesoreria';
-export type PagoEstado        = 'pendiente' | 'pagado' | 'cancelado';
-export type PagoTipoFlujo     = 'gasto' | 'ingreso';
+export type PresupuestoEstado    = 'borrador' | 'activo' | 'cerrado';
+export type PresupuestoTipo      = 'obra' | 'explotacion' | 'capex' | 'corporativo' | 'tesoreria';
+export type PresupuestoCategoria = 'gasto' | 'ingreso';
+export type PagoEstado           = 'pendiente' | 'pagado' | 'cancelado';
+export type PagoTipoFlujo        = 'gasto' | 'ingreso';
 
 export type Presupuesto = {
   id: string;
   nombre: string;
   tipo: PresupuestoTipo;
+  categoria: PresupuestoCategoria;
   proyecto_id_ref: string | null;
   proyecto_nombre: string | null;
   sociedad_id_ref: string | null;
@@ -48,6 +50,8 @@ export type PresupuestoCapitulo = {
   partidas?: PresupuestoPartida[];
 };
 
+export type RecurrenciaPartida = 'mensual' | 'trimestral' | 'semestral' | 'anual';
+
 export type PresupuestoPartida = {
   id: string;
   presupuesto_id: string;
@@ -58,6 +62,9 @@ export type PresupuestoPartida = {
   tipo_iva: PagoTipoIva;
   proveedor_esperado: string | null;
   notas: string | null;
+  recurrencia: RecurrenciaPartida | null;
+  fecha_inicio_recurrencia: string | null;
+  fecha_fin_recurrencia: string | null;
   created_at: string;
   updated_at: string;
   pagos?: PresupuestoPago[];
@@ -77,6 +84,7 @@ export type PresupuestoPago = {
   estado: PagoEstado;
   tipo_flujo: PagoTipoFlujo;
   factura_recibida_id: string | null;
+  factura_emitida_id:  string | null;
   notas: string | null;
   created_at: string;
   partida_descripcion?: string;

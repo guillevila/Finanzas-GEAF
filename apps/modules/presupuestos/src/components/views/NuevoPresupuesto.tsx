@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Save, ChevronRight } from 'lucide-react';
 import type { PresupuestoTipo } from '@alsari/types';
 import { createPresupuesto } from '../../lib/presupuestosApi';
+import { getSociedades, type SociedadRow } from '../../lib/proyectosApi';
 import type { PresupuestosView } from '../PresupuestosSidebar';
 
 const TIPOS: { value: PresupuestoTipo; label: string; desc: string }[] = [
@@ -21,11 +22,17 @@ export function NuevoPresupuesto({ onCreated, onNavigate }: Props) {
   const [nombre,         setNombre]         = useState('');
   const [tipo,           setTipo]           = useState<PresupuestoTipo>('capex');
   const [proyectoNombre, setProyectoNombre] = useState('');
+  const [sociedadId,     setSociedadId]     = useState('');
+  const [sociedades,     setSociedades]     = useState<SociedadRow[]>([]);
   const [fechaInicio,    setFechaInicio]    = useState('');
   const [fechaFin,       setFechaFin]       = useState('');
   const [notas,          setNotas]          = useState('');
   const [saving,         setSaving]         = useState(false);
   const [error,          setError]          = useState('');
+
+  useEffect(() => {
+    getSociedades().then(setSociedades).catch(() => {});
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -37,6 +44,7 @@ export function NuevoPresupuesto({ onCreated, onNavigate }: Props) {
         nombre: nombre.trim(),
         tipo,
         ...(proyectoNombre.trim() && { proyecto_nombre: proyectoNombre.trim() }),
+        ...(sociedadId             && { sociedad_id_ref: sociedadId }),
         ...(fechaInicio && { fecha_inicio: fechaInicio }),
         ...(fechaFin    && { fecha_fin:    fechaFin    }),
         ...(notas.trim() && { notas: notas.trim() }),
@@ -113,6 +121,24 @@ export function NuevoPresupuesto({ onCreated, onNavigate }: Props) {
           />
           <p className="text-[11px] text-zinc-600 mt-1">
             Este campo es libre — escribe el nombre del proyecto o activo que conoces.
+          </p>
+        </div>
+
+        {/* Sociedad */}
+        <div>
+          <label className="field-label">Sociedad <span className="normal-case font-normal">(opcional)</span></label>
+          <select
+            className="field-input"
+            value={sociedadId}
+            onChange={e => setSociedadId(e.target.value)}
+          >
+            <option value="">Sin sociedad asignada</option>
+            {sociedades.map(s => (
+              <option key={s.id_ref} value={s.id_ref}>{s.nombre}</option>
+            ))}
+          </select>
+          <p className="text-[11px] text-zinc-600 mt-1">
+            Necesario para el cálculo de cashflow por sociedad.
           </p>
         </div>
 

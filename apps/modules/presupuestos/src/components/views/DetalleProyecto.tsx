@@ -13,10 +13,11 @@ import { TabPresupuesto } from './tabs/TabPresupuesto';
 import { TabNumeros }     from './tabs/TabNumeros';
 
 const TABS: { id: ProyectoTab; label: string; icon: typeof Target }[] = [
-  { id: 'objetivos',   label: 'Objetivos',   icon: Target },
-  { id: 'tareas',      label: 'Tareas',      icon: ListTodo },
-  { id: 'presupuesto', label: 'Presupuesto', icon: Wallet },
-  { id: 'numeros',     label: 'Números',     icon: TrendingUp },
+  { id: 'objetivos',           label: 'Objetivos',          icon: Target },
+  { id: 'tareas',              label: 'Tareas',             icon: ListTodo },
+  { id: 'presupuesto-gasto',   label: 'Presupuesto Gasto',  icon: Wallet },
+  { id: 'presupuesto-ingreso', label: 'Presupuesto Ingreso', icon: TrendingUp },
+  { id: 'numeros',             label: 'Números',            icon: TrendingUp },
 ];
 
 const TIPOS_ACTIVO = [
@@ -352,11 +353,20 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
       <div>
         {selectedTab === 'objetivos'   && <TabOKRs proyectoId={proyecto.id_ref} />}
         {selectedTab === 'tareas'      && <TabKanban proyectoId={proyecto.id_ref} />}
-        {selectedTab === 'presupuesto' && (
+        {selectedTab === 'presupuesto-gasto' && (
           <TabPresupuesto
             proyectoId={proyecto.id_ref}
             proyectoNombre={proyecto.nombre}
             isPrivateMode={isPrivateMode}
+            categoria="gasto"
+          />
+        )}
+        {selectedTab === 'presupuesto-ingreso' && (
+          <TabPresupuesto
+            proyectoId={proyecto.id_ref}
+            proyectoNombre={proyecto.nombre}
+            isPrivateMode={isPrivateMode}
+            categoria="ingreso"
           />
         )}
         {selectedTab === 'numeros' && <TabNumeros proyecto={proyecto} />}

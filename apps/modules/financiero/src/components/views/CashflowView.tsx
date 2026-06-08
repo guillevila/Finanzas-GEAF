@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { formatCurrency } from '@alsari/utils';
 import type { DashboardData, SocietyOption } from '@alsari/types';
 import {
   TrendingUp, TrendingDown, Minus, RefreshCw, AlertTriangle,
-  CheckCircle2, Clock, Calendar,
+  CheckCircle2, Clock, Calendar, Building2, ChevronDown, X,
 } from 'lucide-react';
-import { getFlujosHolding, type FlujoHolding } from '../../lib/cashflowHoldingApi';
+import { getFlujosHolding, getSociedadesCashflow, type FlujoHolding, type SociedadOpcion } from '../../lib/cashflowHoldingApi';
 
 // ── Capas de flujo ─────────────────────────────────────────────────────────────
 
@@ -28,12 +28,14 @@ const FUENTE_LABEL: Record<string, string> = {
   factura_recibida: 'Factura',
   presupuesto_pago: 'Presupuesto',
   flujo_manual:     'Manual',
+  vencimiento:      'Vencimiento',
 };
 
 const FUENTE_COLOR: Record<string, string> = {
   factura_recibida: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
   presupuesto_pago: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
   flujo_manual:     'bg-zinc-800 text-zinc-500 border-white/10',
+  vencimiento:      'bg-teal-500/10 text-teal-400 border-teal-500/20',
 };
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -51,6 +53,25 @@ function fmtMonth(yyyymm: string) {
 // ── Componente principal ───────────────────────────────────────────────────────
 
 type FiltroVista = 'todos' | 'real' | 'pendiente';
+type Horizonte   = '3m' | '6m' | '12m' | 'todo';
+
+const HORIZONTE_LABELS: Record<Horizonte, string> = {
+  '3m': '3 meses', '6m': '6 meses', '12m': '12 meses', 'todo': 'Todo',
+};
+
+function horizonDates(h: Horizonte): { desde: string; hasta: string } {
+  const hoy   = new Date();
+  const desde = new Date(hoy); desde.setMonth(hoy.getMonth() - 1);
+  const hasta = new Date(hoy);
+  if (h === '3m')  hasta.setMonth(hoy.getMonth() + 3);
+  if (h === '6m')  hasta.setMonth(hoy.getMonth() + 6);
+  if (h === '12m') hasta.setMonth(hoy.getMonth() + 12);
+  if (h === 'todo') hasta.setFullYear(hoy.getFullYear() + 10);
+  return {
+    desde: desde.toISOString().slice(0, 10),
+    hasta: hasta.toISOString().slice(0, 10),
+  };
+}
 
 type Props = {
   data: DashboardData;
@@ -59,18 +80,52 @@ type Props = {
 };
 
 export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
-  const [flujos, setFlujos]     = useState<FlujoHolding[]>([]);
-  const [loading, setLoading]   = useState(true);
-  const [error, setError]       = useState<string | null>(null);
-  const [filtro, setFiltro]     = useState<FiltroVista>('todos');
+  const [flujos, setFlujos]         = useState<FlujoHolding[]>([]);
+  const [loading, setLoading]       = useState(true);
+  const [error, setError]           = useState<string | null>(null);
+  const [filtro, setFiltro]         = useState<FiltroVista>('todos');
+  const [horizonte, setHorizonte]   = useState<Horizonte>('6m');
+  const [sociedades, setSociedades] = useState<SociedadOpcion[]>([]);
+  const [selSocs, setSelSocs]       = useState<string[]>(
+    selectedSociety.idRef ? [selectedSociety.idRef] : [],
+  );
+  const [dropOpen, setDropOpen]     = useState(false);
+  const dropRef                     = useRef<HTMLDivElement>(null);
+
+  // Cerrar dropdown al clicar fuera
+  useEffect(() => {
+    function onOutside(e: MouseEvent) {
+      if (dropRef.current && !dropRef.current.contains(e.target as Node)) {
+        setDropOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
+
+  // Cargar lista de sociedades disponibles
+  useEffect(() => {
+    getSociedadesCashflow().then(setSociedades).catch(() => {});
+  }, []);
+
+  // Sincronizar con el selector global cuando cambia
+  useEffect(() => {
+    if (selectedSociety.idRef) {
+      setSelSocs([selectedSociety.idRef]);
+    } else {
+      setSelSocs([]);
+    }
+  }, [selectedSociety.idRef]);
 
   const load = async () => {
     setLoading(true); setError(null);
     try {
-      const data = await getFlujosHolding({
-        ...(selectedSociety.idRef ? { sociedadId: selectedSociety.idRef } : {}),
+      const { desde, hasta } = horizonDates(horizonte);
+      const rows = await getFlujosHolding({
+        ...(selSocs.length > 0 ? { sociedadIds: selSocs } : {}),
+        ...(horizonte !== 'todo' ? { desde, hasta } : {}),
       });
-      setFlujos(data);
+      setFlujos(rows);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error cargando flujos');
     } finally {
@@ -79,20 +134,29 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
   };
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void load(); }, [selectedSociety.idRef]);
+  useEffect(() => { void load(); }, [selSocs.join(','), horizonte]);
+
+  function toggleSoc(id: string) {
+    setSelSocs(prev =>
+      prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id],
+    );
+  }
+
+  function socNombre(id: string) {
+    return sociedades.find(s => s.id_ref === id)?.nombre ?? id;
+  }
 
   // ── KPIs de posición actual (CF Worker) ────────────────────────────────────
   const finSoc = useMemo(() => {
     if (!data.finanzas_sociedades) return null;
-    if (!selectedSociety.idRef) {
-      const caja  = data.finanzas_sociedades.reduce((s, f) => s + (Number(f['Caja Disponible']) || 0), 0);
-      const deuda = data.finanzas_sociedades.reduce((s, f) => s + (Number(f['Deuda Bancaria'])  || 0), 0);
-      return { caja, deuda };
-    }
-    const f = data.finanzas_sociedades.find(f => f['ID-Ref'] === selectedSociety.idRef);
-    if (!f) return null;
-    return { caja: Number(f['Caja Disponible']) || 0, deuda: Number(f['Deuda Bancaria']) || 0 };
-  }, [data.finanzas_sociedades, selectedSociety]);
+    const base = selSocs.length === 0
+      ? data.finanzas_sociedades
+      : data.finanzas_sociedades.filter(f => selSocs.includes(f['ID-Ref'] as string));
+    if (base.length === 0) return null;
+    const caja  = base.reduce((s, f) => s + (Number(f['Caja Disponible']) || 0), 0);
+    const deuda = base.reduce((s, f) => s + (Number(f['Deuda Bancaria'])  || 0), 0);
+    return { caja, deuda };
+  }, [data.finanzas_sociedades, selSocs]);
 
   // ── Filtro de vista ────────────────────────────────────────────────────────
   const flujosFiltrados = useMemo(() => {
@@ -103,15 +167,19 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
 
   // ── KPIs de flujos ─────────────────────────────────────────────────────────
   const kpis = useMemo(() => {
-    const reales      = flujos.filter(f => f.es_real);
-    const pendientes  = flujos.filter(f => !f.es_real && f.importe < 0);
-    const entradas    = reales.filter(f => f.importe > 0).reduce((s, f) => s + f.importe, 0);
-    const salidas     = reales.filter(f => f.importe < 0).reduce((s, f) => s + Math.abs(f.importe), 0);
-    const comprometido = pendientes.reduce((s, f) => s + Math.abs(f.importe), 0);
-    return { entradas, salidas, neto: entradas - salidas, comprometido };
+    const reales    = flujos.filter(f => f.es_real);
+    const previstos = flujos.filter(f => !f.es_real);
+    const entradasReal   = reales.filter(f => f.importe > 0).reduce((s, f) => s + f.importe, 0);
+    const salidasReal    = reales.filter(f => f.importe < 0).reduce((s, f) => s + Math.abs(f.importe), 0);
+    const entradasPrev   = previstos.filter(f => f.importe > 0).reduce((s, f) => s + f.importe, 0);
+    const salidasPrev    = previstos.filter(f => f.importe < 0).reduce((s, f) => s + Math.abs(f.importe), 0);
+    return {
+      entradasReal, salidasReal, netoReal: entradasReal - salidasReal,
+      entradasPrev, salidasPrev, netoTotal: entradasReal - salidasReal + entradasPrev - salidasPrev,
+    };
   }, [flujos]);
 
-  // ── Agrupar por mes ────────────────────────────────────────────────────────
+  // ── Agrupar por mes (orden cronológico: pasado→futuro) ────────────────────
   const porMes = useMemo(() => {
     const map = new Map<string, FlujoHolding[]>();
     [...flujosFiltrados].forEach(f => {
@@ -119,7 +187,17 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(f);
     });
-    return Array.from(map.entries()).sort(([a], [b]) => b.localeCompare(a));
+    // Ordenar cada mes: más reciente primero dentro del mes
+    map.forEach(items => items.sort((a, b) => b.fecha.localeCompare(a.fecha)));
+    const sorted = Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
+
+    // Calcular saldo acumulado mes a mes
+    let saldo = 0;
+    return sorted.map(([mes, items]) => {
+      const netoMes = items.reduce((s, f) => s + f.importe, 0);
+      saldo += netoMes;
+      return { mes, items, netoMes, saldoAcumulado: saldo };
+    });
   }, [flujosFiltrados]);
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -128,23 +206,112 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
     <div className="space-y-8">
 
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-            <TrendingUp className="text-violet-400" size={22} />
-            Cashflow · {selectedSociety.nombre}
-          </h2>
-          <p className="text-xs text-zinc-500 mt-1">
-            Flujos reales consolidados — facturas, presupuestos y registros manuales
-          </p>
+          <div>
+            <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+              <TrendingUp className="text-violet-400" size={22} />
+              Cashflow
+            </h2>
+            <p className="text-xs text-zinc-500 mt-1">
+              Facturas · presupuestos · vencimientos — distribuidos por sociedad
+            </p>
+          </div>
         </div>
-        <button
-          onClick={() => { void load(); }}
-          className="p-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all"
-          title="Recargar"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Desplegable multi-sociedad */}
+          <div className="relative" ref={dropRef}>
+            <button
+              onClick={() => setDropOpen(v => !v)}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-sm text-zinc-200 hover:border-white/20 transition-all min-w-[180px]"
+            >
+              <Building2 size={13} className="text-blue-400 shrink-0" />
+              <span className="flex-1 text-left truncate text-xs font-semibold">
+                {selSocs.length === 0
+                  ? 'Todas las sociedades'
+                  : selSocs.length === 1
+                    ? socNombre(selSocs[0]!)
+                    : `${selSocs.length} sociedades`
+                }
+              </span>
+              <ChevronDown size={12} className={`text-zinc-500 transition-transform ${dropOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {dropOpen && (
+              <div className="absolute top-full mt-1 left-0 z-50 w-64 bg-zinc-900 border border-white/10 rounded-xl shadow-xl overflow-hidden">
+                {/* Todas */}
+                <button
+                  onClick={() => { setSelSocs([]); setDropOpen(false); }}
+                  className={`w-full flex items-center gap-2 px-4 py-2.5 text-sm text-left transition-colors hover:bg-white/[0.04] ${
+                    selSocs.length === 0 ? 'text-blue-300 font-bold' : 'text-zinc-400'
+                  }`}
+                >
+                  <span className={`w-3.5 h-3.5 rounded border shrink-0 flex items-center justify-center ${
+                    selSocs.length === 0 ? 'bg-blue-500 border-blue-500' : 'border-zinc-600'
+                  }`}>
+                    {selSocs.length === 0 && <span className="w-1.5 h-1.5 rounded-sm bg-white" />}
+                  </span>
+                  Todas las sociedades
+                </button>
+                <div className="h-px bg-white/[0.06]" />
+                <div className="max-h-64 overflow-y-auto">
+                  {sociedades.map(s => {
+                    const sel = selSocs.includes(s.id_ref);
+                    return (
+                      <button
+                        key={s.id_ref}
+                        onClick={() => toggleSoc(s.id_ref)}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-left transition-colors hover:bg-white/[0.04]"
+                      >
+                        <span className={`w-3.5 h-3.5 rounded border shrink-0 flex items-center justify-center transition-colors ${
+                          sel ? 'bg-blue-500 border-blue-500' : 'border-zinc-600'
+                        }`}>
+                          {sel && <span className="w-1.5 h-1.5 rounded-sm bg-white" />}
+                        </span>
+                        <span className={`truncate ${sel ? 'text-white font-semibold' : 'text-zinc-400'}`}>
+                          {s.nombre}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {selSocs.length > 0 && (
+                  <>
+                    <div className="h-px bg-white/[0.06]" />
+                    <button
+                      onClick={() => setSelSocs([])}
+                      className="w-full flex items-center gap-1.5 px-4 py-2 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+                    >
+                      <X size={10} /> Limpiar selección
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Selector horizonte */}
+          <div className="flex gap-0.5 p-0.5 bg-zinc-900 border border-white/10 rounded-xl">
+            {(Object.keys(HORIZONTE_LABELS) as Horizonte[]).map(h => (
+              <button
+                key={h}
+                onClick={() => setHorizonte(h)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  horizonte === h ? 'bg-zinc-700 text-white' : 'text-zinc-500 hover:text-zinc-300'
+                }`}
+              >
+                {HORIZONTE_LABELS[h]}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => { void load(); }}
+            className="p-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all"
+            title="Recargar"
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
       </div>
 
       {/* Posición actual (CF Worker — datos bancarios reales) */}
@@ -177,40 +344,67 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
         </div>
       )}
 
-      {/* KPIs de flujos reales */}
+      {/* KPIs de flujos */}
       {!loading && flujos.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Flujos registrados en la app</p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-1">
-                <TrendingUp size={12} className="text-emerald-400" />
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Entradas reales</p>
+        <div className="space-y-3">
+          {/* Fila 1: Reales (confirmados) */}
+          <div>
+            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-2">Reales · confirmados</p>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.03] p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingUp size={11} className="text-emerald-400" />
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Entradas cobradas</p>
+                </div>
+                <p className="text-xl font-black text-emerald-400">{fmt(kpis.entradasReal, isPrivateMode)}</p>
               </div>
-              <p className="text-xl font-black text-emerald-400">{fmt(kpis.entradas, isPrivateMode)}</p>
+              <div className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.03] p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingDown size={11} className="text-rose-400" />
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Salidas pagadas</p>
+                </div>
+                <p className="text-xl font-black text-rose-400">{fmt(kpis.salidasReal, isPrivateMode)}</p>
+              </div>
+              <div className={`rounded-2xl border p-4 ${kpis.netoReal >= 0 ? 'border-blue-500/15 bg-blue-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'}`}>
+                <div className="flex items-center gap-2 mb-1">
+                  <Minus size={11} className={kpis.netoReal >= 0 ? 'text-blue-400' : 'text-rose-400'} />
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Neto real</p>
+                </div>
+                <p className={`text-xl font-black ${kpis.netoReal >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>
+                  {kpis.netoReal >= 0 ? '+' : ''}{fmt(kpis.netoReal, isPrivateMode)}
+                </p>
+              </div>
             </div>
-            <div className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-1">
-                <TrendingDown size={12} className="text-rose-400" />
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Salidas reales</p>
+          </div>
+
+          {/* Fila 2: Previstos (pendientes) */}
+          <div>
+            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-2">Previstos · pendientes</p>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-emerald-500/10 bg-emerald-500/[0.02] p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingUp size={11} className="text-emerald-600" />
+                  <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Por cobrar</p>
+                </div>
+                <p className="text-xl font-black text-emerald-600">{fmt(kpis.entradasPrev, isPrivateMode)}</p>
               </div>
-              <p className="text-xl font-black text-rose-400">{fmt(kpis.salidas, isPrivateMode)}</p>
-            </div>
-            <div className={`rounded-2xl border p-5 ${kpis.neto >= 0 ? 'border-blue-500/15 bg-blue-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'}`}>
-              <div className="flex items-center gap-2 mb-1">
-                <Minus size={12} className={kpis.neto >= 0 ? 'text-blue-400' : 'text-rose-400'} />
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Neto real</p>
+              <div className="rounded-2xl border border-rose-500/10 bg-rose-500/[0.02] p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingDown size={11} className="text-rose-600" />
+                  <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Por pagar</p>
+                </div>
+                <p className="text-xl font-black text-rose-600">{fmt(kpis.salidasPrev, isPrivateMode)}</p>
               </div>
-              <p className={`text-xl font-black ${kpis.neto >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>
-                {fmt(kpis.neto, isPrivateMode)}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-amber-500/15 bg-amber-500/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-1">
-                <Clock size={12} className="text-amber-400" />
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Comprometido pendiente</p>
+              <div className={`rounded-2xl border p-4 ${kpis.netoTotal >= 0 ? 'border-violet-500/15 bg-violet-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'}`}>
+                <div className="flex items-center gap-2 mb-1">
+                  <Clock size={11} className={kpis.netoTotal >= 0 ? 'text-violet-400' : 'text-rose-400'} />
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Saldo neto total</p>
+                </div>
+                <p className={`text-xl font-black ${kpis.netoTotal >= 0 ? 'text-violet-400' : 'text-rose-400'}`}>
+                  {kpis.netoTotal >= 0 ? '+' : ''}{fmt(kpis.netoTotal, isPrivateMode)}
+                </p>
+                <p className="text-[9px] text-zinc-600 mt-0.5">real + previsto</p>
               </div>
-              <p className="text-xl font-black text-amber-400">{fmt(kpis.comprometido, isPrivateMode)}</p>
             </div>
           </div>
         </div>
@@ -250,16 +444,31 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
         </div>
       ) : (
         <div className="space-y-4">
-          {porMes.map(([mes, items]) => {
-            const netoMes = items.reduce((s, f) => s + f.importe, 0);
+          {porMes.map(({ mes, items, netoMes, saldoAcumulado }) => {
+            const esFuturo = mes >= new Date().toISOString().slice(0, 7);
             return (
-              <div key={mes} className="rounded-2xl border border-white/[0.06] bg-zinc-900/20 overflow-hidden">
+              <div key={mes} className={`rounded-2xl border overflow-hidden ${
+                esFuturo ? 'border-blue-500/10 bg-blue-500/[0.02]' : 'border-white/[0.06] bg-zinc-900/20'
+              }`}>
                 {/* Cabecera mes */}
-                <div className="flex items-center justify-between px-5 py-3 border-b border-white/[0.05] bg-zinc-900/40">
-                  <p className="text-xs font-black text-white uppercase tracking-widest">{fmtMonth(mes)}</p>
-                  <span className={`text-xs font-black ${netoMes >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {netoMes >= 0 ? '+' : ''}{fmt(netoMes, isPrivateMode)}
-                  </span>
+                <div className={`flex items-center justify-between px-5 py-3 border-b border-white/[0.05] ${
+                  esFuturo ? 'bg-blue-500/[0.04]' : 'bg-zinc-900/40'
+                }`}>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs font-black text-white uppercase tracking-widest">{fmtMonth(mes)}</p>
+                    {esFuturo && <span className="text-[9px] font-black text-blue-400/60 uppercase tracking-widest">Previsto</span>}
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span className={`text-xs font-black ${netoMes >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {netoMes >= 0 ? '+' : ''}{fmt(netoMes, isPrivateMode)}
+                    </span>
+                    <div className="text-right">
+                      <p className="text-[9px] text-zinc-600 uppercase tracking-widest">Saldo acum.</p>
+                      <span className={`text-xs font-black ${saldoAcumulado >= 0 ? 'text-zinc-300' : 'text-red-400'}`}>
+                        {fmt(saldoAcumulado, isPrivateMode)}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Filas */}
@@ -291,7 +500,7 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
                             {f.concepto ?? `Flujo ${f.proyecto_id_ref}`}
                           </p>
                           {f.sociedad_id_ref && (
-                            <p className="text-[10px] text-zinc-600">{f.sociedad_id_ref}</p>
+                            <p className="text-[10px] text-zinc-600">{socNombre(f.sociedad_id_ref)}</p>
                           )}
                         </div>
 

@@ -29,7 +29,7 @@ export function ProyectosDashboard() {
 
   function handleSelectProyecto(id: string) {
     setSelectedId(id);
-    setSelectedTab('objetivos');
+    setSelectedTab('presupuesto-gasto');
     setView('detalle');
   }
 

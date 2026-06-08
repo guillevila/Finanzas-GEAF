@@ -1,8 +1,8 @@
-import { LayoutGrid, FolderKanban, Target, ListTodo, Wallet, ChevronRight, BarChart3, CheckSquare, Home, TrendingUp, Plus } from 'lucide-react';
+import { LayoutGrid, FolderKanban, Target, ListTodo, Wallet, ChevronRight, BarChart3, CheckSquare, Home, TrendingUp, Plus, TrendingDown } from 'lucide-react';
 import type { ProyectoRow } from '../lib/proyectosApi';
 
 export type ProyectosView = 'global' | 'detalle' | 'tareas-global' | 'tesoreria' | 'nuevo-proyecto';
-export type ProyectoTab   = 'objetivos' | 'tareas' | 'presupuesto' | 'numeros';
+export type ProyectoTab   = 'objetivos' | 'tareas' | 'presupuesto-gasto' | 'presupuesto-ingreso' | 'numeros';
 
 type Props = {
   selectedView: ProyectosView;
@@ -15,10 +15,11 @@ type Props = {
 };
 
 const TABS: { id: ProyectoTab; label: string; icon: typeof Target }[] = [
-  { id: 'objetivos',   label: 'Objetivos',  icon: Target },
-  { id: 'tareas',      label: 'Tareas',     icon: ListTodo },
-  { id: 'presupuesto', label: 'Presupuesto', icon: Wallet },
-  { id: 'numeros',     label: 'Números',    icon: TrendingUp },
+  { id: 'objetivos',           label: 'Objetivos',          icon: Target },
+  { id: 'tareas',              label: 'Tareas',             icon: ListTodo },
+  { id: 'presupuesto-gasto',   label: 'Presupuesto Gasto',  icon: Wallet },
+  { id: 'presupuesto-ingreso', label: 'Presupuesto Ingreso', icon: TrendingDown },
+  { id: 'numeros',             label: 'Números',            icon: TrendingUp },
 ];
 
 function estadoColor(estado: string | null) {

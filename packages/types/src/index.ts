@@ -62,6 +62,7 @@ export type {
 export type {
   PresupuestoEstado,
   PresupuestoTipo,
+  PresupuestoCategoria,
   PagoEstado,
   PagoTipoFlujo,
   Presupuesto,
@@ -83,4 +84,5 @@ export type {
   EscenarioTipo,
   EscenarioFinanciero,
   PagoTipoIva,
+  RecurrenciaPartida,
 } from './presupuestos';

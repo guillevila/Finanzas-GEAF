@@ -66,3 +66,35 @@ export async function updateVencimiento(id: string, data: Partial<VencimientoInp
 export async function deleteVencimiento(id: string): Promise<void> {
   await req(`vencimientos?id=eq.${id}`, { method: 'DELETE' });
 }
+
+// ── Vencimiento multi-sociedad ────────────────────────────────────────────────
+
+export type VencimientoSociedad = {
+  id: string;
+  vencimiento_id: string;
+  sociedad_id: string;
+  porcentaje: number;
+};
+
+export async function getVencimientoSociedades(
+  vencimientoId: string,
+): Promise<VencimientoSociedad[]> {
+  return req<VencimientoSociedad[]>(
+    `vencimiento_sociedades?vencimiento_id=eq.${vencimientoId}&order=porcentaje.desc`,
+  );
+}
+
+export async function setVencimientoSociedades(
+  vencimientoId: string,
+  rows: { sociedad_id: string; porcentaje: number }[],
+): Promise<void> {
+  // Borra las existentes y reinserta (upsert completo)
+  await req(`vencimiento_sociedades?vencimiento_id=eq.${vencimientoId}`, {
+    method: 'DELETE',
+  });
+  if (rows.length === 0) return;
+  await req('vencimiento_sociedades', {
+    method: 'POST',
+    body: JSON.stringify(rows.map(r => ({ ...r, vencimiento_id: vencimientoId }))),
+  });
+}

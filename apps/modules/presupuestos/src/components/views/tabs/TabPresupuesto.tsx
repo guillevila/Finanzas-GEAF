@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Plus, Wallet } from 'lucide-react';
-import type { Presupuesto } from '@alsari/types';
+import { Plus, Wallet, TrendingDown } from 'lucide-react';
+import type { Presupuesto, PresupuestoCategoria } from '@alsari/types';
 import { getPresupuestosByProyecto, createPresupuesto } from '../../../lib/presupuestosApi';
 import { DetallePresupuesto } from '../DetallePresupuesto';
 
@@ -8,9 +8,10 @@ type Props = {
   proyectoId: string;
   proyectoNombre: string;
   isPrivateMode: boolean;
+  categoria: PresupuestoCategoria;
 };
 
-export function TabPresupuesto({ proyectoId, proyectoNombre, isPrivateMode }: Props) {
+export function TabPresupuesto({ proyectoId, proyectoNombre, isPrivateMode, categoria }: Props) {
   const [presupuestos, setPresupuestos] = useState<Presupuesto[]>([]);
   const [loading, setLoading]           = useState(true);
   const [selectedId, setSelectedId]     = useState<string | null>(null);
@@ -21,19 +22,23 @@ export function TabPresupuesto({ proyectoId, proyectoNombre, isPrivateMode }: Pr
     setSelectedId(null);
     getPresupuestosByProyecto(proyectoId)
       .then(rows => {
-        setPresupuestos(rows);
-        if (rows.length === 1) setSelectedId(rows[0]!.id);
+        const filtrados = rows.filter(r => (r.categoria ?? 'gasto') === categoria);
+        setPresupuestos(filtrados);
+        if (filtrados.length === 1) setSelectedId(filtrados[0]!.id);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [proyectoId]);
+  }, [proyectoId, categoria]);
 
   async function handleCreate() {
     setCreating(true);
     try {
       const p = await createPresupuesto({
-        nombre: `Presupuesto ${proyectoNombre}`,
-        tipo: 'capex',
+        nombre: categoria === 'ingreso'
+          ? `Presupuesto Ingresos ${proyectoNombre}`
+          : `Presupuesto ${proyectoNombre}`,
+        tipo: categoria === 'ingreso' ? 'explotacion' : 'capex',
+        categoria,
         proyecto_id_ref: proyectoId,
         proyecto_nombre: proyectoNombre,
       });
@@ -56,19 +61,33 @@ export function TabPresupuesto({ proyectoId, proyectoNombre, isPrivateMode }: Pr
     );
   }
 
+  const esIngreso = categoria === 'ingreso';
+  const IconCat   = esIngreso ? TrendingDown : Wallet;
+  const colorCat  = esIngreso ? 'text-emerald-300' : 'text-blue-300';
+  const bgCat     = esIngreso
+    ? 'bg-emerald-600/15 border-emerald-500/25 hover:bg-emerald-600/25'
+    : 'bg-blue-600/15 border-blue-500/25 hover:bg-blue-600/25';
+
   // Sin presupuesto
   if (presupuestos.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-64 text-center">
-        <Wallet size={36} className="text-zinc-700 mb-3" />
-        <p className="text-zinc-400 text-sm font-semibold mb-1">Sin presupuesto</p>
-        <p className="text-zinc-600 text-xs mb-4">Crea el presupuesto de este proyecto para gestionar capítulos, partidas y pagos</p>
+        <IconCat size={36} className="text-zinc-700 mb-3" />
+        <p className="text-zinc-400 text-sm font-semibold mb-1">
+          Sin presupuesto de {esIngreso ? 'ingresos' : 'gastos'}
+        </p>
+        <p className="text-zinc-600 text-xs mb-4">
+          {esIngreso
+            ? 'Crea el presupuesto de ingresos para planificar cobros, rentas y recurrencias'
+            : 'Crea el presupuesto de gastos para gestionar capítulos, partidas y pagos'
+          }
+        </p>
         <button
           onClick={() => void handleCreate()}
           disabled={creating}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600/15 border border-blue-500/25 text-blue-300 text-sm font-bold rounded-xl hover:bg-blue-600/25 transition-all disabled:opacity-50"
+          className={`flex items-center gap-2 px-4 py-2 border text-sm font-bold rounded-xl transition-all disabled:opacity-50 ${bgCat} ${colorCat}`}
         >
-          <Plus size={14} /> {creating ? 'Creando...' : 'Crear presupuesto'}
+          <Plus size={14} /> {creating ? 'Creando...' : `Crear presupuesto ${esIngreso ? 'ingresos' : 'gastos'}`}
         </button>
       </div>
     );

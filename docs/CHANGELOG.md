@@ -9,7 +9,93 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-> **Fase 5 (continuación) — Integración Contabilidad ↔ Presupuestos: enfrentar factura a partida, ciclo de vida bidireccional, PGC completo.**
+> **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
+
+#### Cashflow multi-sociedad + Presupuesto de Ingresos + Recurrencia (2026-06-05)
+
+**Modelo de datos — 5 migraciones aplicadas:**
+- `20260604090000`: elimina columna duplicada `sociedad_id_ref` en `vencimientos`, añade `recurrencia` / `fecha_inicio_recurrencia` / `fecha_fin_recurrencia` a `presupuesto_partidas`, crea índice en `presupuestos.sociedad_id_ref`.
+- `20260605000000`: nueva tabla `vencimiento_sociedades` (`vencimiento_id`, `sociedad_id`, `porcentaje NUMERIC(5,2)`) con RLS, ON DELETE CASCADE e índices. Permite asignar un vencimiento a N sociedades con distribución porcentual que debe sumar 100.
+- `20260605000001`: datos de distribución de todos los vencimientos existentes según el Excel "Calendario de Pagos — Alsari.xlsx". Correcciones: Perisur 5 contratos → Javier 50% / Iván 50%; Fondos Pignorados → Javier 50% / Iván 50%; Earn-out Evariste → ambos tramos a Javier 100%; Precio Aplazado Álvaro → Javier 100% (corregido desde S-002 Rialsa que era incorrecto).
+- `20260605000002`: vista `cashflow_consolidado` que unifica `flujos_proyecto_consolidados` + vencimientos distribuidos por sociedad. Un vencimiento compartido al 50% aparece una vez por sociedad con el importe escalado al porcentaje.
+- `20260605000003`: vista `flujos_proyecto_consolidados` reconstruida — `COALESCE(presupuestos.sociedad_id_ref, proyectos.sociedad_tenedora)` para heredar sociedad del proyecto; `es_previsto` ampliado a estados `estimado/confirmado/facturado`; excluye filas con `fecha NULL` (estado `sin_fecha`) del timeline.
+- `20260605000004`: columna `categoria TEXT ('gasto'|'ingreso')` en `presupuestos` (default `gasto`); columna `factura_emitida_id UUID` en `presupuesto_pagos` (FK a `facturas_emitidas`, nullable); columnas de recurrencia en `presupuesto_partidas` (idempotente con `IF NOT EXISTS`).
+
+**API — `cashflowHoldingApi.ts`:**
+- Nueva función `getSociedadesCashflow()`: devuelve lista de sociedades disponibles para el selector.
+- `getFlujosHolding()` acepta ahora `sociedadIds: string[]` (array, multi-sociedad) y `desde`/`hasta` (rango de fechas). Sin parámetros = consolidado + sin límite temporal.
+- Tipo `SociedadOpcion` añadido.
+
+**API — `vencimientosImport.ts`:**
+- Nuevas funciones `getVencimientoSociedades(vencimientoId)` y `setVencimientoSociedades(vencimientoId, rows)`.
+- Tipo `VencimientoSociedad` exportado.
+
+**API — `presupuestosApi.ts`:**
+- `createPartida()` genera automáticamente los pagos recurrentes si se especifica `recurrencia` + `fecha_inicio_recurrencia` + `fecha_fin_recurrencia`. El importe total se divide a partes iguales entre los periodos generados. La descripción de cada pago incluye el mes/año (ej. "Alquiler oficina (jun. 2026)").
+- `createPresupuesto()` acepta ahora `categoria?: PresupuestoCategoria`.
+- Función auxiliar `generarFechasRecurrentes()` (privada) calcula las fechas de cada periodo.
+
+**UI — `CashflowView.tsx` (reescritura dirigida):**
+- Selector multi-sociedad: dropdown con checkboxes (cierre automático al clicar fuera con `useRef`). "Todas las sociedades" = sin filtro. Se sincroniza con el selector global del OS al montar y cuando cambia.
+- Selector horizonte temporal: tabs 3m / 6m / 12m / Todo. La query se relanza al cambiar horizonte o selección de sociedades.
+- Meses agrupados en orden cronológico (pasado → futuro). Meses pasados: fondo zinc. Meses futuros: borde y fondo azul tenue con badge "Previsto".
+- Saldo acumulado mes a mes: cada cabecera de mes muestra el neto del mes y el saldo acumulado desde el inicio del horizonte.
+- KPIs divididos en dos filas: **Reales** (Entradas cobradas · Salidas pagadas · Neto real) y **Previstos** (Por cobrar · Por pagar · Saldo neto total = real + previsto).
+- Fuente `vencimiento` añadida con color teal en badges de tipo.
+- Nombre de sociedad resuelto en las filas de detalle (antes mostraba el `id_ref` crudo).
+
+**UI — `VencimientosView.tsx`:**
+- Formulario de nuevo/editar vencimiento reemplaza el selector único de sociedad por checkboxes multi-sociedad con campo de porcentaje por sociedad. Validación en tiempo real: los porcentajes deben sumar 100 para habilitar el botón Guardar.
+- `socMap: Map<vencimientoId, VencimientoSociedad[]>` cargado al montar: muestra las sociedades asignadas en la vista calendario y en la vista lista, con porcentaje si hay más de una.
+- Lápiz de edición abre el formulario inmediatamente (antes esperaba un fetch adicional que podía fallar).
+- Estado `editingId` para distinguir crear vs editar.
+
+**UI — `TabPresupuesto.tsx`:**
+- Nueva prop `categoria: PresupuestoCategoria`. Filtra los presupuestos del proyecto por `categoria`. Genera nombre, tipo e icono adaptativos (Wallet para gastos, TrendingDown para ingresos).
+
+**UI — `DetalleProyecto.tsx` y `ProyectosSidebar.tsx`:**
+- Tab única `presupuesto` dividida en `presupuesto-gasto` y `presupuesto-ingreso`. Cada tab renderiza `TabPresupuesto` con la `categoria` correspondiente.
+
+**UI — `DetallePresupuesto.tsx`:**
+- Formulario de nueva partida ampliado con sección "Pago recurrente": selector mensual/trimestral/semestral/anual y campos de primer/último pago. Aparece solo si se activa la recurrencia.
+- Preview en tiempo real: muestra "Se generarán N pagos de X€" calculado en cliente antes de guardar.
+- Botón Guardar deshabilitado si hay recurrencia pero faltan fechas.
+
+**Tipos — `packages/types/src/presupuestos.ts`:**
+- `PresupuestoCategoria = 'gasto' | 'ingreso'`.
+- `RecurrenciaPartida = 'mensual' | 'trimestral' | 'semestral' | 'anual'`.
+- `Presupuesto.categoria: PresupuestoCategoria` añadido.
+- `PresupuestoPago.factura_emitida_id: string | null` añadido.
+
+#### Tesorería multi-sociedad: corrección de bugs + selector múltiple + horizonte temporal (2026-06-05)
+
+**Bugs corregidos en la vista `compromisos_tesoreria`:**
+- Bug 1: La rama de vencimientos referenciaba la columna `sociedad_id_ref`, que no existe — la columna real de la tabla es `sociedad_id` (la vista fallaba silenciosamente y no mostraba ningún vencimiento en tesorería).
+- Bug 2: Los pagos de presupuestos vinculados a un proyecto heredaban `sociedad_id_ref = NULL` del presupuesto aunque el proyecto sí tenía sociedad. Ahora se hace `COALESCE(presupuestos.sociedad_id_ref, proyectos.sociedad_tenedora)` vía `LEFT JOIN`. La sociedad se deriva automáticamente del proyecto sin pedírsela al usuario.
+- Bug 3: Los vencimientos con `es_entrada = true` siempre se negaban en importe, tratándolos como salidas. Ahora se respeta la dirección: entradas suman positivo, salidas suman negativo.
+- Bug 4: El filtro `fecha >= CURRENT_DATE` en la rama de vencimientos ocultaba los vencidos pendientes. Se elimina para que puedan aparecer como alerta en la UI.
+
+**Modelo de datos — nueva migración `20260604120000_tesoreria_multi_sociedad.sql`:**
+- `CREATE OR REPLACE VIEW compromisos_tesoreria` reconstruida con los 4 bugs corregidos.
+- Campos nuevos en la vista: `es_entrada`, `estado`, `fuente`, `presupuesto_id`, `partida_id`, `factura_id`, `vencimiento_id` (trazabilidad completa del origen).
+- Regla anti-doble conteo mantenida: facturas con `presupuesto_pago_id IS NOT NULL` quedan excluidas de la rama de facturas (ya están en la rama de presupuestos).
+
+**API — `proyectosApi.ts`:**
+- `CompromisoTesoreria` ampliado con los nuevos campos (`es_entrada`, `estado`, `fuente`, IDs de trazabilidad).
+- `getCompromisosTesoreria(sociedadIds?: string[])` acepta array de IDs. Usa el filtro `in.(...)` de PostgREST para multi-sociedad. Sin parámetros = consolidado.
+
+**UI — `Tesoreria.tsx` (reescritura dirigida):**
+- **Selector multi-sociedad**: pills toggle por sociedad. "Todas" = consolidado. Seleccionar N pills = filtra y refetcha. El badge muestra cuántas están activas.
+- **Horizonte temporal**: barra de tabs 7d / 15d / 30d / 60d / 90d / 6m / 12m / Todo. Los KPIs y la timeline se recalculan al cambiar.
+- **KPIs mejorados**: Caja disponible · Salidas Nd (confirmadas) · Entradas Nd (previstas) · Posición neta Nd con indicador Déficit/Superávit.
+- **Vencidos como alerta**: sección roja con lista de compromisos cuya fecha es pasada y siguen pendientes.
+- **Aviso "sin sociedad"**: ítems sin `sociedad_id` asignado aparecen como dato incompleto (banner ámbar), no se ocultan.
+- **Desglose por sociedad**: tabla de salidas/entradas/neto por cada sociedad dentro del horizonte seleccionado.
+- **Desglose por fuente**: cuánto corresponde a presupuestos, vencimientos y facturas dentro del horizonte.
+
+**UI — `VencimientosView.tsx`:**
+- Sociedad pasa de campo "(opcional)" a obligatorio en el formulario de nuevo vencimiento: asterisco rojo, borde ámbar si vacío, botón Guardar bloqueado hasta que se seleccione una sociedad.
+- El esquema BD mantiene `sociedad_id` nullable para no romper datos existentes (fondos pignorados insertados sin sociedad por migración histórica).
 
 #### `@alsari/financiero` — Vencimientos: fondos pignorados por tramos + dirección de flujo (2026-06-03)
 
