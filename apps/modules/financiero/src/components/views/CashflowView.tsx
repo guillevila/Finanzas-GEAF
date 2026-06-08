@@ -191,13 +191,15 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
     map.forEach(items => items.sort((a, b) => b.fecha.localeCompare(a.fecha)));
     const sorted = Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
 
-    // Calcular saldo acumulado mes a mes
-    let saldo = 0;
-    return sorted.map(([mes, items]) => {
-      const netoMes = items.reduce((s, f) => s + f.importe, 0);
-      saldo += netoMes;
-      return { mes, items, netoMes, saldoAcumulado: saldo };
-    });
+    // Calcular saldo acumulado mes a mes sin mutación de variable externa
+    return sorted.reduce<{ mes: string; items: typeof sorted[number][1]; netoMes: number; saldoAcumulado: number }[]>(
+      (acc, [mes, items]) => {
+        const netoMes = items.reduce((s, f) => s + f.importe, 0);
+        const prev = acc[acc.length - 1]?.saldoAcumulado ?? 0;
+        return [...acc, { mes, items, netoMes, saldoAcumulado: prev + netoMes }];
+      },
+      []
+    );
   }, [flujosFiltrados]);
 
   // ── Render ─────────────────────────────────────────────────────────────────

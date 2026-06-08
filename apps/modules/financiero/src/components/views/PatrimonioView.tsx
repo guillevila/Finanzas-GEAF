@@ -414,7 +414,12 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
       return [cat.id, { neto: catNeto, deuda: catDeuda, renta: catRenta, plusvalia: catPv, dividendo: catDiv, count: items.length }];
     })) as Record<CategoriaActivo, { neto: number; deuda: number; renta: number; plusvalia: number | null; dividendo: number; count: number }>;
 
-    return { neto, bruto, deuda, apalancamiento, rentaMensualTotal, cashFlowMensual, rentabilidadBruta, rentabilidadNeta, plusvaliaTotal, dividendoTotal, bycat };
+    const adquisicionItems = activosFiltrados.filter(a => a.valor_adquisicion != null);
+    const valorAdquisicionTotal = adquisicionItems.length > 0
+      ? adquisicionItems.reduce((s, a) => s + (a.valor_adquisicion ?? 0), 0)
+      : null;
+
+    return { neto, bruto, deuda, apalancamiento, rentaMensualTotal, cashFlowMensual, rentabilidadBruta, rentabilidadNeta, plusvaliaTotal, dividendoTotal, valorAdquisicionTotal, bycat };
   }, [activosFiltrados]);
 
   const v = (n: number) => isPrivateMode ? '****' : formatCurrency(n);
@@ -538,70 +543,80 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
         ))}
       </div>
 
-      {/* KPIs globales — 4-5 métricas clave */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        {/* 1. Patrimonio Neto */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Patrimonio Neto</p>
-          <p className="text-2xl font-black text-white mt-2">{v(kpis.neto)}</p>
-          <p className="text-[10px] text-zinc-600 font-bold mt-2">Bruto {v(kpis.bruto)}</p>
-        </div>
+      {/* KPIs globales */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <KpiCard
+          label="Patrimonio Neto"
+          value={v(kpis.neto)}
+          sub={`Bruto ${v(kpis.bruto)}`}
+          tooltip="Valor de mercado total de los activos menos todas las deudas vivas. Es la riqueza real del titular después de cancelar todos los préstamos."
+        />
 
-        {/* 2. Deuda Total */}
-        <div className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.03] p-5">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Deuda Total</p>
-          <p className="text-2xl font-black text-rose-400 mt-2">{kpis.deuda > 0 ? v(kpis.deuda) : '—'}</p>
-          <p className="text-[10px] text-zinc-600 font-bold mt-2">
-            {kpis.apalancamiento != null && kpis.deuda > 0 ? `Apal. ${kpis.apalancamiento.toFixed(1)}% s/bruto` : 'Sin deuda'}
-          </p>
-        </div>
+        <KpiCard
+          label="Valor Adquisición"
+          value={kpis.valorAdquisicionTotal != null ? v(kpis.valorAdquisicionTotal) : '—'}
+          sub={kpis.valorAdquisicionTotal != null && kpis.bruto > 0
+            ? `Revalorización +${((kpis.bruto / kpis.valorAdquisicionTotal - 1) * 100).toFixed(1)}%`
+            : 'Sin precio de coste registrado'}
+          tooltip="Suma del precio pagado en la adquisición de cada activo. Compara con el Bruto actual para ver la revalorización total de la cartera desde la compra."
+          colorClass={kpis.valorAdquisicionTotal != null ? 'text-zinc-200' : 'text-zinc-600'}
+        />
 
-        {/* 3. Cash Flow mensual */}
-        <div className={`rounded-2xl border p-5 ${kpis.rentaMensualTotal > 0
-          ? kpis.cashFlowMensual >= 0 ? 'border-blue-500/15 bg-blue-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'
-          : 'border-white/5 bg-white/[0.01] opacity-50'}`}>
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Cash Flow</p>
-          <p className={`text-2xl font-black mt-2 ${kpis.rentaMensualTotal > 0
+        <KpiCard
+          label="Deuda Total"
+          value={kpis.deuda > 0 ? v(kpis.deuda) : '—'}
+          sub={kpis.apalancamiento != null && kpis.deuda > 0
+            ? `Apalancamiento ${kpis.apalancamiento.toFixed(1)}% s/ bruto`
+            : 'Sin deuda'}
+          tooltip="Total de hipotecas y préstamos vinculados a activos del patrimonio. El apalancamiento mide qué porcentaje del valor bruto está financiado con deuda."
+          colorClass={kpis.deuda > 0 ? 'text-rose-400' : 'text-zinc-600'}
+          borderClass={kpis.deuda > 0 ? 'border-rose-500/15 bg-rose-500/[0.03]' : 'border-white/5 bg-white/[0.01]'}
+        />
+
+        <KpiCard
+          label="Cash Flow"
+          value={kpis.rentaMensualTotal > 0 ? `${v(kpis.cashFlowMensual)}/mes` : '—'}
+          sub={kpis.rentaMensualTotal > 0
+            ? `Renta ${v(kpis.rentaMensualTotal)} · ${v(kpis.rentaMensualTotal * 12)}/año`
+            : 'Sin activos con renta'}
+          tooltip="Renta mensual cobrada de todos los activos menos las cuotas hipotecarias. Representa el dinero real que entra cada mes después de pagar la deuda."
+          colorClass={kpis.rentaMensualTotal > 0
             ? kpis.cashFlowMensual >= 0 ? 'text-blue-400' : 'text-rose-400'
-            : 'text-zinc-600'}`}>
-            {kpis.rentaMensualTotal > 0 ? `${v(kpis.cashFlowMensual)}/mes` : '—'}
-          </p>
-          <p className="text-[10px] text-zinc-600 font-bold mt-2">
-            {kpis.rentaMensualTotal > 0 ? `Renta ${v(kpis.rentaMensualTotal)} · ${v(kpis.rentaMensualTotal * 12)}/año` : 'Sin ingresos'}
-          </p>
-        </div>
+            : 'text-zinc-600'}
+          borderClass={kpis.rentaMensualTotal > 0
+            ? kpis.cashFlowMensual >= 0 ? 'border-blue-500/15 bg-blue-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'
+            : 'border-white/5 bg-white/[0.01] opacity-50'}
+        />
 
-        {/* 4. Rentabilidad */}
-        <div className={`rounded-2xl border p-5 ${kpis.rentabilidadBruta != null
-          ? 'border-emerald-500/15 bg-emerald-500/[0.03]'
-          : 'border-white/5 bg-white/[0.01] opacity-50'}`}>
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Rentabilidad</p>
-          <p className={`text-2xl font-black mt-2 ${kpis.rentabilidadBruta != null ? 'text-emerald-400' : 'text-zinc-600'}`}>
-            {kpis.rentabilidadBruta != null ? `${kpis.rentabilidadBruta.toFixed(2)}%` : '—'}
-          </p>
-          <p className="text-[10px] text-zinc-600 font-bold mt-2">
-            {kpis.rentabilidadBruta != null && kpis.rentabilidadNeta != null
-              ? `bruta · ${kpis.rentabilidadNeta.toFixed(2)}% neta`
-              : 'Sin activos con renta'}
-          </p>
-        </div>
+        <KpiCard
+          label="Rentabilidad"
+          value={kpis.rentabilidadBruta != null ? `${kpis.rentabilidadBruta.toFixed(2)}%` : '—'}
+          sub={kpis.rentabilidadBruta != null && kpis.rentabilidadNeta != null
+            ? `bruta · ${kpis.rentabilidadNeta.toFixed(2)}% neta`
+            : 'Sin activos con renta'}
+          tooltip="Rentabilidad anual sobre el capital invertido en activos que generan renta. Bruta = ingresos / capital; Neta = (ingresos − gastos mantenimiento) / capital."
+          colorClass={kpis.rentabilidadBruta != null ? 'text-emerald-400' : 'text-zinc-600'}
+          borderClass={kpis.rentabilidadBruta != null ? 'border-emerald-500/15 bg-emerald-500/[0.03]' : 'border-white/5 bg-white/[0.01] opacity-50'}
+        />
 
-        {/* 5. Plusvalía latente */}
-        <div className={`rounded-2xl border p-5 ${kpis.plusvaliaTotal != null
-          ? kpis.plusvaliaTotal >= 0 ? 'border-emerald-500/15 bg-emerald-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'
-          : 'border-white/5 bg-white/[0.01] opacity-50'}`}>
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Plusvalía Latente</p>
-          <p className={`text-2xl font-black mt-2 ${kpis.plusvaliaTotal != null
+        <KpiCard
+          label="Plusvalía Latente"
+          value={kpis.plusvaliaTotal != null
+            ? `${kpis.plusvaliaTotal >= 0 ? '+' : ''}${v(kpis.plusvaliaTotal)}`
+            : '—'}
+          sub={kpis.plusvaliaTotal != null && kpis.valorAdquisicionTotal != null && kpis.valorAdquisicionTotal > 0
+            ? `${((kpis.plusvaliaTotal / kpis.valorAdquisicionTotal) * 100).toFixed(1)}% s/ adquisición`
+            : kpis.plusvaliaTotal != null && kpis.bruto > 0
+            ? `${((kpis.plusvaliaTotal / kpis.bruto) * 100).toFixed(1)}% s/ cartera`
+            : 'Sin precio de coste'}
+          tooltip="Ganancia no realizada entre el valor de mercado actual y el precio de adquisición. Solo se materializa al vender. Incluye fondos e inversiones cotizadas."
+          colorClass={kpis.plusvaliaTotal != null
             ? kpis.plusvaliaTotal >= 0 ? 'text-emerald-400' : 'text-rose-400'
-            : 'text-zinc-600'}`}>
-            {kpis.plusvaliaTotal != null ? `${kpis.plusvaliaTotal >= 0 ? '+' : ''}${v(kpis.plusvaliaTotal)}` : '—'}
-          </p>
-          <p className="text-[10px] text-zinc-600 font-bold mt-2">
-            {kpis.plusvaliaTotal != null && kpis.bruto > 0
-              ? `${((kpis.plusvaliaTotal / kpis.bruto) * 100).toFixed(1)}% s/ cartera`
-              : 'Sin precio de coste'}
-          </p>
-        </div>
+            : 'text-zinc-600'}
+          borderClass={kpis.plusvaliaTotal != null
+            ? kpis.plusvaliaTotal >= 0 ? 'border-emerald-500/15 bg-emerald-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'
+            : 'border-white/5 bg-white/[0.01] opacity-50'}
+        />
       </div>
 
       {/* Activos por categoría */}
@@ -696,6 +711,9 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                           <div className="px-4 pb-4 pt-1 border-t border-white/[0.04]">
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
                               <Stat label="Valor actual" value={v(activo.valor_actual)} />
+                              {activo.valor_adquisicion != null && (
+                                <Stat label="Valor adquisición" value={v(activo.valor_adquisicion)} />
+                              )}
                               {activo.porcentaje_propiedad < 100 && <Stat label="Capital expuesto" value={v(ce)} />}
                               {activo.deuda_viva > 0 && <Stat label="Deuda viva" value={v(activo.deuda_viva)} negative />}
                               {pv != null && <Stat label="Plusvalía latente" value={v(pv)} highlight={pv > 0} negative={pv < 0} />}
@@ -836,6 +854,28 @@ function Stat({ label, value, highlight, negative }: { label: string; value: str
     <div className="rounded-xl bg-white/[0.03] border border-white/[0.05] p-3">
       <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">{label}</p>
       <p className={`text-sm font-black mt-0.5 ${negative ? 'text-rose-400' : highlight ? 'text-emerald-400' : 'text-zinc-200'}`}>{value}</p>
+    </div>
+  );
+}
+
+function KpiCard({ label, value, sub, tooltip, colorClass = 'text-white', borderClass = 'border-white/10 bg-white/[0.02]' }: {
+  label: string;
+  value: string;
+  sub?: string;
+  tooltip: string;
+  colorClass?: string;
+  borderClass?: string;
+}) {
+  return (
+    <div className={`group relative rounded-2xl border p-5 cursor-default ${borderClass}`}>
+      <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{label}</p>
+      <p className={`text-2xl font-black mt-2 ${colorClass}`}>{value}</p>
+      {sub && <p className="text-[10px] text-zinc-600 font-bold mt-2">{sub}</p>}
+      {/* Tooltip */}
+      <div className="absolute bottom-full left-0 mb-2 w-64 bg-zinc-800 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[11px] text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+        {tooltip}
+        <div className="absolute top-full left-5 w-2 h-2 bg-zinc-800 border-r border-b border-white/[0.1] rotate-45 -mt-1" />
+      </div>
     </div>
   );
 }
