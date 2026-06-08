@@ -114,6 +114,21 @@ function dividendoAnual(a: ActivoPatrimonio): number | null {
   return a.num_unidades * a.dividendo_anual_por_unidad;
 }
 
+function roiAnual(a: ActivoPatrimonio): number | null {
+  const costeBase = (a.num_unidades ?? 0) * (a.precio_coste_medio ?? 0);
+  if (!costeBase || costeBase <= 0) return null;
+  if (!a.fecha_inicio_inversion) return null;
+  const años = (Date.now() - new Date(a.fecha_inicio_inversion).getTime()) / (1000 * 60 * 60 * 24 * 365.25);
+  if (años < 0.05) return null; // menos de 18 días: no significativo
+  return (Math.pow(a.valor_actual / costeBase, 1 / años) - 1) * 100;
+}
+
+function roiTotal(a: ActivoPatrimonio): number | null {
+  const costeBase = (a.num_unidades ?? 0) * (a.precio_coste_medio ?? 0);
+  if (!costeBase || costeBase <= 0) return null;
+  return ((a.valor_actual / costeBase) - 1) * 100;
+}
+
 // ── Formulario de activo ──────────────────────────────────────────────────────
 
 type FormState = Omit<ActivoPatrimonio, 'id' | 'created_at' | 'updated_at' | 'titular_nombre'>;
@@ -140,6 +155,7 @@ const EMPTY_FORM = (personas: PersonaPatrimonio[]): FormState => ({
   num_unidades: null,
   precio_coste_medio: null,
   dividendo_anual_por_unidad: null,
+  fecha_inicio_inversion: null,
   coste_mantenimiento_anual: null,
 });
 
@@ -287,6 +303,14 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
                 <Num label="Nº unidades / participaciones" value={form.num_unidades} onChange={v => fNum('num_unidades', v)} />
                 <Num label="Coste medio por unidad (€)" value={form.precio_coste_medio} onChange={v => fNum('precio_coste_medio', v)} />
                 {form.categoria === 'cotizado' && <Num label="Dividendo anual por título (€)" value={form.dividendo_anual_por_unidad} onChange={v => fNum('dividendo_anual_por_unidad', v)} />}
+                <div>
+                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">
+                    Fecha inicio inversión
+                  </label>
+                  <input type="date" value={form.fecha_inicio_inversion ?? ''} onChange={e => f('fecha_inicio_inversion', e.target.value || null)}
+                    className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors" />
+                  <p className="text-[9px] text-zinc-600 mt-1">Para calcular el CAGR (ROI% anual)</p>
+                </div>
               </div>
             </div>
           )}
@@ -680,7 +704,9 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                     const rb     = isOpen ? rendimientoBruto(activo) : null;
                     const rn     = isOpen ? rendimientoNeto(activo) : null;
                     const cf     = isOpen ? cashFlowMensual(activo) : null;
-                    const divAnual = isOpen ? dividendoAnual(activo) : null;
+                    const divAnual   = isOpen ? dividendoAnual(activo) : null;
+                    const roi        = isOpen ? roiAnual(activo) : null;
+                    const roiTot     = isOpen ? roiTotal(activo) : null;
                     return (
                       <div key={activo.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
                         {/* Fila cabecera */}
@@ -781,6 +807,29 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                               {divAnual != null && (
                                 <Stat label="Dividendo/año" value={v(divAnual)} highlight
                                   tooltip="Dividendo total anual estimado: número de títulos × dividendo por título. No incluye la revalorización del precio." />
+                              )}
+                              {roi != null && (
+                                <Stat
+                                  label="ROI anual (CAGR)"
+                                  value={`${roi >= 0 ? '+' : ''}${roi.toFixed(2)}%`}
+                                  highlight={roi > 0} negative={roi < 0}
+                                  tooltip={`Rentabilidad anualizada compuesta (CAGR) desde ${new Date(activo.fecha_inicio_inversion!).toLocaleDateString('es-ES')}. Fórmula: ((valor_actual / coste_base)^(1/años) − 1). Si has hecho retiradas parciales, el resultado puede estar ligeramente sobreestimado.`}
+                                />
+                              )}
+                              {roiTot != null && (
+                                <Stat
+                                  label="ROI total"
+                                  value={`${roiTot >= 0 ? '+' : ''}${roiTot.toFixed(1)}%`}
+                                  highlight={roiTot > 0} negative={roiTot < 0}
+                                  tooltip="Rentabilidad total acumulada desde la primera aportación: ((valor_actual / coste_base) − 1). Sin anualizar."
+                                />
+                              )}
+                              {(activo.categoria === 'fondo' || activo.categoria === 'cotizado') && !activo.fecha_inicio_inversion && (
+                                <div className="col-span-2 rounded-xl bg-amber-500/5 border border-amber-500/15 p-3">
+                                  <p className="text-[9px] text-amber-500/80 font-bold">
+                                    Añade la fecha de inicio de inversión para calcular el ROI% anual
+                                  </p>
+                                </div>
                               )}
                               {activo.porcentaje_propiedad < 100 && (
                                 <Stat label="% Propiedad" value={`${activo.porcentaje_propiedad}%`}
