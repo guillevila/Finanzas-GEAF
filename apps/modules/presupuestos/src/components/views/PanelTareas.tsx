@@ -1,65 +1,216 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-  CheckSquare, AlertTriangle, Clock, Play, Pause,
-  ChevronDown, ChevronRight, Filter, Circle,
+  CheckSquare, AlertTriangle, Plus, X, Check, Calendar,
+  ChevronDown, ChevronRight, Trash2, ArrowRight,
 } from 'lucide-react';
 import type { ProyectoTarea, TareaColumna, TareaCategoria } from '@alsari/types';
-import { getAllTareas, updateTarea } from '../../lib/proyectosApi';
+import { getAllTareas, createTarea, updateTarea, deleteTarea } from '../../lib/proyectosApi';
 import type { ProyectoRow } from '../../lib/proyectosApi';
 
-// ── Urgency logic ─────────────────────────────────────────────────────────────
+// ── Columnas Kanban (sin backlog en vista global) ──────────────────────────────
 
-type UrgencyLevel = 'overdue' | 'this-week' | 'doing' | 'todo' | 'on_hold';
+const COLUMNAS: { id: TareaColumna; label: string; color: string; bg: string; dot: string }[] = [
+  { id: 'todo',     label: 'Por hacer', color: 'text-blue-400',    bg: 'bg-blue-500/5 border-blue-500/15',     dot: 'bg-blue-500' },
+  { id: 'doing',    label: 'En curso',  color: 'text-amber-400',   bg: 'bg-amber-500/5 border-amber-500/15',   dot: 'bg-amber-400 animate-pulse' },
+  { id: 'on_hold',  label: 'En espera', color: 'text-violet-400',  bg: 'bg-violet-500/5 border-violet-500/15', dot: 'bg-violet-500' },
+  { id: 'done',     label: 'Hecho',     color: 'text-emerald-400', bg: 'bg-emerald-500/5 border-emerald-500/15', dot: 'bg-emerald-500' },
+];
 
-function getUrgency(tarea: ProyectoTarea, today: Date): UrgencyLevel {
-  if (tarea.columna === 'on_hold') return 'on_hold';
-  if (tarea.fecha_limite) {
-    const due = new Date(tarea.fecha_limite + 'T00:00:00');
-    if (due < today) return 'overdue';
-    const week = new Date(today);
-    week.setDate(today.getDate() + 7);
-    if (due <= week) return 'this-week';
-  }
-  if (tarea.columna === 'doing') return 'doing';
-  return 'todo';
-}
-
-const URGENCY_ORDER: Record<UrgencyLevel, number> = {
-  overdue: 0, 'this-week': 1, doing: 2, todo: 3, on_hold: 4,
-};
-
-const URGENCY_META: Record<UrgencyLevel, { label: string; color: string; icon: typeof AlertTriangle }> = {
-  overdue:   { label: 'Vencida',       color: 'text-red-400 bg-red-500/10 border-red-500/20',    icon: AlertTriangle },
-  'this-week': { label: 'Esta semana', color: 'text-amber-400 bg-amber-500/10 border-amber-500/20', icon: Clock },
-  doing:     { label: 'En curso',      color: 'text-blue-400 bg-blue-500/10 border-blue-500/20',  icon: Play },
-  todo:      { label: 'Pendiente',     color: 'text-zinc-400 bg-zinc-700/20 border-zinc-600/20',  icon: Circle },
-  on_hold:   { label: 'En espera',     color: 'text-zinc-500 bg-zinc-800/20 border-zinc-700/20',  icon: Pause },
-};
-
-const CATEGORIA_META: Record<TareaCategoria, { label: string; color: string }> = {
-  general:    { label: 'General',    color: 'text-zinc-400 bg-zinc-700/30' },
-  obra:       { label: 'Obra',       color: 'text-orange-400 bg-orange-500/10' },
-  legal:      { label: 'Legal',      color: 'text-violet-400 bg-violet-500/10' },
-  financiero: { label: 'Financiero', color: 'text-emerald-400 bg-emerald-500/10' },
-};
+const CATEGORIAS: { id: TareaCategoria; label: string; color: string }[] = [
+  { id: 'general',    label: 'General',    color: 'bg-zinc-700/50 text-zinc-400' },
+  { id: 'obra',       label: 'Obra',       color: 'bg-orange-500/15 text-orange-400' },
+  { id: 'legal',      label: 'Legal',      color: 'bg-blue-500/15 text-blue-400' },
+  { id: 'financiero', label: 'Financiero', color: 'bg-emerald-500/15 text-emerald-400' },
+];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+function catColor(cat: TareaCategoria) {
+  return CATEGORIAS.find(c => c.id === cat)?.color ?? 'bg-zinc-700/50 text-zinc-400';
+}
+
 function fmtDate(d: string | null) {
   if (!d) return null;
+  const days = Math.ceil((new Date(d + 'T00:00:00').getTime() - Date.now()) / 86400000);
+  if (days < 0)  return `Vencida ${Math.abs(days)}d`;
+  if (days === 0) return 'Hoy';
+  if (days <= 7)  return `${days}d`;
   return new Date(d + 'T00:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 }
 
-// ── Filters bar ───────────────────────────────────────────────────────────────
+function dateColor(d: string | null) {
+  if (!d) return 'text-zinc-600';
+  const days = Math.ceil((new Date(d + 'T00:00:00').getTime() - Date.now()) / 86400000);
+  if (days < 0)  return 'text-red-400';
+  if (days <= 7) return 'text-amber-400';
+  return 'text-zinc-500';
+}
 
-const COLUMNA_FILTER: { id: TareaColumna | 'all'; label: string }[] = [
-  { id: 'all',     label: 'Todas'    },
-  { id: 'doing',   label: 'En curso' },
-  { id: 'todo',    label: 'Pendiente'},
-  { id: 'on_hold', label: 'En espera'},
-];
+function isOverdue(t: ProyectoTarea) {
+  return t.columna !== 'done' && t.fecha_limite
+    && new Date(t.fecha_limite + 'T00:00:00') < new Date();
+}
 
-// ── Main component ────────────────────────────────────────────────────────────
+// ── Empty form ────────────────────────────────────────────────────────────────
+
+const EMPTY: { titulo: string; categoria: TareaCategoria; fecha_limite: string; columna: TareaColumna } = {
+  titulo: '', categoria: 'general', fecha_limite: '', columna: 'todo',
+};
+
+// ── Inline add form dentro de una columna ─────────────────────────────────────
+
+function InlineAddForm({ onAdd, onCancel }: {
+  onAdd: (titulo: string, categoria: TareaCategoria, fecha_limite: string) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [titulo, setTitulo]       = useState('');
+  const [categoria, setCategoria] = useState<TareaCategoria>('general');
+  const [fecha, setFecha]         = useState('');
+  const [saving, setSaving]       = useState(false);
+
+  async function submit() {
+    if (!titulo.trim()) return;
+    setSaving(true);
+    await onAdd(titulo.trim(), categoria, fecha);
+    setSaving(false);
+  }
+
+  return (
+    <div className="p-2 bg-zinc-900/90 border border-white/[0.1] rounded-lg space-y-1.5">
+      <input
+        autoFocus
+        value={titulo}
+        onChange={e => setTitulo(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === 'Enter') void submit();
+          if (e.key === 'Escape') onCancel();
+        }}
+        placeholder="Nombre de la tarea..."
+        className="w-full bg-transparent text-xs text-white placeholder-zinc-600 outline-none"
+      />
+      <div className="flex items-center gap-1.5 flex-wrap">
+        <select
+          value={categoria}
+          onChange={e => setCategoria(e.target.value as TareaCategoria)}
+          className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+        >
+          {CATEGORIAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </select>
+        <input
+          type="date"
+          value={fecha}
+          onChange={e => setFecha(e.target.value)}
+          className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+        />
+        <button
+          onClick={() => void submit()}
+          disabled={saving || !titulo.trim()}
+          className="ml-auto text-emerald-400 disabled:opacity-40"
+        >
+          <Check size={12} />
+        </button>
+        <button onClick={onCancel} className="text-zinc-600 hover:text-zinc-400"><X size={12} /></button>
+      </div>
+    </div>
+  );
+}
+
+// ── Columna Kanban ────────────────────────────────────────────────────────────
+
+function KanbanColumn({ col, tareas, colIdx, onMove, onDelete, onAdd }: {
+  col: typeof COLUMNAS[number];
+  tareas: ProyectoTarea[];
+  colIdx: number;
+  onMove: (t: ProyectoTarea, dir: 'prev' | 'next') => void;
+  onDelete: (id: string) => void;
+  onAdd: (titulo: string, cat: TareaCategoria, fecha: string) => Promise<void>;
+}) {
+  const [adding, setAdding]       = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  return (
+    <div className={`flex flex-col rounded-xl border ${col.bg} p-2 min-h-[200px]`}>
+      {/* Cabecera columna */}
+      <div className="flex items-center justify-between px-1 mb-2 shrink-0">
+        <div className="flex items-center gap-1.5">
+          <div className={`w-1.5 h-1.5 rounded-full ${col.dot}`} />
+          <span className={`text-[10px] font-black uppercase tracking-widest ${col.color}`}>{col.label}</span>
+          <span className="text-[9px] font-bold text-zinc-600 bg-zinc-800/50 rounded-full px-1.5">{tareas.length}</span>
+        </div>
+        <button
+          onClick={() => setAdding(true)}
+          className={`${col.color} opacity-50 hover:opacity-100 transition-opacity`}
+        >
+          <Plus size={11} />
+        </button>
+      </div>
+
+      {/* Formulario inline */}
+      {adding && (
+        <div className="mb-1.5">
+          <InlineAddForm
+            onAdd={async (t, c, f) => { await onAdd(t, c, f); setAdding(false); }}
+            onCancel={() => setAdding(false)}
+          />
+        </div>
+      )}
+
+      {/* Tarjetas */}
+      <div className="flex flex-col gap-1.5 flex-1">
+        {tareas.map(tarea => {
+          const dateStr   = fmtDate(tarea.fecha_limite);
+          const isDeleting = deletingId === tarea.id;
+          const overdue   = isOverdue(tarea);
+
+          return (
+            <div
+              key={tarea.id}
+              className={`group bg-zinc-900/80 border rounded-lg p-2.5 transition-all hover:border-white/[0.12] ${
+                overdue ? 'border-red-500/30 bg-red-500/5' : 'border-white/[0.06]'
+              }`}
+            >
+              {isDeleting ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] text-zinc-500 flex-1">¿Eliminar?</span>
+                  <button onClick={() => { onDelete(tarea.id); setDeletingId(null); }} className="text-red-400 text-[10px] font-bold">Sí</button>
+                  <button onClick={() => setDeletingId(null)} className="text-zinc-600 text-[10px]">No</button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-xs text-white font-medium leading-snug mb-1.5">{tarea.titulo}</p>
+                  <div className="flex items-center gap-1 flex-wrap">
+                    <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${catColor(tarea.categoria)}`}>
+                      {tarea.categoria}
+                    </span>
+                    {dateStr && (
+                      <div className={`flex items-center gap-0.5 ${dateColor(tarea.fecha_limite)}`}>
+                        <Calendar size={9} />
+                        <span className="text-[9px]">{dateStr}</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {colIdx > 0 && (
+                      <button onClick={() => onMove(tarea, 'prev')} className="text-[9px] text-zinc-600 hover:text-zinc-300 px-1.5 py-0.5 rounded bg-zinc-800/60">←</button>
+                    )}
+                    {colIdx < COLUMNAS.length - 1 && (
+                      <button onClick={() => onMove(tarea, 'next')} className="text-[9px] text-zinc-600 hover:text-zinc-300 px-1.5 py-0.5 rounded bg-zinc-800/60">→</button>
+                    )}
+                    <button onClick={() => setDeletingId(tarea.id)} className="ml-auto text-zinc-700 hover:text-red-400 transition-colors">
+                      <Trash2 size={10} />
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
 
 type Props = {
   proyectos: ProyectoRow[];
@@ -68,18 +219,16 @@ type Props = {
 };
 
 export function PanelTareas({ proyectos, onGoToProject }: Props) {
-  const [tareas, setTareas]             = useState<ProyectoTarea[]>([]);
-  const [loading, setLoading]           = useState(true);
-  const [collapsed, setCollapsed]       = useState<Set<string>>(new Set());
-  const [filterColumna, setFilterColumna] = useState<TareaColumna | 'all'>('all');
-  const [filterCategoria, setFilterCategoria] = useState<TareaCategoria | 'all'>('all');
-  const [showDone, setShowDone]         = useState(false);
+  const [tareas, setTareas]           = useState<ProyectoTarea[]>([]);
+  const [loading, setLoading]         = useState(true);
+  const [collapsed, setCollapsed]     = useState<Set<string>>(new Set());
+  const [showDone, setShowDone]       = useState(false);
+  const [filterCat, setFilterCat]     = useState<TareaCategoria | 'all'>('all');
 
-  const today = useMemo(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, []);
+  // Form global nueva tarea
+  const [showNewForm, setShowNewForm] = useState(false);
+  const [newForm, setNewForm]         = useState({ ...EMPTY, proyectoId: '' });
+  const [saving, setSaving]           = useState(false);
 
   useEffect(() => {
     getAllTareas()
@@ -88,43 +237,22 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
       .finally(() => setLoading(false));
   }, []);
 
+  // Proyectos con tareas + proyectos sin tareas (para poder añadir)
+  const allProyectoIds = useMemo(() => {
+    const fromTareas = new Set(tareas.map(t => t.proyecto_id));
+    const fromProps  = proyectos.map(p => p.id_ref);
+    return Array.from(new Set([...fromTareas, ...fromProps]));
+  }, [tareas, proyectos]);
+
   const proyectoMap = useMemo(() => {
     const m = new Map<string, string>();
     for (const p of proyectos) m.set(p.id_ref, p.nombre);
     return m;
   }, [proyectos]);
 
-  const filtered = useMemo(() => {
-    return tareas.filter(t => {
-      if (!showDone && (t.columna === 'done' || t.columna === 'backlog')) return false;
-      if (filterColumna !== 'all' && t.columna !== filterColumna) return false;
-      if (filterCategoria !== 'all' && t.categoria !== filterCategoria) return false;
-      return true;
-    });
-  }, [tareas, showDone, filterColumna, filterCategoria]);
-
-  // Group by project, then sort within each group by urgency
-  const groups = useMemo(() => {
-    const map = new Map<string, ProyectoTarea[]>();
-    for (const t of filtered) {
-      if (!map.has(t.proyecto_id)) map.set(t.proyecto_id, []);
-      map.get(t.proyecto_id)!.push(t);
-    }
-    // Sort each group by urgency
-    for (const [, arr] of map) {
-      arr.sort((a, b) => URGENCY_ORDER[getUrgency(a, today)] - URGENCY_ORDER[getUrgency(b, today)]);
-    }
-    // Sort groups: most urgent first (min urgency score of first task)
-    return Array.from(map.entries()).sort((a, b) => {
-      const aScore = URGENCY_ORDER[getUrgency(a[1][0]!, today)];
-      const bScore = URGENCY_ORDER[getUrgency(b[1][0]!, today)];
-      return aScore - bScore;
-    });
-  }, [filtered, today]);
-
   const overdueCount = useMemo(() =>
-    tareas.filter(t => t.columna !== 'done' && t.columna !== 'backlog' && getUrgency(t, today) === 'overdue').length,
-    [tareas, today]
+    tareas.filter(t => isOverdue(t)).length,
+    [tareas]
   );
 
   function toggleCollapse(id: string) {
@@ -135,199 +263,280 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
     });
   }
 
-  async function handleMoveColumna(tarea: ProyectoTarea, newColumna: TareaColumna) {
-    setTareas(prev => prev.map(t => t.id === tarea.id ? { ...t, columna: newColumna } : t));
-    await updateTarea(tarea.id, { columna: newColumna }).catch(() => {
+  // ── Mutaciones ──────────────────────────────────────────────────────────────
+
+  async function handleAdd(
+    proyectoId: string,
+    columna: TareaColumna,
+    titulo: string,
+    categoria: TareaCategoria,
+    fecha_limite: string,
+  ) {
+    const orden = tareas.filter(t => t.proyecto_id === proyectoId && t.columna === columna).length;
+    const t = await createTarea({
+      proyecto_id: proyectoId,
+      titulo,
+      categoria,
+      columna,
+      orden,
+      ...(fecha_limite && { fecha_limite }),
+    });
+    setTareas(prev => [...prev, t]);
+  }
+
+  async function handleMove(tarea: ProyectoTarea, dir: 'prev' | 'next') {
+    const idx     = COLUMNAS.findIndex(c => c.id === tarea.columna);
+    const nextIdx = dir === 'next' ? idx + 1 : idx - 1;
+    if (nextIdx < 0 || nextIdx >= COLUMNAS.length) return;
+    const nextCol = COLUMNAS[nextIdx]!.id;
+    setTareas(prev => prev.map(t => t.id === tarea.id ? { ...t, columna: nextCol } : t));
+    await updateTarea(tarea.id, { columna: nextCol }).catch(() => {
       setTareas(prev => prev.map(t => t.id === tarea.id ? tarea : t));
     });
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-40 text-zinc-600 text-sm">
-        Cargando tareas...
-      </div>
-    );
+  async function handleDelete(id: string) {
+    setTareas(prev => prev.filter(t => t.id !== id));
+    await deleteTarea(id).catch(() => {});
   }
 
-  const totalVisible = filtered.length;
-  const totalTareas  = tareas.filter(t => t.columna !== 'done' && t.columna !== 'backlog').length;
+  async function handleNewFormSave() {
+    if (!newForm.proyectoId || !newForm.titulo.trim()) return;
+    setSaving(true);
+    try {
+      await handleAdd(newForm.proyectoId, newForm.columna, newForm.titulo.trim(), newForm.categoria, newForm.fecha_limite);
+      setNewForm({ ...EMPTY, proyectoId: newForm.proyectoId }); // mantener proyecto seleccionado
+      setShowNewForm(false);
+      // Abrir el proyecto si estaba colapsado
+      setCollapsed(prev => {
+        const next = new Set(prev);
+        next.delete(newForm.proyectoId);
+        return next;
+      });
+    } finally { setSaving(false); }
+  }
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-40 text-zinc-600 text-sm">Cargando tareas...</div>;
+  }
+
+  const activeCount = tareas.filter(t => t.columna !== 'done' && t.columna !== 'backlog').length;
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-5 animate-fade-in">
 
-      {/* Header */}
-      <div className="flex items-start justify-between">
+      {/* ── Header ─────────────────────────────────────────────────────────── */}
+      <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-black text-white tracking-tight">Cuadro de tareas</h1>
           <p className="text-xs text-zinc-500 mt-0.5">
-            {totalTareas} tareas activas · {groups.length} proyectos
-            {overdueCount > 0 && (
-              <span className="ml-2 text-red-400 font-bold">{overdueCount} vencidas</span>
-            )}
+            {activeCount} tareas activas · {proyectos.length} proyectos
+            {overdueCount > 0 && <span className="ml-2 text-red-400 font-bold">{overdueCount} vencidas</span>}
           </p>
         </div>
-
-        {/* Filters */}
         <div className="flex items-center gap-2">
-          <Filter size={12} className="text-zinc-600" />
-          {/* Columna filter */}
-          <div className="flex gap-1">
-            {COLUMNA_FILTER.map(f => (
-              <button
-                key={f.id}
-                onClick={() => setFilterColumna(f.id as TareaColumna | 'all')}
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
-                  filterColumna === f.id
-                    ? 'bg-blue-600/20 border border-blue-500/30 text-blue-300'
-                    : 'text-zinc-500 hover:text-zinc-300 border border-transparent'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-          {/* Categoria filter */}
+          {/* Filtro categoría */}
           <select
-            value={filterCategoria}
-            onChange={e => setFilterCategoria(e.target.value as TareaCategoria | 'all')}
-            className="bg-zinc-900 border border-white/10 rounded-lg text-[10px] text-zinc-400 px-2 py-1 outline-none"
+            value={filterCat}
+            onChange={e => setFilterCat(e.target.value as TareaCategoria | 'all')}
+            className="bg-zinc-900 border border-white/10 rounded-lg text-[10px] text-zinc-400 px-2 py-1.5 outline-none"
           >
-            <option value="all">Categoría: todas</option>
-            {(Object.keys(CATEGORIA_META) as TareaCategoria[]).map(c => (
-              <option key={c} value={c}>{CATEGORIA_META[c].label}</option>
-            ))}
+            <option value="all">Todas las categorías</option>
+            {CATEGORIAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
-          {/* Done toggle */}
+          {/* Toggle completadas */}
           <button
             onClick={() => setShowDone(v => !v)}
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border ${
+            className={`px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border ${
               showDone
                 ? 'bg-zinc-700/30 border-zinc-600/30 text-zinc-400'
-                : 'border-transparent text-zinc-600 hover:text-zinc-400'
+                : 'border-white/[0.06] text-zinc-600 hover:text-zinc-400'
             }`}
           >
-            + Completadas
+            {showDone ? 'Ocultar' : '+ Hechas'}
+          </button>
+          {/* Nueva tarea */}
+          <button
+            onClick={() => { setShowNewForm(v => !v); setNewForm({ ...EMPTY, proyectoId: proyectos[0]?.id_ref ?? '' }); }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600/15 border border-blue-500/25 text-blue-300 text-xs font-bold hover:bg-blue-600/25 transition-all"
+          >
+            <Plus size={12} /> Nueva tarea
           </button>
         </div>
       </div>
 
-      {/* Summary KPIs */}
+      {/* ── Alerta vencidas ─────────────────────────────────────────────────── */}
       {overdueCount > 0 && (
-        <div className="bg-red-500/8 border border-red-500/20 rounded-xl p-4 flex items-center gap-3">
-          <AlertTriangle size={16} className="text-red-400 shrink-0" />
-          <div>
-            <p className="text-sm font-bold text-red-300">
-              {overdueCount} {overdueCount === 1 ? 'tarea vencida' : 'tareas vencidas'}
-            </p>
-            <p className="text-xs text-red-500/80 mt-0.5">Revisar inmediatamente</p>
+        <div className="bg-red-500/8 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-3">
+          <AlertTriangle size={15} className="text-red-400 shrink-0" />
+          <p className="text-sm font-bold text-red-300">
+            {overdueCount} {overdueCount === 1 ? 'tarea vencida' : 'tareas vencidas'} — revisar inmediatamente
+          </p>
+        </div>
+      )}
+
+      {/* ── Formulario global nueva tarea ───────────────────────────────────── */}
+      {showNewForm && (
+        <div className="bg-zinc-900/60 border border-blue-500/20 rounded-2xl p-5 space-y-4 animate-fade-in">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-black text-blue-300 uppercase tracking-widest">Nueva tarea</p>
+            <button onClick={() => setShowNewForm(false)} className="text-zinc-600 hover:text-zinc-400"><X size={15} /></button>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="col-span-2">
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Título *</label>
+              <input
+                autoFocus
+                value={newForm.titulo}
+                onChange={e => setNewForm(f => ({ ...f, titulo: e.target.value }))}
+                onKeyDown={e => { if (e.key === 'Enter') void handleNewFormSave(); }}
+                placeholder="¿Qué hay que hacer?"
+                className="w-full mt-1 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Proyecto *</label>
+              <select
+                value={newForm.proyectoId}
+                onChange={e => setNewForm(f => ({ ...f, proyectoId: e.target.value }))}
+                className="w-full mt-1 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50"
+              >
+                <option value="">— Selecciona proyecto —</option>
+                {proyectos.map(p => <option key={p.id_ref} value={p.id_ref}>{p.nombre}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Columna</label>
+              <select
+                value={newForm.columna}
+                onChange={e => setNewForm(f => ({ ...f, columna: e.target.value as TareaColumna }))}
+                className="w-full mt-1 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50"
+              >
+                {COLUMNAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Categoría</label>
+              <select
+                value={newForm.categoria}
+                onChange={e => setNewForm(f => ({ ...f, categoria: e.target.value as TareaCategoria }))}
+                className="w-full mt-1 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50"
+              >
+                {CATEGORIAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Fecha límite (opcional)</label>
+              <input
+                type="date"
+                value={newForm.fecha_limite}
+                onChange={e => setNewForm(f => ({ ...f, fecha_limite: e.target.value }))}
+                className="w-full mt-1 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <button onClick={() => setShowNewForm(false)} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 text-sm font-bold hover:border-white/20 transition-all">
+              Cancelar
+            </button>
+            <button
+              onClick={() => void handleNewFormSave()}
+              disabled={saving || !newForm.titulo.trim() || !newForm.proyectoId}
+              className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 text-sm font-bold hover:bg-blue-600/30 transition-all disabled:opacity-40"
+            >
+              {saving ? 'Creando...' : <><Plus size={13} /> Crear tarea</>}
+            </button>
           </div>
         </div>
       )}
 
-      {/* Groups */}
-      {groups.length === 0 ? (
+      {/* ── Proyectos con Kanban ─────────────────────────────────────────────── */}
+      {allProyectoIds.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-40 text-zinc-600">
           <CheckSquare size={32} className="mb-2" />
-          <p className="text-sm font-semibold">No hay tareas pendientes</p>
+          <p className="text-sm font-semibold">Sin proyectos</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {groups.map(([proyectoId, groupTareas]) => {
-            const nombre  = proyectoMap.get(proyectoId) ?? proyectoId;
-            const isOpen  = !collapsed.has(proyectoId);
-            const urgent  = groupTareas.filter(t => getUrgency(t, today) === 'overdue' || getUrgency(t, today) === 'this-week').length;
+          {allProyectoIds.map(proyectoId => {
+            const nombre   = proyectoMap.get(proyectoId) ?? proyectoId;
+            const isOpen   = !collapsed.has(proyectoId);
+
+            const proyTareas = tareas.filter(t => {
+              if (t.proyecto_id !== proyectoId) return false;
+              if (t.columna === 'backlog') return false;
+              if (!showDone && t.columna === 'done') return false;
+              if (filterCat !== 'all' && t.categoria !== filterCat) return false;
+              return true;
+            });
+
+            const overdues = proyTareas.filter(t => isOverdue(t)).length;
+            const doing    = proyTareas.filter(t => t.columna === 'doing').length;
+            const doneCount = tareas.filter(t => t.proyecto_id === proyectoId && t.columna === 'done').length;
+            const total    = tareas.filter(t => t.proyecto_id === proyectoId && t.columna !== 'backlog').length;
 
             return (
-              <div key={proyectoId} className="bg-zinc-900/50 border border-white/[0.06] rounded-2xl overflow-hidden">
-                {/* Group header */}
+              <div key={proyectoId} className="bg-zinc-900/40 border border-white/[0.06] rounded-2xl overflow-hidden">
+
+                {/* ── Cabecera proyecto ─────────────────────────────────────── */}
                 <button
                   onClick={() => toggleCollapse(proyectoId)}
                   className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-white/[0.02] transition-colors"
                 >
-                  {isOpen ? <ChevronDown size={13} className="text-zinc-500 shrink-0" /> : <ChevronRight size={13} className="text-zinc-500 shrink-0" />}
+                  {isOpen
+                    ? <ChevronDown size={13} className="text-zinc-500 shrink-0" />
+                    : <ChevronRight size={13} className="text-zinc-500 shrink-0" />
+                  }
                   <span className="flex-1 text-left text-sm font-black text-white">{nombre}</span>
-                  <div className="flex items-center gap-2">
-                    {urgent > 0 && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    {overdues > 0 && (
                       <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/20 text-red-400">
-                        {urgent} urgente{urgent > 1 ? 's' : ''}
+                        {overdues} vencida{overdues > 1 ? 's' : ''}
                       </span>
                     )}
-                    <span className="text-[10px] text-zinc-500 font-semibold">{groupTareas.length} tareas</span>
+                    {doing > 0 && (
+                      <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                        {doing} en curso
+                      </span>
+                    )}
+                    <span className="text-[10px] text-zinc-500 font-semibold">
+                      {doneCount}/{total}
+                    </span>
                     <button
                       onClick={e => { e.stopPropagation(); onGoToProject(proyectoId); }}
-                      className="text-[9px] text-zinc-600 hover:text-blue-400 transition-colors uppercase tracking-wider font-bold ml-1"
+                      className="flex items-center gap-0.5 text-[9px] text-zinc-600 hover:text-blue-400 transition-colors uppercase tracking-wider font-bold"
                     >
-                      Ver proyecto →
+                      Ver <ArrowRight size={9} />
                     </button>
                   </div>
                 </button>
 
-                {/* Tasks list */}
+                {/* ── Kanban del proyecto ───────────────────────────────────── */}
                 {isOpen && (
-                  <div className="divide-y divide-white/[0.04]">
-                    {groupTareas.map(tarea => {
-                      const urgency  = getUrgency(tarea, today);
-                      const umeta    = URGENCY_META[urgency];
-                      const cmeta    = CATEGORIA_META[tarea.categoria as TareaCategoria] ?? CATEGORIA_META.general;
-                      const UIcon    = umeta.icon;
+                  <div className="px-4 pb-4">
+                    <div className="grid grid-cols-4 gap-2">
+                      {COLUMNAS.map((col, colIdx) => {
+                        const colTareas = proyTareas
+                          .filter(t => t.columna === col.id)
+                          .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
 
-                      return (
-                        <div key={tarea.id} className="flex items-center gap-3 px-5 py-3 group hover:bg-white/[0.02] transition-colors">
-                          {/* Urgency icon */}
-                          <UIcon size={12} className={umeta.color.split(' ')[0]} />
-
-                          {/* Title */}
-                          <span className="flex-1 text-sm text-zinc-200 font-medium leading-snug">
-                            {tarea.titulo}
-                          </span>
-
-                          {/* Metadata chips */}
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {/* Categoria */}
-                            <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded ${cmeta.color}`}>
-                              {cmeta.label}
-                            </span>
-
-                            {/* Due date */}
-                            {tarea.fecha_limite && (
-                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
-                                urgency === 'overdue'
-                                  ? 'text-red-400 border-red-500/30 bg-red-500/10'
-                                  : urgency === 'this-week'
-                                  ? 'text-amber-400 border-amber-500/30 bg-amber-500/10'
-                                  : 'text-zinc-500 border-zinc-700/30 bg-zinc-800/20'
-                              }`}>
-                                {fmtDate(tarea.fecha_limite)}
-                              </span>
-                            )}
-
-                            {/* Urgency badge */}
-                            <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border ${umeta.color}`}>
-                              {umeta.label}
-                            </span>
-
-                            {/* Quick move buttons */}
-                            {tarea.columna !== 'doing' && tarea.columna !== 'done' && (
-                              <button
-                                onClick={() => handleMoveColumna(tarea, 'doing')}
-                                className="hidden group-hover:flex text-[9px] text-blue-400 hover:text-blue-300 border border-blue-500/20 hover:border-blue-500/40 px-1.5 py-0.5 rounded transition-all"
-                              >
-                                → En curso
-                              </button>
-                            )}
-                            {tarea.columna !== 'done' && (
-                              <button
-                                onClick={() => handleMoveColumna(tarea, 'done')}
-                                className="hidden group-hover:flex text-[9px] text-emerald-400 hover:text-emerald-300 border border-emerald-500/20 hover:border-emerald-500/40 px-1.5 py-0.5 rounded transition-all"
-                              >
-                                ✓ Hecho
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
+                        return (
+                          <KanbanColumn
+                            key={col.id}
+                            col={col}
+                            tareas={colTareas}
+                            colIdx={colIdx}
+                            onMove={handleMove}
+                            onDelete={handleDelete}
+                            onAdd={(titulo, cat, fecha) =>
+                              handleAdd(proyectoId, col.id, titulo, cat, fecha)
+                            }
+                          />
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>
@@ -335,10 +544,6 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
           })}
         </div>
       )}
-
-      <p className="text-center text-[10px] text-zinc-700 pb-4">
-        {totalVisible} de {tareas.length} tareas · Completadas y backlog {showDone ? 'incluidos' : 'ocultos'}
-      </p>
     </div>
   );
 }
