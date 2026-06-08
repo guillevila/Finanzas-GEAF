@@ -142,27 +142,29 @@ function InlineAddForm({ onAdd, onCancel }: {
 function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
   tarea: ProyectoTarea;
   onDelete: (id: string) => void;
-  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string }) => Promise<void>;
+  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string }) => Promise<void>;
   ghost?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: tarea.id });
-  const [mode, setMode] = useState<'view' | 'edit' | 'delete'>('view');
+  const [mode, setMode]             = useState<'view' | 'edit' | 'delete'>('view');
   const [editTitulo,    setEditTitulo]    = useState(tarea.titulo);
   const [editCategoria, setEditCategoria] = useState<TareaCategoria>(tarea.categoria);
   const [editFecha,     setEditFecha]     = useState(tarea.fecha_limite ?? '');
+  const [editDesc,      setEditDesc]      = useState(tarea.descripcion ?? '');
   const [saving,        setSaving]        = useState(false);
 
   function openEdit() {
     setEditTitulo(tarea.titulo);
     setEditCategoria(tarea.categoria);
     setEditFecha(tarea.fecha_limite ?? '');
+    setEditDesc(tarea.descripcion ?? '');
     setMode('edit');
   }
 
   async function saveEdit() {
     if (!editTitulo.trim()) return;
     setSaving(true);
-    await onEdit(tarea.id, { titulo: editTitulo.trim(), categoria: editCategoria, fecha_limite: editFecha });
+    await onEdit(tarea.id, { titulo: editTitulo.trim(), categoria: editCategoria, fecha_limite: editFecha, descripcion: editDesc });
     setSaving(false);
     setMode('view');
   }
@@ -173,6 +175,7 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
 
   const overdue = isOverdue(tarea);
   const dateStr = fmtDate(tarea.fecha_limite);
+  const hasDesc = !ghost && !!tarea.descripcion;
 
   if (mode === 'edit') {
     return (
@@ -181,8 +184,16 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
           autoFocus
           value={editTitulo}
           onChange={e => setEditTitulo(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') void saveEdit(); if (e.key === 'Escape') setMode('view'); }}
-          className="w-full bg-transparent text-xs text-white outline-none"
+          onKeyDown={e => { if (e.key === 'Escape') setMode('view'); }}
+          placeholder="Título"
+          className="w-full bg-transparent text-xs text-white outline-none font-medium"
+        />
+        <textarea
+          value={editDesc}
+          onChange={e => setEditDesc(e.target.value)}
+          placeholder="Descripción / comentario (opcional)"
+          rows={2}
+          className="w-full bg-zinc-800/60 text-[10px] text-zinc-400 placeholder-zinc-600 rounded px-1.5 py-1 outline-none border border-white/[0.06] resize-none"
         />
         <div className="flex items-center gap-1.5 flex-wrap">
           <select
@@ -211,13 +222,20 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
     <div
       ref={setNodeRef}
       style={style}
-      className={`group bg-zinc-900/80 border rounded-lg p-2.5 transition-colors select-none ${
+      className={`group relative bg-zinc-900/80 border rounded-lg p-2.5 transition-colors select-none ${
         ghost      ? 'shadow-2xl ring-1 ring-blue-500/40 opacity-95' :
         isDragging ? 'opacity-0' :
         overdue    ? 'border-red-500/30 bg-red-500/5' :
         'border-white/[0.06] hover:border-white/[0.12]'
       }`}
     >
+      {/* Tooltip descripción */}
+      {hasDesc && (
+        <div className="absolute bottom-full left-0 mb-1.5 w-56 bg-zinc-800 border border-white/[0.1] rounded-lg px-3 py-2 text-[10px] text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+          {tarea.descripcion}
+          <div className="absolute top-full left-3 w-2 h-2 bg-zinc-800 border-r border-b border-white/[0.1] rotate-45 -mt-1" />
+        </div>
+      )}
       {mode === 'delete' ? (
         <div className="flex items-center gap-1.5">
           <span className="text-[10px] text-zinc-500 flex-1">¿Eliminar?</span>
@@ -270,7 +288,7 @@ function KanbanColumn({ col, tareas, activeId, onDelete, onEdit, onAdd }: {
   tareas: ProyectoTarea[];
   activeId: string | null;
   onDelete: (id: string) => void;
-  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string }) => Promise<void>;
+  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string }) => Promise<void>;
   onAdd: (titulo: string, cat: TareaCategoria, fecha: string) => Promise<void>;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.id });
@@ -340,7 +358,7 @@ function ProjectKanbanBoard({ proyectoId, tareas, filterCat, onColumnChange, onD
   filterCat: TareaCategoria | 'all';
   onColumnChange: (tareaId: string, newCol: TareaColumna) => Promise<void>;
   onDelete: (id: string) => void;
-  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string }) => Promise<void>;
+  onEdit: (id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string }) => Promise<void>;
   onAdd: (proyectoId: string, col: TareaColumna, titulo: string, cat: TareaCategoria, fecha: string) => Promise<void>;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -393,7 +411,7 @@ function ProjectKanbanBoard({ proyectoId, tareas, filterCat, onColumnChange, onD
 
       {/* Ghost card mientras arrastras */}
       <DragOverlay dropAnimation={null}>
-        {activeTarea ? <DraggableTaskCard tarea={activeTarea} onDelete={() => undefined} onEdit={async () => undefined} ghost /> : null}
+        {activeTarea ? <DraggableTaskCard tarea={activeTarea} onDelete={() => undefined} onEdit={() => Promise.resolve()} ghost /> : null}
       </DragOverlay>
     </DndContext>
   );
@@ -535,12 +553,12 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
     await deleteTarea(id).catch(() => {});
   }
 
-  async function handleEdit(id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string }) {
+  async function handleEdit(id: string, data: { titulo: string; categoria: TareaCategoria; fecha_limite: string; descripcion: string }) {
     const prev = tareas.find(t => t.id === id);
     if (!prev) return;
-    const updated = { ...prev, titulo: data.titulo, categoria: data.categoria, fecha_limite: data.fecha_limite || null };
+    const updated = { ...prev, titulo: data.titulo, categoria: data.categoria, fecha_limite: data.fecha_limite || null, descripcion: data.descripcion || null };
     setTareas(list => list.map(t => t.id === id ? updated : t));
-    const patch: Parameters<typeof updateTarea>[1] = { titulo: data.titulo, categoria: data.categoria };
+    const patch: Parameters<typeof updateTarea>[1] = { titulo: data.titulo, categoria: data.categoria, descripcion: data.descripcion };
     if (data.fecha_limite) patch.fecha_limite = data.fecha_limite;
     await updateTarea(id, patch)
       .catch(() => setTareas(list => list.map(t => t.id === id ? prev : t)));
