@@ -1,11 +1,31 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   CheckSquare, AlertTriangle, Plus, X, Check, Calendar,
-  ChevronDown, ChevronRight, Trash2, ArrowRight,
+  ChevronDown, ChevronRight, Trash2, ArrowRight, GripVertical,
 } from 'lucide-react';
+import {
+  DndContext, closestCenter, PointerSensor, useSensor, useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext, verticalListSortingStrategy,
+  useSortable, arrayMove,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import type { ProyectoTarea, TareaColumna, TareaCategoria } from '@alsari/types';
 import { getAllTareas, createTarea, updateTarea, deleteTarea } from '../../lib/proyectosApi';
 import type { ProyectoRow } from '../../lib/proyectosApi';
+
+const ORDER_KEY = 'alsari-panel-tareas-project-order';
+
+function loadOrder(): string[] {
+  try { return JSON.parse(localStorage.getItem(ORDER_KEY) ?? '[]') as string[]; }
+  catch { return []; }
+}
+
+function saveOrder(ids: string[]) {
+  localStorage.setItem(ORDER_KEY, JSON.stringify(ids));
+}
 
 // ── Columnas Kanban (sin backlog en vista global) ──────────────────────────────
 
@@ -210,6 +230,33 @@ function KanbanColumn({ col, tareas, colIdx, onMove, onDelete, onAdd }: {
   );
 }
 
+// ── Proyecto sortable (wrapper DnD) ──────────────────────────────────────────
+
+function SortableProject({ id, children }: { id: string; children: (dragHandle: React.ReactNode) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+    zIndex: isDragging ? 10 : undefined,
+    position: isDragging ? 'relative' as const : undefined,
+  };
+  const dragHandle = (
+    <span
+      {...attributes}
+      {...listeners}
+      className="cursor-grab active:cursor-grabbing text-zinc-700 hover:text-zinc-400 transition-colors touch-none p-1 rounded"
+    >
+      <GripVertical size={13} />
+    </span>
+  );
+  return (
+    <div ref={setNodeRef} style={style}>
+      {children(dragHandle)}
+    </div>
+  );
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 type Props = {
@@ -224,11 +271,15 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
   const [collapsed, setCollapsed]     = useState<Set<string>>(new Set());
   const [showDone, setShowDone]       = useState(false);
   const [filterCat, setFilterCat]     = useState<TareaCategoria | 'all'>('all');
+  const [projectOrder, setProjectOrder] = useState<string[]>(loadOrder);
 
   // Form global nueva tarea
   const [showNewForm, setShowNewForm] = useState(false);
   const [newForm, setNewForm]         = useState({ ...EMPTY, proyectoId: '' });
   const [saving, setSaving]           = useState(false);
+
+  // DnD sensors — umbral de 8px para no interferir con clicks
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   useEffect(() => {
     getAllTareas()
@@ -237,12 +288,30 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
       .finally(() => setLoading(false));
   }, []);
 
-  // Proyectos con tareas + proyectos sin tareas (para poder añadir)
+  // Proyectos con tareas + proyectos sin tareas, aplicando el orden guardado
   const allProyectoIds = useMemo(() => {
-    const fromTareas = new Set(tareas.map(t => t.proyecto_id));
-    const fromProps  = proyectos.map(p => p.id_ref);
-    return Array.from(new Set([...fromTareas, ...fromProps]));
-  }, [tareas, proyectos]);
+    const known = new Set([
+      ...tareas.map(t => t.proyecto_id),
+      ...proyectos.map(p => p.id_ref),
+    ]);
+    const savedFirst = projectOrder.filter(id => known.has(id));
+    const rest = Array.from(known).filter(id => !projectOrder.includes(id));
+    return [...savedFirst, ...rest];
+  }, [tareas, proyectos, projectOrder]);
+
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setProjectOrder(prev => {
+      const current = prev.length > 0 ? prev : allProyectoIds;
+      const oldIdx  = current.indexOf(String(active.id));
+      const newIdx  = current.indexOf(String(over.id));
+      if (oldIdx === -1 || newIdx === -1) return prev;
+      const next = arrayMove(current, oldIdx, newIdx);
+      saveOrder(next);
+      return next;
+    });
+  }, [allProyectoIds]);
 
   const proyectoMap = useMemo(() => {
     const m = new Map<string, string>();
@@ -459,59 +528,64 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
           <p className="text-sm font-semibold">Sin proyectos</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {allProyectoIds.map(proyectoId => {
-            const nombre   = proyectoMap.get(proyectoId) ?? proyectoId;
-            const isOpen   = !collapsed.has(proyectoId);
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={allProyectoIds} strategy={verticalListSortingStrategy}>
+            <div className="space-y-3">
+              {allProyectoIds.map(proyectoId => {
+                const nombre   = proyectoMap.get(proyectoId) ?? proyectoId;
+                const isOpen   = !collapsed.has(proyectoId);
 
-            const proyTareas = tareas.filter(t => {
-              if (t.proyecto_id !== proyectoId) return false;
-              if (t.columna === 'backlog') return false;
-              if (!showDone && t.columna === 'done') return false;
-              if (filterCat !== 'all' && t.categoria !== filterCat) return false;
-              return true;
-            });
+                const proyTareas = tareas.filter(t => {
+                  if (t.proyecto_id !== proyectoId) return false;
+                  if (t.columna === 'backlog') return false;
+                  if (!showDone && t.columna === 'done') return false;
+                  if (filterCat !== 'all' && t.categoria !== filterCat) return false;
+                  return true;
+                });
 
-            const overdues = proyTareas.filter(t => isOverdue(t)).length;
-            const doing    = proyTareas.filter(t => t.columna === 'doing').length;
-            const doneCount = tareas.filter(t => t.proyecto_id === proyectoId && t.columna === 'done').length;
-            const total    = tareas.filter(t => t.proyecto_id === proyectoId && t.columna !== 'backlog').length;
+                const overdues  = proyTareas.filter(t => isOverdue(t)).length;
+                const doing     = proyTareas.filter(t => t.columna === 'doing').length;
+                const doneCount = tareas.filter(t => t.proyecto_id === proyectoId && t.columna === 'done').length;
+                const total     = tareas.filter(t => t.proyecto_id === proyectoId && t.columna !== 'backlog').length;
 
-            return (
-              <div key={proyectoId} className="bg-zinc-900/40 border border-white/[0.06] rounded-2xl overflow-hidden">
+                return (
+                  <SortableProject key={proyectoId} id={proyectoId}>
+                    {dragHandle => (
+                      <div className="bg-zinc-900/40 border border-white/[0.06] rounded-2xl overflow-hidden">
 
-                {/* ── Cabecera proyecto ─────────────────────────────────────── */}
-                <button
-                  onClick={() => toggleCollapse(proyectoId)}
-                  className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-white/[0.02] transition-colors"
-                >
-                  {isOpen
-                    ? <ChevronDown size={13} className="text-zinc-500 shrink-0" />
-                    : <ChevronRight size={13} className="text-zinc-500 shrink-0" />
-                  }
-                  <span className="flex-1 text-left text-sm font-black text-white">{nombre}</span>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {overdues > 0 && (
-                      <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/20 text-red-400">
-                        {overdues} vencida{overdues > 1 ? 's' : ''}
-                      </span>
-                    )}
-                    {doing > 0 && (
-                      <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400">
-                        {doing} en curso
-                      </span>
-                    )}
-                    <span className="text-[10px] text-zinc-500 font-semibold">
-                      {doneCount}/{total}
-                    </span>
-                    <button
-                      onClick={e => { e.stopPropagation(); onGoToProject(proyectoId); }}
-                      className="flex items-center gap-0.5 text-[9px] text-zinc-600 hover:text-blue-400 transition-colors uppercase tracking-wider font-bold"
-                    >
-                      Ver <ArrowRight size={9} />
-                    </button>
-                  </div>
-                </button>
+                        {/* ── Cabecera proyecto ─────────────────────────────── */}
+                        <div className="flex items-center gap-1 px-3 py-3.5 hover:bg-white/[0.02] transition-colors">
+                          {dragHandle}
+                          <button
+                            onClick={() => toggleCollapse(proyectoId)}
+                            className="flex items-center gap-2 flex-1 min-w-0 text-left"
+                          >
+                            {isOpen
+                              ? <ChevronDown size={13} className="text-zinc-500 shrink-0" />
+                              : <ChevronRight size={13} className="text-zinc-500 shrink-0" />
+                            }
+                            <span className="flex-1 text-sm font-black text-white truncate">{nombre}</span>
+                          </button>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {overdues > 0 && (
+                              <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/20 text-red-400">
+                                {overdues} vencida{overdues > 1 ? 's' : ''}
+                              </span>
+                            )}
+                            {doing > 0 && (
+                              <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                                {doing} en curso
+                              </span>
+                            )}
+                            <span className="text-[10px] text-zinc-500 font-semibold">{doneCount}/{total}</span>
+                            <button
+                              onClick={e => { e.stopPropagation(); onGoToProject(proyectoId); }}
+                              className="flex items-center gap-0.5 text-[9px] text-zinc-600 hover:text-blue-400 transition-colors uppercase tracking-wider font-bold"
+                            >
+                              Ver <ArrowRight size={9} />
+                            </button>
+                          </div>
+                        </div>
 
                 {/* ── Kanban del proyecto ───────────────────────────────────── */}
                 {isOpen && (
@@ -538,11 +612,15 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
                       })}
                     </div>
                   </div>
+                    )}
+                  </div>
                 )}
-              </div>
+              </SortableProject>
             );
           })}
-        </div>
+            </div>
+          </SortableContext>
+        </DndContext>
       )}
     </div>
   );
