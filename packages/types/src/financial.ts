@@ -193,6 +193,7 @@ export type ActivoPatrimonio = {
   precio_coste_medio: number | null;
   dividendo_anual_por_unidad: number | null;
   fecha_inicio_inversion: string | null;
+  tae_declarada: number | null;
 
   // Bien de valor
   coste_mantenimiento_anual: number | null;

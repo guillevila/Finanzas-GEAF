@@ -114,6 +114,11 @@ function dividendoAnual(a: ActivoPatrimonio): number | null {
   return a.num_unidades * a.dividendo_anual_por_unidad;
 }
 
+function rendimientoMensualTAE(a: ActivoPatrimonio): number | null {
+  if (!a.tae_declarada || a.valor_actual <= 0) return null;
+  return a.valor_actual * (a.tae_declarada / 100) / 12;
+}
+
 function roiAnual(a: ActivoPatrimonio): number | null {
   const costeBase = (a.num_unidades ?? 0) * (a.precio_coste_medio ?? 0);
   if (!costeBase || costeBase <= 0) return null;
@@ -156,6 +161,7 @@ const EMPTY_FORM = (personas: PersonaPatrimonio[]): FormState => ({
   precio_coste_medio: null,
   dividendo_anual_por_unidad: null,
   fecha_inicio_inversion: null,
+  tae_declarada: null,
   coste_mantenimiento_anual: null,
 });
 
@@ -305,11 +311,21 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
                 {form.categoria === 'cotizado' && <Num label="Dividendo anual por título (€)" value={form.dividendo_anual_por_unidad} onChange={v => fNum('dividendo_anual_por_unidad', v)} />}
                 <div>
                   <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">
+                    TAE declarada (%)
+                  </label>
+                  <input type="number" step="0.01" placeholder="Ej: 3.25"
+                    value={form.tae_declarada ?? ''}
+                    onChange={e => fNum('tae_declarada', e.target.value)}
+                    className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors" />
+                  <p className="text-[9px] text-zinc-600 mt-1">TAE publicada por el fondo. Permite calcular rendimiento mensual.</p>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">
                     Fecha inicio inversión
                   </label>
                   <input type="date" value={form.fecha_inicio_inversion ?? ''} onChange={e => f('fecha_inicio_inversion', e.target.value || null)}
                     className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors" />
-                  <p className="text-[9px] text-zinc-600 mt-1">Para calcular el CAGR (ROI% anual)</p>
+                  <p className="text-[9px] text-zinc-600 mt-1">Para calcular CAGR (fondos de renta variable).</p>
                 </div>
               </div>
             </div>
@@ -707,6 +723,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                     const divAnual   = isOpen ? dividendoAnual(activo) : null;
                     const roi        = isOpen ? roiAnual(activo) : null;
                     const roiTot     = isOpen ? roiTotal(activo) : null;
+                    const rdtoMes    = isOpen ? rendimientoMensualTAE(activo) : null;
                     return (
                       <div key={activo.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
                         {/* Fila cabecera */}
@@ -807,6 +824,22 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                               {divAnual != null && (
                                 <Stat label="Dividendo/año" value={v(divAnual)} highlight
                                   tooltip="Dividendo total anual estimado: número de títulos × dividendo por título. No incluye la revalorización del precio." />
+                              )}
+                              {activo.tae_declarada != null && (
+                                <Stat
+                                  label="TAE declarada"
+                                  value={`${activo.tae_declarada.toFixed(2)}%`}
+                                  highlight
+                                  tooltip="Tasa Anual Equivalente publicada por el fondo. Refleja la rentabilidad anual que ofrece el producto actualmente."
+                                />
+                              )}
+                              {rdtoMes != null && (
+                                <Stat
+                                  label="Rend. estimado/mes"
+                                  value={`≈ ${v(rdtoMes)}`}
+                                  highlight
+                                  tooltip={`Rendimiento mensual estimado sobre el saldo actual: ${v(activo.valor_actual)} × ${activo.tae_declarada}% / 12. Vs tener el mismo saldo a 0% en cuenta corriente.`}
+                                />
                               )}
                               {roi != null && (
                                 <Stat
