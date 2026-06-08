@@ -710,24 +710,55 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                         {isOpen && (
                           <div className="px-4 pb-4 pt-1 border-t border-white/[0.04]">
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
-                              <Stat label="Valor actual" value={v(activo.valor_actual)} />
+                              <Stat label="Valor actual" value={v(activo.valor_actual)}
+                                tooltip="Precio de mercado estimado del activo en la fecha de valoración registrada." />
                               {activo.valor_adquisicion != null && (
-                                <Stat label="Valor adquisición" value={v(activo.valor_adquisicion)} />
+                                <Stat label="Valor adquisición" value={v(activo.valor_adquisicion)}
+                                  tooltip="Precio total pagado al adquirir el activo, incluyendo impuestos y costes de compra." />
                               )}
-                              {activo.porcentaje_propiedad < 100 && <Stat label="Capital expuesto" value={v(ce)} />}
-                              {activo.deuda_viva > 0 && <Stat label="Deuda viva" value={v(activo.deuda_viva)} negative />}
-                              {pv != null && <Stat label="Plusvalía latente" value={v(pv)} highlight={pv > 0} negative={pv < 0} />}
-                              {pvPct != null && <Stat label="Plusvalía %" value={`${pvPct.toFixed(1)}%`} highlight={pvPct > 0} negative={pvPct < 0} />}
+                              {activo.porcentaje_propiedad < 100 && (
+                                <Stat label="Capital expuesto" value={v(ce)}
+                                  tooltip="Parte del valor actual que corresponde a tu porcentaje de propiedad. Es tu exposición real al activo." />
+                              )}
+                              {activo.deuda_viva > 0 && (
+                                <Stat label="Deuda viva" value={v(activo.deuda_viva)} negative
+                                  tooltip="Saldo pendiente de hipoteca o préstamo vinculado a este activo. Se resta del valor bruto para obtener el patrimonio neto." />
+                              )}
+                              {pv != null && (
+                                <Stat label="Plusvalía latente" value={v(pv)} highlight={pv > 0} negative={pv < 0}
+                                  tooltip="Diferencia entre el valor actual y el precio de adquisición. No está realizada — solo se materializa al vender." />
+                              )}
+                              {pvPct != null && (
+                                <Stat label="Plusvalía %" value={`${pvPct.toFixed(1)}%`} highlight={pvPct > 0} negative={pvPct < 0}
+                                  tooltip="Rendimiento sobre el precio de adquisición. Mide cuánto ha ganado o perdido el activo en términos porcentuales desde la compra." />
+                              )}
                               {activo.categoria === 'inmobiliario' && activo.deuda_viva > 0 && activo.valor_actual > 0 && (
-                                <Stat label="LTV" value={`${((activo.deuda_viva / activo.valor_actual) * 100).toFixed(1)}%`} />
+                                <Stat label="LTV" value={`${((activo.deuda_viva / activo.valor_actual) * 100).toFixed(1)}%`}
+                                  tooltip="Loan-to-Value: ratio deuda/valor del inmueble. Por encima del 80% el activo está muy apalancado y tiene menos colchón ante bajadas de precio." />
                               )}
-                              {rb != null && <Stat label="Rdto. bruto" value={`${rb.toFixed(2)}%`} highlight />}
-                              {rn != null && <Stat label="Rdto. neto" value={`${rn.toFixed(2)}%`} highlight={rn > 0} negative={rn < 0} />}
-                              {cf != null && <Stat label="Cash flow/mes" value={v(cf)} highlight={cf > 0} negative={cf < 0} />}
-                              {divAnual != null && <Stat label="Dividendo/año" value={v(divAnual)} highlight />}
-                              {activo.porcentaje_propiedad < 100 && <Stat label="% Propiedad" value={`${activo.porcentaje_propiedad}%`} />}
+                              {rb != null && (
+                                <Stat label="Rdto. bruto" value={`${rb.toFixed(2)}%`} highlight
+                                  tooltip="Renta anual bruta dividida entre el capital expuesto. Sin descontar gastos de mantenimiento ni impuestos." />
+                              )}
+                              {rn != null && (
+                                <Stat label="Rdto. neto" value={`${rn.toFixed(2)}%`} highlight={rn > 0} negative={rn < 0}
+                                  tooltip="Renta anual menos gastos de mantenimiento anuales, dividido entre el capital expuesto. Más conservador y realista que el bruto." />
+                              )}
+                              {cf != null && (
+                                <Stat label="Cash flow/mes" value={v(cf)} highlight={cf > 0} negative={cf < 0}
+                                  tooltip="Renta mensual cobrada menos la cuota hipotecaria mensual. Dinero real que queda en bolsillo cada mes después de pagar la deuda." />
+                              )}
+                              {divAnual != null && (
+                                <Stat label="Dividendo/año" value={v(divAnual)} highlight
+                                  tooltip="Dividendo total anual estimado: número de títulos × dividendo por título. No incluye la revalorización del precio." />
+                              )}
+                              {activo.porcentaje_propiedad < 100 && (
+                                <Stat label="% Propiedad" value={`${activo.porcentaje_propiedad}%`}
+                                  tooltip="Porcentaje del activo que pertenece al titular registrado. El resto puede pertenecer a otros socios o copropietarios." />
+                              )}
                               {activo.fecha_valoracion && (
-                                <Stat label="Valorado" value={new Date(activo.fecha_valoracion).toLocaleDateString('es-ES')} />
+                                <Stat label="Valorado" value={new Date(activo.fecha_valoracion).toLocaleDateString('es-ES')}
+                                  tooltip="Fecha de la última valoración registrada. Si supera los 6 meses aparece el aviso 'Val. >6m' en la cabecera del activo." />
                               )}
                             </div>
                             {activo.notas && <p className="mt-2 text-xs text-zinc-600 italic">{activo.notas}</p>}
@@ -849,11 +880,19 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
   );
 }
 
-function Stat({ label, value, highlight, negative }: { label: string; value: string; highlight?: boolean; negative?: boolean }) {
+function Stat({ label, value, highlight, negative, tooltip }: {
+  label: string; value: string; highlight?: boolean; negative?: boolean; tooltip?: string;
+}) {
   return (
-    <div className="rounded-xl bg-white/[0.03] border border-white/[0.05] p-3">
+    <div className="group relative rounded-xl bg-white/[0.03] border border-white/[0.05] p-3 cursor-default">
       <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">{label}</p>
       <p className={`text-sm font-black mt-0.5 ${negative ? 'text-rose-400' : highlight ? 'text-emerald-400' : 'text-zinc-200'}`}>{value}</p>
+      {tooltip && (
+        <div className="absolute bottom-full left-0 mb-1.5 w-56 bg-zinc-800 border border-white/[0.1] rounded-xl px-3 py-2 text-[10px] text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+          {tooltip}
+          <div className="absolute top-full left-4 w-2 h-2 bg-zinc-800 border-r border-b border-white/[0.1] rotate-45 -mt-1" />
+        </div>
+      )}
     </div>
   );
 }
@@ -862,20 +901,21 @@ function KpiCard({ label, value, sub, tooltip, colorClass = 'text-white', border
   label: string;
   value: string;
   sub?: string;
-  tooltip: string;
+  tooltip?: string;
   colorClass?: string;
   borderClass?: string;
 }) {
   return (
-    <div className={`group relative rounded-2xl border p-5 cursor-default ${borderClass}`}>
-      <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{label}</p>
-      <p className={`text-2xl font-black mt-2 ${colorClass}`}>{value}</p>
-      {sub && <p className="text-[10px] text-zinc-600 font-bold mt-2">{sub}</p>}
-      {/* Tooltip */}
-      <div className="absolute bottom-full left-0 mb-2 w-64 bg-zinc-800 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[11px] text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-        {tooltip}
-        <div className="absolute top-full left-5 w-2 h-2 bg-zinc-800 border-r border-b border-white/[0.1] rotate-45 -mt-1" />
-      </div>
+    <div className={`group relative rounded-2xl border p-4 cursor-default ${borderClass}`}>
+      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest leading-tight">{label}</p>
+      <p className={`text-lg font-black mt-1.5 leading-tight break-all ${colorClass}`}>{value}</p>
+      {sub && <p className="text-[9px] text-zinc-600 font-bold mt-1.5 leading-tight">{sub}</p>}
+      {tooltip && (
+        <div className="absolute bottom-full left-0 mb-2 w-64 bg-zinc-800 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[11px] text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+          {tooltip}
+          <div className="absolute top-full left-5 w-2 h-2 bg-zinc-800 border-r border-b border-white/[0.1] rotate-45 -mt-1" />
+        </div>
+      )}
     </div>
   );
 }
