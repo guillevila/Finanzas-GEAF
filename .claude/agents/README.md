@@ -29,6 +29,7 @@ todo el proceso intermedio.
 | `test-runner` | Cuando hay cambios significativos | Resultado de tests con failures resumidos |
 | `migration-checker` | Al crear/modificar migration SQL | Validación de seguridad y RLS |
 | `architecture-explorer` | Para entender una zona del monorepo | Mapa estructural y dependencias |
+| `doc-keeper` | Tras completar un feature/fix/milestone o cuando el contexto se agota | Actualiza ARQUITECTURA.md, CHANGELOG.md y **produce SESSION.md** — el estado de transferencia que permite a un Claude nuevo continuar sin perder contexto |
 
 Todos son **opcionales**. La sesión principal puede hacer estas tareas; los
 subagents son optimización de contexto para tareas largas o repetitivas.
