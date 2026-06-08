@@ -275,11 +275,15 @@ function KanbanColumn({ col, tareas, activeId, onDelete, onEdit, onAdd }: {
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.id });
   const [adding, setAdding]   = useState(false);
+  // "Hecho" arranca colapsado; el resto visible
+  const [expanded, setExpanded] = useState(col.id !== 'done');
 
   return (
     <div
       ref={setNodeRef}
-      className={`flex flex-col rounded-xl border p-2 min-h-[200px] transition-colors ${
+      className={`flex flex-col rounded-xl border p-2 transition-colors ${
+        col.id === 'done' ? 'min-h-[48px]' : 'min-h-[200px]'
+      } ${
         isOver && activeId
           ? `${col.bg} ring-1 ring-inset ${col.color.replace('text-', 'ring-')}/40`
           : col.bg
@@ -287,11 +291,20 @@ function KanbanColumn({ col, tareas, activeId, onDelete, onEdit, onAdd }: {
     >
       {/* Cabecera */}
       <div className="flex items-center justify-between px-1 mb-2 shrink-0">
-        <div className="flex items-center gap-1.5">
+        <button
+          onClick={() => col.id === 'done' && setExpanded(v => !v)}
+          className={`flex items-center gap-1.5 ${col.id === 'done' ? 'cursor-pointer' : 'cursor-default'}`}
+        >
           <div className={`w-1.5 h-1.5 rounded-full ${col.dot}`} />
           <span className={`text-[10px] font-black uppercase tracking-widest ${col.color}`}>{col.label}</span>
           <span className="text-[9px] font-bold text-zinc-600 bg-zinc-800/50 rounded-full px-1.5">{tareas.length}</span>
-        </div>
+          {col.id === 'done' && tareas.length > 0 && (
+            <ChevronDown
+              size={10}
+              className={`text-zinc-600 transition-transform ${expanded ? 'rotate-180' : ''}`}
+            />
+          )}
+        </button>
         <button onClick={() => setAdding(true)} className={`${col.color} opacity-50 hover:opacity-100 transition-opacity`}>
           <Plus size={11} />
         </button>
@@ -307,12 +320,14 @@ function KanbanColumn({ col, tareas, activeId, onDelete, onEdit, onAdd }: {
         </div>
       )}
 
-      {/* Tarjetas */}
-      <div className="flex flex-col gap-1.5 flex-1">
-        {tareas.map(tarea => (
-          <DraggableTaskCard key={tarea.id} tarea={tarea} onDelete={onDelete} onEdit={onEdit} />
-        ))}
-      </div>
+      {/* Tarjetas — siempre visibles excepto en columna "done" cuando está colapsada */}
+      {(col.id !== 'done' || expanded) && (
+        <div className="flex flex-col gap-1.5 flex-1">
+          {tareas.map(tarea => (
+            <DraggableTaskCard key={tarea.id} tarea={tarea} onDelete={onDelete} onEdit={onEdit} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
