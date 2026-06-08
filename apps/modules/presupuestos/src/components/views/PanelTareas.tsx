@@ -334,10 +334,9 @@ function KanbanColumn({ col, tareas, activeId, onDelete, onEdit, onAdd }: {
 
 // ── Kanban de un proyecto (DndContext propio para DnD entre columnas) ─────────
 
-function ProjectKanbanBoard({ proyectoId, tareas, showDone, filterCat, onColumnChange, onDelete, onEdit, onAdd }: {
+function ProjectKanbanBoard({ proyectoId, tareas, filterCat, onColumnChange, onDelete, onEdit, onAdd }: {
   proyectoId: string;
   tareas: ProyectoTarea[];
-  showDone: boolean;
   filterCat: TareaCategoria | 'all';
   onColumnChange: (tareaId: string, newCol: TareaColumna) => Promise<void>;
   onDelete: (id: string) => void;
@@ -349,9 +348,9 @@ function ProjectKanbanBoard({ proyectoId, tareas, showDone, filterCat, onColumnC
 
   const activeTarea = activeId ? tareas.find(t => t.id === activeId) : null;
 
+  // "done" siempre llega a la columna — el desplegable controla su visibilidad
   const filtered = tareas.filter(t => {
     if (t.columna === 'backlog') return false;
-    if (!showDone && t.columna === 'done') return false;
     if (filterCat !== 'all' && t.categoria !== filterCat) return false;
     return true;
   });
@@ -439,7 +438,6 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
   const [tareas, setTareas]           = useState<ProyectoTarea[]>([]);
   const [loading, setLoading]         = useState(true);
   const [collapsed, setCollapsed]     = useState<Set<string>>(new Set());
-  const [showDone, setShowDone]       = useState(false);
   const [filterCat, setFilterCat]     = useState<TareaCategoria | 'all'>('all');
   const [projectOrder, setProjectOrder] = useState<string[]>(loadOrder);
 
@@ -594,17 +592,6 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
             <option value="all">Todas las categorías</option>
             {CATEGORIAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
-          {/* Toggle completadas */}
-          <button
-            onClick={() => setShowDone(v => !v)}
-            className={`px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border ${
-              showDone
-                ? 'bg-zinc-700/30 border-zinc-600/30 text-zinc-400'
-                : 'border-white/[0.06] text-zinc-600 hover:text-zinc-400'
-            }`}
-          >
-            {showDone ? 'Ocultar' : '+ Hechas'}
-          </button>
           {/* Nueva tarea */}
           <button
             onClick={() => { setShowNewForm(v => !v); setNewForm({ ...EMPTY, proyectoId: proyectos[0]?.id_ref ?? '' }); }}
@@ -717,7 +704,6 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
                 const proyTareas = tareas.filter(t => {
                   if (t.proyecto_id !== proyectoId) return false;
                   if (t.columna === 'backlog') return false;
-                  if (!showDone && t.columna === 'done') return false;
                   if (filterCat !== 'all' && t.categoria !== filterCat) return false;
                   return true;
                 });
@@ -772,7 +758,6 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
                             <ProjectKanbanBoard
                               proyectoId={proyectoId}
                               tareas={tareas.filter(t => t.proyecto_id === proyectoId)}
-                              showDone={showDone}
                               filterCat={filterCat}
                               onColumnChange={handleMoveToColumn}
                               onDelete={handleDelete}
