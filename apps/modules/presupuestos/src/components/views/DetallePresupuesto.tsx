@@ -311,6 +311,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
       ...(newPartRecurrencia    && { recurrencia: newPartRecurrencia }),
       ...(newPartFechaInicio    && { fecha_inicio_recurrencia: newPartFechaInicio }),
       ...(newPartFechaFin       && { fecha_fin_recurrencia:    newPartFechaFin }),
+      tipo_flujo_recurrencia: presupuesto?.categoria === 'ingreso' ? 'ingreso' : 'gasto',
     }).catch(() => null);
     if (p) {
       setCapitulos(prev => prev.map(c =>

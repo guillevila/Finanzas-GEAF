@@ -299,21 +299,36 @@ export async function getSaldosBancarios(): Promise<SaldoBancario[]> {
 }
 
 export type CompromisoTesoreria = {
-  sociedad_id_ref: string;
+  sociedad_id_ref: string | null;
   fecha: string;
   importe: number;
   tipo_flujo: string;
   concepto: string;
   origen: 'presupuesto' | 'vencimiento' | 'factura';
+  fuente: 'presupuesto' | 'vencimiento' | 'factura';
   contingente: boolean;
   proyecto_nombre: string | null;
   origen_id: string;
+  estado: string | null;
+  es_entrada: boolean;
+  presupuesto_id: string | null;
+  partida_id: string | null;
+  factura_id: string | null;
+  vencimiento_id: string | null;
 };
 
-export async function getCompromisosTesoreria(sociedad_id_ref?: string): Promise<CompromisoTesoreria[]> {
+/**
+ * Obtiene compromisos de tesorería consolidados.
+ * - Sin parámetros: todos (holding consolidado).
+ * - Con sociedadIds: filtra por IN; usa PostgREST in.(v1,v2).
+ */
+export async function getCompromisosTesoreria(
+  sociedadIds?: string[]
+): Promise<CompromisoTesoreria[]> {
   let url = sbUrl('compromisos_tesoreria') + '?select=*&order=fecha.asc';
-  if (sociedad_id_ref) {
-    url += `&sociedad_id_ref=eq.${encodeURIComponent(sociedad_id_ref)}`;
+  if (sociedadIds && sociedadIds.length > 0) {
+    const encoded = sociedadIds.join(',');
+    url += `&sociedad_id_ref=in.(${encoded})`;
   }
   return req<CompromisoTesoreria[]>(url);
 }
