@@ -12,7 +12,7 @@ type OverviewProps = {
   isPrivateMode: boolean;
 };
 
-type SocietyBreakdown = { nombre: string; valor: number }[];
+type SocietyBreakdown = { nombre: string; valor: number; pct: number }[];
 
 function BreakdownTooltip({ label, items, mask }: {
   label: string;
@@ -22,16 +22,46 @@ function BreakdownTooltip({ label, items, mask }: {
   const sorted = [...items].filter(i => i.valor !== 0).sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor));
   if (!sorted.length) return <span>{label} — sin datos</span>;
   return (
-    <div className="space-y-1.5 text-left min-w-[200px]">
-      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-2">{label} por sociedad</p>
-      {sorted.map(({ nombre, valor }) => (
-        <div key={nombre} className="flex items-center justify-between gap-3">
-          <span className="text-zinc-400 text-[11px] truncate max-w-[120px]">{nombre}</span>
-          <span className="text-white font-black text-[11px] shrink-0">{mask(valor)}</span>
-        </div>
-      ))}
+    <div className="text-left w-72">
+      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-3">{label} por sociedad</p>
+      <div className="space-y-2.5">
+        {sorted.map(({ nombre, valor, pct }) => (
+          <div key={nombre} className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[9px] font-bold text-zinc-600 shrink-0">{(pct * 100).toFixed(0)}%</span>
+              <span className="text-zinc-300 text-[11px] truncate">{nombre}</span>
+            </div>
+            <span className="text-white font-black text-[11px] shrink-0">{mask(valor)}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
+}
+
+// Devuelve el % efectivo de participación del grupo en una sociedad (0-1).
+// Sube la cadena parent_sociedad_id multiplicando participaciones.
+function effectiveGroupPct(
+  idRef: string,
+  sociedades: DashboardData['sociedades'],
+  visited: Set<string> = new Set()
+): number {
+  if (visited.has(idRef)) return 0;
+  visited.add(idRef);
+  const soc = sociedades?.find(s => s['ID-Ref'] === idRef);
+  if (!soc) return 1;
+  const pPavier = (soc['% Pavier'] as number ?? 0);
+  const pArmia  = (soc['% Armia']  as number ?? 0);
+  // Los valores pueden venir como 0-1 o 0-100
+  const norm = (v: number) => v > 1 ? v / 100 : v;
+  const direct = Math.min(1, norm(pPavier) + norm(pArmia));
+  if (direct > 0) return direct;
+  if (soc.parent_sociedad_id) {
+    const parentEff = effectiveGroupPct(soc.parent_sociedad_id, sociedades, visited);
+    const childPct  = soc.pct_en_sociedad_padre ?? 0;
+    return parentEff * norm(childPct);
+  }
+  return 1; // entidad de primer nivel (holding): 100%
 }
 
 export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps) {
@@ -39,31 +69,38 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     if (!data.finanzas_sociedades) return null;
 
     if (selectedSociety.idRef === null) {
-      const total = data.finanzas_sociedades.reduce((acc, soc) => ({
-        caja: acc.caja + parseCurrency(soc['Caja Disponible']),
-        deudaBancaria: acc.deudaBancaria + parseCurrency(soc['Deuda Bancaria']),
-        deudaBancariaLP: acc.deudaBancariaLP + parseCurrency(soc['Deuda Bancaria L/P']),
-        deudaBancariaCP: acc.deudaBancariaCP + parseCurrency(soc['Deuda Bancaria C/P']),
-        deudaSocios: acc.deudaSocios + parseCurrency(soc['Deuda de socios']),
-        fondoManiobra: acc.fondoManiobra + parseCurrency(soc['Fondo de maniobra']),
-        activoCorriente: acc.activoCorriente + parseCurrency(soc['Activo Corriente']),
-        pasivoCorriente: acc.pasivoCorriente + parseCurrency(soc['Pasivo Corriente']),
-        patrimonioNeto: acc.patrimonioNeto + parseCurrency(soc['Patrimonio neto']),
-        activoTotal: acc.activoTotal + parseCurrency(soc['Activo Total']),
-        pasivoTotal: acc.pasivoTotal + parseCurrency(soc['Pasivo Total']),
-      }), {
-        caja: 0, deudaBancaria: 0, deudaBancariaLP: 0, deudaBancariaCP: 0,
+      // Pondera cada sociedad por su % efectivo de participación del grupo
+      const zero = { caja: 0, deudaBancaria: 0, deudaBancariaLP: 0, deudaBancariaCP: 0,
         deudaSocios: 0, fondoManiobra: 0, activoCorriente: 0, pasivoCorriente: 0,
-        patrimonioNeto: 0, activoTotal: 0, pasivoTotal: 0,
+        patrimonioNeto: 0, activoTotal: 0, pasivoTotal: 0 };
+      const total = (data.finanzas_sociedades ?? []).reduce((acc, soc) => {
+        const w = effectiveGroupPct(soc['ID-Ref'] as string, data.sociedades);
+        return {
+          caja:            acc.caja            + parseCurrency(soc['Caja Disponible'])   * w,
+          deudaBancaria:   acc.deudaBancaria   + parseCurrency(soc['Deuda Bancaria'])    * w,
+          deudaBancariaLP: acc.deudaBancariaLP + parseCurrency(soc['Deuda Bancaria L/P'])* w,
+          deudaBancariaCP: acc.deudaBancariaCP + parseCurrency(soc['Deuda Bancaria C/P'])* w,
+          deudaSocios:     acc.deudaSocios     + parseCurrency(soc['Deuda de socios'])   * w,
+          fondoManiobra:   acc.fondoManiobra   + parseCurrency(soc['Fondo de maniobra']) * w,
+          activoCorriente: acc.activoCorriente + parseCurrency(soc['Activo Corriente'])  * w,
+          pasivoCorriente: acc.pasivoCorriente + parseCurrency(soc['Pasivo Corriente'])  * w,
+          patrimonioNeto:  acc.patrimonioNeto  + parseCurrency(soc['Patrimonio neto'])   * w,
+          activoTotal:     acc.activoTotal     + parseCurrency(soc['Activo Total'])       * w,
+          pasivoTotal:     acc.pasivoTotal     + parseCurrency(soc['Pasivo Total'])       * w,
+        };
+      }, zero);
+      const breakdown = (data.finanzas_sociedades ?? []).map(soc => {
+        const pct = effectiveGroupPct(soc['ID-Ref'] as string, data.sociedades);
+        return {
+          nombre:         (soc.Nombre as string) ?? (soc['ID-Ref'] as string) ?? '—',
+          pct,
+          caja:           parseCurrency(soc['Caja Disponible'])   * pct,
+          deudaBancaria:  parseCurrency(soc['Deuda Bancaria'])    * pct,
+          deudaSocios:    parseCurrency(soc['Deuda de socios'])   * pct,
+          fondoManiobra:  parseCurrency(soc['Fondo de maniobra']) * pct,
+          patrimonioNeto: parseCurrency(soc['Patrimonio neto'])   * pct,
+        };
       });
-      const breakdown = (data.finanzas_sociedades ?? []).map(soc => ({
-        nombre:         (soc.Nombre as string) ?? (soc['ID-Ref'] as string) ?? '—',
-        caja:           parseCurrency(soc['Caja Disponible']),
-        deudaBancaria:  parseCurrency(soc['Deuda Bancaria']),
-        deudaSocios:    parseCurrency(soc['Deuda de socios']),
-        fondoManiobra:  parseCurrency(soc['Fondo de maniobra']),
-        patrimonioNeto: parseCurrency(soc['Patrimonio neto']),
-      }));
       return { propio: total, consolidated: total, isHolding: false, breakdown };
     }
 
@@ -115,22 +152,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
       return { propio, consolidated, isHolding: true, breakdown: null };
     }
 
-    // Desglose por sociedad para la vista consolidada
-    const breakdown = selectedSociety.idRef === null
-      ? (data.finanzas_sociedades ?? []).map(soc => {
-          const nombre = soc.Nombre as string ?? soc['ID-Ref'] as string ?? '—';
-          return {
-            nombre,
-            caja:           parseCurrency(soc['Caja Disponible']),
-            deudaBancaria:  parseCurrency(soc['Deuda Bancaria']),
-            deudaSocios:    parseCurrency(soc['Deuda de socios']),
-            fondoManiobra:  parseCurrency(soc['Fondo de maniobra']),
-            patrimonioNeto: parseCurrency(soc['Patrimonio neto']),
-          };
-        })
-      : null;
-
-    return { propio, consolidated: propio, isHolding: false, breakdown };
+    return { propio, consolidated: propio, isHolding: false, breakdown: null };
   }, [data, selectedSociety]);
 
   const mask = (val: number) => isPrivateMode ? '••••' : formatCurrency(val);
@@ -151,7 +173,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
 
   const bdTooltip = (label: string, field: 'caja' | 'deudaBancaria' | 'deudaSocios' | 'fondoManiobra' | 'patrimonioNeto') =>
     breakdown
-      ? <BreakdownTooltip label={label} items={breakdown.map(b => ({ nombre: b.nombre, valor: b[field] }))} mask={mask} />
+      ? <BreakdownTooltip label={label} items={breakdown.map(b => ({ nombre: b.nombre, valor: b[field], pct: b.pct }))} mask={mask} />
       : undefined;
 
   const primaryVal = (propioVal: number, consolidatedVal: number) =>
