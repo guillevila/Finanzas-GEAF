@@ -1,12 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, Pencil, Trash2, Check, X, Upload, RefreshCw, Database, Building2, FolderOpen, AlertTriangle, ChevronRight, BookOpen, Trash } from 'lucide-react';
+import { Plus, Pencil, Trash2, Check, X, Upload, RefreshCw, Database, Building2, FolderOpen, AlertTriangle, ChevronRight, BookOpen, Trash, GitBranch } from 'lucide-react';
 import type { SociedadRow, ProyectoRow } from '../../lib/maestroParser';
-import { parseMaestroDB } from '../../lib/maestroParser';
 import {
   getSociedades, getProyectos,
   insertSociedad, updateSociedad, deleteSociedad,
   insertProyecto, updateProyecto, deleteProyecto,
-  syncFromExcel,
 } from '../../lib/maestroImport';
 import { parseSumasSaldos } from '../../lib/sumasSaldosParser';
 import type { BalanceParseResult } from '../../lib/sumasSaldosParser';
@@ -15,7 +13,7 @@ import type { PeriodoImportado } from '../../lib/sumasSaldosImport';
 import { SociedadDetail } from './SociedadDetail';
 import { ProyectoDetail } from './ProyectoDetail';
 
-type Tab = 'sociedades' | 'proyectos' | 'contabilidad' | 'sincronizar';
+type Tab = 'sociedades' | 'proyectos' | 'contabilidad' | 'estructura';
 type DetailState = { type: 'sociedad'; idRef: string } | { type: 'proyecto'; idRef: string } | null;
 
 const EMPTY_SOC: SociedadRow = { id_ref: '', nombre: '', cif: null, holding_principal: null, pct_pavier: null, pct_armia: null, estado: 'Activo', parent_sociedad_id: null, pct_en_sociedad_padre: null };
@@ -86,7 +84,7 @@ export function MaestroView({ onRefresh, onNavigateToPatrimonio }: Props) {
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 bg-zinc-900 rounded-xl border border-white/5 w-fit">
-        {([['sociedades', Building2, 'Sociedades'], ['proyectos', FolderOpen, 'Proyectos'], ['contabilidad', BookOpen, 'Contabilidad'], ['sincronizar', Upload, 'Sincronizar Excel']] as const).map(([id, Icon, label]) => (
+        {([['sociedades', Building2, 'Sociedades'], ['proyectos', FolderOpen, 'Proyectos'], ['contabilidad', BookOpen, 'Contabilidad'], ['estructura', GitBranch, 'Estructura']] as const).map(([id, Icon, label]) => (
           <button key={id} onClick={() => setTab(id)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${tab === id ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' : 'text-zinc-500 hover:text-zinc-300'}`}>
             <Icon size={14} />{label}
           </button>
@@ -108,7 +106,7 @@ export function MaestroView({ onRefresh, onNavigateToPatrimonio }: Props) {
           {tab === 'sociedades'   && <SociedadesTab sociedades={sociedades} onRefresh={refresh} onDetail={id => setDetail({ type: 'sociedad', idRef: id })} />}
           {tab === 'proyectos'    && <ProyectosTab  proyectos={proyectos} sociedades={sociedades} onRefresh={refresh} onDetail={id => setDetail({ type: 'proyecto', idRef: id })} />}
           {tab === 'contabilidad' && <ContabilidadTab sociedades={sociedades} onDone={refresh} />}
-          {tab === 'sincronizar'  && <SincronizarTab onDone={refresh} />}
+          {tab === 'estructura'   && <EstructuraTab sociedades={sociedades} onDetail={id => setDetail({ type: 'sociedad', idRef: id })} />}
         </>
       )}
     </div>
@@ -356,120 +354,112 @@ function ProyectosTab({ proyectos, sociedades, onRefresh, onDetail }: { proyecto
   );
 }
 
-// ── Sincronizar ───────────────────────────────────────────────────────────────
+// ── Estructura Corporativa ────────────────────────────────────────────────────
 
-type SyncPhase = 'idle' | 'parsing' | 'preview' | 'syncing' | 'done' | 'error';
+function pctLabel(v: number | null): string {
+  if (!v) return '—';
+  const p = v > 1 ? v : v * 100;
+  return `${p.toFixed(0)}%`;
+}
 
-function SincronizarTab({ onDone }: { onDone: () => void }) {
-  const [phase, setPhase] = useState<SyncPhase>('idle');
-  const [preview, setPreview] = useState<{ sociedades: number; proyectos: number; kpisSoc: number; kpisProj: number } | null>(null);
-  const [parsed, setParsed] = useState<Awaited<ReturnType<typeof parseMaestroDB>> | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+function EstructuraTab({ sociedades, onDetail }: { sociedades: SociedadRow[]; onDetail: (id: string) => void }) {
+  // Detectar holdings por nombre
+  const pavier = sociedades.find(s => s.nombre?.toLowerCase().includes('pavier'));
+  const armia  = sociedades.find(s => s.nombre?.toLowerCase().includes('armia'));
+  const PAVIER_ID = pavier?.id_ref ?? '';
+  const ARMIA_ID  = armia?.id_ref  ?? '';
 
-  const handleFile = async (file: File) => {
-    if (!file.name.match(/\.(xlsx|xls)$/i)) { setError('Solo se aceptan archivos .xlsx o .xls'); return; }
-    setPhase('parsing');
-    setError(null);
-    try {
-      const buf = await file.arrayBuffer();
-      const result = parseMaestroDB(buf);
-      setParsed(result);
-      setPreview({ sociedades: result.sociedades.length, proyectos: result.proyectos.length, kpisSoc: result.kpisSoc.length, kpisProj: result.kpisProj.length });
-      setPhase('preview');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error parseando archivo');
-      setPhase('error');
-    }
+  // Nivel 2: filiales directas de Pavier/Armia (sin parent, con % > 0)
+  const directas = sociedades.filter(s =>
+    s.id_ref !== PAVIER_ID && s.id_ref !== ARMIA_ID &&
+    !s.parent_sociedad_id &&
+    ((s.pct_pavier ?? 0) > 0 || (s.pct_armia ?? 0) > 0)
+  );
+
+  // Subsidiarias agrupadas por parent
+  const subs = (parentId: string) => sociedades.filter(s => s.parent_sociedad_id === parentId);
+
+  const NodeRow = ({ s, indent = 0 }: { s: SociedadRow; indent?: number }) => {
+    const pTot = (s.pct_pavier ?? 0) + (s.pct_armia ?? 0);
+    const isDirecta = !s.parent_sociedad_id && pTot > 0;
+    const pct = isDirecta ? pTot : (s.pct_en_sociedad_padre ?? 0);
+    const unconfigured = !isDirecta && !s.pct_en_sociedad_padre && !s.parent_sociedad_id;
+    const children = subs(s.id_ref);
+
+    return (
+      <>
+        <div
+          onClick={() => onDetail(s.id_ref)}
+          className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/[0.03] cursor-pointer transition-colors border-b border-white/[0.03] last:border-0"
+          style={{ paddingLeft: `${16 + indent * 24}px` }}
+        >
+          {indent > 0 && <span className="text-zinc-700 text-xs shrink-0">└─</span>}
+          <span className="font-mono text-[10px] text-zinc-600 shrink-0 w-20">{s.id_ref}</span>
+          <span className="text-sm font-semibold text-zinc-200 flex-1">{s.nombre}</span>
+          {isDirecta && (
+            <div className="flex items-center gap-2 shrink-0">
+              {(s.pct_pavier ?? 0) > 0 && <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">P: {pctLabel(s.pct_pavier)}</span>}
+              {(s.pct_armia  ?? 0) > 0 && <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">A: {pctLabel(s.pct_armia)}</span>}
+              <span className="text-[10px] font-bold text-emerald-400">{pctLabel(pTot)} grupo</span>
+            </div>
+          )}
+          {!isDirecta && pct > 0 && (
+            <span className="text-[10px] font-bold text-violet-400 shrink-0">{pctLabel(pct)} de {s.parent_sociedad_id}</span>
+          )}
+          {unconfigured && (
+            <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded shrink-0">⚠ sin % configurado</span>
+          )}
+          <ChevronRight size={13} className="text-zinc-700 shrink-0" />
+        </div>
+        {children.map(child => <NodeRow key={child.id_ref} s={child} indent={indent + 1} />)}
+      </>
+    );
   };
 
-  const doSync = async () => {
-    if (!parsed) return;
-    setPhase('syncing');
-    try {
-      await syncFromExcel(parsed);
-      setPhase('done');
-      onDone();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error sincronizando');
-      setPhase('error');
-    }
+  const HoldingSection = ({ s, wCol }: { s: SociedadRow; wCol: string }) => {
+    const direct = directas.filter(d => {
+      const pct = wCol === 'pct_pavier' ? (d.pct_pavier ?? 0) : (d.pct_armia ?? 0);
+      return pct > 0;
+    });
+    return (
+      <div className="rounded-xl border border-white/5 bg-white/[0.02] overflow-hidden">
+        <div
+          onClick={() => onDetail(s.id_ref)}
+          className="flex items-center gap-3 px-4 py-3 bg-zinc-900/50 cursor-pointer hover:bg-white/[0.04] transition-colors"
+        >
+          <Building2 size={15} className="text-blue-400 shrink-0" />
+          <span className="font-mono text-[10px] text-zinc-600 w-20 shrink-0">{s.id_ref}</span>
+          <span className="text-sm font-black text-white flex-1">{s.nombre}</span>
+          <span className="text-[10px] font-bold text-blue-300 bg-blue-500/10 px-2 py-0.5 rounded">Holding 100%</span>
+        </div>
+        {direct.map(d => <NodeRow key={d.id_ref} s={d} indent={1} />)}
+      </div>
+    );
   };
-
-  const reset = () => { setPhase('idle'); setParsed(null); setPreview(null); setError(null); };
 
   return (
-    <div className="space-y-4 max-w-xl">
-      <div className="rounded-xl border border-white/5 bg-white/[0.02] p-6 space-y-4">
-        <div>
-          <p className="text-sm font-bold text-zinc-200 mb-1">Importar desde Alsari_DB.xlsx</p>
-          <p className="text-xs text-zinc-500">Actualiza sociedades, proyectos y KPIs directamente desde el archivo Excel. Los datos existentes se sobreescriben (upsert por ID-Ref).</p>
-        </div>
-
-        {(phase === 'idle' || phase === 'error') && (
-          <>
-            <label onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void handleFile(f); }}
-              className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-white/10 rounded-xl p-10 cursor-pointer hover:border-blue-500/40 hover:bg-blue-500/5 transition-all group">
-              <Upload size={28} className="text-zinc-600 group-hover:text-blue-400 transition-colors" />
-              <div className="text-center">
-                <p className="text-sm font-bold text-zinc-400 group-hover:text-zinc-200 transition-colors">Suelta Alsari_DB.xlsx aquí</p>
-                <p className="text-xs text-zinc-600 mt-1">o haz clic para seleccionar</p>
-              </div>
-              <input ref={inputRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void handleFile(f); }} />
-            </label>
-            {error && <p className="text-xs text-red-400 flex items-center gap-2"><AlertTriangle size={12} />{error}</p>}
-          </>
-        )}
-
-        {phase === 'parsing' && (
-          <div className="flex items-center gap-3 py-8 justify-center text-zinc-400 text-sm">
-            <RefreshCw size={16} className="animate-spin" />Analizando archivo...
-          </div>
-        )}
-
-        {phase === 'preview' && preview && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              {([['Sociedades', preview.sociedades, 'blue'], ['Proyectos', preview.proyectos, 'purple'], ['KPIs Sociedad', preview.kpisSoc, 'emerald'], ['KPIs Proyecto', preview.kpisProj, 'amber']] as const).map(([label, count, color]) => (
-                <div key={label} className={`px-4 py-3 rounded-xl bg-${color}-500/10 border border-${color}-500/20`}>
-                  <p className={`text-xs text-${color}-400/70 font-bold uppercase tracking-widest`}>{label}</p>
-                  <p className={`text-2xl font-black text-${color}-300 mt-1`}>{count}</p>
-                  <p className="text-[10px] text-zinc-500 mt-0.5">filas a sincronizar</p>
-                </div>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => { void doSync(); }} className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-500/20 border border-blue-500/40 text-blue-200 font-bold hover:bg-blue-500/30 transition-all text-sm">
-                <Upload size={16} />Sincronizar con Supabase
-              </button>
-              <button onClick={reset} className="px-4 py-3 rounded-xl bg-white/[0.03] border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all text-sm">
-                Cancelar
-              </button>
-            </div>
-          </div>
-        )}
-
-        {phase === 'syncing' && (
-          <div className="flex items-center gap-3 py-8 justify-center text-blue-400 text-sm">
-            <RefreshCw size={16} className="animate-spin" />Sincronizando con Supabase...
-          </div>
-        )}
-
-        {phase === 'done' && (
-          <div className="space-y-3">
-            <div className="flex items-center gap-3 px-4 py-4 bg-emerald-950/40 border border-emerald-500/20 rounded-xl text-emerald-400">
-              <Check size={18} />
-              <div>
-                <p className="font-bold text-sm">Sincronización completada</p>
-                <p className="text-xs opacity-70 mt-0.5">{preview?.sociedades} soc · {preview?.proyectos} proy · {preview?.kpisSoc} KPIs soc · {preview?.kpisProj} KPIs proy</p>
-              </div>
-            </div>
-            <button onClick={reset} className="w-full py-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-zinc-500 hover:text-zinc-300 transition-all text-xs">
-              Sincronizar otro archivo
-            </button>
-          </div>
-        )}
+    <div className="space-y-4">
+      <div className="flex items-center gap-2 px-1">
+        <GitBranch size={14} className="text-blue-400" />
+        <p className="text-xs font-bold text-zinc-400">Estructura corporativa — fuente: Supabase</p>
       </div>
+
+      {/* Alsari Capital virtual root */}
+      <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 flex items-center gap-3">
+        <span className="text-blue-300 font-black text-sm">Alsari Capital</span>
+        <span className="text-[10px] text-blue-400/60 font-bold">Entidad virtual consolidada — Pavier + Armia</span>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        {pavier && <HoldingSection s={pavier} wCol="pct_pavier" />}
+        {armia  && <HoldingSection s={armia}  wCol="pct_armia"  />}
+      </div>
+
+      {!pavier && !armia && (
+        <div className="text-center py-12 text-zinc-600 text-sm">
+          No se detectaron holdings. Asegúrate de que Pavier y Armia están en la tabla.
+        </div>
+      )}
     </div>
   );
 }
