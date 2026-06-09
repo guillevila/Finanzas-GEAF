@@ -12,6 +12,28 @@ type OverviewProps = {
   isPrivateMode: boolean;
 };
 
+type SocietyBreakdown = { nombre: string; valor: number }[];
+
+function BreakdownTooltip({ label, items, mask }: {
+  label: string;
+  items: SocietyBreakdown;
+  mask: (n: number) => string;
+}) {
+  const sorted = [...items].filter(i => i.valor !== 0).sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor));
+  if (!sorted.length) return <span>{label} — sin datos</span>;
+  return (
+    <div className="space-y-1.5 text-left min-w-[200px]">
+      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-2">{label} por sociedad</p>
+      {sorted.map(({ nombre, valor }) => (
+        <div key={nombre} className="flex items-center justify-between gap-3">
+          <span className="text-zinc-400 text-[11px] truncate max-w-[120px]">{nombre}</span>
+          <span className="text-white font-black text-[11px] shrink-0">{mask(valor)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps) {
   const kpis = useMemo(() => {
     if (!data.finanzas_sociedades) return null;
@@ -34,7 +56,15 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         deudaSocios: 0, fondoManiobra: 0, activoCorriente: 0, pasivoCorriente: 0,
         patrimonioNeto: 0, activoTotal: 0, pasivoTotal: 0,
       });
-      return { propio: total, consolidated: total, isHolding: false };
+      const breakdown = (data.finanzas_sociedades ?? []).map(soc => ({
+        nombre:         (soc.Nombre as string) ?? (soc['ID-Ref'] as string) ?? '—',
+        caja:           parseCurrency(soc['Caja Disponible']),
+        deudaBancaria:  parseCurrency(soc['Deuda Bancaria']),
+        deudaSocios:    parseCurrency(soc['Deuda de socios']),
+        fondoManiobra:  parseCurrency(soc['Fondo de maniobra']),
+        patrimonioNeto: parseCurrency(soc['Patrimonio neto']),
+      }));
+      return { propio: total, consolidated: total, isHolding: false, breakdown };
     }
 
     const societyFinancial = data.finanzas_sociedades.find(s =>
@@ -82,10 +112,25 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
           pasivoTotal: acc.pasivoTotal + parseCurrency(filialFinancial['Pasivo Total']) * weight,
         };
       }, { ...propio }) ?? propio;
-      return { propio, consolidated, isHolding: true };
+      return { propio, consolidated, isHolding: true, breakdown: null };
     }
 
-    return { propio, consolidated: propio, isHolding: false };
+    // Desglose por sociedad para la vista consolidada
+    const breakdown = selectedSociety.idRef === null
+      ? (data.finanzas_sociedades ?? []).map(soc => {
+          const nombre = soc.Nombre as string ?? soc['ID-Ref'] as string ?? '—';
+          return {
+            nombre,
+            caja:           parseCurrency(soc['Caja Disponible']),
+            deudaBancaria:  parseCurrency(soc['Deuda Bancaria']),
+            deudaSocios:    parseCurrency(soc['Deuda de socios']),
+            fondoManiobra:  parseCurrency(soc['Fondo de maniobra']),
+            patrimonioNeto: parseCurrency(soc['Patrimonio neto']),
+          };
+        })
+      : null;
+
+    return { propio, consolidated: propio, isHolding: false, breakdown };
   }, [data, selectedSociety]);
 
   const mask = (val: number) => isPrivateMode ? '••••' : formatCurrency(val);
@@ -102,7 +147,12 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     );
   }
 
-  const { propio, consolidated, isHolding } = kpis;
+  const { propio, consolidated, isHolding, breakdown } = kpis;
+
+  const bdTooltip = (label: string, field: 'caja' | 'deudaBancaria' | 'deudaSocios' | 'fondoManiobra' | 'patrimonioNeto') =>
+    breakdown
+      ? <BreakdownTooltip label={label} items={breakdown.map(b => ({ nombre: b.nombre, valor: b[field] }))} mask={mask} />
+      : undefined;
 
   const primaryVal = (propioVal: number, consolidatedVal: number) =>
     mask(isHolding ? propioVal : consolidatedVal);
@@ -133,7 +183,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
           secondaryTitle="Consolidado"
           icon={Wallet}
           color="emerald"
-          tooltip="Saldos bancarios y liquidez inmediata operativa."
+          tooltip={bdTooltip('Caja disponible', 'caja') ?? 'Saldos bancarios y liquidez inmediata operativa.'}
         />
 
         <KPICard
@@ -143,7 +193,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
           secondaryTitle="Consolidado"
           icon={Landmark}
           color="rose"
-          tooltip={
+          tooltip={bdTooltip('Deuda bancaria', 'deudaBancaria') ?? (
             <div className="space-y-2 text-left">
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Largo Plazo (L/P):</span>
@@ -153,21 +203,8 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
                 <span className="text-zinc-400">Corto Plazo (C/P):</span>
                 <span className="text-white font-black">{mask(isHolding ? propio.deudaBancariaCP : consolidated.deudaBancariaCP)}</span>
               </div>
-              {isHolding && (
-                <>
-                  <div className="border-t border-white/10 my-2" />
-                  <div className="flex justify-between items-center gap-4">
-                    <span className="text-zinc-400">Consolidado L/P:</span>
-                    <span className="text-blue-400 font-black">{mask(consolidated.deudaBancariaLP)}</span>
-                  </div>
-                  <div className="flex justify-between items-center gap-4">
-                    <span className="text-zinc-400">Consolidado C/P:</span>
-                    <span className="text-blue-400 font-black">{mask(consolidated.deudaBancariaCP)}</span>
-                  </div>
-                </>
-              )}
             </div>
-          }
+          )}
         />
 
         <KPICard
@@ -177,6 +214,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
           secondaryTitle="Consolidado"
           icon={Briefcase}
           color="amber"
+          tooltip={bdTooltip('Deuda socios', 'deudaSocios') ?? 'Préstamos de socios y cuentas corrientes con socios.'}
         />
 
         <KPICard
@@ -186,7 +224,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
           secondaryTitle="Consolidado"
           icon={Scale}
           color="blue"
-          tooltip={
+          tooltip={bdTooltip('Fondo de maniobra', 'fondoManiobra') ?? (
             <div className="space-y-2 text-left">
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Activo Corriente:</span>
@@ -196,21 +234,8 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
                 <span className="text-zinc-400">Pasivo Corriente:</span>
                 <span className="text-white font-black">{mask(isHolding ? propio.pasivoCorriente : consolidated.pasivoCorriente)}</span>
               </div>
-              {isHolding && (
-                <>
-                  <div className="border-t border-white/10 my-2" />
-                  <div className="flex justify-between items-center gap-4">
-                    <span className="text-zinc-400">Consolidado Activo:</span>
-                    <span className="text-blue-400 font-black">{mask(consolidated.activoCorriente)}</span>
-                  </div>
-                  <div className="flex justify-between items-center gap-4">
-                    <span className="text-zinc-400">Consolidado Pasivo:</span>
-                    <span className="text-blue-400 font-black">{mask(consolidated.pasivoCorriente)}</span>
-                  </div>
-                </>
-              )}
             </div>
-          }
+          )}
         />
 
         <KPICard
@@ -220,7 +245,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
           secondaryTitle="Consolidado"
           icon={Banknote}
           color="blue"
-          tooltip={
+          tooltip={bdTooltip('Patrimonio neto', 'patrimonioNeto') ?? (
             <div className="space-y-2 text-left">
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Activo Total:</span>
@@ -230,21 +255,8 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
                 <span className="text-zinc-400">Pasivo Total:</span>
                 <span className="text-white font-black">{mask(isHolding ? propio.pasivoTotal : consolidated.pasivoTotal)}</span>
               </div>
-              {isHolding && (
-                <>
-                  <div className="border-t border-white/10 my-2" />
-                  <div className="flex justify-between items-center gap-4">
-                    <span className="text-zinc-400">Consolidado Activo:</span>
-                    <span className="text-blue-400 font-black">{mask(consolidated.activoTotal)}</span>
-                  </div>
-                  <div className="flex justify-between items-center gap-4">
-                    <span className="text-zinc-400">Consolidado Pasivo:</span>
-                    <span className="text-blue-400 font-black">{mask(consolidated.pasivoTotal)}</span>
-                  </div>
-                </>
-              )}
             </div>
-          }
+          )}
         />
       </div>
 
