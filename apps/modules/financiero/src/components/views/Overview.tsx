@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { KPICard } from '@alsari/ui';
 import { formatCurrency, parseCurrency } from '@alsari/utils';
-import { Wallet, Landmark, Briefcase, Scale, Banknote, BookOpen, Table2 } from 'lucide-react';
+import { Wallet, Landmark, Briefcase, Scale, Banknote, BookOpen, Table2, AlertTriangle } from 'lucide-react';
 import type { DashboardData, SocietyOption } from '@alsari/types';
 import { NAVSection } from './NAVSection';
 import { BssSaldosSection } from './BssSaldosSection';
@@ -198,7 +198,15 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
 
     const breakdown = hasChildren ? flatItems : null;
 
-    return { propio, consolidated, isHolding, hasChildren, breakdown };
+    // Detectar sociedades con % sin configurar (aparecen al 100% cuando no deberían)
+    const unconfigured = selectedSociety.idRef === null
+      ? flatItems.filter(item => {
+          if (item.idRef === PAVIER_ID || item.idRef === ARMIA_ID) return false;
+          return item.pct >= 0.99; // al 100% → probablemente sin % configurado
+        }).map(item => item.nombre)
+      : [];
+
+    return { propio, consolidated, isHolding, hasChildren, breakdown, unconfigured };
   }, [data, selectedSociety]);
 
   const mask = (val: number) => isPrivateMode ? '••••' : formatCurrency(val);
@@ -215,7 +223,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     );
   }
 
-  const { propio, consolidated, hasChildren, breakdown } = kpis;
+  const { propio, consolidated, hasChildren, breakdown, unconfigured } = kpis;
 
   const bdTooltip = (label: string, field: 'caja' | 'deudaBancaria' | 'deudaSocios' | 'fondoManiobra' | 'patrimonioNeto') =>
     breakdown
@@ -241,6 +249,20 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
           {hasChildren ? `${selectedSociety.nombre} — consolidado ponderado` : selectedSociety.nombre}
         </p>
       </div>
+
+      {unconfigured.length > 0 && (
+        <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300">
+          <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+          <div>
+            <p className="text-xs font-black uppercase tracking-widest mb-0.5">% de participación sin configurar</p>
+            <p className="text-[11px] text-amber-400/80 leading-snug">
+              {unconfigured.join(', ')} — se están contabilizando al 100% en vez del % real del grupo.
+              Entra en <span className="font-bold text-amber-300">Datos Maestros → Sociedades</span> y configura
+              los campos <span className="font-mono">% Pavier</span> y <span className="font-mono">% Armia</span> para corregirlo.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
         <KPICard

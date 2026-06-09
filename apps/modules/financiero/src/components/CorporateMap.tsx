@@ -18,6 +18,7 @@ type MapNode = {
   y: number;
   isVirtual?: boolean;
   isHolding?: boolean;
+  unconfigured?: boolean; // sin % de participación configurado
 };
 
 type MapEdge = {
@@ -89,6 +90,11 @@ function buildLayout(sociedades: DashboardData['sociedades']): { nodes: MapNode[
 
     const pPavier = normP(soc['% Pavier'] as number);
     const pArmia  = normP(soc['% Armia']  as number);
+    const noConfig = pPavier === 0 && pArmia === 0;
+
+    // Actualizar el nodo con la marca unconfigured si corresponde
+    const nodeIdx = nodes.findIndex(n => n.id === id);
+    if (nodeIdx >= 0 && noConfig) nodes[nodeIdx] = { ...nodes[nodeIdx]!, unconfigured: true };
 
     if (pPavier > 0 && PAVIER_ID) pushEdge(edges, { from: PAVIER_ID, to: id, label: pPavier === pArmia ? `${(pPavier * 100).toFixed(0)}%` : `P:${(pPavier * 100).toFixed(0)}%` });
     if (pArmia  > 0 && ARMIA_ID)  pushEdge(edges, { from: ARMIA_ID,  to: id, label: pPavier === pArmia ? `${(pArmia  * 100).toFixed(0)}%` : `A:${(pArmia  * 100).toFixed(0)}%` });
@@ -120,7 +126,7 @@ function buildLayout(sociedades: DashboardData['sociedades']): { nodes: MapNode[
     const pct    = normP(soc.pct_en_sociedad_padre ?? 0);
     const lv3Y   = LEVEL_Y[3] ?? 660;
 
-    nodes.push({ id, nombre, level: 3, x: centerX(i, allLevel3.length), y: lv3Y });
+    nodes.push({ id, nombre, level: 3, x: centerX(i, allLevel3.length), y: lv3Y, unconfigured: pct === 0 });
     pushEdge(edges, { from: soc.parent_sociedad_id as string, to: id, ...(pct > 0 ? { label: `${(pct * 100).toFixed(0)}%` } : {}) });
   });
 
@@ -161,10 +167,11 @@ function EdgeLine({ from, to, label, nodes }: { from: string; to: string; label?
 function NodeBox({ node, onClick }: { node: MapNode; onClick: () => void }) {
   const isRoot    = node.isVirtual;
   const isHolding = node.isHolding;
+  const warn      = node.unconfigured;
 
-  const fill    = isRoot ? '#1e3a5f' : isHolding ? '#1e293b' : '#1c1c1e';
-  const stroke  = isRoot ? '#3b82f6' : isHolding ? '#334155' : '#3f3f46';
-  const textCol = isRoot ? '#93c5fd' : isHolding ? '#94a3b8' : '#d4d4d8';
+  const fill    = isRoot ? '#1e3a5f' : isHolding ? '#1e293b' : warn ? '#2a1f0e' : '#1c1c1e';
+  const stroke  = isRoot ? '#3b82f6' : isHolding ? '#334155' : warn ? '#d97706' : '#3f3f46';
+  const textCol = isRoot ? '#93c5fd' : isHolding ? '#94a3b8' : warn ? '#fbbf24' : '#d4d4d8';
 
   const short = node.nombre.length > 20 ? node.nombre.slice(0, 19) + '…' : node.nombre;
 
@@ -173,7 +180,7 @@ function NodeBox({ node, onClick }: { node: MapNode; onClick: () => void }) {
       <rect
         x={node.x - NODE_W / 2} y={node.y}
         width={NODE_W} height={NODE_H}
-        rx={8} fill={fill} stroke={stroke} strokeWidth={isRoot ? 1.5 : 1}
+        rx={8} fill={fill} stroke={stroke} strokeWidth={isRoot ? 1.5 : warn ? 1.5 : 1}
         className={isRoot ? '' : 'hover:brightness-125 transition-all'}
       />
       <text x={node.x} y={node.y + NODE_H / 2 + (node.id === '__root__' ? 0 : -5)} textAnchor="middle" fill={textCol} fontSize={isRoot ? 13 : 11} fontWeight="800">
@@ -183,6 +190,13 @@ function NodeBox({ node, onClick }: { node: MapNode; onClick: () => void }) {
         <text x={node.x} y={node.y + NODE_H / 2 + 10} textAnchor="middle" fill="#52525b" fontSize={8} fontFamily="monospace">
           {node.id}
         </text>
+      )}
+      {/* Badge de aviso cuando falta el % de participación */}
+      {warn && (
+        <g transform={`translate(${node.x + NODE_W / 2 - 10}, ${node.y - 8})`}>
+          <circle r={8} fill="#d97706" />
+          <text textAnchor="middle" y={4} fill="white" fontSize={10} fontWeight="900">!</text>
+        </g>
       )}
     </g>
   );
