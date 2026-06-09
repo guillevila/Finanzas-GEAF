@@ -11,16 +11,54 @@ type Props = {
 };
 
 type Kpis = { caja: number; deuda: number; neto: number };
+type BreakdownItem = { nombre: string; caja: number; deuda: number; neto: number };
 
 type CardProps = {
   society: SocietyOption;
   kpis: Kpis | null;
+  breakdown?: BreakdownItem[];
   projectCount: number;
   isPrivateMode: boolean;
   onClick: () => void;
 };
 
-function EntityCard({ society, kpis, projectCount, isPrivateMode, onClick }: CardProps) {
+function KpiCell({ label, value, color, breakdown, field, isPrivateMode }: {
+  label: string;
+  value: string;
+  color: string;
+  breakdown?: BreakdownItem[];
+  field: 'caja' | 'deuda' | 'neto';
+  isPrivateMode: boolean;
+}) {
+  const sorted = breakdown
+    ?.filter(b => Math.abs(b[field]) > 0)
+    .sort((a, b) => Math.abs(b[field]) - Math.abs(a[field]));
+
+  return (
+    <div className="group/kpi relative">
+      <p className="text-[9px] text-zinc-600 font-black uppercase tracking-widest">{label}</p>
+      <p className={`text-[13px] font-black mt-0.5 ${color} ${isPrivateMode ? 'blur-sm' : ''}`}>{value}</p>
+      {sorted && sorted.length > 1 && !isPrivateMode && (
+        <div className="absolute bottom-full left-0 mb-2 w-56 bg-zinc-900 border border-white/[0.1] rounded-xl p-2.5 z-50 pointer-events-none shadow-xl opacity-0 group-hover/kpi:opacity-100 transition-opacity duration-150 text-left">
+          <p className="text-[8px] font-black text-zinc-500 uppercase tracking-widest mb-2">{label} por sociedad</p>
+          <div className="space-y-1">
+            {sorted.map(b => (
+              <div key={b.nombre} className="flex items-center justify-between gap-2">
+                <span className="text-[10px] text-zinc-400 truncate">{b.nombre}</span>
+                <span className={`text-[10px] font-bold shrink-0 ${field === 'deuda' ? 'text-rose-400' : b[field] >= 0 ? 'text-zinc-200' : 'text-rose-400'}`}>
+                  {formatCurrency(b[field])}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="absolute top-full left-4 w-2 h-2 bg-zinc-900 border-r border-b border-white/[0.1] rotate-45 -mt-1" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EntityCard({ society, kpis, breakdown, projectCount, isPrivateMode, onClick }: CardProps) {
   const v = (n: number) => isPrivateMode ? '••••' : formatCurrency(n);
 
   const isPersona = society.id === 'javier_alarcon' || society.id === 'ivan_alarcon';
@@ -63,18 +101,12 @@ function EntityCard({ society, kpis, projectCount, isPrivateMode, onClick }: Car
         </div>
       ) : kpis ? (
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <div>
-            <p className="text-[9px] text-zinc-600 font-black uppercase tracking-widest">Caja</p>
-            <p className={`text-[13px] font-black text-white mt-0.5 ${isPrivateMode ? 'blur-sm' : ''}`}>{v(kpis.caja)}</p>
-          </div>
-          <div>
-            <p className="text-[9px] text-zinc-600 font-black uppercase tracking-widest">Deuda</p>
-            <p className={`text-[13px] font-black text-rose-400 mt-0.5 ${isPrivateMode ? 'blur-sm' : ''}`}>{v(kpis.deuda)}</p>
-          </div>
-          <div>
-            <p className="text-[9px] text-zinc-600 font-black uppercase tracking-widest">Neto</p>
-            <p className={`text-[13px] font-black mt-0.5 ${kpis.neto >= 0 ? 'text-emerald-400' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm' : ''}`}>{v(kpis.neto)}</p>
-          </div>
+          <KpiCell label="Caja"  value={v(kpis.caja)}  color="text-white"
+            field="caja"  isPrivateMode={isPrivateMode} {...(breakdown ? { breakdown } : {})} />
+          <KpiCell label="Deuda" value={v(kpis.deuda)} color="text-rose-400"
+            field="deuda" isPrivateMode={isPrivateMode} {...(breakdown ? { breakdown } : {})} />
+          <KpiCell label="Neto"  value={v(kpis.neto)}  color={kpis.neto >= 0 ? 'text-emerald-400' : 'text-rose-400'}
+            field="neto"  isPrivateMode={isPrivateMode} {...(breakdown ? { breakdown } : {})} />
         </div>
       ) : (
         <div className="mt-4 pt-3 border-t border-white/[0.05]">
@@ -117,6 +149,22 @@ export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelec
     );
   }, [data.finanzas_sociedades]);
 
+  // Desglose por sociedad para el tooltip de los KPIs consolidados
+  const consolidatedBreakdown = useMemo<BreakdownItem[]>(() => {
+    if (!data.finanzas_sociedades?.length) return [];
+    return data.finanzas_sociedades
+      .map(f => {
+        const idRef  = f['ID-Ref'];
+        const caja   = parseCurrency(f['Caja Disponible']);
+        const deuda  = parseCurrency(f['Deuda Bancaria']);
+        const nombre = idRef
+          ? (availableSocieties.find(s => s.idRef === idRef)?.nombre ?? idRef)
+          : 'Sin nombre';
+        return { nombre, caja, deuda, neto: caja - deuda };
+      })
+      .filter(b => b.caja !== 0 || b.deuda !== 0);
+  }, [data.finanzas_sociedades, availableSocieties]);
+
   const projectCounts = useMemo(() => {
     const map = new Map<string, number>();
     data.proyectos?.forEach(p => {
@@ -131,16 +179,20 @@ export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelec
   const holdings  = availableSocieties.filter(s => s.badge === 'Holding Principal');
   const filiales  = availableSocieties.filter(s => s.badge === 'Filial');
 
-  const renderCard = (s: SocietyOption) => (
-    <EntityCard
-      key={s.id}
-      society={s}
-      kpis={s.idRef ? (kpisMap.get(s.idRef) ?? null) : consolidatedKpis}
-      projectCount={s.idRef ? (projectCounts.get(s.idRef) ?? 0) : 0}
-      isPrivateMode={isPrivateMode}
-      onClick={() => onSelectSociety(s)}
-    />
-  );
+  const renderCard = (s: SocietyOption) => {
+    const bd = s.idRef === null ? consolidatedBreakdown : undefined;
+    return (
+      <EntityCard
+        key={s.id}
+        society={s}
+        kpis={s.idRef ? (kpisMap.get(s.idRef) ?? null) : consolidatedKpis}
+        {...(bd !== undefined ? { breakdown: bd } : {})}
+        projectCount={s.idRef ? (projectCounts.get(s.idRef) ?? 0) : 0}
+        isPrivateMode={isPrivateMode}
+        onClick={() => onSelectSociety(s)}
+      />
+    );
+  };
 
   return (
     <div className="space-y-10">
