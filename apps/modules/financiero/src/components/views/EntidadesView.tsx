@@ -3,6 +3,28 @@ import { formatCurrency, parseCurrency } from '@alsari/utils';
 import type { DashboardData, SocietyOption } from '@alsari/types';
 import { Building2, Globe, Crown, ChevronRight, Wallet, Briefcase } from 'lucide-react';
 
+function normP(v: number | null | undefined): number {
+  if (!v) return 0; return v > 1 ? v / 100 : v;
+}
+
+function effectiveGroupPct(
+  idRef: string,
+  sociedades: DashboardData['sociedades'],
+  visited: Set<string> = new Set(),
+): number {
+  if (visited.has(idRef)) return 0;
+  visited.add(idRef);
+  const soc    = sociedades?.find(s => s['ID-Ref'] === idRef);
+  if (!soc) return 1;
+  const direct = Math.min(1, normP(soc['% Pavier'] as number) + normP(soc['% Armia'] as number));
+  if (direct > 0) return direct;
+  if (soc.parent_sociedad_id) {
+    return effectiveGroupPct(soc.parent_sociedad_id as string, sociedades, visited)
+      * normP(soc.pct_en_sociedad_padre ?? 0);
+  }
+  return 1;
+}
+
 type Props = {
   data: DashboardData;
   availableSocieties: SocietyOption[];
@@ -141,29 +163,44 @@ export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelec
     if (!data.finanzas_sociedades?.length) return null;
     return data.finanzas_sociedades.reduce(
       (acc, f) => {
-        const caja  = parseCurrency(f['Caja Disponible']);
-        const deuda = parseCurrency(f['Deuda Bancaria']);
+        const idRef     = f['ID-Ref'] as string;
+        const kpiNombre = (f.Nombre as string)?.toLowerCase().trim();
+        const socMeta   = data.sociedades?.find(s =>
+          s['ID-Ref'] === idRef ||
+          (s['Nombre de la Sociedad'] as string)?.toLowerCase().trim() === kpiNombre
+        );
+        const resolvedId = (socMeta?.['ID-Ref'] as string) ?? idRef;
+        const pct  = effectiveGroupPct(resolvedId, data.sociedades);
+        const caja  = parseCurrency(f['Caja Disponible']) * pct;
+        const deuda = parseCurrency(f['Deuda Bancaria'])  * pct;
         return { caja: acc.caja + caja, deuda: acc.deuda + deuda, neto: acc.neto + (caja - deuda) };
       },
       { caja: 0, deuda: 0, neto: 0 },
     );
-  }, [data.finanzas_sociedades]);
+  }, [data.finanzas_sociedades, data.sociedades]);
 
   // Desglose por sociedad para el tooltip de los KPIs consolidados
   const consolidatedBreakdown = useMemo<BreakdownItem[]>(() => {
     if (!data.finanzas_sociedades?.length) return [];
     return data.finanzas_sociedades
       .map(f => {
-        const idRef  = f['ID-Ref'];
-        const caja   = parseCurrency(f['Caja Disponible']);
-        const deuda  = parseCurrency(f['Deuda Bancaria']);
-        const nombre = idRef
-          ? (availableSocieties.find(s => s.idRef === idRef)?.nombre ?? idRef)
-          : 'Sin nombre';
-        return { nombre, caja, deuda, neto: caja - deuda };
+        const idRef     = f['ID-Ref'] as string;
+        const kpiNombre = (f.Nombre as string)?.toLowerCase().trim();
+        const socMeta   = data.sociedades?.find(s =>
+          s['ID-Ref'] === idRef ||
+          (s['Nombre de la Sociedad'] as string)?.toLowerCase().trim() === kpiNombre
+        );
+        const resolvedId = (socMeta?.['ID-Ref'] as string) ?? idRef;
+        const pct    = effectiveGroupPct(resolvedId, data.sociedades);
+        const nombre = (socMeta?.['Nombre de la Sociedad'] as string)
+          ?? availableSocieties.find(s => s.idRef === resolvedId)?.nombre
+          ?? (f.Nombre as string) ?? idRef;
+        const caja  = parseCurrency(f['Caja Disponible']) * pct;
+        const deuda = parseCurrency(f['Deuda Bancaria'])  * pct;
+        return { nombre, caja, deuda, neto: caja - deuda, pct };
       })
       .filter(b => b.caja !== 0 || b.deuda !== 0);
-  }, [data.finanzas_sociedades, availableSocieties]);
+  }, [data.finanzas_sociedades, data.sociedades, availableSocieties]);
 
   const projectCounts = useMemo(() => {
     const map = new Map<string, number>();
