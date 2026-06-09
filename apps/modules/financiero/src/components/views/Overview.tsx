@@ -39,8 +39,106 @@ function BreakdownTooltip({ label, items, mask }: {
   );
 }
 
-// Devuelve el % efectivo de participación del grupo en una sociedad (0-1).
-// Sube la cadena parent_sociedad_id multiplicando participaciones.
+// ── Helpers de consolidación ──────────────────────────────────────────────────
+
+type KpiRow = {
+  caja: number; deudaBancaria: number; deudaBancariaLP: number; deudaBancariaCP: number;
+  deudaSocios: number; fondoManiobra: number; activoCorriente: number; pasivoCorriente: number;
+  patrimonioNeto: number; activoTotal: number; pasivoTotal: number;
+};
+type FlatSociety = KpiRow & { idRef: string; nombre: string; pct: number };
+
+const ZERO_ROW: KpiRow = {
+  caja: 0, deudaBancaria: 0, deudaBancariaLP: 0, deudaBancariaCP: 0,
+  deudaSocios: 0, fondoManiobra: 0, activoCorriente: 0, pasivoCorriente: 0,
+  patrimonioNeto: 0, activoTotal: 0, pasivoTotal: 0,
+};
+
+function normP(v: number | null | undefined): number {
+  if (!v) return 0; return v > 1 ? v / 100 : v;
+}
+
+function parseRow(fin: NonNullable<DashboardData['finanzas_sociedades']>[0], w = 1): KpiRow {
+  return {
+    caja:            parseCurrency(fin['Caja Disponible'])    * w,
+    deudaBancaria:   parseCurrency(fin['Deuda Bancaria'])     * w,
+    deudaBancariaLP: parseCurrency(fin['Deuda Bancaria L/P']) * w,
+    deudaBancariaCP: parseCurrency(fin['Deuda Bancaria C/P']) * w,
+    deudaSocios:     parseCurrency(fin['Deuda de socios'])    * w,
+    fondoManiobra:   parseCurrency(fin['Fondo de maniobra'])  * w,
+    activoCorriente: parseCurrency(fin['Activo Corriente'])   * w,
+    pasivoCorriente: parseCurrency(fin['Pasivo Corriente'])   * w,
+    patrimonioNeto:  parseCurrency(fin['Patrimonio neto'])    * w,
+    activoTotal:     parseCurrency(fin['Activo Total'])       * w,
+    pasivoTotal:     parseCurrency(fin['Pasivo Total'])       * w,
+  };
+}
+
+function sumRows(rows: KpiRow[]): KpiRow {
+  return rows.reduce((a, r) => ({
+    caja:            a.caja            + r.caja,
+    deudaBancaria:   a.deudaBancaria   + r.deudaBancaria,
+    deudaBancariaLP: a.deudaBancariaLP + r.deudaBancariaLP,
+    deudaBancariaCP: a.deudaBancariaCP + r.deudaBancariaCP,
+    deudaSocios:     a.deudaSocios     + r.deudaSocios,
+    fondoManiobra:   a.fondoManiobra   + r.fondoManiobra,
+    activoCorriente: a.activoCorriente + r.activoCorriente,
+    pasivoCorriente: a.pasivoCorriente + r.pasivoCorriente,
+    patrimonioNeto:  a.patrimonioNeto  + r.patrimonioNeto,
+    activoTotal:     a.activoTotal     + r.activoTotal,
+    pasivoTotal:     a.pasivoTotal     + r.pasivoTotal,
+  }), { ...ZERO_ROW });
+}
+
+/**
+ * Devuelve la lista plana de todas las sociedades alcanzables desde societyId,
+ * con sus KPIs ya multiplicados por el % efectivo acumulado.
+ *
+ * holdingCol solo se pasa para la llamada inicial desde un holding (Pavier/Armia).
+ * Permite encontrar los hijos directos por % Pavier/% Armia. Una vez dentro
+ * de un intermedio (Perisur/Rialsa/Alsari), se usan parent_sociedad_id.
+ */
+function flattenSociety(
+  societyId: string,
+  finanzas: NonNullable<DashboardData['finanzas_sociedades']>,
+  sociedades: DashboardData['sociedades'],
+  effectivePct: number,
+  visited: Set<string>,
+  holdingCol?: '% Pavier' | '% Armia',
+): FlatSociety[] {
+  if (visited.has(societyId) || effectivePct <= 0) return [];
+  const next = new Set(visited);
+  next.add(societyId);
+
+  const soc    = sociedades?.find(s => s['ID-Ref'] === societyId);
+  const fin    = finanzas.find(f => f['ID-Ref'] === societyId);
+  const nombre = (soc?.['Nombre de la Sociedad'] as string) ?? (fin?.Nombre as string) ?? societyId;
+
+  const result: FlatSociety[] = [];
+  if (fin) result.push({ idRef: societyId, nombre, pct: effectivePct, ...parseRow(fin, effectivePct) });
+
+  if (holdingCol) {
+    // Hijos directos del holding: tienen % > 0 en la columna y sin parent_sociedad_id
+    for (const child of (sociedades ?? [])) {
+      if (child['ID-Ref'] === societyId || child.parent_sociedad_id) continue;
+      const childPct = normP(parseCurrency(String(child[holdingCol] ?? 0)));
+      if (childPct <= 0) continue;
+      // A partir de aquí, los nietos usan parent_sociedad_id (sin holdingCol)
+      result.push(...flattenSociety(child['ID-Ref'], finanzas, sociedades, effectivePct * childPct, next));
+    }
+  } else {
+    // Hijos de sociedades intermedias: via parent_sociedad_id
+    for (const child of (sociedades ?? [])) {
+      if (child.parent_sociedad_id !== societyId) continue;
+      const childPct = normP(child.pct_en_sociedad_padre ?? 0);
+      if (childPct <= 0) continue;
+      result.push(...flattenSociety(child['ID-Ref'], finanzas, sociedades, effectivePct * childPct, next));
+    }
+  }
+  return result;
+}
+
+// Para la vista global: % efectivo del grupo en cada sociedad (suma % Pavier + % Armia, recursivo)
 function effectiveGroupPct(
   idRef: string,
   sociedades: DashboardData['sociedades'],
@@ -48,111 +146,59 @@ function effectiveGroupPct(
 ): number {
   if (visited.has(idRef)) return 0;
   visited.add(idRef);
-  const soc = sociedades?.find(s => s['ID-Ref'] === idRef);
+  const soc    = sociedades?.find(s => s['ID-Ref'] === idRef);
   if (!soc) return 1;
-  const pPavier = (soc['% Pavier'] as number ?? 0);
-  const pArmia  = (soc['% Armia']  as number ?? 0);
-  // Los valores pueden venir como 0-1 o 0-100
-  const norm = (v: number) => v > 1 ? v / 100 : v;
-  const direct = Math.min(1, norm(pPavier) + norm(pArmia));
+  const direct = Math.min(1, normP(soc['% Pavier'] as number) + normP(soc['% Armia'] as number));
   if (direct > 0) return direct;
   if (soc.parent_sociedad_id) {
-    const parentEff = effectiveGroupPct(soc.parent_sociedad_id, sociedades, visited);
-    const childPct  = soc.pct_en_sociedad_padre ?? 0;
-    return parentEff * norm(childPct);
+    return effectiveGroupPct(soc.parent_sociedad_id, sociedades, visited) * normP(soc.pct_en_sociedad_padre ?? 0);
   }
-  return 1; // entidad de primer nivel (holding): 100%
+  return 1; // holding de primer nivel
 }
 
 export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps) {
   const kpis = useMemo(() => {
-    if (!data.finanzas_sociedades) return null;
+    if (!data.finanzas_sociedades?.length) return null;
+
+    // Detectar holdings por nombre (igual que NAVSection)
+    const pavierSoc = data.sociedades?.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('pavier'));
+    const armiaSoc  = data.sociedades?.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('armia'));
+    const PAVIER_ID = (pavierSoc?.['ID-Ref'] as string) ?? '';
+    const ARMIA_ID  = (armiaSoc?.['ID-Ref']  as string) ?? '';
+
+    let flatItems: FlatSociety[];
 
     if (selectedSociety.idRef === null) {
-      // Pondera cada sociedad por su % efectivo de participación del grupo
-      const zero = { caja: 0, deudaBancaria: 0, deudaBancariaLP: 0, deudaBancariaCP: 0,
-        deudaSocios: 0, fondoManiobra: 0, activoCorriente: 0, pasivoCorriente: 0,
-        patrimonioNeto: 0, activoTotal: 0, pasivoTotal: 0 };
-      const total = (data.finanzas_sociedades ?? []).reduce((acc, soc) => {
-        const w = effectiveGroupPct(soc['ID-Ref'] as string, data.sociedades);
-        return {
-          caja:            acc.caja            + parseCurrency(soc['Caja Disponible'])   * w,
-          deudaBancaria:   acc.deudaBancaria   + parseCurrency(soc['Deuda Bancaria'])    * w,
-          deudaBancariaLP: acc.deudaBancariaLP + parseCurrency(soc['Deuda Bancaria L/P'])* w,
-          deudaBancariaCP: acc.deudaBancariaCP + parseCurrency(soc['Deuda Bancaria C/P'])* w,
-          deudaSocios:     acc.deudaSocios     + parseCurrency(soc['Deuda de socios'])   * w,
-          fondoManiobra:   acc.fondoManiobra   + parseCurrency(soc['Fondo de maniobra']) * w,
-          activoCorriente: acc.activoCorriente + parseCurrency(soc['Activo Corriente'])  * w,
-          pasivoCorriente: acc.pasivoCorriente + parseCurrency(soc['Pasivo Corriente'])  * w,
-          patrimonioNeto:  acc.patrimonioNeto  + parseCurrency(soc['Patrimonio neto'])   * w,
-          activoTotal:     acc.activoTotal     + parseCurrency(soc['Activo Total'])       * w,
-          pasivoTotal:     acc.pasivoTotal     + parseCurrency(soc['Pasivo Total'])       * w,
-        };
-      }, zero);
-      const breakdown = (data.finanzas_sociedades ?? []).map(soc => {
-        const pct = effectiveGroupPct(soc['ID-Ref'] as string, data.sociedades);
-        return {
-          nombre:         (soc.Nombre as string) ?? (soc['ID-Ref'] as string) ?? '—',
-          pct,
-          caja:           parseCurrency(soc['Caja Disponible'])   * pct,
-          deudaBancaria:  parseCurrency(soc['Deuda Bancaria'])    * pct,
-          deudaSocios:    parseCurrency(soc['Deuda de socios'])   * pct,
-          fondoManiobra:  parseCurrency(soc['Fondo de maniobra']) * pct,
-          patrimonioNeto: parseCurrency(soc['Patrimonio neto'])   * pct,
-        };
+      // Global: cada sociedad al % efectivo del grupo (% Pavier + % Armia, recursivo)
+      flatItems = data.finanzas_sociedades.map(soc => {
+        const idRef   = soc['ID-Ref'] as string;
+        const socMeta = data.sociedades?.find(s => s['ID-Ref'] === idRef);
+        const nombre  = (socMeta?.['Nombre de la Sociedad'] as string) ?? (soc.Nombre as string) ?? idRef;
+        const pct     = effectiveGroupPct(idRef, data.sociedades);
+        return { idRef, nombre, pct, ...parseRow(soc, pct) };
       });
-      return { propio: total, consolidated: total, isHolding: false, breakdown };
+    } else if (selectedSociety.idRef === PAVIER_ID) {
+      flatItems = flattenSociety(PAVIER_ID, data.finanzas_sociedades, data.sociedades, 1.0, new Set(), '% Pavier');
+    } else if (selectedSociety.idRef === ARMIA_ID) {
+      flatItems = flattenSociety(ARMIA_ID,  data.finanzas_sociedades, data.sociedades, 1.0, new Set(), '% Armia');
+    } else {
+      // Intermediate (Rialsa, Perisur, Alsari) o hoja: consolida via parent_sociedad_id
+      flatItems = flattenSociety(selectedSociety.idRef, data.finanzas_sociedades, data.sociedades, 1.0, new Set());
     }
 
-    const societyFinancial = data.finanzas_sociedades.find(s =>
-      s['ID-Ref'] === selectedSociety.idRef || s.Nombre === selectedSociety.nombre
-    );
-    if (!societyFinancial) return null;
+    if (!flatItems.length) return null;
 
-    const propio = {
-      caja: parseCurrency(societyFinancial['Caja Disponible']),
-      deudaBancaria: parseCurrency(societyFinancial['Deuda Bancaria']),
-      deudaBancariaLP: parseCurrency(societyFinancial['Deuda Bancaria L/P']),
-      deudaBancariaCP: parseCurrency(societyFinancial['Deuda Bancaria C/P']),
-      deudaSocios: parseCurrency(societyFinancial['Deuda de socios']),
-      fondoManiobra: parseCurrency(societyFinancial['Fondo de maniobra']),
-      activoCorriente: parseCurrency(societyFinancial['Activo Corriente']),
-      pasivoCorriente: parseCurrency(societyFinancial['Pasivo Corriente']),
-      patrimonioNeto: parseCurrency(societyFinancial['Patrimonio neto']),
-      activoTotal: parseCurrency(societyFinancial['Activo Total']),
-      pasivoTotal: parseCurrency(societyFinancial['Pasivo Total']),
-    };
+    const consolidated = sumRows(flatItems);
+    const hasChildren  = flatItems.length > 1;
+    const isHolding    = selectedSociety.idRef === PAVIER_ID || selectedSociety.idRef === ARMIA_ID;
 
-    const isHolding = selectedSociety.idRef === 'S-001' || selectedSociety.idRef === 'S-002';
+    // propio = solo los KPIs propios sin subsidiarias (para mostrar como secundario)
+    const ownFin = data.finanzas_sociedades.find(f => f['ID-Ref'] === selectedSociety.idRef);
+    const propio = ownFin ? parseRow(ownFin) : consolidated;
 
-    if (isHolding) {
-      const weightCol = selectedSociety.idRef === 'S-001' ? '% Pavier' : '% Armia';
-      const consolidated = data.sociedades?.reduce((acc, soc) => {
-        if (soc['ID-Ref'] === selectedSociety.idRef) return acc;
-        const weight = parseCurrency(soc[weightCol]) / 100;
-        if (weight <= 0) return acc;
-        const filialFinancial = data.finanzas_sociedades.find(f =>
-          f['ID-Ref'] === soc['ID-Ref'] || f.Nombre === soc['Nombre de la Sociedad']
-        );
-        if (!filialFinancial) return acc;
-        return {
-          caja: acc.caja + parseCurrency(filialFinancial['Caja Disponible']) * weight,
-          deudaBancaria: acc.deudaBancaria + parseCurrency(filialFinancial['Deuda Bancaria']) * weight,
-          deudaBancariaLP: acc.deudaBancariaLP + parseCurrency(filialFinancial['Deuda Bancaria L/P']) * weight,
-          deudaBancariaCP: acc.deudaBancariaCP + parseCurrency(filialFinancial['Deuda Bancaria C/P']) * weight,
-          deudaSocios: acc.deudaSocios + parseCurrency(filialFinancial['Deuda de socios']) * weight,
-          fondoManiobra: acc.fondoManiobra + parseCurrency(filialFinancial['Fondo de maniobra']) * weight,
-          activoCorriente: acc.activoCorriente + parseCurrency(filialFinancial['Activo Corriente']) * weight,
-          pasivoCorriente: acc.pasivoCorriente + parseCurrency(filialFinancial['Pasivo Corriente']) * weight,
-          patrimonioNeto: acc.patrimonioNeto + parseCurrency(filialFinancial['Patrimonio neto']) * weight,
-          activoTotal: acc.activoTotal + parseCurrency(filialFinancial['Activo Total']) * weight,
-          pasivoTotal: acc.pasivoTotal + parseCurrency(filialFinancial['Pasivo Total']) * weight,
-        };
-      }, { ...propio }) ?? propio;
-      return { propio, consolidated, isHolding: true, breakdown: null };
-    }
+    const breakdown = hasChildren ? flatItems : null;
 
-    return { propio, consolidated: propio, isHolding: false, breakdown: null };
+    return { propio, consolidated, isHolding, hasChildren, breakdown };
   }, [data, selectedSociety]);
 
   const mask = (val: number) => isPrivateMode ? '••••' : formatCurrency(val);
@@ -169,18 +215,17 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     );
   }
 
-  const { propio, consolidated, isHolding, breakdown } = kpis;
+  const { propio, consolidated, hasChildren, breakdown } = kpis;
 
   const bdTooltip = (label: string, field: 'caja' | 'deudaBancaria' | 'deudaSocios' | 'fondoManiobra' | 'patrimonioNeto') =>
     breakdown
       ? <BreakdownTooltip label={label} items={breakdown.map(b => ({ nombre: b.nombre, valor: b[field], pct: b.pct }))} mask={mask} />
       : undefined;
 
-  const primaryVal = (propioVal: number, consolidatedVal: number) =>
-    mask(isHolding ? propioVal : consolidatedVal);
-
-  const secondaryVal = (consolidatedVal: number) =>
-    isHolding ? mask(consolidatedVal) : undefined;
+  // Primario: siempre el consolidado (incluye subsidiarias ponderadas)
+  // Secundario: propio (solo datos de la sociedad sin filiales) cuando hay hijos
+  const primaryVal = (_propioVal: number, consolidatedVal: number) => mask(consolidatedVal);
+  const secondaryVal = (propioVal: number) => hasChildren ? mask(propioVal) : undefined;
 
   return (
     <div className="space-y-12">
@@ -193,7 +238,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         </h2>
         <p className="text-xs text-zinc-500 -mt-4 font-medium">
           Posición de liquidez y deuda a valor contable ·{' '}
-          {isHolding ? 'Propio + consolidado ponderado' : selectedSociety.nombre}
+          {hasChildren ? `${selectedSociety.nombre} — consolidado ponderado` : selectedSociety.nombre}
         </p>
       </div>
 
@@ -201,8 +246,8 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         <KPICard
           title="Caja Disponible"
           value={primaryVal(propio.caja, consolidated.caja)}
-          secondaryValue={secondaryVal(consolidated.caja)}
-          secondaryTitle="Consolidado"
+          secondaryValue={secondaryVal(propio.caja)}
+          secondaryTitle="Propio"
           icon={Wallet}
           color="emerald"
           tooltip={bdTooltip('Caja disponible', 'caja') ?? 'Saldos bancarios y liquidez inmediata operativa.'}
@@ -211,19 +256,19 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         <KPICard
           title="Deuda Bancaria"
           value={primaryVal(propio.deudaBancaria, consolidated.deudaBancaria)}
-          secondaryValue={secondaryVal(consolidated.deudaBancaria)}
-          secondaryTitle="Consolidado"
+          secondaryValue={secondaryVal(propio.deudaBancaria)}
+          secondaryTitle="Propio"
           icon={Landmark}
           color="rose"
           tooltip={bdTooltip('Deuda bancaria', 'deudaBancaria') ?? (
             <div className="space-y-2 text-left">
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Largo Plazo (L/P):</span>
-                <span className="text-white font-black">{mask(isHolding ? propio.deudaBancariaLP : consolidated.deudaBancariaLP)}</span>
+                <span className="text-white font-black">{mask(consolidated.deudaBancariaLP)}</span>
               </div>
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Corto Plazo (C/P):</span>
-                <span className="text-white font-black">{mask(isHolding ? propio.deudaBancariaCP : consolidated.deudaBancariaCP)}</span>
+                <span className="text-white font-black">{mask(consolidated.deudaBancariaCP)}</span>
               </div>
             </div>
           )}
@@ -232,8 +277,8 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         <KPICard
           title="Deuda Socios"
           value={primaryVal(propio.deudaSocios, consolidated.deudaSocios)}
-          secondaryValue={secondaryVal(consolidated.deudaSocios)}
-          secondaryTitle="Consolidado"
+          secondaryValue={secondaryVal(propio.deudaSocios)}
+          secondaryTitle="Propio"
           icon={Briefcase}
           color="amber"
           tooltip={bdTooltip('Deuda socios', 'deudaSocios') ?? 'Préstamos de socios y cuentas corrientes con socios.'}
@@ -242,19 +287,19 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         <KPICard
           title="Fondo de Maniobra"
           value={primaryVal(propio.fondoManiobra, consolidated.fondoManiobra)}
-          secondaryValue={secondaryVal(consolidated.fondoManiobra)}
-          secondaryTitle="Consolidado"
+          secondaryValue={secondaryVal(propio.fondoManiobra)}
+          secondaryTitle="Propio"
           icon={Scale}
           color="blue"
           tooltip={bdTooltip('Fondo de maniobra', 'fondoManiobra') ?? (
             <div className="space-y-2 text-left">
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Activo Corriente:</span>
-                <span className="text-white font-black">{mask(isHolding ? propio.activoCorriente : consolidated.activoCorriente)}</span>
+                <span className="text-white font-black">{mask(consolidated.activoCorriente)}</span>
               </div>
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Pasivo Corriente:</span>
-                <span className="text-white font-black">{mask(isHolding ? propio.pasivoCorriente : consolidated.pasivoCorriente)}</span>
+                <span className="text-white font-black">{mask(consolidated.pasivoCorriente)}</span>
               </div>
             </div>
           )}
@@ -263,19 +308,19 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         <KPICard
           title="Patrimonio Neto"
           value={primaryVal(propio.patrimonioNeto, consolidated.patrimonioNeto)}
-          secondaryValue={secondaryVal(consolidated.patrimonioNeto)}
-          secondaryTitle="Consolidado"
+          secondaryValue={secondaryVal(propio.patrimonioNeto)}
+          secondaryTitle="Propio"
           icon={Banknote}
           color="blue"
           tooltip={bdTooltip('Patrimonio neto', 'patrimonioNeto') ?? (
             <div className="space-y-2 text-left">
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Activo Total:</span>
-                <span className="text-white font-black">{mask(isHolding ? propio.activoTotal : consolidated.activoTotal)}</span>
+                <span className="text-white font-black">{mask(consolidated.activoTotal)}</span>
               </div>
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Pasivo Total:</span>
-                <span className="text-white font-black">{mask(isHolding ? propio.pasivoTotal : consolidated.pasivoTotal)}</span>
+                <span className="text-white font-black">{mask(consolidated.pasivoTotal)}</span>
               </div>
             </div>
           )}
