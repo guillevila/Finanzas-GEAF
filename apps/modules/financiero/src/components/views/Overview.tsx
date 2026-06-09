@@ -170,12 +170,19 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
 
     if (selectedSociety.idRef === null) {
       // Global: cada sociedad al % efectivo del grupo (% Pavier + % Armia, recursivo)
+      // Cuando el ID-Ref de kpis_sociedades no coincide con el de sociedades,
+      // intentamos cruzar por nombre para no contabilizar al 100% por error.
       flatItems = data.finanzas_sociedades.map(soc => {
         const idRef   = soc['ID-Ref'] as string;
-        const socMeta = data.sociedades?.find(s => s['ID-Ref'] === idRef);
-        const nombre  = (socMeta?.['Nombre de la Sociedad'] as string) ?? (soc.Nombre as string) ?? idRef;
-        const pct     = effectiveGroupPct(idRef, data.sociedades);
-        return { idRef, nombre, pct, ...parseRow(soc, pct) };
+        const kpiNombre = (soc.Nombre as string)?.toLowerCase().trim();
+        const socMeta = data.sociedades?.find(s =>
+          s['ID-Ref'] === idRef ||
+          (s['Nombre de la Sociedad'] as string)?.toLowerCase().trim() === kpiNombre
+        );
+        const resolvedId = (socMeta?.['ID-Ref'] as string) ?? idRef;
+        const nombre     = (socMeta?.['Nombre de la Sociedad'] as string) ?? (soc.Nombre as string) ?? idRef;
+        const pct        = effectiveGroupPct(resolvedId, data.sociedades);
+        return { idRef: resolvedId, nombre, pct, ...parseRow(soc, pct) };
       });
     } else if (selectedSociety.idRef === PAVIER_ID) {
       flatItems = flattenSociety(PAVIER_ID, data.finanzas_sociedades, data.sociedades, 1.0, new Set(), '% Pavier');
