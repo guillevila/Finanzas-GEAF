@@ -126,15 +126,6 @@ export function DashboardLayout({
                 }
                 if (society) { onSocietyChange(society); onViewChange('overview'); }
               }}
-              onSelectProject={(projectId) => {
-                const project = data.proyectos.find(p => p['ID-Ref'] === projectId || p.id === projectId);
-                if (!project) return;
-                const parentSocietyId = project['Sociedad-Ref'];
-                const parentSociety = availableSocieties.find(s => s.idRef === parentSocietyId || s.id === parentSocietyId);
-                if (!parentSociety) return;
-                onSocietyChange(parentSociety);
-                setTimeout(() => { onViewChange(projectId); }, 100);
-              }}
               onClose={() => onViewChange('entidades')}
             />
           ) : selectedView === 'overview' && selectedSociety.id in PERSONA_IDS ? (

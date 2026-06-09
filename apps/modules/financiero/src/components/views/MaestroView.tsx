@@ -171,18 +171,19 @@ function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: Socied
 
       <div className="rounded-xl border border-white/5 overflow-hidden">
         {/* Header */}
-        <div className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px_20px] gap-3 px-4 py-2.5 bg-zinc-900/80 text-[10px] font-bold text-zinc-500 uppercase tracking-widest border-b border-white/5">
-          <span>ID-Ref</span><span>Nombre</span><span>CIF</span><span>% Pavier</span><span>% Armia</span><span>Estado</span><span></span><span></span>
+        <div className="grid grid-cols-[110px_1fr_110px_64px_64px_90px_80px_60px_16px] gap-2 px-4 py-2.5 bg-zinc-900/80 text-[9px] font-bold text-zinc-500 uppercase tracking-widest border-b border-white/5">
+          <span>ID-Ref</span><span>Nombre</span><span>Matriz</span><span>% Pav.</span><span>% Arm.</span><span>% en Matriz</span><span>Estado</span><span></span><span></span>
         </div>
 
         {/* Add new row */}
         {addingNew && (
-          <div className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px_20px] gap-3 px-4 py-3 border-b border-blue-500/20 bg-blue-500/5 items-center">
+          <div className="grid grid-cols-[110px_1fr_110px_64px_64px_90px_80px_60px_16px] gap-2 px-4 py-3 border-b border-blue-500/20 bg-blue-500/5 items-center">
             <SocInput value={newForm.id_ref} onChange={v => setNewForm(f => ({ ...f, id_ref: v }))} placeholder="S-003" />
             <SocInput value={newForm.nombre} onChange={v => setNewForm(f => ({ ...f, nombre: v }))} placeholder="Nombre sociedad" />
-            <SocInput value={newForm.cif ?? ''} onChange={v => setNewForm(f => ({ ...f, cif: v || null }))} placeholder="B-00000000" />
-            <SocInput value={String(newForm.pct_pavier ?? '')} onChange={v => setNewForm(f => ({ ...f, pct_pavier: v ? parseFloat(v) : null }))} placeholder="0.5" type="number" />
-            <SocInput value={String(newForm.pct_armia ?? '')} onChange={v => setNewForm(f => ({ ...f, pct_armia: v ? parseFloat(v) : null }))} placeholder="0.5" type="number" />
+            <SocInput value={newForm.parent_sociedad_id ?? ''} onChange={v => setNewForm(f => ({ ...f, parent_sociedad_id: v || null }))} placeholder="S-RIALSA" />
+            <SocInput value={String(newForm.pct_pavier ?? '')} onChange={v => setNewForm(f => ({ ...f, pct_pavier: v ? parseFloat(v) : null }))} placeholder="0.25" type="number" />
+            <SocInput value={String(newForm.pct_armia ?? '')} onChange={v => setNewForm(f => ({ ...f, pct_armia: v ? parseFloat(v) : null }))} placeholder="0.25" type="number" />
+            <SocInput value={String(newForm.pct_en_sociedad_padre ?? '')} onChange={v => setNewForm(f => ({ ...f, pct_en_sociedad_padre: v ? parseFloat(v) : null }))} placeholder="0.5" type="number" />
             <EstadoSelect value={newForm.estado ?? 'Activo'} onChange={v => setNewForm(f => ({ ...f, estado: v }))} />
             <div className="flex gap-1">
               <ActionBtn onClick={saveNew} disabled={saving} icon={<Check size={13} />} color="green" />
@@ -195,12 +196,13 @@ function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: Socied
         {sociedades.map((s, i) => (
           <div key={s.id_ref} className={`border-b border-white/[0.03] last:border-0 ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}>
             {editingId === s.id_ref ? (
-              <div className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px_20px] gap-3 px-4 py-3 items-center bg-blue-500/5 border-l-2 border-blue-500/50">
-                <span className="text-xs font-mono text-zinc-400">{s.id_ref}</span>
+              <div className="grid grid-cols-[110px_1fr_110px_64px_64px_90px_80px_60px_16px] gap-2 px-4 py-3 items-center bg-blue-500/5 border-l-2 border-blue-500/50">
+                <span className="text-[10px] font-mono text-zinc-400">{s.id_ref}</span>
                 <SocInput value={editForm.nombre ?? ''} onChange={v => setEditForm(f => ({ ...f, nombre: v }))} />
-                <SocInput value={editForm.cif ?? ''} onChange={v => setEditForm(f => ({ ...f, cif: v || null }))} />
+                <SocInput value={editForm.parent_sociedad_id ?? ''} onChange={v => setEditForm(f => ({ ...f, parent_sociedad_id: v || null }))} placeholder="S-RIALSA" />
                 <SocInput value={String(editForm.pct_pavier ?? '')} onChange={v => setEditForm(f => ({ ...f, pct_pavier: v ? parseFloat(v) : null }))} type="number" />
                 <SocInput value={String(editForm.pct_armia ?? '')} onChange={v => setEditForm(f => ({ ...f, pct_armia: v ? parseFloat(v) : null }))} type="number" />
+                <SocInput value={String(editForm.pct_en_sociedad_padre ?? '')} onChange={v => setEditForm(f => ({ ...f, pct_en_sociedad_padre: v ? parseFloat(v) : null }))} type="number" />
                 <EstadoSelect value={editForm.estado ?? 'Activo'} onChange={v => setEditForm(f => ({ ...f, estado: v }))} />
                 <div className="flex gap-1">
                   <ActionBtn onClick={saveEdit} disabled={saving} icon={<Check size={13} />} color="green" />
@@ -209,12 +211,13 @@ function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: Socied
                 <span />
               </div>
             ) : (
-              <div onClick={() => onDetail(s.id_ref)} className="grid grid-cols-[120px_1fr_130px_80px_80px_80px_60px_20px] gap-3 px-4 py-3 items-center group hover:bg-white/[0.03] cursor-pointer transition-colors">
-                <span className="text-xs font-mono text-zinc-400">{s.id_ref}</span>
+              <div onClick={() => onDetail(s.id_ref)} className="grid grid-cols-[110px_1fr_110px_64px_64px_90px_80px_60px_16px] gap-2 px-4 py-3 items-center group hover:bg-white/[0.03] cursor-pointer transition-colors">
+                <span className="text-[10px] font-mono text-zinc-500">{s.id_ref}</span>
                 <span className="text-sm font-semibold text-zinc-200 truncate">{s.nombre}</span>
-                <span className="text-xs font-mono text-zinc-500">{s.cif ?? '—'}</span>
-                <span className="text-xs text-zinc-400">{s.pct_pavier != null ? `${(s.pct_pavier * 100).toFixed(0)}%` : '—'}</span>
-                <span className="text-xs text-zinc-400">{s.pct_armia  != null ? `${(s.pct_armia  * 100).toFixed(0)}%` : '—'}</span>
+                <span className="text-[10px] font-mono text-zinc-600 truncate" title={s.parent_sociedad_id ?? ''}>{s.parent_sociedad_id ?? <span className="text-zinc-700">—</span>}</span>
+                <span className={`text-xs font-bold ${s.pct_pavier ? 'text-blue-400' : 'text-zinc-700'}`}>{s.pct_pavier != null ? `${(s.pct_pavier * 100).toFixed(0)}%` : '—'}</span>
+                <span className={`text-xs font-bold ${s.pct_armia  ? 'text-amber-400' : 'text-zinc-700'}`}>{s.pct_armia  != null ? `${(s.pct_armia  * 100).toFixed(0)}%` : '—'}</span>
+                <span className={`text-xs font-bold ${s.pct_en_sociedad_padre ? 'text-violet-400' : 'text-zinc-700'}`}>{s.pct_en_sociedad_padre != null ? `${(s.pct_en_sociedad_padre * 100).toFixed(0)}%` : '—'}</span>
                 <EstadoBadge estado={s.estado} />
                 {confirmDelete === s.id_ref ? (
                   <div className="flex gap-1" onClick={e => e.stopPropagation()}>
