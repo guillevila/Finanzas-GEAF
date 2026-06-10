@@ -8,7 +8,7 @@ function getJwt(): string {
   return SB_ANON;
 }
 
-export type TipoVencimiento = 'seguro' | 'deuda' | 'contrato' | 'impuesto' | 'compromiso' | 'otro' | 'pignorado';
+export type TipoVencimiento = 'seguro' | 'deuda' | 'prestamo' | 'contrato' | 'impuesto' | 'compromiso' | 'otro' | 'pignorado';
 export type EstadoVencimiento = 'pendiente' | 'gestionado' | 'vencido';
 export type Recurrencia = 'anual' | 'semestral' | 'trimestral' | 'mensual';
 

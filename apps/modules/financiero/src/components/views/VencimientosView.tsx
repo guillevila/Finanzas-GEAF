@@ -15,6 +15,7 @@ type Props = {
 const TIPO_CONFIG: Record<TipoVencimiento, { label: string; color: string; bg: string }> = {
   seguro:     { label: 'Seguro',     color: 'text-blue-400',    bg: 'bg-blue-500/15 border-blue-500/20' },
   deuda:      { label: 'Deuda',      color: 'text-rose-400',    bg: 'bg-rose-500/15 border-rose-500/20' },
+  prestamo:   { label: 'Préstamo',   color: 'text-orange-400',  bg: 'bg-orange-500/15 border-orange-500/20' },
   contrato:   { label: 'Contrato',   color: 'text-violet-400',  bg: 'bg-violet-500/15 border-violet-500/20' },
   impuesto:   { label: 'Impuesto',   color: 'text-amber-400',   bg: 'bg-amber-500/15 border-amber-500/20' },
   compromiso: { label: 'Compromiso', color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/20' },
