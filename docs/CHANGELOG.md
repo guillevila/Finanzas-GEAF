@@ -11,6 +11,20 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/financiero` — Fix HTTP 400 al guardar vencimientos con tipo prestamo (2026-06-10)
+
+**Causa raíz — migración no aplicada:**
+- La migración `20260610090000_vencimientos_tipo_prestamo.sql` existía en el repo pero no estaba ejecutada en el Supabase remoto. El CHECK constraint de la columna `tipo` en `vencimientos` no incluía `'prestamo'`, por lo que cualquier INSERT o PATCH con `tipo = 'prestamo'` devolvía HTTP 400 con código `23514` (check violation).
+- Aplicada directamente con `supabase db query --linked`. El directorio `supabase/migrations/` (CLI) sigue vacío por diseño — las migraciones reales están en `services/supabase/migrations/` y se gestionan manualmente.
+
+**Bugs corregidos en frontend — `apps/modules/financiero/src/components/views/VencimientosView.tsx`:**
+- `formIsValid()`: añadida validación `socPcts.some(s => !s.sociedad_id)`. Sin este check, una fila con `sociedad_id: ''` (string vacío) pasaba la validación y llegaba al INSERT, causando FK violation (código `23503`) en `vencimiento_sociedades`.
+- `handleSave()`: cambiado `primaria?.sociedad_id ?? null` por `primaria?.sociedad_id || null`. El operador `??` solo hace fallback con `null`/`undefined`; un string vacío `''` se propagaba como valor de FK. Con `||`, los strings vacíos también se convierten en `null`.
+
+**Mejora de observabilidad — `apps/modules/financiero/src/lib/vencimientosImport.ts`:**
+- `req()`: el mensaje de error ahora incluye el body completo de la respuesta HTTP (`HTTP 400 — {"code":"23514","message":"...","details":"..."}`). Antes solo mostraba el código de estado, lo que ocultaba la causa exacta del error.
+- `setVencimientoSociedades()`: añadido `rows.filter(r => r.sociedad_id)` antes del DELETE+INSERT. Filtra rows con `sociedad_id` vacío antes de que lleguen a Supabase, añadiendo una segunda línea de defensa además de `formIsValid()`.
+
 #### Cashflow multi-sociedad + Presupuesto de Ingresos + Recurrencia (2026-06-05)
 
 **Modelo de datos — 5 migraciones aplicadas:**

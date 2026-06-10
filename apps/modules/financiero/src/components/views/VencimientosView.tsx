@@ -282,6 +282,7 @@ function sumPct(rows: SociedadPct[]): number {
 function formIsValid(form: VencimientoInput, socPcts: SociedadPct[]): boolean {
   if (!form.titulo || !form.fecha_vencimiento) return false;
   if (socPcts.length === 0) return false;
+  if (socPcts.some(s => !s.sociedad_id)) return false;
   const sum = sumPct(socPcts);
   return sum >= 99 && sum <= 101;
 }
@@ -371,7 +372,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
     try {
       // sociedad_id principal = la de mayor porcentaje (para backward compat)
       const primaria = [...socPcts].sort((a, b) => b.porcentaje - a.porcentaje)[0];
-      const payload = { ...form, sociedad_id: primaria?.sociedad_id ?? null };
+      const payload = { ...form, sociedad_id: primaria?.sociedad_id || null };
 
       let id: string;
       if (editingId) {

@@ -39,7 +39,10 @@ function h(): HeadersInit {
 
 async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
   const res = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: h(), ...opts });
-  if (!res.ok) throw new Error(`Supabase ${path}: HTTP ${res.status}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Supabase ${path}: HTTP ${res.status} — ${body}`);
+  }
   const text = await res.text();
   return text ? (JSON.parse(text) as T) : ([] as unknown as T);
 }
@@ -88,13 +91,14 @@ export async function setVencimientoSociedades(
   vencimientoId: string,
   rows: { sociedad_id: string; porcentaje: number }[],
 ): Promise<void> {
+  const validRows = rows.filter(r => r.sociedad_id);
   // Borra las existentes y reinserta (upsert completo)
   await req(`vencimiento_sociedades?vencimiento_id=eq.${vencimientoId}`, {
     method: 'DELETE',
   });
-  if (rows.length === 0) return;
+  if (validRows.length === 0) return;
   await req('vencimiento_sociedades', {
     method: 'POST',
-    body: JSON.stringify(rows.map(r => ({ ...r, vencimiento_id: vencimientoId }))),
+    body: JSON.stringify(validRows.map(r => ({ ...r, vencimiento_id: vencimientoId }))),
   });
 }
