@@ -11,6 +11,20 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/financiero` — Rediseno mapa corporativo: bus compartido + alineacion correcta de holdings (2026-06-11)
+
+**UI — `apps/modules/financiero/src/components/CorporateMap.tsx`:**
+- Rediseno completo de `buildLayout()` (commits `deb526b`, `0e07721`, `fd3657f`). La funcion ahora calcula los niveles en orden: L2 primero (filiales directas), L1 a continuacion (holdings anclados a los extremos de L2), L0 al final (personas fisicas alineadas con su holding).
+- Nueva funcion `isPersona(idRef)`: detecta personas fisicas por ID-Ref numerico (`"1"` = Javier, `"2"` = Ivan). Garantiza que no aparezcan mezcladas con filiales societarias en el mismo nivel.
+- Personas fisicas pasan a **Level 0** (encima de todo), holdings a **Level 1**, filiales directas a **Level 2**. El orden visual es JAVIER->PAVIER (izquierda) | IVAN->ARMIA (derecha) -> bus -> PERISUR · RIALSA · ALSARI.
+- Orden de nodos L2 `[solo-Pavier | compartidas | solo-Armia]` elimina cruces de lineas en el diagrama.
+- Nuevo componente `SharedBusEdges`: varios padres (Pavier + Armia) convergen en un unico bus horizontal antes de bifurcarse a los hijos compartidos. `BusEdgeGroup` queda reservado para filiales exclusivas de un solo holding.
+- Fix de alineacion (`fd3657f`): `pavierX = min(x de todos los hijos L2 de Pavier)` y `armiaX = max(x de todos los hijos L2 de Armia)`. Antes se usaba `centerX(0,2)` y `centerX(1,2)` (x=510 y x=930), que no coincidian con los extremos del bus cuando habia 3 nodos L2 (x=405, x=720, x=1035), produciendo tallos descentrados.
+- Porcentaje de participacion visible dentro del nodo de cada filial; ID-Ref ya no aparece visible.
+
+**Modelo de datos — `services/supabase/migrations/20260611090000_activos_patrimonio_campos_fondo.sql`:**
+- `ALTER TABLE activos_patrimonio ADD COLUMN fecha_inicio_inversion DATE` y `ADD COLUMN tae_declarada NUMERIC(6,3)`. Resuelve error PGRST204 que ocurria al insertar activos con campos de fondo de inversion o activo cotizado cuando esas columnas no existian en la tabla remota.
+
 #### `@alsari/financiero` — Fix HTTP 400 al guardar vencimientos con tipo prestamo (2026-06-10)
 
 **Causa raíz — migración no aplicada:**
