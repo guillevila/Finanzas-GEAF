@@ -8,31 +8,25 @@ type Props = {
   onClose: () => void;
 };
 
-// ── Layout types ──────────────────────────────────────────────────────────────
-
 type MapNode = {
-  id: string;          // '__root__' for virtual Alsari Capital
+  id: string;
   nombre: string;
   level: number;
   x: number;
   y: number;
-  isVirtual?: boolean;
+  isPerson?: boolean;
   isHolding?: boolean;
-  unconfigured?: boolean; // sin % de participación configurado
-};
-
-type MapEdge = {
-  from: string;
-  to: string;
-  label?: string | undefined;
+  unconfigured?: boolean;
+  pctLabel?: string;
 };
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 
-const W        = 1500;
-const LEVEL_Y  = [90, 280, 470, 660];
-const NODE_W   = 164;
-const NODE_H   = 56;
+const W       = 1440;
+const NODE_W  = 160;
+const NODE_H  = 54;
+// Level 0 = personas, 1 = holdings, 2 = directas, 3 = subsidiarias
+const LEVEL_Y = [80, 260, 460, 660] as const;
 
 function normP(v: number | null | undefined): number {
   if (!v) return 0;
@@ -40,70 +34,104 @@ function normP(v: number | null | undefined): number {
 }
 
 function centerX(index: number, total: number): number {
-  const spread = Math.min(total * 220, W - 100);
+  const spread = Math.min(total * 210, W - 80);
   const start  = W / 2 - spread / 2;
   const step   = total > 1 ? spread / (total - 1) : 0;
   return total <= 1 ? W / 2 : start + index * step;
 }
 
-function pushEdge(edges: MapEdge[], e: { from: string; to: string; label?: string }) {
-  edges.push(e.label !== undefined ? { from: e.from, to: e.to, label: e.label } : { from: e.from, to: e.to });
+// Numeric ID-Ref → persona física (Javier="1", Iván="2")
+function isPersona(idRef: string): boolean {
+  return idRef !== '' && !isNaN(Number(idRef));
 }
 
-// ── Build dynamic tree from data.sociedades ───────────────────────────────────
+// ── Build layout ──────────────────────────────────────────────────────────────
 
-function buildLayout(sociedades: DashboardData['sociedades']): { nodes: MapNode[]; edges: MapEdge[] } {
+function buildLayout(sociedades: DashboardData['sociedades']): {
+  nodes: MapNode[];
+  edges: { from: string; to: string }[];
+  PAVIER_ID: string;
+  ARMIA_ID: string;
+} {
   const nodes: MapNode[] = [];
-  const edges: MapEdge[] = [];
-
+  const edges: { from: string; to: string }[] = [];
   const socs = sociedades ?? [];
 
-  // Detect top-level holdings by name
   const pavierSoc = socs.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('pavier'));
   const armiaSoc  = socs.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('armia'));
   const PAVIER_ID = (pavierSoc?.['ID-Ref'] as string) ?? '';
   const ARMIA_ID  = (armiaSoc?.['ID-Ref']  as string) ?? '';
 
-  // Level 0 — virtual root
-  nodes.push({ id: '__root__', nombre: 'Alsari Capital', level: 0, x: W / 2, y: LEVEL_Y[0] ?? 90, isVirtual: true });
+  // ── Level 0: Personas físicas ────────────────────────────────────────────
+  // Javier ("% Pavier" = 100) → owns Pavier
+  // Iván   ("% Armia"  = 100) → owns Armia
+  const personas = socs
+    .filter(s => isPersona(s['ID-Ref'] as string))
+    .filter(s => normP(s['% Pavier'] as number) === 1 || normP(s['% Armia'] as number) === 1);
 
-  // Level 1 — holdings
+  // Position each persona above its holding (same x)
+  personas.forEach(soc => {
+    const id      = soc['ID-Ref'] as string;
+    const nombre  = soc['Nombre de la Sociedad'] as string;
+    const ownsPavier = normP(soc['% Pavier'] as number) === 1;
+    // x aligned with the holding they own
+    const x = ownsPavier ? centerX(0, 2) : centerX(1, 2);
+    nodes.push({ id, nombre, level: 0, x, y: LEVEL_Y[0], isPerson: true });
+    // Edge: persona → holding (they own the holding)
+    const holdingId = ownsPavier ? PAVIER_ID : ARMIA_ID;
+    if (holdingId) edges.push({ from: id, to: holdingId });
+  });
+
+  // ── Level 1: Holdings ────────────────────────────────────────────────────
   const holdingIds = [PAVIER_ID, ARMIA_ID].filter(Boolean);
   holdingIds.forEach((id, i) => {
     const soc    = socs.find(s => s['ID-Ref'] === id);
     const nombre = (soc?.['Nombre de la Sociedad'] as string) ?? id;
-    nodes.push({ id, nombre, level: 1, x: centerX(i, 2), y: LEVEL_Y[1] ?? 280, isHolding: true });
-    pushEdge(edges, { from: '__root__', to: id });
+    nodes.push({ id, nombre, level: 1, x: centerX(i, 2), y: LEVEL_Y[1], isHolding: true });
   });
 
-  // Level 2 — direct subsidiaries (pct_pavier > 0 || pct_armia > 0, no parent_sociedad_id)
+  // ── Level 2: Filiales directas ───────────────────────────────────────────
+  // Excluir personas, holdings y subsidiarias de nivel 3
   const directSubs = socs.filter(s => {
-    if ((s['ID-Ref'] as string) === PAVIER_ID || (s['ID-Ref'] as string) === ARMIA_ID) return false;
+    const id = s['ID-Ref'] as string;
+    if (isPersona(id)) return false;
+    if (id === PAVIER_ID || id === ARMIA_ID) return false;
     if (s.parent_sociedad_id) return false;
     return normP(s['% Pavier'] as number) > 0 || normP(s['% Armia'] as number) > 0;
   });
 
-  directSubs.forEach((soc, i) => {
-    const id     = soc['ID-Ref'] as string;
-    const nombre = soc['Nombre de la Sociedad'] as string;
-    nodes.push({ id, nombre, level: 2, x: centerX(i, directSubs.length), y: LEVEL_Y[2] ?? 470 });
+  // Ordenar [solo-Pavier | compartidas | solo-Armia] para eliminar cruces
+  const pavierOnly = directSubs.filter(s => normP(s['% Pavier'] as number) > 0 && normP(s['% Armia'] as number) === 0);
+  const armiaOnly  = directSubs.filter(s => normP(s['% Armia']  as number) > 0 && normP(s['% Pavier'] as number) === 0);
+  const shared     = directSubs.filter(s => normP(s['% Pavier'] as number) > 0 && normP(s['% Armia']  as number) > 0);
+  const orderedL2  = [...pavierOnly, ...shared, ...armiaOnly];
 
+  orderedL2.forEach((soc, i) => {
+    const id      = soc['ID-Ref'] as string;
+    const nombre  = soc['Nombre de la Sociedad'] as string;
     const pPavier = normP(soc['% Pavier'] as number);
     const pArmia  = normP(soc['% Armia']  as number);
     const noConfig = pPavier === 0 && pArmia === 0;
 
-    // Actualizar el nodo con la marca unconfigured si corresponde
-    const nodeIdx = nodes.findIndex(n => n.id === id);
-    if (nodeIdx >= 0 && noConfig) nodes[nodeIdx] = { ...nodes[nodeIdx]!, unconfigured: true };
+    let pctLabel = '';
+    if (pPavier > 0 && pArmia > 0) {
+      const pp = (pPavier * 100).toFixed(0);
+      const pa = (pArmia  * 100).toFixed(0);
+      pctLabel = pp === pa ? `${pp}% · ${pp}%` : `P:${pp}% · A:${pa}%`;
+    } else if (pPavier > 0) {
+      pctLabel = `Pavier ${(pPavier * 100).toFixed(0)}%`;
+    } else if (pArmia > 0) {
+      pctLabel = `Armia ${(pArmia * 100).toFixed(0)}%`;
+    }
 
-    if (pPavier > 0 && PAVIER_ID) pushEdge(edges, { from: PAVIER_ID, to: id, label: pPavier === pArmia ? `${(pPavier * 100).toFixed(0)}%` : `P:${(pPavier * 100).toFixed(0)}%` });
-    if (pArmia  > 0 && ARMIA_ID)  pushEdge(edges, { from: ARMIA_ID,  to: id, label: pPavier === pArmia ? `${(pArmia  * 100).toFixed(0)}%` : `A:${(pArmia  * 100).toFixed(0)}%` });
+    nodes.push({ id, nombre, level: 2, x: centerX(i, orderedL2.length), y: LEVEL_Y[2], unconfigured: noConfig, pctLabel });
+    if (pPavier > 0 && PAVIER_ID) edges.push({ from: PAVIER_ID, to: id });
+    if (pArmia  > 0 && ARMIA_ID)  edges.push({ from: ARMIA_ID,  to: id });
   });
 
-  // Level 3 — indirect subsidiaries (parent_sociedad_id set)
-  const indirectSubs = socs.filter(s => !!s.parent_sociedad_id);
+  // ── Level 3: Subsidiarias de segundo nivel ───────────────────────────────
+  const indirectSubs = socs.filter(s => !!s.parent_sociedad_id && !isPersona(s['ID-Ref'] as string));
 
-  // Group by parent to keep siblings close
   const byParent = new Map<string, typeof indirectSubs>();
   for (const s of indirectSubs) {
     const pid = s.parent_sociedad_id as string;
@@ -111,90 +139,142 @@ function buildLayout(sociedades: DashboardData['sociedades']): { nodes: MapNode[
     byParent.get(pid)!.push(s);
   }
 
-  // Sort parents by their own X position so siblings are clustered
+  // Ordenar grupos por X del padre para que hermanos queden juntos
   const parentIds = [...byParent.keys()].sort((a, b) => {
     const xA = nodes.find(n => n.id === a)?.x ?? 0;
     const xB = nodes.find(n => n.id === b)?.x ?? 0;
     return xA - xB;
   });
 
-  // Assign X positions across all level-3 nodes, respecting parent grouping
   const allLevel3 = parentIds.flatMap(pid => byParent.get(pid) ?? []);
   allLevel3.forEach((soc, i) => {
     const id     = soc['ID-Ref'] as string;
     const nombre = soc['Nombre de la Sociedad'] as string;
     const pct    = normP(soc.pct_en_sociedad_padre ?? 0);
-    const lv3Y   = LEVEL_Y[3] ?? 660;
 
-    nodes.push({ id, nombre, level: 3, x: centerX(i, allLevel3.length), y: lv3Y, unconfigured: pct === 0 });
-    pushEdge(edges, { from: soc.parent_sociedad_id as string, to: id, ...(pct > 0 ? { label: `${(pct * 100).toFixed(0)}%` } : {}) });
+    nodes.push({
+      id, nombre, level: 3,
+      x: centerX(i, allLevel3.length),
+      y: LEVEL_Y[3],
+      unconfigured: pct === 0,
+      pctLabel: pct > 0 ? `${(pct * 100).toFixed(0)}%` : '',
+    });
+    edges.push({ from: soc.parent_sociedad_id as string, to: id });
   });
 
-  return { nodes, edges };
+  return { nodes, edges, PAVIER_ID, ARMIA_ID };
 }
 
-// ── Edge rendering ────────────────────────────────────────────────────────────
+// ── Bus edge group ────────────────────────────────────────────────────────────
+// Un padre → N hijos: tallo ↓ barra horizontal ↓ caídas a cada hijo
 
-function EdgeLine({ from, to, label, nodes }: { from: string; to: string; label?: string | undefined; nodes: MapNode[] }) {
-  const a = nodes.find(n => n.id === from);
-  const b = nodes.find(n => n.id === to);
-  if (!a || !b) return null;
+function BusEdgeGroup({
+  parentId, childIds, busY, color, nodes,
+}: {
+  parentId: string;
+  childIds: string[];
+  busY: number;
+  color: string;
+  nodes: MapNode[];
+}) {
+  const parent   = nodes.find(n => n.id === parentId);
+  const children = childIds.map(id => nodes.find(n => n.id === id)).filter((n): n is MapNode => !!n);
+  if (!parent || children.length === 0) return null;
 
-  const x1 = a.x;
-  const y1 = a.y + NODE_H;
-  const x2 = b.x;
-  const y2 = b.y;
-  const midY = (y1 + y2) / 2;
-
-  const d    = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
-  const midX = (x1 + x2) / 2;
+  const allX = [parent.x, ...children.map(c => c.x)];
+  const minX = Math.min(...allX);
+  const maxX = Math.max(...allX);
 
   return (
-    <g>
-      <path d={d} stroke="#3f3f46" strokeWidth="1.5" fill="none" />
-      {label && (
-        <>
-          <rect x={midX - 18} y={midY - 10} width={36} height={18} rx={4} fill="#18181b" />
-          <text x={midX} y={midY + 4} textAnchor="middle" fill="#71717a" fontSize={9} fontWeight="700">{label}</text>
-        </>
-      )}
+    <g stroke={color} strokeWidth={1.5} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <line x1={parent.x} y1={parent.y + NODE_H} x2={parent.x} y2={busY} />
+      {minX < maxX && <line x1={minX} y1={busY} x2={maxX} y2={busY} />}
+      {children.map(c => (
+        <line key={c.id} x1={c.x} y1={busY} x2={c.x} y2={c.y} />
+      ))}
     </g>
   );
 }
 
-// ── Node rendering ────────────────────────────────────────────────────────────
+// Línea simple (1 padre → 1 hijo, sin bus)
+function StemEdge({ fromId, toId, busY, color, nodes }: {
+  fromId: string; toId: string; busY: number; color: string; nodes: MapNode[];
+}) {
+  const a = nodes.find(n => n.id === fromId);
+  const b = nodes.find(n => n.id === toId);
+  if (!a || !b) return null;
+  return (
+    <g stroke={color} strokeWidth={1.5} fill="none" strokeLinecap="round">
+      <line x1={a.x} y1={a.y + NODE_H} x2={a.x} y2={busY} />
+      {a.x !== b.x && <line x1={a.x} y1={busY} x2={b.x} y2={busY} />}
+      <line x1={b.x} y1={busY} x2={b.x} y2={b.y} />
+    </g>
+  );
+}
+
+// ── Node box ──────────────────────────────────────────────────────────────────
 
 function NodeBox({ node, onClick }: { node: MapNode; onClick: () => void }) {
-  const isRoot    = node.isVirtual;
-  const isHolding = node.isHolding;
-  const warn      = node.unconfigured;
+  const isPerson  = !!node.isPerson;
+  const isHolding = !!node.isHolding;
+  const warn      = !!node.unconfigured;
 
-  const fill    = isRoot ? '#1e3a5f' : isHolding ? '#1e293b' : warn ? '#2a1f0e' : '#1c1c1e';
-  const stroke  = isRoot ? '#3b82f6' : isHolding ? '#334155' : warn ? '#d97706' : '#3f3f46';
-  const textCol = isRoot ? '#93c5fd' : isHolding ? '#94a3b8' : warn ? '#fbbf24' : '#d4d4d8';
+  let fill: string, stroke: string, tColor: string;
+  if (isPerson) {
+    fill = '#0f0f12'; stroke = '#52525b'; tColor = '#a1a1aa';
+  } else if (isHolding) {
+    fill = '#17253a'; stroke = '#2563a8'; tColor = '#93c5fd';
+  } else if (warn) {
+    fill = '#231a0a'; stroke = '#b45309'; tColor = '#fbbf24';
+  } else {
+    fill = '#18181b'; stroke = '#3f3f46'; tColor = '#e4e4e7';
+  }
 
-  const short = node.nombre.length > 20 ? node.nombre.slice(0, 19) + '…' : node.nombre;
+  const hasSub = !isPerson && node.pctLabel;
+  const nameY  = node.y + (hasSub ? NODE_H / 2 - 3 : NODE_H / 2 + 5);
+  const short  = node.nombre.length > 22 ? node.nombre.slice(0, 21) + '…' : node.nombre;
+  const nodeW  = isPerson ? 150 : NODE_W;
+  const nodeH  = isPerson ? 46  : NODE_H;
+  const rx     = isPerson ? 23  : 10;
 
   return (
-    <g onClick={isRoot ? undefined : onClick} className={isRoot ? '' : 'cursor-pointer'}>
+    <g
+      onClick={isPerson ? undefined : onClick}
+      className={isPerson ? '' : 'cursor-pointer'}
+      style={{ userSelect: 'none' }}
+    >
       <rect
-        x={node.x - NODE_W / 2} y={node.y}
-        width={NODE_W} height={NODE_H}
-        rx={8} fill={fill} stroke={stroke} strokeWidth={isRoot ? 1.5 : warn ? 1.5 : 1}
-        className={isRoot ? '' : 'hover:brightness-125 transition-all'}
+        x={node.x - nodeW / 2} y={node.y}
+        width={nodeW} height={nodeH}
+        rx={rx}
+        fill={fill} stroke={stroke}
+        strokeWidth={isHolding ? 1.5 : warn ? 1.5 : 1}
+        strokeDasharray={isPerson ? '5 3' : undefined}
+        className={isPerson ? '' : 'hover:brightness-125 transition-all duration-150'}
       />
-      <text x={node.x} y={node.y + NODE_H / 2 + (node.id === '__root__' ? 0 : -5)} textAnchor="middle" fill={textCol} fontSize={isRoot ? 13 : 11} fontWeight="800">
+      <text
+        x={node.x} y={nameY}
+        textAnchor="middle"
+        fill={tColor}
+        fontSize={isPerson ? 10 : isHolding ? 12 : 11}
+        fontWeight={isHolding ? '800' : '600'}
+      >
         {short}
       </text>
-      {!isRoot && (
-        <text x={node.x} y={node.y + NODE_H / 2 + 10} textAnchor="middle" fill="#52525b" fontSize={8} fontFamily="monospace">
-          {node.id}
+      {hasSub && (
+        <text
+          x={node.x} y={node.y + NODE_H / 2 + 12}
+          textAnchor="middle"
+          fill="#52525b"
+          fontSize={9}
+          fontWeight="600"
+        >
+          {node.pctLabel}
         </text>
       )}
-      {/* Badge de aviso cuando falta el % de participación */}
       {warn && (
-        <g transform={`translate(${node.x + NODE_W / 2 - 10}, ${node.y - 8})`}>
-          <circle r={8} fill="#d97706" />
+        <g transform={`translate(${node.x + nodeW / 2 - 10}, ${node.y - 8})`}>
+          <circle r={7} fill="#b45309" />
           <text textAnchor="middle" y={4} fill="white" fontSize={10} fontWeight="900">!</text>
         </g>
       )}
@@ -205,24 +285,48 @@ function NodeBox({ node, onClick }: { node: MapNode; onClick: () => void }) {
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
-  const { nodes, edges } = useMemo(() => buildLayout(data.sociedades), [data.sociedades]);
+  const { nodes, edges, PAVIER_ID, ARMIA_ID } = useMemo(
+    () => buildLayout(data.sociedades),
+    [data.sociedades],
+  );
+
+  const edgesByParent = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const e of edges) {
+      if (!map.has(e.from)) map.set(e.from, []);
+      map.get(e.from)!.push(e.to);
+    }
+    return map;
+  }, [edges]);
 
   const maxLevel = Math.max(...nodes.map(n => n.level));
-  const svgH     = (LEVEL_Y[maxLevel] ?? 660) + NODE_H + 80;
-
+  const svgH     = (LEVEL_Y[maxLevel as 0 | 1 | 2 | 3] ?? LEVEL_Y[2]) + NODE_H + 80;
   const isEmpty  = !nodes.some(n => n.isHolding);
+
+  // Bus Y entre niveles
+  const busY_01   = Math.round((LEVEL_Y[0] + NODE_H + LEVEL_Y[1]) / 2);  // persona → holding
+  const busY_12_P = Math.round((LEVEL_Y[1] + NODE_H + LEVEL_Y[2]) / 2) - 10; // Pavier → L2
+  const busY_12_A = Math.round((LEVEL_Y[1] + NODE_H + LEVEL_Y[2]) / 2) + 10; // Armia → L2
+  const busY_23   = Math.round((LEVEL_Y[2] + NODE_H + LEVEL_Y[3]) / 2);  // L2 → L3
+
+  const personaNodes  = nodes.filter(n => n.isPerson);
+  const pavierChildren = PAVIER_ID ? (edgesByParent.get(PAVIER_ID) ?? []) : [];
+  const armiaChildren  = ARMIA_ID  ? (edgesByParent.get(ARMIA_ID)  ?? []) : [];
+  const l2WithChildren = nodes.filter(n => n.level === 2 && (edgesByParent.get(n.id)?.length ?? 0) > 0);
 
   return (
     <div className="w-full h-full min-h-[700px] relative">
-      {/* Cabecera */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-3xl font-black text-white uppercase tracking-tight">Estructura Societaria</h2>
           <p className="text-sm text-zinc-500 mt-1 font-medium">
-            Mapa dinámico del holding · Supabase como fuente única de verdad · Click para navegar
+            Mapa dinámico del holding · Click en un nodo para navegar
           </p>
         </div>
-        <button onClick={onClose} className="px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-white font-bold transition-all flex items-center gap-2">
+        <button
+          onClick={onClose}
+          className="px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-white font-bold transition-all flex items-center gap-2"
+        >
           <X size={18} /> Cerrar
         </button>
       </div>
@@ -233,20 +337,66 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
           <p className="text-xs text-zinc-700">Configura las sociedades y sus % de participación en Datos Maestros</p>
         </div>
       ) : (
-        <div className="w-full bg-zinc-900/50 rounded-2xl border border-white/10 overflow-auto">
+        <div className="w-full bg-zinc-900/30 rounded-2xl border border-white/[0.06] overflow-auto">
           <svg width={W} height={svgH} viewBox={`0 0 ${W} ${svgH}`} className="block mx-auto">
-            {/* Conexiones (primero, debajo de los nodos) */}
-            {edges.map((e, i) => (
-              <EdgeLine key={i} from={e.from} to={e.to} nodes={nodes} {...(e.label ? { label: e.label } : {})} />
+
+            {/* Persona → Holding (tallo simple, sin bus) */}
+            {personaNodes.map(p => {
+              const holdingId = edgesByParent.get(p.id)?.[0];
+              if (!holdingId) return null;
+              return (
+                <StemEdge
+                  key={p.id}
+                  fromId={p.id}
+                  toId={holdingId}
+                  busY={busY_01}
+                  color="#3f3f46"
+                  nodes={nodes}
+                />
+              );
+            })}
+
+            {/* Pavier → filiales directas */}
+            {PAVIER_ID && pavierChildren.length > 0 && (
+              <BusEdgeGroup
+                parentId={PAVIER_ID}
+                childIds={pavierChildren}
+                busY={busY_12_P}
+                color="#1e3a5f"
+                nodes={nodes}
+              />
+            )}
+
+            {/* Armia → filiales directas */}
+            {ARMIA_ID && armiaChildren.length > 0 && (
+              <BusEdgeGroup
+                parentId={ARMIA_ID}
+                childIds={armiaChildren}
+                busY={busY_12_A}
+                color="#1e3a5f"
+                nodes={nodes}
+              />
+            )}
+
+            {/* L2 → subsidiarias (un bus por padre) */}
+            {l2WithChildren.map(p => (
+              <BusEdgeGroup
+                key={p.id}
+                parentId={p.id}
+                childIds={edgesByParent.get(p.id)!}
+                busY={busY_23}
+                color="#3f3f46"
+                nodes={nodes}
+              />
             ))}
 
-            {/* Nodos */}
+            {/* Nodos (encima de las aristas) */}
             {nodes.map(node => (
               <NodeBox
                 key={node.id}
                 node={node}
                 onClick={() => {
-                  if (node.id === '__root__') return;
+                  if (node.isPerson) return;
                   onSelectSociety(node.id);
                   onClose();
                 }}
@@ -254,13 +404,13 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
             ))}
 
             {/* Leyenda */}
-            <g transform={`translate(20, ${svgH - 50})`}>
-              <rect x={0} y={0} width={8} height={8} rx={2} fill="#1e3a5f" stroke="#3b82f6" strokeWidth={1.5} />
-              <text x={14} y={8} fill="#52525b" fontSize={9}>Alsari Capital (consolidado)</text>
-              <rect x={160} y={0} width={8} height={8} rx={2} fill="#1e293b" stroke="#334155" strokeWidth={1} />
-              <text x={174} y={8} fill="#52525b" fontSize={9}>Holding</text>
-              <rect x={240} y={0} width={8} height={8} rx={2} fill="#1c1c1e" stroke="#3f3f46" strokeWidth={1} />
-              <text x={254} y={8} fill="#52525b" fontSize={9}>Filial / Subsidiaria</text>
+            <g transform={`translate(20, ${svgH - 44})`}>
+              <rect x={0} y={0} width={12} height={12} rx={6} fill="#0f0f12" stroke="#52525b" strokeDasharray="5 3" strokeWidth={1} />
+              <text x={18} y={9} fill="#52525b" fontSize={9}>Propietario</text>
+              <rect x={120} y={0} width={8} height={8} rx={2} fill="#17253a" stroke="#2563a8" strokeWidth={1.5} />
+              <text x={134} y={8} fill="#52525b" fontSize={9}>Holding</text>
+              <rect x={200} y={0} width={8} height={8} rx={2} fill="#18181b" stroke="#3f3f46" strokeWidth={1} />
+              <text x={214} y={8} fill="#52525b" fontSize={9}>Filial</text>
             </g>
           </svg>
         </div>
