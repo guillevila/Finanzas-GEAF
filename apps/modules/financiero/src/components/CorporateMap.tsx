@@ -62,36 +62,7 @@ function buildLayout(sociedades: DashboardData['sociedades']): {
   const PAVIER_ID = (pavierSoc?.['ID-Ref'] as string) ?? '';
   const ARMIA_ID  = (armiaSoc?.['ID-Ref']  as string) ?? '';
 
-  // ── Level 0: Personas físicas ────────────────────────────────────────────
-  // Javier ("% Pavier" = 100) → owns Pavier
-  // Iván   ("% Armia"  = 100) → owns Armia
-  const personas = socs
-    .filter(s => isPersona(s['ID-Ref'] as string))
-    .filter(s => normP(s['% Pavier'] as number) === 1 || normP(s['% Armia'] as number) === 1);
-
-  // Position each persona above its holding (same x)
-  personas.forEach(soc => {
-    const id      = soc['ID-Ref'] as string;
-    const nombre  = soc['Nombre de la Sociedad'] as string;
-    const ownsPavier = normP(soc['% Pavier'] as number) === 1;
-    // x aligned with the holding they own
-    const x = ownsPavier ? centerX(0, 2) : centerX(1, 2);
-    nodes.push({ id, nombre, level: 0, x, y: LEVEL_Y[0], isPerson: true });
-    // Edge: persona → holding (they own the holding)
-    const holdingId = ownsPavier ? PAVIER_ID : ARMIA_ID;
-    if (holdingId) edges.push({ from: id, to: holdingId });
-  });
-
-  // ── Level 1: Holdings ────────────────────────────────────────────────────
-  const holdingIds = [PAVIER_ID, ARMIA_ID].filter(Boolean);
-  holdingIds.forEach((id, i) => {
-    const soc    = socs.find(s => s['ID-Ref'] === id);
-    const nombre = (soc?.['Nombre de la Sociedad'] as string) ?? id;
-    nodes.push({ id, nombre, level: 1, x: centerX(i, 2), y: LEVEL_Y[1], isHolding: true });
-  });
-
-  // ── Level 2: Filiales directas ───────────────────────────────────────────
-  // Excluir personas, holdings y subsidiarias de nivel 3
+  // ── Level 2: Filiales directas (computadas primero para anclar holdings) ─
   const directSubs = socs.filter(s => {
     const id = s['ID-Ref'] as string;
     if (isPersona(id)) return false;
@@ -127,6 +98,51 @@ function buildLayout(sociedades: DashboardData['sociedades']): {
     nodes.push({ id, nombre, level: 2, x: centerX(i, orderedL2.length), y: LEVEL_Y[2], unconfigured: noConfig, pctLabel });
     if (pPavier > 0 && PAVIER_ID) edges.push({ from: PAVIER_ID, to: id });
     if (pArmia  > 0 && ARMIA_ID)  edges.push({ from: ARMIA_ID,  to: id });
+  });
+
+  // ── Level 1: Holdings — anclados a los extremos del nivel 2 ─────────────
+  // Pavier se alinea con el nodo L2 más a la izquierda de sus hijos
+  // Armia se alinea con el nodo L2 más a la derecha de sus hijos
+  // Esto garantiza que los tallos caigan en los extremos del bus compartido.
+  const l2Nodes = nodes.filter(n => n.level === 2);
+  const pavierChildren = l2Nodes.filter(n => {
+    const soc = socs.find(s => s['ID-Ref'] === n.id);
+    return soc ? normP(soc['% Pavier'] as number) > 0 : false;
+  });
+  const armiaChildren = l2Nodes.filter(n => {
+    const soc = socs.find(s => s['ID-Ref'] === n.id);
+    return soc ? normP(soc['% Armia'] as number) > 0 : false;
+  });
+
+  const pavierX = pavierChildren.length > 0
+    ? Math.min(...pavierChildren.map(n => n.x))
+    : centerX(0, 2);
+  const armiaX = armiaChildren.length > 0
+    ? Math.max(...armiaChildren.map(n => n.x))
+    : centerX(1, 2);
+
+  if (PAVIER_ID) {
+    const nombre = (pavierSoc?.['Nombre de la Sociedad'] as string) ?? PAVIER_ID;
+    nodes.push({ id: PAVIER_ID, nombre, level: 1, x: pavierX, y: LEVEL_Y[1], isHolding: true });
+  }
+  if (ARMIA_ID) {
+    const nombre = (armiaSoc?.['Nombre de la Sociedad'] as string) ?? ARMIA_ID;
+    nodes.push({ id: ARMIA_ID, nombre, level: 1, x: armiaX, y: LEVEL_Y[1], isHolding: true });
+  }
+
+  // ── Level 0: Personas físicas — alineadas con su holding ────────────────
+  const personas = socs
+    .filter(s => isPersona(s['ID-Ref'] as string))
+    .filter(s => normP(s['% Pavier'] as number) === 1 || normP(s['% Armia'] as number) === 1);
+
+  personas.forEach(soc => {
+    const id         = soc['ID-Ref'] as string;
+    const nombre     = soc['Nombre de la Sociedad'] as string;
+    const ownsPavier = normP(soc['% Pavier'] as number) === 1;
+    const x          = ownsPavier ? pavierX : armiaX;
+    nodes.push({ id, nombre, level: 0, x, y: LEVEL_Y[0], isPerson: true });
+    const holdingId  = ownsPavier ? PAVIER_ID : ARMIA_ID;
+    if (holdingId) edges.push({ from: id, to: holdingId });
   });
 
   // ── Level 3: Subsidiarias de segundo nivel ───────────────────────────────
