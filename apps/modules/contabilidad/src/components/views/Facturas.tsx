@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import {
   getFacturasRecibidas, procesarFacturaPdf, getConfiguracion,
-  deleteFacturaRecibida,
+  deleteFacturaRecibida, updateConfiguracion,
 } from '../../lib/contabilidadApi';
 import { FacturaModal } from '../FacturaModal';
 import type {
@@ -244,7 +244,6 @@ function ConfigPanel({ config, onSave }: { config: ConfiguracionContabilidad; on
   const save = async () => {
     setSaving(true);
     try {
-      const { updateConfiguracion } = await import('../../lib/contabilidadApi');
       await updateConfiguracion({
         umbral_aprobacion_javi: form.umbral_aprobacion_javi,
         email_guille: form.email_guille,
