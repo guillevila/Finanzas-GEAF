@@ -196,6 +196,42 @@ function BusEdgeGroup({
   );
 }
 
+// N padres + N hijos compartiendo UN único bus horizontal
+// Refleja co-propiedad: ambos holdings bajan al mismo rail y desde ahí caen las filiales
+
+function SharedBusEdges({
+  parentIds, childIds, busY, color, nodes,
+}: {
+  parentIds: string[];
+  childIds: string[];
+  busY: number;
+  color: string;
+  nodes: MapNode[];
+}) {
+  const parents  = parentIds.map(id => nodes.find(n => n.id === id)).filter((n): n is MapNode => !!n);
+  const children = childIds.map(id => nodes.find(n => n.id === id)).filter((n): n is MapNode => !!n);
+  if (!parents.length || !children.length) return null;
+
+  const allX = [...parents.map(p => p.x), ...children.map(c => c.x)];
+  const minX = Math.min(...allX);
+  const maxX = Math.max(...allX);
+
+  return (
+    <g stroke={color} strokeWidth={1.5} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {/* Tallos verticales de cada padre al bus */}
+      {parents.map(p => (
+        <line key={p.id} x1={p.x} y1={p.y + NODE_H} x2={p.x} y2={busY} />
+      ))}
+      {/* Bus horizontal compartido */}
+      <line x1={minX} y1={busY} x2={maxX} y2={busY} />
+      {/* Caídas verticales a cada hijo */}
+      {children.map(c => (
+        <line key={c.id} x1={c.x} y1={busY} x2={c.x} y2={c.y} />
+      ))}
+    </g>
+  );
+}
+
 // Línea simple (1 padre → 1 hijo, sin bus)
 function StemEdge({ fromId, toId, busY, color, nodes }: {
   fromId: string; toId: string; busY: number; color: string; nodes: MapNode[];
@@ -304,15 +340,21 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
   const isEmpty  = !nodes.some(n => n.isHolding);
 
   // Bus Y entre niveles
-  const busY_01   = Math.round((LEVEL_Y[0] + NODE_H + LEVEL_Y[1]) / 2);  // persona → holding
-  const busY_12_P = Math.round((LEVEL_Y[1] + NODE_H + LEVEL_Y[2]) / 2) - 10; // Pavier → L2
-  const busY_12_A = Math.round((LEVEL_Y[1] + NODE_H + LEVEL_Y[2]) / 2) + 10; // Armia → L2
-  const busY_23   = Math.round((LEVEL_Y[2] + NODE_H + LEVEL_Y[3]) / 2);  // L2 → L3
+  const busY_01 = Math.round((LEVEL_Y[0] + NODE_H + LEVEL_Y[1]) / 2);
+  const busY_12 = Math.round((LEVEL_Y[1] + NODE_H + LEVEL_Y[2]) / 2);
+  const busY_23 = Math.round((LEVEL_Y[2] + NODE_H + LEVEL_Y[3]) / 2);
 
-  const personaNodes  = nodes.filter(n => n.isPerson);
-  const pavierChildren = PAVIER_ID ? (edgesByParent.get(PAVIER_ID) ?? []) : [];
-  const armiaChildren  = ARMIA_ID  ? (edgesByParent.get(ARMIA_ID)  ?? []) : [];
-  const l2WithChildren = nodes.filter(n => n.level === 2 && (edgesByParent.get(n.id)?.length ?? 0) > 0);
+  const personaNodes   = nodes.filter(n => n.isPerson);
+  const pavierChildSet = new Set(PAVIER_ID ? (edgesByParent.get(PAVIER_ID) ?? []) : []);
+  const armiaChildSet  = new Set(ARMIA_ID  ? (edgesByParent.get(ARMIA_ID)  ?? []) : []);
+
+  // Hijos compartidos por ambos holdings → un único bus
+  const sharedChildIds  = [...pavierChildSet].filter(id => armiaChildSet.has(id));
+  // Hijos exclusivos de cada holding → bus propio (por si los hay en el futuro)
+  const pavierOnlyIds   = [...pavierChildSet].filter(id => !armiaChildSet.has(id));
+  const armiaOnlyIds    = [...armiaChildSet].filter(id => !pavierChildSet.has(id));
+
+  const l2WithChildren  = nodes.filter(n => n.level === 2 && (edgesByParent.get(n.id)?.length ?? 0) > 0);
 
   return (
     <div className="w-full h-full min-h-[700px] relative">
@@ -356,23 +398,34 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
               );
             })}
 
-            {/* Pavier → filiales directas */}
-            {PAVIER_ID && pavierChildren.length > 0 && (
-              <BusEdgeGroup
-                parentId={PAVIER_ID}
-                childIds={pavierChildren}
-                busY={busY_12_P}
+            {/* Holdings → filiales compartidas: UN único bus horizontal */}
+            {sharedChildIds.length > 0 && PAVIER_ID && ARMIA_ID && (
+              <SharedBusEdges
+                parentIds={[PAVIER_ID, ARMIA_ID]}
+                childIds={sharedChildIds}
+                busY={busY_12}
                 color="#1e3a5f"
                 nodes={nodes}
               />
             )}
 
-            {/* Armia → filiales directas */}
-            {ARMIA_ID && armiaChildren.length > 0 && (
+            {/* Filiales exclusivas de Pavier (si las hubiera) */}
+            {pavierOnlyIds.length > 0 && PAVIER_ID && (
+              <BusEdgeGroup
+                parentId={PAVIER_ID}
+                childIds={pavierOnlyIds}
+                busY={busY_12 - 14}
+                color="#1e3a5f"
+                nodes={nodes}
+              />
+            )}
+
+            {/* Filiales exclusivas de Armia (si las hubiera) */}
+            {armiaOnlyIds.length > 0 && ARMIA_ID && (
               <BusEdgeGroup
                 parentId={ARMIA_ID}
-                childIds={armiaChildren}
-                busY={busY_12_A}
+                childIds={armiaOnlyIds}
+                busY={busY_12 - 14}
                 color="#1e3a5f"
                 nodes={nodes}
               />
