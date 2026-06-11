@@ -58,12 +58,12 @@ App.tsx → fetch /api/data (CF Worker)
 ## 🔐 Datos y permisos
 
 Datos: **100% Supabase** (PostgREST directo con auth bridge).
-Auth bridge: `window.alsariToken` inyectado por el host. Si no existe, cae al `anon key`. Ver `src/lib/vencimientosImport.ts` como patrón de referencia.
+Auth bridge: `window.alsariToken` inyectado por el host. Si no existe, cae al `anon key`. La resolución del token, la URL y los headers viven centralizados en `@alsari/supabase-client` (`getJwt`, `sbUrl`, `sbHeaders`) — los módulos NO deben declarar estas constantes en local.
 
 ### Schema de `vencimientos` (tabla crítica)
 
 ```typescript
-type TipoVencimiento = 'seguro' | 'deuda' | 'contrato' | 'impuesto' | 'compromiso' | 'otro' | 'pignorado';
+type TipoVencimiento = 'seguro' | 'deuda' | 'prestamo' | 'contrato' | 'impuesto' | 'compromiso' | 'otro' | 'pignorado';
 type EstadoVencimiento = 'pendiente' | 'gestionado' | 'vencido';
 
 type Vencimiento = {

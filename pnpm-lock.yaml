@@ -105,6 +105,9 @@ importers:
 
   apps/modules/contabilidad:
     dependencies:
+      '@alsari/supabase-client':
+        specifier: workspace:*
+        version: link:../../../packages/supabase-client
       '@alsari/types':
         specifier: workspace:*
         version: link:../../../packages/types
@@ -160,6 +163,9 @@ importers:
 
   apps/modules/facturas:
     dependencies:
+      '@alsari/supabase-client':
+        specifier: workspace:*
+        version: link:../../../packages/supabase-client
       '@alsari/types':
         specifier: workspace:*
         version: link:../../../packages/types
@@ -206,6 +212,9 @@ importers:
 
   apps/modules/financiero:
     dependencies:
+      '@alsari/supabase-client':
+        specifier: workspace:*
+        version: link:../../../packages/supabase-client
       '@alsari/types':
         specifier: workspace:*
         version: link:../../../packages/types
@@ -261,6 +270,9 @@ importers:
 
   apps/modules/presupuestos:
     dependencies:
+      '@alsari/supabase-client':
+        specifier: workspace:*
+        version: link:../../../packages/supabase-client
       '@alsari/types':
         specifier: workspace:*
         version: link:../../../packages/types
