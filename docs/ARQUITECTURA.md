@@ -173,7 +173,7 @@ El módulo `proyectos` aún consume el CF Worker — su migración a Supabase es
 | `@alsari/ui` | Design system: GlassPanel, KPICard, Button, Sidebar, etc. |
 | `@alsari/utils` | Utilities puras: `formatCurrency`, `cn`, cálculos financieros |
 | `@alsari/types` | Tipos compartidos: entidades, schemas Zod canónicos. Incluye `SociedadContabilidad` (ficha legal completa) y `CuentaBancariaSociedad` (cuentas bancarias por sociedad). |
-| `@alsari/supabase-client` | Cliente Supabase configurado con tipos generados |
+| `@alsari/supabase-client` | Punto único de acceso a Supabase: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `getJwt()` (auth bridge), `sbUrl()`, `sbHeaders()` |
 | `@alsari/config` | Configs compartidas: TS base, ESLint, Tailwind preset, env Zod |
 
 ### Services (`services/`)

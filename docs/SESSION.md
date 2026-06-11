@@ -1,82 +1,80 @@
 # SESSION — Estado actual de trabajo
-> Última actualización: 2026-06-11 · Rama: `main`
+> Última actualización: 2026-06-11 (tarde) · Rama: `fix/revision-fable-jun11`
 
 ## Objetivo de la rama actual
 
-Rama `main` en estado estable. La sesión de hoy completó el rediseño visual del
-mapa corporativo (`CorporateMap.tsx`): personas fisicas como nivel 0, bus compartido
-Pavier+Armia, y alineacion correcta de holdings con los extremos del bus L2. Tambien
-se aplicaron dos migraciones de base de datos y se resolvieron bugs pendientes de la
-sesión anterior.
+Auditoría técnica completa del monorepo (revisión Fable) y corrección de los hallazgos
+aprobados por Guille: RLS en producción, implementación real de `@alsari/supabase-client`,
+reparación del type-check y quick wins de tooling. **Pendiente de PR y aprobación para merge.**
 
 ## Completado en esta sesión
 
-- Rediseñado `CorporateMap.tsx` (commit `deb526b`): personas fisicas (Javier/Ivan) en
-  nivel 0 detectadas por ID-Ref numerico, holdings en nivel 1, filiales directas en
-  nivel 2. Orden L2 `[solo-Pavier | compartidas | solo-Armia]` elimina cruces de lineas.
-  Porcentaje de participacion visible dentro del nodo. IDs ocultos.
-- Añadido componente `SharedBusEdges` en `CorporateMap.tsx` (commit `0e07721`): multiples
-  padres (Pavier + Armia) convergen en un unico bus horizontal antes de bifurcarse hacia
-  los hijos compartidos. `BusEdgeGroup` se reserva para filiales exclusivas de un solo holding.
-- Corregido posicionamiento de holdings en `CorporateMap.tsx` (commit `fd3657f`): refactorizado
-  `buildLayout()` para calcular L2 primero y luego anclar holdings. `pavierX = min(x de hijos L2
-  de Pavier)`, `armiaX = max(x de hijos L2 de Armia)`. Personas fisicas alineadas con el x de
-  su holding. Resultado: estructura correcta JAVIER->PAVIER (izquierda) | IVAN->ARMIA (derecha)
-  con bus compartido que coincide con el diagrama de referencia.
-- Creada y aplicada migración `20260611090000_activos_patrimonio_campos_fondo.sql` (commit
-  `deb526b`): añade columnas `fecha_inicio_inversion DATE` y `tae_declarada NUMERIC(6,3)` a
-  `activos_patrimonio`. Resuelve error PGRST204 al insertar activos con campos de fondo/cotizado.
-- Aplicada migración `20260610090000_vencimientos_tipo_prestamo.sql` al remoto (sesion anterior):
-  añade `'prestamo'` al CHECK constraint de `vencimientos.tipo`. Corregidas validaciones
-  `formIsValid()` y `handleSave()` en `VencimientosView.tsx` y filtro en `vencimientosImport.ts`.
+- **Seguridad (lo más importante):** `alsari_knowledge` (documentos confidenciales del
+  sistema de conocimiento Python) estaba SIN RLS en producción — legible por cualquiera
+  con la anon key pública. RLS activado sin política anon (el pipeline Python usa
+  `service_role` y no se ve afectado). Migración `20260611131000_rls_alsari_knowledge.sql`.
+- **Drift de producción:** 5 migraciones de mayo/junio nunca aplicadas al remoto
+  (`20260531000001`–`20260601000000`): presupuesto maestro, tabla de escenarios
+  financieros, horizonte renta, plazo CV, impuesto sociedades. Esas features estaban
+  rotas en producción. Aplicadas todas + RLS de escenarios
+  (`20260611130000_rls_proyecto_escenarios_financieros.sql`).
+  Verificado: **0 tablas sin RLS** en `public`.
+- **`@alsari/supabase-client` implementado:** el paquete estaba vacío. Ahora exporta
+  `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `getJwt()`, `sbUrl()`, `sbHeaders()`. Migrados
+  15 archivos de 4 módulos que duplicaban la anon key y el auth bridge.
+- **`pnpm type-check` reparado:** `supabase-client` sin tsconfig hacía que `tsc`
+  compilara la carpeta `IGNORE/` (~70 errores ajenos). Tsconfig propio + `IGNORE`
+  excluido del raíz. Además `type-check` ya no depende de `^build` en turbo.json (~9 s).
+- Quick wins: `.claude/worktrees/` al `.gitignore`; import dinámico redundante eliminado
+  en `contabilidad/Facturas.tsx`; CLAUDE.md del financiero actualizado (tipo `'prestamo'`
+  y referencia al cliente centralizado).
+- Nueva lección registrada en lessons-learned: divergencia silenciosa repo↔remoto
+  de migraciones (3er incidente con esta causa raíz).
 
 ## En progreso / Incompleto
 
-Nada. Todo lo planeado esta completo.
+- Falta: commit final de docs, push de la rama y PR para aprobación de Guille.
 
-## Proximos pasos recomendados
+## Próximos pasos recomendados
 
-1. Verificar visualmente el mapa corporativo en la UI tras los cambios de `fd3657f`:
-   comprobar que JAVIER y PAVIER estan alineados a la izquierda, IVAN y ARMIA a la derecha,
-   y el bus de filiales compartidas coincide con los extremos.
-2. Revisar los fondos pignorados Santander (3 tramos): tienen `sociedad_id = NULL` en la
-   tabla `vencimientos`. Aparecen como alerta "sin sociedad" en Tesoreria. Decidir si se
-   asignan con un UPDATE/migración de datos o se dejan como esta.
-3. Commitear los cambios sin commitear de `services/python/` si son relevantes para produccion
-   (`pyproject.toml`, logos, batches). No tienen relacion con el modulo financiero.
-4. Revisar si la columna `tae_declarada` en `activos_patrimonio` se usa ya en algun componente
-   de Patrimonio o si queda pendiente de integrar en la UI.
+1. **Tests** (pendiente de sesión dedicada): no existe ni un test en el monorepo.
+   Empezar por la lógica pura de `financiero/src/lib/` (parsers e importadores).
+2. Smoke test del pipeline Python (búsqueda MCP) tras el RLS de `alsari_knowledge` —
+   debería funcionar igual (usa service_role), pero conviene confirmarlo.
+3. Verificar en la UI de presupuestos que "presupuesto maestro" y "escenarios" funcionan
+   ahora que sus migraciones están aplicadas.
+4. Fondos pignorados Santander: siguen con `sociedad_id = NULL` en `vencimientos`
+  (pendiente de sesiones anteriores).
+5. Deuda técnica: trocear vistas gigantes (`PatrimonioView` ~60 KB) cuando se toquen.
+6. Considerar endurecer las políticas RLS permisivas (`TO anon ... USING (true)`) si
+   algún día el OS se expone fuera del círculo de socios — hoy la anon key da acceso
+   de lectura/escritura a casi todas las tablas por diseño.
 
-## Bugs conocidos / Deuda tecnica detectada
+## Bugs conocidos / Deuda técnica detectada
 
-- Los 3 tramos de fondos pignorados Santander tienen `sociedad_id = NULL` en `vencimientos`
-  (insertados por migracion historica). Aparecen como alerta en la UI de Tesoreria.
-  Requieren UPDATE manual o migracion de datos para asignarlos a Javier/Ivan al 50%.
-- `services/python/` tiene cambios sin commitear: `pyproject.toml`, `run_dashboard.bat`,
-  `start_mcp.bat`, dos logos PNG. No relacionados con el modulo financiero.
-- El directorio `supabase/migrations/` (raiz del CLI) esta vacio por diseno. Las migraciones
-  reales estan en `services/supabase/migrations/` y se aplican manualmente.
+- Cero tests en el monorepo (crítico para un sistema que calcula cifras de inversión).
+- Vistas gigantes en financiero (PatrimonioView, PersonasView, MaestroView >1000 líneas).
+- Políticas RLS permisivas a `anon` en todas las tablas de la app (patrón de la casa;
+  la única excepción es `alsari_knowledge`, bloqueada a anon desde hoy).
+- `services/python/` con cambios sin commitear (pyproject, logos, batches).
 
 ## Archivos clave modificados
 
 | Archivo | Cambio principal |
 |---------|-----------------|
-| `apps/modules/financiero/src/components/CorporateMap.tsx` | Rediseno completo: personas en L0, holdings anclados a extremos del bus L2, `SharedBusEdges` para co-propiedad, `buildLayout()` calcula L2 antes que L1 |
-| `services/supabase/migrations/20260611090000_activos_patrimonio_campos_fondo.sql` | Añade `fecha_inicio_inversion` y `tae_declarada` a `activos_patrimonio` |
-| `apps/modules/financiero/src/components/views/VencimientosView.tsx` | Validaciones FK corregidas (sesion anterior, aplicadas en esta) |
-| `apps/modules/financiero/src/lib/vencimientosImport.ts` | Error logging con body HTTP; filtro de rows vacios (sesion anterior) |
+| `packages/supabase-client/src/index.ts` | Implementación real del cliente compartido (antes vacío) |
+| `packages/supabase-client/tsconfig.json` | Nuevo — evita que tsc compile el repo entero |
+| 15 archivos en `apps/modules/*/src/` | Migrados al cliente compartido, anon key eliminada |
+| `services/supabase/migrations/202606111[23]*.sql` | 2 migraciones RLS nuevas (aplicadas) |
+| `tsconfig.json`, `turbo.json`, `.gitignore` | IGNORE excluido, type-check sin ^build, worktrees ignorado |
 
 ## Contexto necesario para continuar
 
-**CorporateMap**: usa SVG puro con layout calculado en `buildLayout()` — no usa d3 ni ninguna
-libreria de grafos. El orden de calculo es critico: primero L2 (filiales directas), luego L1
-(holdings anclados a los extremos de L2), luego L0 (personas alineadas con su holding). Los
-hijos compartidos de Pavier y Armia usan `SharedBusEdges` (un solo bus horizontal para los
-dos padres); los hijos exclusivos de un solo holding usan `BusEdgeGroup`. La funcion
-`isPersona(idRef)` detecta personas fisicas por tener ID-Ref numerico ("1" = Javier, "2" = Ivan).
+Migraciones: el comando que funciona es `npx supabase db query --linked --file <ruta>`.
+NO usar pipe de PowerShell (corrompe con BOM) ni `<` (no existe en PowerShell). Para
+auditar paridad repo↔remoto: `SELECT tablename, rowsecurity FROM pg_tables WHERE
+schemaname='public'` + probes de `information_schema.columns`.
 
-Las migraciones de este proyecto NO usan el directorio `supabase/migrations/` del CLI (esta
-vacio por diseno). Todas las migraciones reales estan en `services/supabase/migrations/` y se
-aplican con `supabase db query --linked < archivo.sql`. Si aparece error de constraint
-(`23514` = check violation, `23503` = FK violation), revisar si la migracion correspondiente
-se aplico al remoto comparando contra los archivos en `services/supabase/migrations/`.
+`@alsari/supabase-client` es ahora la única fuente de URL/anon key/auth bridge. Si un
+módulo nuevo necesita Supabase: `import { sbHeaders, sbUrl, getJwt } from
+'@alsari/supabase-client'` — nunca redeclarar las constantes en local.

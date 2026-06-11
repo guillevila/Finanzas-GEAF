@@ -11,6 +11,28 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### Auditoría técnica: RLS en producción, cliente Supabase centralizado y type-check reparado (2026-06-11)
+
+**Seguridad — RLS (2 migraciones nuevas, aplicadas al remoto):**
+- `20260611131000_rls_alsari_knowledge.sql`: la tabla `alsari_knowledge` (documentos confidenciales del sistema de conocimiento Python) estaba **sin RLS en producción** — cualquier petición con la anon key pública podía leer su contenido completo. RLS activado sin política para `anon`; el pipeline Python no se ve afectado porque usa `service_role` (bypasea RLS).
+- `20260611130000_rls_proyecto_escenarios_financieros.sql`: la migración de escenarios creó la tabla sin RLS. Activado con la política permisiva estándar del proyecto.
+- Verificado contra el remoto: **0 tablas sin RLS** en el schema `public`.
+
+**Producción — 5 migraciones de mayo/junio que nunca se aplicaron al remoto:**
+- `20260531000001` (presupuesto maestro), `20260531000002` (tabla de escenarios + vista `metricas_proyecto_resumen` v2), `20260531000003` (horizonte renta), `20260531000004` (plazo total CV) y `20260601000000` (impuesto de sociedades CV) existían en el repo pero no en la BD. Las funcionalidades de presupuesto maestro y escenarios financieros estaban **rotas en producción** (error 42703/42P01 al usarlas). Aplicadas todas con `supabase db query --linked --file`.
+
+**Refactor — `@alsari/supabase-client` implementado de verdad:**
+- El paquete existía vacío (solo `.gitkeep`) aunque la documentación afirmaba que centralizaba el acceso a Supabase. Ahora exporta `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `getJwt()` (bridge `window.alsariToken` → `localStorage` → anon), `sbUrl()` y `sbHeaders()`.
+- Eliminadas **15 copias** de la URL, la anon key y `getJwt()` repartidas en financiero (8 archivos), contabilidad, facturas y presupuestos (5). Todos los módulos importan ahora del paquete. Rotar la anon key pasa de tocar 16 archivos a tocar 1.
+- Los importadores de financiero (`patrimonioImport`, `maestroImport`, `sumasSaldosImport`) firmaban siempre con la anon key; ahora usan `getJwt()` como el resto (usan el token de sesión cuando existe).
+
+**Tooling:**
+- `pnpm type-check` reparado: el paquete `supabase-client` no tenía `tsconfig.json` propio y `tsc` subía hasta el raíz, compilando la carpeta legacy `IGNORE/` (~70 errores ajenos al monorepo). Añadido tsconfig propio + `IGNORE` excluido del tsconfig raíz.
+- `turbo.json`: `type-check` ya no depende de `^build` — verificar tipos no requiere compilar los módulos Vite (de ~22 s a ~9 s).
+- `.gitignore`: añadido `.claude/worktrees/`.
+- `apps/modules/contabilidad/Facturas.tsx`: eliminado import dinámico de `contabilidadApi` que convivía con 11 imports estáticos (warning de Vite, chunk inútil).
+- `apps/modules/financiero/CLAUDE.md`: schema de `vencimientos` actualizado (`'prestamo'`) y referencia al cliente centralizado.
+
 #### `@alsari/financiero` — Rediseno mapa corporativo: bus compartido + alineacion correcta de holdings (2026-06-11)
 
 **UI — `apps/modules/financiero/src/components/CorporateMap.tsx`:**
