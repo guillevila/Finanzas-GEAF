@@ -11,6 +11,13 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Gasto real (facturas) vs presupuesto en proyectos (2026-06-12)
+
+- El detalle de presupuesto compara ahora tres magnitudes en vez de dos: **Presupuestado** (estimación previa), **Gasto real** (la base imponible de las facturas vinculadas + pagos confirmados sin factura) y **Pagado** (salida de caja). Antes el importe real de la factura nunca entraba en la comparación — se comparaba contra el importe previsto del pago.
+- Desviación (real − presupuestado) con color semántico en los tres niveles: resumen global (4 tarjetas con barra de ejecución), cabecera de cada capítulo (chip ±) y cada partida.
+- Comparación en **base imponible** (el IVA es recuperable, no es coste del proyecto); si una factura no tiene base desglosada, se usa su total como aproximación.
+- El flujo ya existente no cambia: crear presupuesto de gastos por proyecto (capítulos/partidas) → vincular facturas a pagos según llegan → la comparación se actualiza sola.
+
 #### `@alsari/financiero` — Histórico de KPIs por sociedad (2026-06-12)
 
 - Nueva sección **"Histórico de KPIs"** en la ficha de cada sociedad: navegador de períodos (selector + flechas), grid de 8 KPIs con variación absoluta y porcentual vs período anterior (color semántico: emerald mejora / rose deterioro según la naturaleza del KPI), y gráfico de evolución temporal con métrica seleccionable (caja, deuda financiera neta, patrimonio neto, fondo de maniobra, activo total).

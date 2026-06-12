@@ -510,13 +510,28 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
 
   // ── Totales globales ──────────────────────────────────────────────────────
 
+  // Gasto REAL de un pago, en base imponible (comparable con las partidas):
+  // 1) si tiene factura vinculada → la base imponible de la factura (el dato real)
+  // 2) si está pagado sin factura → el importe del pago (real manual)
+  // 3) pendiente sin factura → 0 (aún no incurrido)
+  const realDePago = (pg: { tipo_flujo: string; estado: string; importe: number; factura_recibida_id: string | null }): number => {
+    if (pg.tipo_flujo !== 'gasto') return 0;
+    if (pg.factura_recibida_id) {
+      const f = facturasMap.get(pg.factura_recibida_id);
+      if (f) return f.base_imponible ?? f.total_a_pagar;
+    }
+    return pg.estado === 'pagado' ? pg.importe : 0;
+  };
+
   const allPartidas = capitulos.flatMap(c => c.partidas);
   const allPagos    = allPartidas.flatMap(p => p.pagos ?? []);
   const totalPresupuestado = allPartidas.reduce((s, p) => s + p.importe_presupuestado, 0);
   const totalPagado = allPagos
     .filter(pg => pg.estado === 'pagado' && pg.tipo_flujo === 'gasto')
     .reduce((s, pg) => s + pg.importe, 0);
-  const pctGlobal = totalPresupuestado > 0 ? Math.round((totalPagado / totalPresupuestado) * 100) : 0;
+  const totalReal  = allPagos.reduce((s, pg) => s + realDePago(pg), 0);
+  const desvGlobal = totalReal - totalPresupuestado;
+  const pctGlobal  = totalPresupuestado > 0 ? Math.round((totalReal / totalPresupuestado) * 100) : 0;
 
   if (loading || !presupuesto) {
     return <div className="flex items-center justify-center h-48 text-zinc-600 text-sm">Cargando...</div>;
@@ -615,34 +630,48 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
         </div>
       )}
 
-      {/* Resumen global */}
-      <div className="grid grid-cols-3 gap-3">
+      {/* Resumen global: presupuesto (estimación) vs real (facturas) vs caja (pagado) */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
-          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Total presupuestado</p>
-          <p className="text-xl font-semibold text-white">{fmt(totalPresupuestado, isPrivateMode)}</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Presupuestado</p>
+          <p className="text-xl font-light tracking-tight text-white">{fmt(totalPresupuestado, isPrivateMode)}</p>
+          <p className="text-2xs text-zinc-600 mt-1">Estimación previa (base imp.)</p>
+        </div>
+        <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Gasto real</p>
+          <p className="text-xl font-light tracking-tight text-blue-300">{fmt(totalReal, isPrivateMode)}</p>
+          <div className="mt-2 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full ${pctGlobal > 100 ? 'bg-rose-500' : 'bg-blue-500'}`}
+              style={{ width: `${Math.min(100, pctGlobal)}%` }}
+            />
+          </div>
+          <p className="text-2xs text-zinc-600 mt-1">{pctGlobal}% del presupuesto · facturas + pagos</p>
         </div>
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
           <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Pagado</p>
-          <p className="text-xl font-semibold text-emerald-400">{fmt(totalPagado, isPrivateMode)}</p>
+          <p className="text-xl font-light tracking-tight text-emerald-400">{fmt(totalPagado, isPrivateMode)}</p>
+          <p className="text-2xs text-zinc-600 mt-1">Salida de caja confirmada</p>
         </div>
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
-          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Pendiente</p>
-          <p className="text-xl font-semibold text-white">{fmt(totalPresupuestado - totalPagado, isPrivateMode)}</p>
-          <div className="mt-2 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-            <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pctGlobal}%` }} />
-          </div>
-          <p className="text-xs text-zinc-600 mt-1">{pctGlobal}% ejecutado</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Desviación</p>
+          <p className={`text-xl font-light tracking-tight ${totalReal === 0 ? 'text-zinc-600' : desvGlobal > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+            {totalReal === 0 ? '—' : `${desvGlobal > 0 ? '+' : ''}${fmt(desvGlobal, isPrivateMode)}`}
+          </p>
+          <p className="text-2xs text-zinc-600 mt-1">
+            {totalReal === 0 ? 'Sin gasto real aún' : desvGlobal > 0 ? 'Por encima del presupuesto' : 'Dentro del presupuesto'}
+          </p>
         </div>
       </div>
 
       {/* Capítulos y partidas */}
       <div className="space-y-3">
         {capitulos.map(cap => {
-          const capTotal  = cap.partidas.reduce((s, p) => s + p.importe_presupuestado, 0);
-          const capPagado = cap.partidas.flatMap(p => p.pagos ?? [])
-            .filter(pg => pg.estado === 'pagado' && pg.tipo_flujo === 'gasto')
-            .reduce((s, pg) => s + pg.importe, 0);
-          const capPct = capTotal > 0 ? Math.round((capPagado / capTotal) * 100) : 0;
+          const capTotal = cap.partidas.reduce((s, p) => s + p.importe_presupuestado, 0);
+          const capReal  = cap.partidas.flatMap(p => p.pagos ?? [])
+            .reduce((s, pg) => s + realDePago(pg), 0);
+          const capDesv  = capReal - capTotal;
+          const capPct   = capTotal > 0 ? Math.round((capReal / capTotal) * 100) : 0;
           const expanded = expandedCaps.has(cap.id);
 
           return (
@@ -658,7 +687,15 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
               >
                 {expanded ? <ChevronDown size={14} className="text-zinc-500 shrink-0" /> : <ChevronRight size={14} className="text-zinc-500 shrink-0" />}
                 <span className="text-sm font-medium text-white flex-1">{cap.nombre}</span>
-                <span className="text-xs text-zinc-500">{capPct}% · {fmt(capPagado, isPrivateMode)} / {fmt(capTotal, isPrivateMode)}</span>
+                <span className="text-xs text-zinc-500">
+                  Real <span className="text-blue-300">{fmt(capReal, isPrivateMode)}</span>
+                  {' / '}{fmt(capTotal, isPrivateMode)} · {capPct}%
+                </span>
+                {capReal > 0 && capDesv !== 0 && (
+                  <span className={`text-2xs font-medium px-2 py-0.5 rounded-full ${capDesv > 0 ? 'bg-rose-500/10 text-rose-400' : 'bg-emerald-500/10 text-emerald-400'}`}>
+                    {capDesv > 0 ? '+' : ''}{fmt(capDesv, isPrivateMode)}
+                  </span>
+                )}
                 <button
                   onClick={(e) => { e.stopPropagation(); void handleDeleteCapitulo(cap.id); }}
                   className="ml-2 p-1 rounded text-zinc-700 hover:text-rose-400 transition-colors"
@@ -673,7 +710,8 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                   {cap.partidas.map(partida => {
                     const pagosPagados = (partida.pagos ?? []).filter(pg => pg.estado === 'pagado' && pg.tipo_flujo === 'gasto');
                     const pagado = pagosPagados.reduce((s, pg) => s + pg.importe, 0);
-                    const desv   = pagado - partida.importe_presupuestado;
+                    const real   = (partida.pagos ?? []).reduce((s, pg) => s + realDePago(pg), 0);
+                    const desv   = real - partida.importe_presupuestado;
 
                     return (
                       <div key={partida.id} className="px-5 py-4 bg-zinc-950/20">
@@ -741,9 +779,10 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                   +IVA {partida.tipo_iva}% = {fmt(partida.importe_presupuestado * (1 + Number(partida.tipo_iva) / 100), isPrivateMode)}
                                 </span>
                               )}
+                              {real > 0 && <span className="text-blue-300">Real {fmt(real, isPrivateMode)}</span>}
                               <span className="text-emerald-400">Pagado {fmt(pagado, isPrivateMode)}</span>
-                              {desv !== 0 && (
-                                <span className={desv > 0 ? 'text-rose-400' : 'text-emerald-400'}>
+                              {real > 0 && desv !== 0 && (
+                                <span className={desv > 0 ? 'text-rose-400' : 'text-emerald-400'} title="Desviación: gasto real menos presupuestado">
                                   {desv > 0 ? '+' : ''}{fmt(desv, isPrivateMode)}
                                 </span>
                               )}
