@@ -11,6 +11,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### Estructura societaria real: Perisur directa, duplicado Andalvia y marco "Alsari Capital" (2026-06-12)
+
+**Datos — migración `202606121000_estructura_societaria_real.sql` (aplicada al remoto):**
+- **Perisur** colgaba de Alsari Inversiones como filial al 50%; en realidad es participada **directa** de Pavier (25%) y Armia (25%), al mismo nivel que Rialsa y Alsari. Eliminado el `parent_sociedad_id` erróneo — el mapa la pintaba (junto a Capellanía y UTE Lagunas Park) en la rama equivocada.
+- Eliminada la fila duplicada **"Transporte" (S-006-2)**: era el nombre antiguo de Andalvia (S-002-2). Sin datos asociados (KPIs todo NULL); se conserva Andalvia.
+- Consistencia look-through: Alrive y Andalvia pasan de 0/0 a `pct_pavier`/`pct_armia` 0.20/0.20 (vía Rialsa), igual que Capellanía/UTE llevan su 12,5%. No altera la consolidación (los hijos directos se detectan por `parent_sociedad_id IS NULL`).
+
+**`@alsari/financiero` — CorporateMap:**
+- Nuevo marco punteado **"Alsari Capital · denominación comercial"** agrupando Pavier y Armia: documenta en el propio mapa que la marca comercial no es una sociedad constituida.
+
+> ⚠️ Si el Excel maestro aún contiene la fila "Transporte", un reimport la recrearía (el sync hace upsert, no borra). Actualizar el Excel.
+
 #### Refresh estético "Quiet Luxury": tokens unificados, rebalanceo tipográfico y componentes UI (2026-06-12)
 
 **Tokens — preset Tailwind compartido (`@alsari/config/tailwind-preset`):**
