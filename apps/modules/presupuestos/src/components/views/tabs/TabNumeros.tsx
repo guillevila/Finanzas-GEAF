@@ -106,7 +106,7 @@ function TipoSelector({ tipo, onChange }: { tipo: TipoAnalisis; onChange: (t: Ti
             <button
               key={t} type="button"
               onClick={() => onChange(t)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium border transition-all ${
                 tipo === t
                   ? 'bg-violet-600/15 border-violet-500/30 text-violet-300'
                   : 'border-white/10 text-zinc-400 hover:border-white/20 hover:text-zinc-200'
@@ -115,7 +115,7 @@ function TipoSelector({ tipo, onChange }: { tipo: TipoAnalisis; onChange: (t: Ti
               <Icon size={13} />
               {TIPO_LABEL[t]}
               {isBeta && tipo !== t && (
-                <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-zinc-800 text-zinc-500 uppercase tracking-widest">Beta</span>
+                <span className="ml-1 px-1.5 py-0.5 rounded text-2xs font-semibold bg-zinc-800 text-zinc-500 uppercase tracking-widest">Beta</span>
               )}
             </button>
           );
@@ -196,7 +196,7 @@ export function TabNumeros({ proyecto }: Props) {
           ['metricas',   'Métricas reales'],
         ] as [Section, string][]).map(([s, label]) => (
           <button key={s} onClick={() => setSection(s)}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
               section === s ? 'bg-zinc-700/60 text-white' : 'text-zinc-500 hover:text-zinc-300'
             }`}
           >
@@ -215,14 +215,14 @@ export function TabNumeros({ proyecto }: Props) {
                 <TipoIcon size={16} className="text-violet-400" />
               </div>
               <div>
-                <h2 className="text-sm font-black text-white">Análisis financiero</h2>
+                <h2 className="text-sm font-semibold text-white">Análisis financiero</h2>
                 <p className="text-xs text-zinc-500">{TIPO_LABEL[tipo]}</p>
               </div>
             </div>
             {analisis && !editing && (
               <button
                 onClick={() => setEditing(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 rounded-lg transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 rounded-lg transition-all"
               >
                 <Pencil size={11} /> Editar parámetros
               </button>
@@ -275,7 +275,7 @@ export function TabNumeros({ proyecto }: Props) {
               </div>
 
               {error && (
-                <p className="text-xs text-red-400 flex items-center gap-1.5">
+                <p className="text-xs text-rose-400 flex items-center gap-1.5">
                   <AlertTriangle size={12} /> {error}
                 </p>
               )}
@@ -284,7 +284,7 @@ export function TabNumeros({ proyecto }: Props) {
                 <button
                   onClick={() => void handleSave()}
                   disabled={saving}
-                  className="flex items-center gap-2 px-5 py-2.5 text-xs font-black uppercase tracking-widest bg-violet-600 hover:bg-violet-500 text-white rounded-xl transition-colors disabled:opacity-50"
+                  className="flex items-center gap-2 px-5 py-2.5 text-xs font-semibold uppercase tracking-widest bg-violet-600 hover:bg-violet-500 text-white rounded-xl transition-colors disabled:opacity-50"
                 >
                   {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
                   Guardar análisis
@@ -292,7 +292,7 @@ export function TabNumeros({ proyecto }: Props) {
                 {analisis && (
                   <button
                     onClick={() => setEditing(false)}
-                    className="px-4 py-2.5 text-xs font-bold text-zinc-500 hover:text-zinc-300 transition-colors"
+                    className="px-4 py-2.5 text-xs font-medium text-zinc-500 hover:text-zinc-300 transition-colors"
                   >
                     Cancelar
                   </button>

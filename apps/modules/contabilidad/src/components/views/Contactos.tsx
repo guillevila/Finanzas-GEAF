@@ -96,18 +96,18 @@ function ContactoModal({
     return () => document.removeEventListener('keydown', h);
   }, [onClose]);
 
-  const lbl = 'block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1';
+  const lbl = 'block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1';
   const inp = 'w-full bg-transparent border-b border-white/[0.08] focus:border-white/20 text-sm text-white placeholder:text-zinc-700 focus:outline-none transition-colors py-1.5 [color-scheme:dark]';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="w-full max-w-lg bg-zinc-950 rounded-2xl border border-white/10 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06]">
-          <h3 className="text-sm font-bold text-white">
+          <h3 className="text-sm font-medium text-white">
             {contacto ? 'Editar contacto' : 'Nuevo contacto'}
           </h3>
           <button onClick={onClose} className="p-1.5 text-zinc-500 hover:text-white transition-colors rounded-md hover:bg-white/5">
@@ -118,15 +118,15 @@ function ContactoModal({
         <form onSubmit={e => { void handleSubmit(e); }} className="px-6 py-5 space-y-5">
 
           {error && (
-            <div className="flex items-center gap-2 bg-red-500/8 border border-red-500/20 rounded-lg px-3 py-2.5">
-              <AlertTriangle size={12} className="text-red-400 shrink-0" />
-              <p className="text-xs text-red-300">{error}</p>
+            <div className="flex items-center gap-2 bg-rose-500/8 border border-rose-500/20 rounded-lg px-3 py-2.5">
+              <AlertTriangle size={12} className="text-rose-400 shrink-0" />
+              <p className="text-xs text-rose-300">{error}</p>
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
-              <label className={lbl}>Nombre <span className="text-red-400/70">*</span></label>
+              <label className={lbl}>Nombre <span className="text-rose-400/70">*</span></label>
               <input value={form.nombre} onChange={e => set('nombre')(e.target.value)} className={inp} placeholder="Empresa o persona" autoFocus />
             </div>
             <div>
@@ -141,7 +141,7 @@ function ContactoModal({
                     key={t}
                     type="button"
                     onClick={() => set('tipo')(t)}
-                    className={`flex-1 py-1 text-xs font-bold rounded-lg border transition-all
+                    className={`flex-1 py-1 text-xs font-medium rounded-lg border transition-all
                       ${form.tipo === t ? TIPO_BADGE[t] : 'border-white/[0.08] text-zinc-500 hover:text-zinc-300'}`}
                   >
                     {TIPO_LABEL[t]}
@@ -177,14 +177,14 @@ function ContactoModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 text-xs font-bold text-zinc-500 hover:text-zinc-300 border border-white/[0.08] hover:border-white/15 rounded-xl transition-all"
+              className="flex-1 py-2.5 text-xs font-medium text-zinc-500 hover:text-zinc-300 border border-white/[0.08] hover:border-white/15 rounded-xl transition-all"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50"
             >
               {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
               {contacto ? 'Guardar cambios' : 'Crear contacto'}
@@ -249,7 +249,7 @@ export function Contactos({ isPrivateMode }: Props) {
       <div className="flex items-center gap-3 flex-wrap">
         <button
           onClick={() => setModal('new')}
-          className="flex items-center gap-2 px-4 py-2 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors"
+          className="flex items-center gap-2 px-4 py-2 text-xs font-semibold uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors"
         >
           <Plus size={13} />Nuevo contacto
         </button>
@@ -260,7 +260,7 @@ export function Contactos({ isPrivateMode }: Props) {
             <button
               key={t}
               onClick={() => setFiltroTipo(t)}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap
                 ${filtroTipo === t ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'}`}
             >
               {t === 'todos' ? 'Todos' : TIPO_LABEL[t]}
@@ -289,7 +289,7 @@ export function Contactos({ isPrivateMode }: Props) {
             <thead>
               <tr className="border-b border-white/5 bg-zinc-900/60">
                 {['Nombre', 'NIF', 'Tipo', 'Email', 'Teléfono', ''].map(h => (
-                  <th key={h} className={`text-[10px] font-black text-zinc-500 uppercase tracking-widest px-4 py-3 text-left
+                  <th key={h} className={`text-2xs font-semibold text-zinc-500 uppercase tracking-widest px-4 py-3 text-left
                     ${h === '' ? 'w-16 text-center' : ''}`}>
                     {h}
                   </th>
@@ -304,16 +304,16 @@ export function Contactos({ isPrivateMode }: Props) {
                   className="cursor-pointer hover:bg-white/[0.02] transition-colors group"
                 >
                   <td className="px-4 py-3">
-                    <p className="text-xs font-bold text-zinc-200">{c.nombre}</p>
+                    <p className="text-xs font-medium text-zinc-200">{c.nombre}</p>
                     {c.direccion && (
-                      <p className="text-[10px] text-zinc-600 truncate max-w-[180px]">{c.direccion}</p>
+                      <p className="text-2xs text-zinc-600 truncate max-w-[180px]">{c.direccion}</p>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     <span className="text-xs text-zinc-400 font-mono">{c.nif ?? '—'}</span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full ${TIPO_BADGE[c.tipo]}`}>
+                    <span className={`inline-flex items-center text-2xs font-medium px-2 py-0.5 rounded-full ${TIPO_BADGE[c.tipo]}`}>
                       {TIPO_LABEL[c.tipo]}
                     </span>
                   </td>
@@ -334,7 +334,7 @@ export function Contactos({ isPrivateMode }: Props) {
                       </button>
                       <button
                         onClick={e => { e.stopPropagation(); void handleDelete(c.id); }}
-                        className="p-1.5 text-zinc-600 hover:text-red-400 rounded-md hover:bg-white/5 transition-colors"
+                        className="p-1.5 text-zinc-600 hover:text-rose-400 rounded-md hover:bg-white/5 transition-colors"
                         title="Eliminar"
                       >
                         <X size={11} />
@@ -348,7 +348,7 @@ export function Contactos({ isPrivateMode }: Props) {
         </div>
       )}
 
-      <p className="text-[11px] text-zinc-600 text-right">{visible.length} contactos</p>
+      <p className="text-xs text-zinc-600 text-right">{visible.length} contactos</p>
 
       {/* Modal */}
       {modal !== null && (

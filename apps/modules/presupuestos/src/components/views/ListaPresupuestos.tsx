@@ -62,7 +62,7 @@ export function ListaPresupuestos({ isPrivateMode, onNavigate, onSelectPresupues
             <button
               key={f}
               onClick={() => setFiltro(f)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all capitalize ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all capitalize ${
                 filtro === f
                   ? 'bg-zinc-800 border border-white/10 text-white'
                   : 'text-zinc-500 hover:text-zinc-300'
@@ -74,7 +74,7 @@ export function ListaPresupuestos({ isPrivateMode, onNavigate, onSelectPresupues
         </div>
         <button
           onClick={() => onNavigate('nuevo')}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-bold hover:bg-emerald-600/30 transition-colors"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-medium hover:bg-emerald-600/30 transition-colors"
         >
           <PlusCircle size={14} /> Nuevo presupuesto
         </button>
@@ -89,7 +89,7 @@ export function ListaPresupuestos({ isPrivateMode, onNavigate, onSelectPresupues
           </p>
           <button
             onClick={() => onNavigate('nuevo')}
-            className="mt-4 px-4 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-bold hover:bg-emerald-600/30 transition-colors"
+            className="mt-4 px-4 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-medium hover:bg-emerald-600/30 transition-colors"
           >
             Crear presupuesto
           </button>
@@ -117,14 +117,14 @@ export function ListaPresupuestos({ isPrivateMode, onNavigate, onSelectPresupues
                   onClick={() => onSelectPresupuesto(p.id)}
                 >
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                    <span className="text-sm font-medium text-white group-hover:text-emerald-300 transition-colors">
                       {p.nombre}
                     </span>
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest ${ESTADO_STYLES[p.estado]}`}>
+                    <span className={`text-2xs font-semibold px-2 py-0.5 rounded-full uppercase tracking-widest ${ESTADO_STYLES[p.estado]}`}>
                       {TIPO_LABEL[p.tipo] ?? p.tipo}
                     </span>
                     {p.es_presupuesto_maestro && (
-                      <span className="flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                      <span className="flex items-center gap-1 text-2xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
                         <Star size={8} className="fill-current" /> Maestro
                       </span>
                     )}
@@ -147,14 +147,14 @@ export function ListaPresupuestos({ isPrivateMode, onNavigate, onSelectPresupues
                 )}
 
                 {/* Estado */}
-                <span className={`hidden md:block text-[10px] font-black px-2 py-1 rounded-full uppercase tracking-widest shrink-0 ${ESTADO_STYLES[p.estado]}`}>
+                <span className={`hidden md:block text-2xs font-semibold px-2 py-1 rounded-full uppercase tracking-widest shrink-0 ${ESTADO_STYLES[p.estado]}`}>
                   {p.estado}
                 </span>
 
                 {/* Eliminar */}
                 <button
                   onClick={() => void handleDelete(p.id)}
-                  className="shrink-0 p-1.5 rounded-lg text-zinc-700 hover:text-red-400 hover:bg-red-500/10 transition-all opacity-0 group-hover:opacity-100"
+                  className="shrink-0 p-1.5 rounded-lg text-zinc-700 hover:text-rose-400 hover:bg-rose-500/10 transition-all opacity-0 group-hover:opacity-100"
                 >
                   <Trash2 size={13} />
                 </button>

@@ -35,36 +35,36 @@ export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
 
       {/* Duración de la operación */}
       <div className="border-t border-white/[0.05] pt-4 space-y-3">
-        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Duración de la operación</p>
-        <p className="text-[11px] text-zinc-600">Para calcular la TIR se usa la duración total desde entrada hasta venta, no solo la obra. Introduce las fechas o el plazo total.</p>
+        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Duración de la operación</p>
+        <p className="text-xs text-zinc-600">Para calcular la TIR se usa la duración total desde entrada hasta venta, no solo la obra. Introduce las fechas o el plazo total.</p>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className={lbl}>Fecha inicio operación</label>
             <input type="date" className={inp}
               value={form['fecha_inicio_operacion'] ?? ''}
               onChange={e => set('fecha_inicio_operacion', e.target.value)} />
-            <p className="text-[10px] text-zinc-600 mt-0.5">Fecha de firma / entrada en el activo</p>
+            <p className="text-2xs text-zinc-600 mt-0.5">Fecha de firma / entrada en el activo</p>
           </div>
           <div>
             <label className={lbl}>Fecha salida prevista</label>
             <input type="date" className={inp}
               value={form['fecha_salida_prevista'] ?? ''}
               onChange={e => set('fecha_salida_prevista', e.target.value)} />
-            <p className="text-[10px] text-zinc-600 mt-0.5">Fecha prevista de venta o desinversión</p>
+            <p className="text-2xs text-zinc-600 mt-0.5">Fecha prevista de venta o desinversión</p>
           </div>
           <div>
             <label className={lbl}>Plazo total operación (meses)</label>
             <input type="number" min="1" max="600" step="1" className={inp}
               value={form['plazo_total_operacion_meses'] ?? ''} placeholder="ej. 36"
               onChange={e => set('plazo_total_operacion_meses', e.target.value)} />
-            <p className="text-[10px] text-zinc-600 mt-0.5">Alternativa si no hay fechas fijas</p>
+            <p className="text-2xs text-zinc-600 mt-0.5">Alternativa si no hay fechas fijas</p>
           </div>
           <div>
             <label className={lbl}>Plazo ejecución obra (meses)</label>
             <input type="number" min="0" step="1" className={inp}
               value={form['plazo_ejecucion_obra_meses'] ?? ''} placeholder="0"
               onChange={e => set('plazo_ejecucion_obra_meses', e.target.value)} />
-            <p className="text-[10px] text-zinc-600 mt-0.5">Solo fase constructiva — no equivale al plazo total</p>
+            <p className="text-2xs text-zinc-600 mt-0.5">Solo fase constructiva — no equivale al plazo total</p>
           </div>
         </div>
       </div>
@@ -77,7 +77,7 @@ export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
         </div>
         {total > 0 && (
-          <p className="text-[10px] text-zinc-500 mt-1">
+          <p className="text-2xs text-zinc-500 mt-1">
             Equity: <strong>{equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong>
             {' · '}Deuda: {(total - equityC).toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
           </p>
@@ -140,8 +140,8 @@ export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
 
       {/* Horizonte de análisis */}
       <div className="border-t border-white/[0.05] pt-4 space-y-3">
-        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Horizonte de análisis</p>
-        <p className="text-[11px] text-zinc-600">Permite calcular TIR sin necesidad de una venta real. Se asume un valor residual teórico al final del horizonte.</p>
+        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Horizonte de análisis</p>
+        <p className="text-xs text-zinc-600">Permite calcular TIR sin necesidad de una venta real. Se asume un valor residual teórico al final del horizonte.</p>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className={lbl}>Horizonte (años)</label>
@@ -149,7 +149,7 @@ export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
               value={form['horizonte_analisis_anios'] ?? '10'}
               onChange={e => set('horizonte_analisis_anios', e.target.value)}
             />
-            <p className="text-[10px] text-zinc-600 mt-0.5">Por defecto: 10 años</p>
+            <p className="text-2xs text-zinc-600 mt-0.5">Por defecto: 10 años</p>
           </div>
           <div>
             <label className={lbl}>Fecha inicio explotación</label>
@@ -157,7 +157,7 @@ export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
               value={form['fecha_inicio_explotacion'] ?? ''}
               onChange={e => set('fecha_inicio_explotacion', e.target.value)}
             />
-            <p className="text-[10px] text-zinc-600 mt-0.5">Si es distinta a la fecha de inicio del proyecto</p>
+            <p className="text-2xs text-zinc-600 mt-0.5">Si es distinta a la fecha de inicio del proyecto</p>
           </div>
           <SelectInput label="Método valor residual" value={form['metodo_valor_residual'] ?? 'valor_actual'}
             onChange={v => set('metodo_valor_residual', v)}
@@ -188,7 +188,7 @@ export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
         </div>
         {total > 0 && (
-          <p className="text-[10px] text-zinc-500 mt-1">
+          <p className="text-2xs text-zinc-500 mt-1">
             Entrada: {equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
             {' · '}Hipoteca: {(total - equityC).toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
           </p>

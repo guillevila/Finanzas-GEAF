@@ -85,7 +85,7 @@ export function TabPresupuesto({ proyectoId, proyectoNombre, isPrivateMode, cate
         <button
           onClick={() => void handleCreate()}
           disabled={creating}
-          className={`flex items-center gap-2 px-4 py-2 border text-sm font-bold rounded-xl transition-all disabled:opacity-50 ${bgCat} ${colorCat}`}
+          className={`flex items-center gap-2 px-4 py-2 border text-sm font-medium rounded-xl transition-all disabled:opacity-50 ${bgCat} ${colorCat}`}
         >
           <Plus size={14} /> {creating ? 'Creando...' : `Crear presupuesto ${esIngreso ? 'ingresos' : 'gastos'}`}
         </button>
@@ -97,10 +97,10 @@ export function TabPresupuesto({ proyectoId, proyectoNombre, isPrivateMode, cate
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-black text-white">{presupuestos.length} presupuestos</h3>
+        <h3 className="text-sm font-semibold text-white">{presupuestos.length} presupuestos</h3>
         <button
           onClick={() => void handleCreate()}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/15 border border-blue-500/25 text-blue-300 text-xs font-bold rounded-lg hover:bg-blue-600/25 transition-all"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/15 border border-blue-500/25 text-blue-300 text-xs font-medium rounded-lg hover:bg-blue-600/25 transition-all"
         >
           <Plus size={12} /> Nuevo
         </button>
@@ -111,7 +111,7 @@ export function TabPresupuesto({ proyectoId, proyectoNombre, isPrivateMode, cate
           onClick={() => setSelectedId(p.id)}
           className="w-full text-left bg-zinc-900/50 border border-white/[0.06] hover:border-white/[0.12] rounded-xl p-4 transition-all group"
         >
-          <p className="text-sm font-bold text-white group-hover:text-blue-200 transition-colors">{p.nombre}</p>
+          <p className="text-sm font-medium text-white group-hover:text-blue-200 transition-colors">{p.nombre}</p>
           <p className="text-xs text-zinc-500 mt-0.5 capitalize">{p.tipo} · {p.estado}</p>
         </button>
       ))}

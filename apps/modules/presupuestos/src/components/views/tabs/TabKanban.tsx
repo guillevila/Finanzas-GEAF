@@ -34,7 +34,7 @@ function fmtDate(d: string | null): string | null {
 function dateColor(d: string | null): string {
   if (!d) return 'text-zinc-600';
   const days = Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
-  if (days < 0)  return 'text-red-400';
+  if (days < 0)  return 'text-rose-400';
   if (days <= 7) return 'text-amber-400';
   return 'text-zinc-500';
 }
@@ -98,7 +98,7 @@ export function TabKanban({ proyectoId }: Props) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-black text-white">Tablero de tareas</h2>
+          <h2 className="text-sm font-semibold text-white">Tablero de tareas</h2>
           <p className="text-xs text-zinc-500 mt-0.5">{done}/{total} completadas</p>
         </div>
       </div>
@@ -112,8 +112,8 @@ export function TabKanban({ proyectoId }: Props) {
               {/* Column header */}
               <div className="flex items-center justify-between px-1 mb-2 shrink-0">
                 <div className="flex items-center gap-1.5">
-                  <span className={`text-[10px] font-black uppercase tracking-widest ${col.color}`}>{col.label}</span>
-                  <span className="text-[9px] font-bold text-zinc-600 bg-zinc-800/50 rounded-full px-1.5">{colTareas.length}</span>
+                  <span className={`text-2xs font-semibold uppercase tracking-widest ${col.color}`}>{col.label}</span>
+                  <span className="text-2xs font-medium text-zinc-600 bg-zinc-800/50 rounded-full px-1.5">{colTareas.length}</span>
                 </div>
                 <button
                   onClick={() => { setAddingCol(col.id); setNewTarea({ titulo: '', categoria: 'general', fecha_limite: '' }); }}
@@ -138,7 +138,7 @@ export function TabKanban({ proyectoId }: Props) {
                     <select
                       value={newTarea.categoria}
                       onChange={e => setNewTarea(p => ({ ...p, categoria: e.target.value as TareaCategoria }))}
-                      className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+                      className="bg-zinc-800 text-2xs text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
                     >
                       {CATEGORIAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
                     </select>
@@ -146,7 +146,7 @@ export function TabKanban({ proyectoId }: Props) {
                       type="date"
                       value={newTarea.fecha_limite}
                       onChange={e => setNewTarea(p => ({ ...p, fecha_limite: e.target.value }))}
-                      className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+                      className="bg-zinc-800 text-2xs text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
                     />
                     <button onClick={() => void handleAddTarea()} className="ml-auto text-emerald-400"><Check size={12} /></button>
                     <button onClick={() => setAddingCol(null)} className="text-zinc-600"><X size={12} /></button>
@@ -166,33 +166,33 @@ export function TabKanban({ proyectoId }: Props) {
                     >
                       {isDeleting ? (
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-zinc-500 flex-1">¿Eliminar?</span>
-                          <button onClick={() => void handleDelete(tarea.id)} className="text-red-400 text-[10px] font-bold">Sí</button>
-                          <button onClick={() => setDeletingId(null)} className="text-zinc-600 text-[10px]">No</button>
+                          <span className="text-2xs text-zinc-500 flex-1">¿Eliminar?</span>
+                          <button onClick={() => void handleDelete(tarea.id)} className="text-rose-400 text-2xs font-medium">Sí</button>
+                          <button onClick={() => setDeletingId(null)} className="text-zinc-600 text-2xs">No</button>
                         </div>
                       ) : (
                         <>
                           <p className="text-xs text-white font-medium leading-snug mb-1.5">{tarea.titulo}</p>
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${categoriaColor(tarea.categoria)}`}>
+                            <span className={`text-2xs font-medium uppercase tracking-wider px-1.5 py-0.5 rounded ${categoriaColor(tarea.categoria)}`}>
                               {tarea.categoria}
                             </span>
                             {dateStr && (
                               <div className={`flex items-center gap-0.5 ${dateColor(tarea.fecha_limite)}`}>
                                 <Calendar size={9} />
-                                <span className="text-[9px]">{dateStr}</span>
+                                <span className="text-2xs">{dateStr}</span>
                               </div>
                             )}
                           </div>
                           {/* Move / delete controls */}
                           <div className="flex items-center gap-1 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                             {colIdx > 0 && (
-                              <button onClick={() => void handleMove(tarea, 'prev')} className="text-[9px] text-zinc-600 hover:text-zinc-300 px-1 py-0.5 rounded bg-zinc-800/50">←</button>
+                              <button onClick={() => void handleMove(tarea, 'prev')} className="text-2xs text-zinc-600 hover:text-zinc-300 px-1 py-0.5 rounded bg-zinc-800/50">←</button>
                             )}
                             {colIdx < COLUMNAS.length - 1 && (
-                              <button onClick={() => void handleMove(tarea, 'next')} className="text-[9px] text-zinc-600 hover:text-zinc-300 px-1 py-0.5 rounded bg-zinc-800/50">→</button>
+                              <button onClick={() => void handleMove(tarea, 'next')} className="text-2xs text-zinc-600 hover:text-zinc-300 px-1 py-0.5 rounded bg-zinc-800/50">→</button>
                             )}
-                            <button onClick={() => setDeletingId(tarea.id)} className="ml-auto text-zinc-700 hover:text-red-400 transition-colors">
+                            <button onClick={() => setDeletingId(tarea.id)} className="ml-auto text-zinc-700 hover:text-rose-400 transition-colors">
                               <Trash2 size={10} />
                             </button>
                           </div>

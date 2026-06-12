@@ -254,10 +254,10 @@ export function FinancieroDashboard() {
   if (error || !data) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100">
-        <div className="sticky top-0 z-40 flex items-center gap-3 px-6 py-2.5 bg-red-950/40 border-b border-red-500/20 text-xs text-red-400">
+        <div className="sticky top-0 z-40 flex items-center gap-3 px-6 py-2.5 bg-rose-950/40 border-b border-rose-500/20 text-xs text-rose-400">
           <AlertTriangle size={13} className="shrink-0" />
           <span>Supabase no disponible — sin caché local. Solo Balance PGC operativo.</span>
-          <button onClick={() => { void fetchData(); }} className="ml-auto flex items-center gap-1.5 hover:text-red-200 transition-colors">
+          <button onClick={() => { void fetchData(); }} className="ml-auto flex items-center gap-1.5 hover:text-rose-200 transition-colors">
             <RefreshCw size={12} />Reintentar
           </button>
         </div>
@@ -274,7 +274,7 @@ export function FinancieroDashboard() {
         <div className="flex flex-col items-center gap-6 text-zinc-500">
           <Layers size={64} className="animate-pulse text-purple-500" />
           <div className="flex flex-col items-center gap-2">
-            <p className="text-lg font-black uppercase tracking-widest">Initializing Neural Core</p>
+            <p className="text-lg font-semibold uppercase tracking-widest">Initializing Neural Core</p>
             <p className="text-xs font-mono opacity-60">Building society structure...</p>
           </div>
         </div>

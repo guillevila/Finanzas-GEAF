@@ -70,7 +70,7 @@ export function Workspace() {
     return (
       <div className="flex flex-col items-center justify-center py-32 text-zinc-600 gap-4">
         <AlertCircle size={48} className="text-rose-500" />
-        <p className="text-lg font-black uppercase tracking-widest">Error de conexión</p>
+        <p className="text-lg font-semibold uppercase tracking-widest">Error de conexión</p>
         <p className="text-sm text-zinc-500">No se pudo cargar el workspace desde el servidor.</p>
       </div>
     );
@@ -80,7 +80,7 @@ export function Workspace() {
     return (
       <div className="flex flex-col items-center justify-center py-32 text-zinc-600 gap-4">
         <LayoutGrid size={48} className="text-zinc-700" />
-        <p className="text-lg font-black uppercase tracking-widest">Sin semanas disponibles</p>
+        <p className="text-lg font-semibold uppercase tracking-widest">Sin semanas disponibles</p>
       </div>
     );
   }
@@ -94,7 +94,7 @@ export function Workspace() {
           <button
             key={week.id}
             onClick={() => setSelectedWeekId(week.id)}
-            className={`flex-shrink-0 px-5 py-3 rounded-xl border text-sm font-bold transition-all ${
+            className={`flex-shrink-0 px-5 py-3 rounded-xl border text-sm font-medium transition-all ${
               selectedWeekId === week.id
                 ? 'bg-blue-600/20 border-blue-500/40 text-blue-300'
                 : 'bg-white/[0.02] border-white/10 text-zinc-400 hover:border-white/20 hover:text-zinc-200'
@@ -103,7 +103,7 @@ export function Workspace() {
             <div className="text-xs font-mono opacity-60 mb-0.5">{week.dateRange}</div>
             <div>{week.title}</div>
             {week.alertsCount > 0 && (
-              <div className="mt-1 text-[9px] font-black text-rose-400 uppercase tracking-widest">
+              <div className="mt-1 text-2xs font-semibold text-rose-400 uppercase tracking-widest">
                 {week.alertsCount} alerta{week.alertsCount > 1 ? 's' : ''}
               </div>
             )}
@@ -112,7 +112,7 @@ export function Workspace() {
       </div>
 
       {selectedWeek && (
-        <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
+        <div className="flex items-center gap-2 text-2xs text-zinc-500 font-medium uppercase tracking-widest">
           <span>Workspace</span>
           <ChevronRight size={10} className="text-zinc-700" />
           <span className="text-zinc-300">{selectedWeek.title}</span>
@@ -142,11 +142,11 @@ export function Workspace() {
                   <div className="flex items-center gap-3">
                     <StatusIcon size={20} className={cfg.iconColor} />
                     <div>
-                      <h3 className="text-white font-black text-sm">{project.title}</h3>
+                      <h3 className="text-white font-semibold text-sm">{project.title}</h3>
                       <p className="text-zinc-500 text-xs mt-0.5">{project.subtitle}</p>
                     </div>
                   </div>
-                  <div className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${cfg.badge}`}>
+                  <div className={`px-2 py-1 rounded-lg text-2xs font-semibold uppercase tracking-widest ${cfg.badge}`}>
                     {project.statusType}
                   </div>
                 </div>
@@ -165,13 +165,13 @@ export function Workspace() {
                 <div className="border-t border-white/5 pt-4 space-y-2">
                   {project.nextStep && (
                     <div>
-                      <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Próximo paso</span>
+                      <span className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest">Próximo paso</span>
                       <p className="text-xs text-zinc-300 mt-0.5">{project.nextStep}</p>
                     </div>
                   )}
                   {project.directorNote && (
                     <div>
-                      <span className="text-[9px] font-black text-amber-500/60 uppercase tracking-widest">Nota Director</span>
+                      <span className="text-2xs font-semibold text-amber-500/60 uppercase tracking-widest">Nota Director</span>
                       <p className="text-xs text-amber-200/70 mt-0.5 italic">{project.directorNote}</p>
                     </div>
                   )}
@@ -185,7 +185,7 @@ export function Workspace() {
       {!loadingWeek && weekData && weekData.projects.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20 text-zinc-600 gap-3">
           <LayoutGrid size={40} className="text-zinc-700" />
-          <p className="text-sm font-black uppercase tracking-widest">Sin proyectos esta semana</p>
+          <p className="text-sm font-semibold uppercase tracking-widest">Sin proyectos esta semana</p>
         </div>
       )}
     </div>

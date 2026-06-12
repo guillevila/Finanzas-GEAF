@@ -263,7 +263,7 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+        <h2 className="text-2xl font-semibold text-white uppercase tracking-tight flex items-center gap-3">
           <PieChart className="text-violet-400" size={24} />
           Valor Neto de Activos (NAV)
         </h2>
@@ -323,19 +323,19 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-white/[0.02] border-b border-white/5">
-                <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Proyecto</th>
+                <th className="px-8 py-5 text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Proyecto</th>
                 {showOrigen && (
-                  <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Origen</th>
+                  <th className="px-8 py-5 text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Origen</th>
                 )}
                 {showPct && (
-                  <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-center">Part.</th>
+                  <th className="px-8 py-5 text-2xs font-semibold text-zinc-500 uppercase tracking-widest text-center">Part.</th>
                 )}
-                <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Capital</th>
-                <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Valoración</th>
+                <th className="px-8 py-5 text-2xs font-semibold text-zinc-500 uppercase tracking-widest text-right">Capital</th>
+                <th className="px-8 py-5 text-2xs font-semibold text-zinc-500 uppercase tracking-widest text-right">Valoración</th>
                 {(isHolding || hasChildren) && (
-                  <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Val. Efectiva</th>
+                  <th className="px-8 py-5 text-2xs font-semibold text-zinc-500 uppercase tracking-widest text-right">Val. Efectiva</th>
                 )}
-                <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest text-right">Margen</th>
+                <th className="px-8 py-5 text-2xs font-semibold text-zinc-500 uppercase tracking-widest text-right">Margen</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.02]">
@@ -344,7 +344,7 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
                 const isOwn = e.origen === 'Propio';
                 return (
                   <tr key={`${e.id}-${e.origen}`} className="group hover:bg-white/[0.01] transition-colors">
-                    <td className="px-8 py-5 text-sm text-white font-bold group-hover:text-violet-400 transition-colors">
+                    <td className="px-8 py-5 text-sm text-white font-medium group-hover:text-violet-400 transition-colors">
                       {e.nombre}
                     </td>
                     {showOrigen && (
@@ -357,7 +357,7 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
                     )}
                     {showPct && (
                       <td className="px-8 py-5 text-center">
-                        <span className={`px-2 py-1 rounded-md text-xs font-black ${
+                        <span className={`px-2 py-1 rounded-md text-xs font-semibold ${
                           isOwn
                             ? 'bg-blue-500/10 border border-blue-500/20 text-blue-400'
                             : 'bg-violet-500/10 border border-violet-500/20 text-violet-400'
@@ -369,15 +369,15 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
                     <td className={`px-8 py-5 text-right font-mono text-sm text-zinc-400 ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                       {formatCurrency(e.capitalExpuesto)}
                     </td>
-                    <td className={`px-8 py-5 text-right font-mono text-sm text-white font-bold ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
+                    <td className={`px-8 py-5 text-right font-mono text-sm text-white font-medium ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                       {formatCurrency(e.valoracion)}
                     </td>
                     {(isHolding || hasChildren) && (
-                      <td className={`px-8 py-5 text-right font-mono text-sm text-violet-300 font-bold ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
+                      <td className={`px-8 py-5 text-right font-mono text-sm text-violet-300 font-medium ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                         {formatCurrency(e.valoracion * e.pctEfectivo)}
                       </td>
                     )}
-                    <td className={`px-8 py-5 text-right font-mono text-sm font-black ${mc} ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
+                    <td className={`px-8 py-5 text-right font-mono text-sm font-semibold ${mc} ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                       {e.margenPct > 0 ? '+' : ''}{e.margenPct.toFixed(1)}%
                     </td>
                   </tr>
@@ -386,21 +386,21 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
             </tbody>
             <tfoot>
               <tr className="border-t border-white/10 bg-white/[0.02]">
-                <td className="px-8 py-5 text-xs font-black text-zinc-400 uppercase tracking-widest" colSpan={footerCols}>
+                <td className="px-8 py-5 text-xs font-semibold text-zinc-400 uppercase tracking-widest" colSpan={footerCols}>
                   TOTAL CONSOLIDADO
                 </td>
-                <td className={`px-8 py-5 text-right font-mono text-sm text-zinc-300 font-black ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
+                <td className={`px-8 py-5 text-right font-mono text-sm text-zinc-300 font-semibold ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                   {mask(allEntries.reduce((s, e) => s + e.capitalExpuesto, 0))}
                 </td>
-                <td className={`px-8 py-5 text-right font-mono text-sm text-white font-black ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
+                <td className={`px-8 py-5 text-right font-mono text-sm text-white font-semibold ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                   {mask(allEntries.reduce((s, e) => s + e.valoracion, 0))}
                 </td>
                 {(isHolding || hasChildren) && (
-                  <td className={`px-8 py-5 text-right font-mono text-sm text-violet-300 font-black ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
+                  <td className={`px-8 py-5 text-right font-mono text-sm text-violet-300 font-semibold ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                     {mask(tConsolidado.valoracion)}
                   </td>
                 )}
-                <td className={`px-8 py-5 text-right font-mono text-sm font-black ${tConsolidado.margenPct >= 0 ? 'text-emerald-400' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
+                <td className={`px-8 py-5 text-right font-mono text-sm font-semibold ${tConsolidado.margenPct >= 0 ? 'text-emerald-400' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                   {tConsolidado.margenPct > 0 ? '+' : ''}{tConsolidado.margenPct.toFixed(1)}%
                 </td>
               </tr>
@@ -412,9 +412,9 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
       {deuda > 0 && (
         <p className="text-xs text-zinc-600 text-right">
           Deuda financiera:{' '}
-          <span className={`font-bold text-zinc-400 ${isPrivateMode ? 'blur-sm' : ''}`}>{formatCurrency(deuda)}</span>
+          <span className={`font-medium text-zinc-400 ${isPrivateMode ? 'blur-sm' : ''}`}>{formatCurrency(deuda)}</span>
           {' '}· NAV neto:{' '}
-          <span className={`font-bold ${navNeto >= 0 ? 'text-emerald-400' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm' : ''}`}>{formatCurrency(navNeto)}</span>
+          <span className={`font-medium ${navNeto >= 0 ? 'text-emerald-400' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm' : ''}`}>{formatCurrency(navNeto)}</span>
         </p>
       )}
     </div>

@@ -51,7 +51,7 @@ const CATEGORIA_COLOR: Record<CategoriaMovimiento, string> = {
   cobros_operacion_inmobiliaria: 'bg-emerald-500/20 text-emerald-300',
   gastos_inmobiliarios:          'bg-orange-500/20 text-orange-300',
   bancarios:                     'bg-blue-500/20 text-blue-300',
-  fiscal:                        'bg-red-500/20 text-red-300',
+  fiscal:                        'bg-rose-500/20 text-rose-300',
   notaria_legal:                 'bg-amber-500/20 text-amber-300',
   devoluciones:                  'bg-cyan-500/20 text-cyan-300',
   proveedores:                   'bg-zinc-500/20 text-zinc-300',
@@ -64,9 +64,9 @@ const CATEGORIA_COLOR: Record<CategoriaMovimiento, string> = {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function CategoriaBadge({ cat }: { cat: CategoriaMovimiento | null }) {
-  if (!cat) return <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-700/40 text-zinc-500">—</span>;
+  if (!cat) return <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-zinc-700/40 text-zinc-500">—</span>;
   return (
-    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${CATEGORIA_COLOR[cat]}`}>
+    <span className={`text-2xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${CATEGORIA_COLOR[cat]}`}>
       {CATEGORIA_LABEL[cat]}
     </span>
   );
@@ -124,7 +124,7 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
       <div className="w-full max-w-3xl bg-zinc-950 border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
 
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/5">
-          <h2 className="text-sm font-black text-white uppercase tracking-widest">Importar extracto</h2>
+          <h2 className="text-sm font-semibold text-white uppercase tracking-widest">Importar extracto</h2>
           <button onClick={onClose} className="text-zinc-600 hover:text-zinc-300 transition-colors">
             <X size={18} />
           </button>
@@ -161,7 +161,7 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
                 className="w-full border border-dashed border-white/10 rounded-xl py-10 flex flex-col items-center gap-2 text-zinc-500 hover:text-zinc-300 hover:border-white/20 transition-all"
               >
                 <Upload size={24} />
-                <span className="text-sm font-bold">Haz clic para seleccionar el CSV del banco</span>
+                <span className="text-sm font-medium">Haz clic para seleccionar el CSV del banco</span>
                 <span className="text-xs text-zinc-600">Soportado: Santander, BBVA, CaixaBank, Caja Rural</span>
               </button>
             </div>
@@ -170,8 +170,8 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
           {state === 'preview' && (
             <div>
               <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-bold text-zinc-300">{preview.length} movimientos detectados</p>
-                <button onClick={() => { setState('idle'); setPreview([]); if (fileRef.current) fileRef.current.value = ''; }} className="text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors">
+                <p className="text-xs font-medium text-zinc-300">{preview.length} movimientos detectados</p>
+                <button onClick={() => { setState('idle'); setPreview([]); if (fileRef.current) fileRef.current.value = ''; }} className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
                   Cambiar fichero
                 </button>
               </div>
@@ -180,7 +180,7 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
                   <thead>
                     <tr className="border-b border-white/5 bg-zinc-900/60 sticky top-0">
                       {['Fecha', 'Concepto', 'Categoría', 'Importe'].map(h => (
-                        <th key={h} className={`text-[10px] font-black text-zinc-500 uppercase tracking-widest px-3 py-2 ${h === 'Importe' ? 'text-right' : 'text-left'}`}>{h}</th>
+                        <th key={h} className={`text-2xs font-semibold text-zinc-500 uppercase tracking-widest px-3 py-2 ${h === 'Importe' ? 'text-right' : 'text-left'}`}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -190,7 +190,7 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
                         <td className="px-3 py-1.5 font-mono text-zinc-400">{m.fecha}</td>
                         <td className="px-3 py-1.5 text-zinc-200 max-w-xs truncate">{m.concepto}</td>
                         <td className="px-3 py-1.5"><CategoriaBadge cat={m.categoria} /></td>
-                        <td className={`px-3 py-1.5 font-mono text-right font-bold ${m.importe >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                        <td className={`px-3 py-1.5 font-mono text-right font-medium ${m.importe >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                           {m.importe >= 0 ? '+' : ''}{m.importe.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €
                         </td>
                       </tr>
@@ -198,7 +198,7 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
                   </tbody>
                 </table>
               </div>
-              {preview.length > 50 && <p className="text-[10px] text-zinc-600 mt-1">Mostrando 50 de {preview.length}. Se importarán todos.</p>}
+              {preview.length > 50 && <p className="text-2xs text-zinc-600 mt-1">Mostrando 50 de {preview.length}. Se importarán todos.</p>}
             </div>
           )}
 
@@ -212,14 +212,14 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
           {state === 'done' && result && (
             <div className="flex flex-col items-center gap-3 py-8">
               <CheckCircle size={32} className="text-emerald-400" />
-              <p className="text-sm font-bold text-white">Importación completada</p>
+              <p className="text-sm font-medium text-white">Importación completada</p>
               <p className="text-xs text-zinc-400">{result.ok} insertados{result.err > 0 ? ` · ${result.err} errores` : ''}</p>
             </div>
           )}
 
           {state === 'error' && (
             <div className="flex flex-col items-center gap-3 py-8">
-              <AlertTriangle size={32} className="text-red-400" />
+              <AlertTriangle size={32} className="text-rose-400" />
               <p className="text-sm text-zinc-400">Error al importar. Revisa la consola.</p>
             </div>
           )}
@@ -227,16 +227,16 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
 
         <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-white/5 bg-zinc-950">
           {state === 'done' ? (
-            <button onClick={onDone} className="px-5 py-2 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors">Ver movimientos</button>
+            <button onClick={onDone} className="px-5 py-2 text-xs font-semibold uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors">Ver movimientos</button>
           ) : state === 'preview' ? (
             <>
-              <button onClick={onClose} className="px-4 py-2 text-xs font-bold text-zinc-500 hover:text-zinc-300 transition-colors">Cancelar</button>
-              <button onClick={() => { void handleImport(); }} className="px-5 py-2 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors">
+              <button onClick={onClose} className="px-4 py-2 text-xs font-medium text-zinc-500 hover:text-zinc-300 transition-colors">Cancelar</button>
+              <button onClick={() => { void handleImport(); }} className="px-5 py-2 text-xs font-semibold uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors">
                 Importar {preview.length} movimientos
               </button>
             </>
           ) : state === 'idle' ? (
-            <button onClick={onClose} className="px-4 py-2 text-xs font-bold text-zinc-500 hover:text-zinc-300 transition-colors">Cancelar</button>
+            <button onClick={onClose} className="px-4 py-2 text-xs font-medium text-zinc-500 hover:text-zinc-300 transition-colors">Cancelar</button>
           ) : null}
         </div>
       </div>
@@ -263,7 +263,7 @@ function MovRow({ m, isPrivateMode, onToggleRevisado, onChangeCategoria, onDelet
       <td className="px-4 py-3 text-xs text-zinc-200 max-w-[260px]">
         <p className="truncate">{m.concepto}</p>
         {m.entidad_contraparte && (
-          <p className="text-[10px] text-zinc-500 truncate">{m.entidad_contraparte}</p>
+          <p className="text-2xs text-zinc-500 truncate">{m.entidad_contraparte}</p>
         )}
       </td>
       <td className="px-4 py-3">
@@ -284,7 +284,7 @@ function MovRow({ m, isPrivateMode, onToggleRevisado, onChangeCategoria, onDelet
           </button>
         )}
       </td>
-      <td className={`px-4 py-3 text-xs font-bold text-right font-mono whitespace-nowrap ${m.importe >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+      <td className={`px-4 py-3 text-xs font-medium text-right font-mono whitespace-nowrap ${m.importe >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
         {isPrivateMode ? '****' : `${m.importe >= 0 ? '+' : ''}${m.importe.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €`}
       </td>
       <td className="px-4 py-3 text-center">
@@ -295,7 +295,7 @@ function MovRow({ m, isPrivateMode, onToggleRevisado, onChangeCategoria, onDelet
       <td className="px-4 py-3 text-center">
         <button
           onClick={() => { if (confirm('¿Eliminar este movimiento?')) onDelete(m.id); }}
-          className="opacity-0 group-hover:opacity-100 text-zinc-600 hover:text-red-400 transition-all"
+          className="opacity-0 group-hover:opacity-100 text-zinc-600 hover:text-rose-400 transition-all"
         >
           <Trash2 size={12} />
         </button>
@@ -373,12 +373,12 @@ export function MovimientosBancarios({ isPrivateMode, sociedades, reglas: reglas
 
       {/* Toolbar */}
       <div className="flex items-center gap-3">
-        <button onClick={() => setShowImport(true)} className="flex items-center gap-2 px-4 py-2 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors">
+        <button onClick={() => setShowImport(true)} className="flex items-center gap-2 px-4 py-2 text-xs font-semibold uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors">
           <Upload size={14} />Importar CSV
         </button>
         <button
           onClick={() => setShowFilters(v => !v)}
-          className={`flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border transition-all ${showFilters ? 'bg-white/5 border-white/10 text-zinc-200' : 'border-white/5 text-zinc-500 hover:text-zinc-300'}`}
+          className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-xl border transition-all ${showFilters ? 'bg-white/5 border-white/10 text-zinc-200' : 'border-white/5 text-zinc-500 hover:text-zinc-300'}`}
         >
           <Filter size={13} />Filtros{showFilters ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
         </button>
@@ -386,7 +386,7 @@ export function MovimientosBancarios({ isPrivateMode, sociedades, reglas: reglas
           <RefreshCw size={14} />
         </button>
         {!isPrivateMode && movimientos.length > 0 && (
-          <span className={`text-xs font-bold font-mono ${totalImporte >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+          <span className={`text-xs font-medium font-mono ${totalImporte >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
             Saldo: {totalImporte >= 0 ? '+' : ''}{totalImporte.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €
           </span>
         )}
@@ -426,7 +426,7 @@ export function MovimientosBancarios({ isPrivateMode, sociedades, reglas: reglas
             </select>
           </div>
           <div className="flex items-end">
-            <button onClick={() => { void fetchMovimientos(); }} className="w-full px-4 py-2 text-xs font-black uppercase tracking-widest bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl transition-colors">
+            <button onClick={() => { void fetchMovimientos(); }} className="w-full px-4 py-2 text-xs font-semibold uppercase tracking-widest bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl transition-colors">
               Aplicar
             </button>
           </div>
@@ -442,7 +442,7 @@ export function MovimientosBancarios({ isPrivateMode, sociedades, reglas: reglas
         ) : movimientos.length === 0 ? (
           <div className="py-20 text-center">
             <p className="text-zinc-600 text-sm mb-2">No hay movimientos</p>
-            <button onClick={() => setShowImport(true)} className="text-blue-400 text-xs hover:text-blue-300 font-bold">
+            <button onClick={() => setShowImport(true)} className="text-blue-400 text-xs hover:text-blue-300 font-medium">
               Importar extracto →
             </button>
           </div>
@@ -452,7 +452,7 @@ export function MovimientosBancarios({ isPrivateMode, sociedades, reglas: reglas
               <thead>
                 <tr className="border-b border-white/5 bg-zinc-900/60">
                   {['Fecha', 'Concepto', 'Categoría', 'Importe', 'Rev.', ''].map(h => (
-                    <th key={h} className={`text-[10px] font-black text-zinc-500 uppercase tracking-widest px-4 py-3 ${h === 'Importe' ? 'text-right' : h === 'Rev.' ? 'text-center' : 'text-left'}`}>{h}</th>
+                    <th key={h} className={`text-2xs font-semibold text-zinc-500 uppercase tracking-widest px-4 py-3 ${h === 'Importe' ? 'text-right' : h === 'Rev.' ? 'text-center' : 'text-left'}`}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -473,7 +473,7 @@ export function MovimientosBancarios({ isPrivateMode, sociedades, reglas: reglas
         )}
       </div>
 
-      <p className="text-[11px] text-zinc-600 text-right">
+      <p className="text-xs text-zinc-600 text-right">
         {movimientos.length} movimientos · {movimientos.filter(m => !m.revisado).length} sin revisar
       </p>
 

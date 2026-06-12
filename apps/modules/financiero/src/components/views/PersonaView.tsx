@@ -61,8 +61,8 @@ function dividendoAnual(a: ActivoPatrimonio): number | null {
 function Stat({ label, value, highlight, negative }: { label: string; value: string; highlight?: boolean; negative?: boolean }) {
   return (
     <div className="rounded-xl bg-white/[0.03] border border-white/[0.05] p-3">
-      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">{label}</p>
-      <p className={`text-sm font-black mt-0.5 ${highlight ? 'text-emerald-400' : negative ? 'text-rose-400' : 'text-zinc-200'}`}>{value}</p>
+      <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">{label}</p>
+      <p className={`text-sm font-semibold mt-0.5 ${highlight ? 'text-emerald-400' : negative ? 'text-rose-400' : 'text-zinc-200'}`}>{value}</p>
     </div>
   );
 }
@@ -228,7 +228,7 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
       {/* Cabecera */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+          <h2 className="text-xl font-semibold text-white uppercase tracking-tight flex items-center gap-3">
             <Wallet className="text-emerald-400" size={22} />
             Patrimonio Personal · {firstName}
           </h2>
@@ -242,7 +242,7 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
       {activos.length === 0 ? (
         <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-10 text-center space-y-2">
           <Wallet size={32} className="text-zinc-700 mx-auto" />
-          <p className="text-sm font-black uppercase tracking-widest text-zinc-600">Sin activos personales registrados</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-zinc-600">Sin activos personales registrados</p>
           <p className="text-xs text-zinc-600">Añádelos desde la sección Patrimonio del sidebar</p>
         </div>
       ) : (
@@ -253,127 +253,127 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
             {/* 1. Patrimonio Neto */}
             <KpiTooltipWrapper tooltip={
               <div className="space-y-1">
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-2">Por clase de activo</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Por clase de activo</p>
                 {kpis.netoBreakdown.map(item => (
                   <div key={item.label} className="flex justify-between items-center py-1 border-b border-white/[0.04] last:border-0">
                     <span className="text-xs text-zinc-400">{item.label}</span>
-                    <span className={`text-xs font-black ${item.color}`}>{v(item.value)}</span>
+                    <span className={`text-xs font-semibold ${item.color}`}>{v(item.value)}</span>
                   </div>
                 ))}
                 <div className="flex justify-between items-center pt-2 border-t border-white/10">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Neto total</span>
-                  <span className="text-sm font-black text-white">{v(kpis.neto)}</span>
+                  <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Neto total</span>
+                  <span className="text-sm font-semibold text-white">{v(kpis.neto)}</span>
                 </div>
               </div>
             }>
               <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 cursor-default">
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Patrimonio Neto</p>
-                <p className="text-xl font-black text-white mt-1.5">{v(kpis.neto)}</p>
-                <p className="text-[9px] text-zinc-600 font-bold mt-1.5">Bruto {v(kpis.bruto)}</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Patrimonio Neto</p>
+                <p className="text-xl font-semibold text-white mt-1.5">{v(kpis.neto)}</p>
+                <p className="text-2xs text-zinc-600 font-medium mt-1.5">Bruto {v(kpis.bruto)}</p>
               </div>
             </KpiTooltipWrapper>
 
             {/* 2. Deuda Total */}
             <KpiTooltipWrapper tooltip={kpis.deudaBreakdown.length > 0 ? (
               <div className="space-y-1">
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-2">Deuda por activo</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Deuda por activo</p>
                 {kpis.deudaBreakdown.map(item => (
                   <div key={item.nombre} className="flex justify-between items-center py-1 border-b border-white/[0.04] last:border-0 gap-3">
                     <span className="text-xs text-zinc-300 truncate">{item.nombre}</span>
                     <div className="text-right shrink-0">
-                      <span className="text-xs font-black text-rose-400">{v(item.deuda)}</span>
-                      {item.ltv != null && <span className="ml-2 text-[10px] text-zinc-600">LTV {item.ltv.toFixed(1)}%</span>}
+                      <span className="text-xs font-semibold text-rose-400">{v(item.deuda)}</span>
+                      {item.ltv != null && <span className="ml-2 text-2xs text-zinc-600">LTV {item.ltv.toFixed(1)}%</span>}
                     </div>
                   </div>
                 ))}
                 <div className="flex justify-between items-center pt-2 border-t border-white/10">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Total</span>
-                  <span className="text-sm font-black text-rose-400">{v(kpis.deuda)}</span>
+                  <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Total</span>
+                  <span className="text-sm font-semibold text-rose-400">{v(kpis.deuda)}</span>
                 </div>
               </div>
             ) : <p className="text-xs text-zinc-500">Sin deuda registrada</p>}>
               <div className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.03] p-4 cursor-default">
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Deuda Total</p>
-                <p className="text-xl font-black text-rose-400 mt-1.5">{kpis.deuda > 0 ? v(kpis.deuda) : '—'}</p>
-                <p className="text-[9px] text-zinc-600 font-bold mt-1.5">{kpis.apalancamiento != null && kpis.deuda > 0 ? `Apal. ${kpis.apalancamiento.toFixed(1)}%` : 'Sin deuda'}</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Deuda Total</p>
+                <p className="text-xl font-semibold text-rose-400 mt-1.5">{kpis.deuda > 0 ? v(kpis.deuda) : '—'}</p>
+                <p className="text-2xs text-zinc-600 font-medium mt-1.5">{kpis.apalancamiento != null && kpis.deuda > 0 ? `Apal. ${kpis.apalancamiento.toFixed(1)}%` : 'Sin deuda'}</p>
               </div>
             </KpiTooltipWrapper>
 
             {/* 3. Cash Flow */}
             <KpiTooltipWrapper tooltip={kpis.cfBreakdown.length > 0 ? (
               <div className="space-y-1">
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-2">Renta − Cuota por activo</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Renta − Cuota por activo</p>
                 {kpis.cfBreakdown.map(item => (
                   <div key={item.nombre} className="grid grid-cols-[1fr_auto] gap-2 items-center py-1 border-b border-white/[0.04] last:border-0">
                     <span className="text-xs text-zinc-300 truncate">{item.nombre}</span>
                     <div className="text-right shrink-0">
-                      <span className="text-[10px] text-zinc-600">{v(item.renta)} − {v(item.cuota)}</span>
-                      <span className={`ml-2 text-xs font-black ${item.cf >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>{v(item.cf)}</span>
+                      <span className="text-2xs text-zinc-600">{v(item.renta)} − {v(item.cuota)}</span>
+                      <span className={`ml-2 text-xs font-semibold ${item.cf >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>{v(item.cf)}</span>
                     </div>
                   </div>
                 ))}
                 <div className="flex justify-between items-center pt-2 border-t border-white/10">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Total</span>
-                  <span className={`text-sm font-black ${kpis.cashFlow >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>{v(kpis.cashFlow)}/mes</span>
+                  <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Total</span>
+                  <span className={`text-sm font-semibold ${kpis.cashFlow >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>{v(kpis.cashFlow)}/mes</span>
                 </div>
               </div>
             ) : <p className="text-xs text-zinc-500">Sin ingresos registrados</p>}>
               <div className={`rounded-2xl border p-4 cursor-default ${kpis.rentaTotal > 0 ? kpis.cashFlow >= 0 ? 'border-blue-500/15 bg-blue-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]' : 'border-white/5 bg-white/[0.01] opacity-50'}`}>
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Cash Flow</p>
-                <p className={`text-xl font-black mt-1.5 ${kpis.rentaTotal > 0 ? kpis.cashFlow >= 0 ? 'text-blue-400' : 'text-rose-400' : 'text-zinc-600'}`}>{kpis.rentaTotal > 0 ? `${v(kpis.cashFlow)}/mes` : '—'}</p>
-                <p className="text-[9px] text-zinc-600 font-bold mt-1.5">{kpis.rentaTotal > 0 ? `Renta ${v(kpis.rentaTotal)}` : 'Sin ingresos'}</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Cash Flow</p>
+                <p className={`text-xl font-semibold mt-1.5 ${kpis.rentaTotal > 0 ? kpis.cashFlow >= 0 ? 'text-blue-400' : 'text-rose-400' : 'text-zinc-600'}`}>{kpis.rentaTotal > 0 ? `${v(kpis.cashFlow)}/mes` : '—'}</p>
+                <p className="text-2xs text-zinc-600 font-medium mt-1.5">{kpis.rentaTotal > 0 ? `Renta ${v(kpis.rentaTotal)}` : 'Sin ingresos'}</p>
               </div>
             </KpiTooltipWrapper>
 
             {/* 4. Rentabilidad */}
             <KpiTooltipWrapper tooltip={kpis.rentaBreakdown.length > 0 ? (
               <div className="space-y-1">
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-2">Yield por activo</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Yield por activo</p>
                 {kpis.rentaBreakdown.map(item => (
                   <div key={item.nombre} className="flex justify-between items-center py-1 border-b border-white/[0.04] last:border-0 gap-3">
                     <span className="text-xs text-zinc-300 truncate">{item.nombre}</span>
                     <div className="text-right shrink-0">
-                      <span className="text-[10px] text-zinc-600">{v(item.renta)}/mes</span>
-                      {item.rb != null && <span className="ml-2 text-xs font-black text-emerald-400">{item.rb.toFixed(2)}%</span>}
+                      <span className="text-2xs text-zinc-600">{v(item.renta)}/mes</span>
+                      {item.rb != null && <span className="ml-2 text-xs font-semibold text-emerald-400">{item.rb.toFixed(2)}%</span>}
                     </div>
                   </div>
                 ))}
                 <div className="flex justify-between items-center pt-2 border-t border-white/10">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Media pond.</span>
-                  <span className="text-sm font-black text-emerald-400">{kpis.rentBruta != null ? `${kpis.rentBruta.toFixed(2)}%` : '—'}</span>
+                  <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Media pond.</span>
+                  <span className="text-sm font-semibold text-emerald-400">{kpis.rentBruta != null ? `${kpis.rentBruta.toFixed(2)}%` : '—'}</span>
                 </div>
               </div>
             ) : <p className="text-xs text-zinc-500">Sin activos con renta</p>}>
               <div className={`rounded-2xl border p-4 cursor-default ${kpis.rentBruta != null ? 'border-emerald-500/15 bg-emerald-500/[0.03]' : 'border-white/5 bg-white/[0.01] opacity-50'}`}>
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Rentabilidad</p>
-                <p className={`text-xl font-black mt-1.5 ${kpis.rentBruta != null ? 'text-emerald-400' : 'text-zinc-600'}`}>{kpis.rentBruta != null ? `${kpis.rentBruta.toFixed(2)}%` : '—'}</p>
-                <p className="text-[9px] text-zinc-600 font-bold mt-1.5">{kpis.rentBruta != null && kpis.rentNeta != null ? `bruta · ${kpis.rentNeta.toFixed(2)}% neta` : 'Sin renta'}</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Rentabilidad</p>
+                <p className={`text-xl font-semibold mt-1.5 ${kpis.rentBruta != null ? 'text-emerald-400' : 'text-zinc-600'}`}>{kpis.rentBruta != null ? `${kpis.rentBruta.toFixed(2)}%` : '—'}</p>
+                <p className="text-2xs text-zinc-600 font-medium mt-1.5">{kpis.rentBruta != null && kpis.rentNeta != null ? `bruta · ${kpis.rentNeta.toFixed(2)}% neta` : 'Sin renta'}</p>
               </div>
             </KpiTooltipWrapper>
 
             {/* 5. Plusvalía */}
             <KpiTooltipWrapper tooltip={kpis.pvBreakdown.length > 0 ? (
               <div className="space-y-1">
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-2">Plusvalía por activo</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Plusvalía por activo</p>
                 {kpis.pvBreakdown.map(item => (
                   <div key={item.nombre} className="flex justify-between items-center py-1 border-b border-white/[0.04] last:border-0 gap-3">
                     <span className="text-xs text-zinc-300 truncate">{item.nombre}</span>
                     <div className="text-right shrink-0">
-                      <span className={`text-xs font-black ${item.pv >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{item.pv >= 0 ? '+' : ''}{v(item.pv)}</span>
-                      {item.pvP != null && <span className="ml-2 text-[10px] text-zinc-600">{item.pvP.toFixed(1)}%</span>}
+                      <span className={`text-xs font-semibold ${item.pv >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{item.pv >= 0 ? '+' : ''}{v(item.pv)}</span>
+                      {item.pvP != null && <span className="ml-2 text-2xs text-zinc-600">{item.pvP.toFixed(1)}%</span>}
                     </div>
                   </div>
                 ))}
                 <div className="flex justify-between items-center pt-2 border-t border-white/10">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Total</span>
-                  <span className={`text-sm font-black ${(kpis.plusvalia ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{kpis.plusvalia != null ? `${kpis.plusvalia >= 0 ? '+' : ''}${v(kpis.plusvalia)}` : '—'}</span>
+                  <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Total</span>
+                  <span className={`text-sm font-semibold ${(kpis.plusvalia ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{kpis.plusvalia != null ? `${kpis.plusvalia >= 0 ? '+' : ''}${v(kpis.plusvalia)}` : '—'}</span>
                 </div>
               </div>
             ) : <p className="text-xs text-zinc-500">Sin precio de coste registrado</p>}>
               <div className={`rounded-2xl border p-4 cursor-default ${kpis.plusvalia != null ? kpis.plusvalia >= 0 ? 'border-emerald-500/15 bg-emerald-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]' : 'border-white/5 bg-white/[0.01] opacity-50'}`}>
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Plusvalía</p>
-                <p className={`text-xl font-black mt-1.5 ${kpis.plusvalia != null ? kpis.plusvalia >= 0 ? 'text-emerald-400' : 'text-rose-400' : 'text-zinc-600'}`}>{kpis.plusvalia != null ? `${kpis.plusvalia >= 0 ? '+' : ''}${v(kpis.plusvalia)}` : '—'}</p>
-                <p className="text-[9px] text-zinc-600 font-bold mt-1.5">{kpis.plusvalia != null && kpis.bruto > 0 ? `${((kpis.plusvalia / kpis.bruto) * 100).toFixed(1)}% s/ cartera` : 'Sin precio coste'}</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Plusvalía</p>
+                <p className={`text-xl font-semibold mt-1.5 ${kpis.plusvalia != null ? kpis.plusvalia >= 0 ? 'text-emerald-400' : 'text-rose-400' : 'text-zinc-600'}`}>{kpis.plusvalia != null ? `${kpis.plusvalia >= 0 ? '+' : ''}${v(kpis.plusvalia)}` : '—'}</p>
+                <p className="text-2xs text-zinc-600 font-medium mt-1.5">{kpis.plusvalia != null && kpis.bruto > 0 ? `${((kpis.plusvalia / kpis.bruto) * 100).toFixed(1)}% s/ cartera` : 'Sin precio coste'}</p>
               </div>
             </KpiTooltipWrapper>
 
@@ -394,15 +394,15 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       {cfg.icon}
-                      <p className="text-[9px] font-black uppercase tracking-widest">{cfg.label}</p>
+                      <p className="text-2xs font-semibold uppercase tracking-widest">{cfg.label}</p>
                     </div>
-                    <span className="text-[9px] font-black text-zinc-600">{ck.count}</span>
+                    <span className="text-2xs font-semibold text-zinc-600">{ck.count}</span>
                   </div>
-                  <p className={`text-lg font-black mt-2 ${empty ? 'text-zinc-600' : 'text-white'}`}>{v(ck.neto)}</p>
+                  <p className={`text-lg font-semibold mt-2 ${empty ? 'text-zinc-600' : 'text-white'}`}>{v(ck.neto)}</p>
                   {!empty && (
                     <div className="mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5">
-                      {ck.deuda > 0 && <span className="text-[9px] text-rose-400 font-bold">Deuda {v(ck.deuda)}</span>}
-                      {ck.renta > 0 && <span className="text-[9px] text-emerald-400 font-bold">Renta {v(ck.renta)}/mes</span>}
+                      {ck.deuda > 0 && <span className="text-2xs text-rose-400 font-medium">Deuda {v(ck.deuda)}</span>}
+                      {ck.renta > 0 && <span className="text-2xs text-emerald-400 font-medium">Renta {v(ck.renta)}/mes</span>}
                     </div>
                   )}
                 </button>
@@ -419,7 +419,7 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                 <div key={id} className="space-y-1">
                   <div className="flex items-center gap-2 px-1 mb-2">
                     <div className={`p-1 rounded-lg border ${cfg.color}`}>{cfg.icon}</div>
-                    <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{cfg.label}</span>
+                    <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">{cfg.label}</span>
                   </div>
                   {items.map(a => {
                     const neto = valorNeto(a);
@@ -438,18 +438,18 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                           className="w-full flex items-center justify-between px-4 py-3 hover:bg-white/[0.02] transition-all"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-sm font-bold text-white truncate">{a.nombre}</span>
+                            <span className="text-sm font-medium text-white truncate">{a.nombre}</span>
                             {a.subcategoria && (
-                              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600 shrink-0">{a.subcategoria.replace(/_/g, ' ')}</span>
+                              <span className="text-2xs font-semibold uppercase tracking-widest text-zinc-600 shrink-0">{a.subcategoria.replace(/_/g, ' ')}</span>
                             )}
                             {a.deuda_viva > 0 && !isOpen && (
-                              <span className="text-[9px] font-black text-rose-400/70 shrink-0">· Deuda {v(a.deuda_viva)}</span>
+                              <span className="text-2xs font-semibold text-rose-400/70 shrink-0">· Deuda {v(a.deuda_viva)}</span>
                             )}
                           </div>
                           <div className="flex items-center gap-3 shrink-0 ml-3">
                             <div className="text-right">
-                              <p className="text-sm font-black text-emerald-400">{v(neto)}</p>
-                              <p className="text-[9px] text-zinc-600">neto</p>
+                              <p className="text-sm font-semibold text-emerald-400">{v(neto)}</p>
+                              <p className="text-2xs text-zinc-600">neto</p>
                             </div>
                             {isOpen ? <ChevronUp size={13} className="text-zinc-600" /> : <ChevronDown size={13} className="text-zinc-600" />}
                           </div>
@@ -476,11 +476,11 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                             {/* CAPEX / Reformas */}
                             <div className="mt-3 pt-3 border-t border-white/[0.04]">
                               <div className="flex items-center justify-between mb-2">
-                                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-1.5">
+                                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest flex items-center gap-1.5">
                                   <Hammer size={10} />
                                   CAPEX / Reformas
                                   {(capexByActivo[a.id]?.length ?? 0) > 0 && (
-                                    <span className="normal-case tracking-normal font-bold text-amber-400/70">
+                                    <span className="normal-case tracking-normal font-medium text-amber-400/70">
                                       · {v(capexByActivo[a.id]!.reduce((s, c) => s + c.importe, 0))}
                                     </span>
                                   )}
@@ -488,14 +488,14 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                                 {capexForm?.activoId !== a.id && (
                                   <button
                                     onClick={() => setCapexForm({ activoId: a.id, descripcion: '', importe: '', fecha: new Date().toISOString().split('T')[0] ?? '' })}
-                                    className="flex items-center gap-1 text-[9px] font-black text-blue-400 hover:text-blue-300 uppercase tracking-widest transition-colors"
+                                    className="flex items-center gap-1 text-2xs font-semibold text-blue-400 hover:text-blue-300 uppercase tracking-widest transition-colors"
                                   >
                                     <Plus size={9} /> Añadir
                                   </button>
                                 )}
                               </div>
 
-                              {capexLoading.has(a.id) && <p className="text-[10px] text-zinc-600 py-1">Cargando...</p>}
+                              {capexLoading.has(a.id) && <p className="text-2xs text-zinc-600 py-1">Cargando...</p>}
 
                               {(capexByActivo[a.id]?.length ?? 0) > 0 && (
                                 <div className="space-y-1 mb-2">
@@ -503,10 +503,10 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                                     <div key={cx.id} className="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                                       <div className="flex items-center gap-2 min-w-0">
                                         <span className="text-xs text-zinc-300 truncate">{cx.descripcion}</span>
-                                        <span className="text-[9px] text-zinc-600 shrink-0">{new Date(cx.fecha + 'T00:00:00').toLocaleDateString('es-ES')}</span>
+                                        <span className="text-2xs text-zinc-600 shrink-0">{new Date(cx.fecha + 'T00:00:00').toLocaleDateString('es-ES')}</span>
                                       </div>
                                       <div className="flex items-center gap-2 shrink-0">
-                                        <span className="text-xs font-black text-amber-400">{v(cx.importe)}</span>
+                                        <span className="text-xs font-semibold text-amber-400">{v(cx.importe)}</span>
                                         <button
                                           onClick={() => void handleDeleteCapex(cx.id, a.id)}
                                           className="p-1 text-zinc-600 hover:text-rose-400 transition-colors rounded-md hover:bg-rose-500/10"
@@ -549,13 +549,13 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                                     <button
                                       onClick={() => void handleAddCapex(a.id)}
                                       disabled={!capexForm.descripcion.trim() || !capexForm.importe}
-                                      className="flex-1 py-2 rounded-lg bg-blue-600/30 border border-blue-500/30 text-blue-300 text-[10px] font-black uppercase tracking-widest hover:bg-blue-600/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                                      className="flex-1 py-2 rounded-lg bg-blue-600/30 border border-blue-500/30 text-blue-300 text-2xs font-semibold uppercase tracking-widest hover:bg-blue-600/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                                     >
                                       Guardar
                                     </button>
                                     <button
                                       onClick={() => setCapexForm(null)}
-                                      className="px-4 py-2 rounded-lg bg-zinc-900 border border-white/10 text-zinc-500 text-[10px] font-black hover:text-zinc-300 transition-all"
+                                      className="px-4 py-2 rounded-lg bg-zinc-900 border border-white/10 text-zinc-500 text-2xs font-semibold hover:text-zinc-300 transition-all"
                                     >
                                       Cancelar
                                     </button>
@@ -582,12 +582,12 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
             <Building2 size={18} />
           </div>
           <div>
-            <p className="text-sm font-black text-white">{holdingNombre}</p>
+            <p className="text-sm font-semibold text-white">{holdingNombre}</p>
             <p className="text-xs text-zinc-500">Holding personal de {firstName} — ver sus sociedades y proyectos</p>
           </div>
         </div>
         <button onClick={onViewHolding}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-all">
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-medium hover:bg-blue-600/30 transition-all">
           <ExternalLink size={13} /> Ver holding
         </button>
       </div>
@@ -605,16 +605,16 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
         const isFinanciero   = popupCat === 'fondo' || popupCat === 'cotizado';
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setPopupCat(null)}>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => setPopupCat(null)}>
             <div className="bg-zinc-950 border border-white/10 rounded-2xl w-full max-w-md" onClick={e => e.stopPropagation()}>
               {/* Header */}
               <div className={`flex items-center justify-between px-5 py-4 border-b border-white/5 rounded-t-2xl`}>
                 <div className="flex items-center gap-3">
                   <div className={`p-2 rounded-xl border ${cfg.color}`}>{cfg.icon}</div>
                   <div>
-                    <p className={`text-[9px] font-black uppercase tracking-widest ${cfg.color.split(' ')[0]}`}>{cfg.label}</p>
-                    <p className="text-2xl font-black text-white">{v(ck.neto)}</p>
-                    <p className="text-[9px] text-zinc-600 font-bold mt-0.5">{ck.count} activo{ck.count !== 1 ? 's' : ''} · valor neto</p>
+                    <p className={`text-2xs font-semibold uppercase tracking-widest ${cfg.color.split(' ')[0]}`}>{cfg.label}</p>
+                    <p className="text-2xl font-semibold text-white">{v(ck.neto)}</p>
+                    <p className="text-2xs text-zinc-600 font-medium mt-0.5">{ck.count} activo{ck.count !== 1 ? 's' : ''} · valor neto</p>
                   </div>
                 </div>
                 <button onClick={() => setPopupCat(null)} className="p-2 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-white/5 transition-all">
@@ -628,7 +628,7 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                   <>
                     {/* Bloque 1: Balance */}
                     <div>
-                      <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-2">Balance</p>
+                      <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-2">Balance</p>
                       <div className="grid grid-cols-3 gap-2">
                         <Stat label="Valor bruto" value={v(ck.bruto)} />
                         <Stat label="Deuda total" value={ck.deuda > 0 ? v(ck.deuda) : '—'} negative={ck.deuda > 0} />
@@ -638,21 +638,21 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                     {/* Bloque 2: Rendimiento */}
                     {ck.renta > 0 && (
                       <div>
-                        <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-2">Rendimiento</p>
+                        <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-2">Rendimiento</p>
                         <div className="grid grid-cols-3 gap-2">
                           <Stat label="Renta bruta/año" value={v(ck.renta * 12)} highlight />
                           <Stat label="Cash flow/mes" value={v(ck.cashFlow)} highlight={ck.cashFlow >= 0} negative={ck.cashFlow < 0} />
                           <Stat label="Rentabilidad" value={ck.rentBruta != null ? `${ck.rentBruta.toFixed(2)}%` : '—'} highlight={ck.rentBruta != null} />
                         </div>
                         {ck.rentNeta != null && (
-                          <p className="text-[9px] text-zinc-600 font-bold mt-1.5 px-0.5">Rentabilidad neta: {ck.rentNeta.toFixed(2)}% s/ capital expuesto</p>
+                          <p className="text-2xs text-zinc-600 font-medium mt-1.5 px-0.5">Rentabilidad neta: {ck.rentNeta.toFixed(2)}% s/ capital expuesto</p>
                         )}
                       </div>
                     )}
                     {/* Bloque 3: Plusvalía */}
                     {ck.pvTotal != null && (
                       <div>
-                        <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-2">Plusvalía latente</p>
+                        <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-2">Plusvalía latente</p>
                         <div className="grid grid-cols-2 gap-2">
                           <Stat label="Plusvalía total" value={`${ck.pvTotal >= 0 ? '+' : ''}${v(ck.pvTotal)}`} highlight={ck.pvTotal > 0} negative={ck.pvTotal < 0} />
                           {pvPctTotal != null && <Stat label="Plusvalía %" value={`${pvPctTotal.toFixed(1)}%`} highlight={pvPctTotal > 0} negative={pvPctTotal < 0} />}
@@ -666,7 +666,7 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                   <>
                     {/* Bloque 1: Cartera */}
                     <div>
-                      <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-2">Cartera</p>
+                      <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-2">Cartera</p>
                       <div className="grid grid-cols-3 gap-2">
                         <Stat label="Valor actual" value={v(ck.bruto)} highlight />
                         <Stat label="Coste invertido" value={ck.costeInvertido > 0 ? v(ck.costeInvertido) : '—'} />
@@ -676,7 +676,7 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                     {/* Bloque 2: Rentabilidad */}
                     {(pvPctTotal != null || ck.divTotal > 0) && (
                       <div>
-                        <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-2">Rentabilidad</p>
+                        <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-2">Rentabilidad</p>
                         <div className="grid grid-cols-3 gap-2">
                           {pvPctTotal != null && <Stat label="Rentab. total %" value={`${pvPctTotal.toFixed(1)}%`} highlight={pvPctTotal > 0} negative={pvPctTotal < 0} />}
                           {ck.divTotal > 0 && <Stat label="Dividendo/año" value={v(ck.divTotal)} highlight />}
@@ -690,13 +690,13 @@ export function PersonaView({ personaNombre, holdingNombre, isPrivateMode, onVie
                 {!isInmobiliario && !isFinanciero && (
                   /* Bienes de valor */
                   <div>
-                    <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-2">Valoración</p>
+                    <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-2">Valoración</p>
                     <div className="grid grid-cols-3 gap-2">
                       <Stat label="Valor actual" value={v(ck.bruto)} highlight />
                       {ck.costeInvertido > 0 && <Stat label="Coste" value={v(ck.costeInvertido)} />}
                       {ck.pvTotal != null && <Stat label="Plusvalía" value={`${ck.pvTotal >= 0 ? '+' : ''}${v(ck.pvTotal)}`} highlight={ck.pvTotal > 0} negative={ck.pvTotal < 0} />}
                     </div>
-                    {pvPctTotal != null && <p className="text-[9px] text-zinc-600 font-bold mt-2">{pvPctTotal.toFixed(1)}% de revalorización sobre coste</p>}
+                    {pvPctTotal != null && <p className="text-2xs text-zinc-600 font-medium mt-2">{pvPctTotal.toFixed(1)}% de revalorización sobre coste</p>}
                   </div>
                 )}
               </div>
@@ -742,28 +742,28 @@ export function ActivosSociedadSection({ sociedadIdRef, isPrivateMode, onNavigat
   return (
     <div className="space-y-4 pt-4 border-t border-white/5">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-black text-white uppercase tracking-wide flex items-center gap-2">
+        <h3 className="text-sm font-semibold text-white uppercase tracking-wide flex items-center gap-2">
           <Wallet size={16} className="text-emerald-400" />
           Activos Patrimoniales
         </h3>
         <button onClick={onNavigateToPatrimonio}
-          className="flex items-center gap-1.5 text-[10px] font-black text-emerald-500 hover:text-emerald-300 uppercase tracking-widest transition-colors">
+          className="flex items-center gap-1.5 text-2xs font-semibold text-emerald-500 hover:text-emerald-300 uppercase tracking-widest transition-colors">
           <ExternalLink size={11} /> Gestionar
         </button>
       </div>
 
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-xl border border-white/5 bg-white/[0.02] p-4 text-center">
-          <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Activos</p>
-          <p className="text-base font-black text-white mt-1">{v(totalActivos)}</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Activos</p>
+          <p className="text-base font-semibold text-white mt-1">{v(totalActivos)}</p>
         </div>
         <div className="rounded-xl border border-rose-500/10 bg-rose-500/[0.03] p-4 text-center">
-          <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Deuda</p>
-          <p className="text-base font-black text-rose-400 mt-1">{v(totalDeuda)}</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Deuda</p>
+          <p className="text-base font-semibold text-rose-400 mt-1">{v(totalDeuda)}</p>
         </div>
         <div className="rounded-xl border border-emerald-500/10 bg-emerald-500/[0.03] p-4 text-center">
-          <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Neto</p>
-          <p className="text-base font-black text-emerald-400 mt-1">{v(totalNeto)}</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Neto</p>
+          <p className="text-base font-semibold text-emerald-400 mt-1">{v(totalNeto)}</p>
         </div>
       </div>
 
@@ -771,10 +771,10 @@ export function ActivosSociedadSection({ sociedadIdRef, isPrivateMode, onNavigat
         {activos.map(a => (
           <div key={a.id} className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04]">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-zinc-200">{a.nombre}</span>
-              {a.subcategoria && <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">{a.subcategoria}</span>}
+              <span className="text-xs font-medium text-zinc-200">{a.nombre}</span>
+              {a.subcategoria && <span className="text-2xs font-semibold uppercase tracking-widest text-zinc-600">{a.subcategoria}</span>}
             </div>
-            <span className="text-xs font-black text-zinc-300">{v(valorNeto(a))}</span>
+            <span className="text-xs font-semibold text-zinc-300">{v(valorNeto(a))}</span>
           </div>
         ))}
       </div>

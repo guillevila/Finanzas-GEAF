@@ -88,8 +88,8 @@ export function NuevoPresupuesto({ onCreated, onNavigate }: Props) {
                     : 'bg-zinc-900/40 border-white/[0.06] text-zinc-400 hover:border-white/[0.12] hover:text-zinc-300'
                 }`}
               >
-                <p className="text-sm font-bold">{t.label}</p>
-                <p className="text-[11px] mt-0.5 leading-relaxed opacity-70">{t.desc}</p>
+                <p className="text-sm font-medium">{t.label}</p>
+                <p className="text-xs mt-0.5 leading-relaxed opacity-70">{t.desc}</p>
               </button>
             ))}
           </div>
@@ -119,7 +119,7 @@ export function NuevoPresupuesto({ onCreated, onNavigate }: Props) {
             value={proyectoNombre}
             onChange={e => setProyectoNombre(e.target.value)}
           />
-          <p className="text-[11px] text-zinc-600 mt-1">
+          <p className="text-xs text-zinc-600 mt-1">
             Este campo es libre — escribe el nombre del proyecto o activo que conoces.
           </p>
         </div>
@@ -137,7 +137,7 @@ export function NuevoPresupuesto({ onCreated, onNavigate }: Props) {
               <option key={s.id_ref} value={s.id_ref}>{s.nombre}</option>
             ))}
           </select>
-          <p className="text-[11px] text-zinc-600 mt-1">
+          <p className="text-xs text-zinc-600 mt-1">
             Necesario para el cálculo de cashflow por sociedad.
           </p>
         </div>
@@ -166,7 +166,7 @@ export function NuevoPresupuesto({ onCreated, onNavigate }: Props) {
         </div>
 
         {error && (
-          <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-2">
+          <p className="text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-4 py-2">
             {error}
           </p>
         )}
@@ -176,7 +176,7 @@ export function NuevoPresupuesto({ onCreated, onNavigate }: Props) {
           <button
             type="submit"
             disabled={saving || !nombre.trim()}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 font-bold hover:bg-emerald-600/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 font-medium hover:bg-emerald-600/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Save size={15} />
             {saving ? 'Creando...' : 'Crear presupuesto'}

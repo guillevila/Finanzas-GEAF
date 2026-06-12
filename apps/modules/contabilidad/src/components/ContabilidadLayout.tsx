@@ -35,14 +35,14 @@ export function ContabilidadLayout({
       />
       <main className="flex-1 ml-64 h-full overflow-y-auto relative bg-zinc-900">
         <header className="sticky top-0 z-40 bg-zinc-900/80 backdrop-blur-xl border-b border-white/[0.08] px-10 py-6">
-          <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
+          <div className="flex items-center gap-2 text-2xs text-zinc-500 font-medium uppercase tracking-widest mb-1.5">
             <span>ALSARI CAPITAL</span>
             <ChevronRight size={10} className="text-zinc-700" />
             <span className="text-zinc-400">Contabilidad</span>
             <ChevronRight size={10} className="text-zinc-700" />
             <span className="text-blue-400">{VIEW_NAMES[selectedView]}</span>
           </div>
-          <h1 className="text-4xl font-black tracking-tighter text-white">
+          <h1 className="text-4xl font-light tracking-tighter text-white">
             {VIEW_NAMES[selectedView]}
           </h1>
         </header>

@@ -43,7 +43,7 @@ function ResolverModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="w-full max-w-md bg-zinc-950 border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/5">
-          <h2 className="text-sm font-black text-white uppercase tracking-widest">Resolver diferencia</h2>
+          <h2 className="text-sm font-semibold text-white uppercase tracking-widest">Resolver diferencia</h2>
           <button onClick={onClose}><X size={18} className="text-zinc-600 hover:text-zinc-300" /></button>
         </div>
         <div className="p-6 space-y-4">
@@ -61,7 +61,7 @@ function ResolverModal({
             {item.diferencias && Object.keys(item.diferencias).length > 0 && (
               <div>
                 <span className="text-zinc-500 block mb-1">Diferencias</span>
-                <pre className="text-[10px] text-zinc-400 bg-zinc-950 rounded p-2 overflow-x-auto">
+                <pre className="text-2xs text-zinc-400 bg-zinc-950 rounded p-2 overflow-x-auto">
                   {JSON.stringify(item.diferencias, null, 2)}
                 </pre>
               </div>
@@ -79,8 +79,8 @@ function ResolverModal({
           </div>
         </div>
         <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-white/5">
-          <button onClick={onClose} className="px-4 py-2 text-xs font-bold text-zinc-500 hover:text-zinc-300 transition-colors">Cancelar</button>
-          <button onClick={() => { void handleSave(); }} disabled={saving || !notas.trim()} className="px-5 py-2 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-40">
+          <button onClick={onClose} className="px-4 py-2 text-xs font-medium text-zinc-500 hover:text-zinc-300 transition-colors">Cancelar</button>
+          <button onClick={() => { void handleSave(); }} disabled={saving || !notas.trim()} className="px-5 py-2 text-xs font-semibold uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-40">
             {saving ? <Loader2 size={14} className="animate-spin" /> : 'Marcar resuelto'}
           </button>
         </div>
@@ -152,7 +152,7 @@ export function Reconciliacion({ sociedades }: Props) {
         <button
           onClick={() => { void load(); }}
           disabled={loading}
-          className="flex items-center gap-2 px-5 py-2.5 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 px-5 py-2.5 text-xs font-semibold uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50"
         >
           {loading ? <Loader2 size={14} className="animate-spin" /> : <GitMerge size={14} />}
           Cargar
@@ -163,7 +163,7 @@ export function Reconciliacion({ sociedades }: Props) {
         <div className="py-20 text-center flex flex-col items-center gap-3 text-zinc-600">
           <GitMerge size={40} className="opacity-30" />
           <p className="text-sm">Selecciona sociedad y período para ver la reconciliación.</p>
-          <p className="text-[11px] text-zinc-700">Los datos provienen de los asientos importados desde la gestoría.</p>
+          <p className="text-xs text-zinc-700">Los datos provienen de los asientos importados desde la gestoría.</p>
         </div>
       )}
 
@@ -177,8 +177,8 @@ export function Reconciliacion({ sociedades }: Props) {
               { label: 'Resueltos',   v: resueltos,   c: 'text-zinc-400' },
             ].map(s => (
               <div key={s.label} className="rounded-xl border border-white/5 bg-zinc-900/40 px-4 py-3">
-                <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">{s.label}</p>
-                <p className={`text-2xl font-black ${s.c}`}>{s.v}</p>
+                <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest">{s.label}</p>
+                <p className={`text-2xl font-semibold ${s.c}`}>{s.v}</p>
               </div>
             ))}
           </div>
@@ -194,7 +194,7 @@ export function Reconciliacion({ sociedades }: Props) {
                 <thead>
                   <tr className="border-b border-white/5 bg-zinc-900/60">
                     {['Tipo', 'Borrador', 'Oficial', 'Similitud', 'Estado', ''].map(h => (
-                      <th key={h} className="text-left text-[10px] font-black text-zinc-500 uppercase tracking-widest px-4 py-3">{h}</th>
+                      <th key={h} className="text-left text-2xs font-semibold text-zinc-500 uppercase tracking-widest px-4 py-3">{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -205,7 +205,7 @@ export function Reconciliacion({ sociedades }: Props) {
                     return (
                       <tr key={item.id} className={`hover:bg-white/[0.02] transition-colors ${item.resuelto ? 'opacity-50' : ''}`}>
                         <td className="px-4 py-3">
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${tipo.color}`}>
+                          <span className={`inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full ${tipo.color}`}>
                             <TipoIcon size={9} />{tipo.label}
                           </span>
                         </td>
@@ -220,26 +220,26 @@ export function Reconciliacion({ sociedades }: Props) {
                             <div className="flex items-center gap-2">
                               <div className="w-16 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                                 <div
-                                  className={`h-full rounded-full ${item.score_similitud >= 0.9 ? 'bg-emerald-500' : item.score_similitud >= 0.6 ? 'bg-amber-500' : 'bg-red-500'}`}
+                                  className={`h-full rounded-full ${item.score_similitud >= 0.9 ? 'bg-emerald-500' : item.score_similitud >= 0.6 ? 'bg-amber-500' : 'bg-rose-500'}`}
                                   style={{ width: `${item.score_similitud * 100}%` }}
                                 />
                               </div>
-                              <span className="text-zinc-500 font-mono text-[10px]">{(item.score_similitud * 100).toFixed(0)}%</span>
+                              <span className="text-zinc-500 font-mono text-2xs">{(item.score_similitud * 100).toFixed(0)}%</span>
                             </div>
                           ) : '—'}
                         </td>
                         <td className="px-4 py-3">
                           {item.resuelto ? (
-                            <span className="text-[10px] font-bold text-emerald-400">Resuelto</span>
+                            <span className="text-2xs font-medium text-emerald-400">Resuelto</span>
                           ) : (
-                            <span className="text-[10px] text-zinc-600">Pendiente</span>
+                            <span className="text-2xs text-zinc-600">Pendiente</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
                           {!item.resuelto && item.tipo !== 'coincide' && (
                             <button
                               onClick={() => setResolving(item)}
-                              className="text-[10px] font-bold text-blue-400 hover:text-blue-300 transition-colors"
+                              className="text-2xs font-medium text-blue-400 hover:text-blue-300 transition-colors"
                             >
                               Resolver
                             </button>

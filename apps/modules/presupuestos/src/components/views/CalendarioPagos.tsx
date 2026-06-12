@@ -91,7 +91,7 @@ export function CalendarioPagos({ isPrivateMode }: Props) {
             <button
               key={h}
               onClick={() => setHorizonte(h)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 horizonte === h
                   ? 'bg-blue-600/20 border border-blue-500/30 text-blue-300'
                   : 'text-zinc-500 hover:text-zinc-300'
@@ -108,7 +108,7 @@ export function CalendarioPagos({ isPrivateMode }: Props) {
             <button
               key={t}
               onClick={() => setTipoFiltro(t)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all capitalize ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all capitalize ${
                 tipoFiltro === t
                   ? 'bg-zinc-800 border border-white/10 text-white'
                   : 'text-zinc-500 hover:text-zinc-300'
@@ -125,7 +125,7 @@ export function CalendarioPagos({ isPrivateMode }: Props) {
             <button
               key={e}
               onClick={() => setEstadoFiltro(e)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 estadoFiltro === e
                   ? 'bg-zinc-800 border border-white/10 text-white'
                   : 'text-zinc-500 hover:text-zinc-300'
@@ -146,24 +146,24 @@ export function CalendarioPagos({ isPrivateMode }: Props) {
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
-            <TrendingDown size={14} className="text-red-400" />
-            <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Gastos previstos</span>
+            <TrendingDown size={14} className="text-rose-400" />
+            <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Gastos previstos</span>
           </div>
-          <p className="text-xl font-black text-white">{fmt(totalGastos, isPrivateMode)}</p>
+          <p className="text-xl font-semibold text-white">{fmt(totalGastos, isPrivateMode)}</p>
         </div>
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp size={14} className="text-emerald-400" />
-            <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Ingresos previstos</span>
+            <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Ingresos previstos</span>
           </div>
-          <p className="text-xl font-black text-white">{fmt(totalIngresos, isPrivateMode)}</p>
+          <p className="text-xl font-semibold text-white">{fmt(totalIngresos, isPrivateMode)}</p>
         </div>
-        <div className={`border rounded-xl p-4 ${saldoPrevisto >= 0 ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-red-500/5 border-red-500/20'}`}>
+        <div className={`border rounded-xl p-4 ${saldoPrevisto >= 0 ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-rose-500/5 border-rose-500/20'}`}>
           <div className="flex items-center gap-2 mb-2">
-            <CalendarClock size={14} className={saldoPrevisto >= 0 ? 'text-emerald-400' : 'text-red-400'} />
-            <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Saldo previsto</span>
+            <CalendarClock size={14} className={saldoPrevisto >= 0 ? 'text-emerald-400' : 'text-rose-400'} />
+            <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Saldo previsto</span>
           </div>
-          <p className={`text-xl font-black ${saldoPrevisto >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>
+          <p className={`text-xl font-semibold ${saldoPrevisto >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
             {saldoPrevisto >= 0 ? '+' : ''}{fmt(saldoPrevisto, isPrivateMode)}
           </p>
         </div>
@@ -186,7 +186,7 @@ export function CalendarioPagos({ isPrivateMode }: Props) {
             return (
               <div key={grupo.mes}>
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-black text-zinc-300 capitalize">{grupo.label}</h3>
+                  <h3 className="text-sm font-semibold text-zinc-300 capitalize">{grupo.label}</h3>
                   <span className="text-xs text-zinc-500">{fmt(totalMes, isPrivateMode)} en gastos</span>
                 </div>
                 <div className="space-y-2">
@@ -199,7 +199,7 @@ export function CalendarioPagos({ isPrivateMode }: Props) {
                       <div
                         key={pago.id}
                         className={`flex items-center gap-4 px-4 py-3 rounded-xl border transition-all ${
-                          vencido ? 'border-red-500/30 bg-red-500/5' :
+                          vencido ? 'border-rose-500/30 bg-rose-500/5' :
                           urgent  ? 'border-amber-500/20 bg-amber-500/5' :
                           pago.estado === 'pagado' ? 'border-white/[0.04] bg-zinc-900/20 opacity-60' :
                           'border-white/[0.06] bg-zinc-900/40'
@@ -220,15 +220,15 @@ export function CalendarioPagos({ isPrivateMode }: Props) {
                           </p>
                           <div className="flex items-center gap-2 text-xs text-zinc-500 mt-0.5">
                             <span>{fmtDate(pago.fecha_prevista)}</span>
-                            {vencido && <span className="text-red-400 font-bold">Vencido</span>}
-                            {urgent  && <span className="text-amber-400 font-bold">Esta semana</span>}
+                            {vencido && <span className="text-rose-400 font-medium">Vencido</span>}
+                            {urgent  && <span className="text-amber-400 font-medium">Esta semana</span>}
                           </div>
                         </div>
 
                         {/* Importe */}
-                        <span className={`text-sm font-black shrink-0 ${
+                        <span className={`text-sm font-semibold shrink-0 ${
                           pago.tipo_flujo === 'ingreso' ? 'text-emerald-300' :
-                          vencido ? 'text-red-300' : 'text-white'
+                          vencido ? 'text-rose-300' : 'text-white'
                         }`}>
                           {pago.tipo_flujo === 'ingreso' ? '+' : '-'}{fmt(pago.importe, isPrivateMode)}
                         </span>
@@ -238,7 +238,7 @@ export function CalendarioPagos({ isPrivateMode }: Props) {
                           <button
                             onClick={() => void markPago(pago.id, 'pagado')}
                             disabled={updatingId === pago.id}
-                            className="shrink-0 text-[10px] font-black text-zinc-600 hover:text-emerald-400 uppercase tracking-widest transition-colors"
+                            className="shrink-0 text-2xs font-semibold text-zinc-600 hover:text-emerald-400 uppercase tracking-widest transition-colors"
                           >
                             {updatingId === pago.id ? '...' : 'Marcar pagado'}
                           </button>
@@ -247,7 +247,7 @@ export function CalendarioPagos({ isPrivateMode }: Props) {
                           <button
                             onClick={() => void markPago(pago.id, 'pendiente')}
                             disabled={updatingId === pago.id}
-                            className="shrink-0 text-[10px] font-black text-zinc-600 hover:text-amber-400 uppercase tracking-widest transition-colors"
+                            className="shrink-0 text-2xs font-semibold text-zinc-600 hover:text-amber-400 uppercase tracking-widest transition-colors"
                           >
                             Deshacer
                           </button>

@@ -13,7 +13,7 @@ const ESTADO_META: Record<EstadoFacturaEmitida, { label: string; color: string; 
   emitida:  { label: 'Emitida',   color: 'text-blue-300    bg-blue-500/15    border-blue-500/20',   icon: Send },
   cobrada:  { label: 'Cobrada',   color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/20', icon: CheckCircle },
   vencida:  { label: 'Vencida',   color: 'text-amber-300   bg-amber-500/15   border-amber-500/20',  icon: Clock },
-  anulada:  { label: 'Anulada',   color: 'text-red-400     bg-red-500/15     border-red-500/20',    icon: XCircle },
+  anulada:  { label: 'Anulada',   color: 'text-rose-400     bg-rose-500/15     border-rose-500/20',    icon: XCircle },
 };
 
 const FILTROS: Array<{ key: EstadoFacturaEmitida | 'todas'; label: string }> = [
@@ -104,7 +104,7 @@ export function FacturasEmitidas({ isPrivateMode, sociedades }: Props) {
       <div className="flex items-center gap-3 flex-wrap">
         <button
           onClick={() => openEditor(null)}
-          className="flex items-center gap-2 px-4 py-2 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors"
+          className="flex items-center gap-2 px-4 py-2 text-xs font-semibold uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors"
         >
           <Plus size={13} />Nueva factura
         </button>
@@ -125,12 +125,12 @@ export function FacturasEmitidas({ isPrivateMode, sociedades }: Props) {
             <button
               key={key}
               onClick={() => setFiltro(key)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap transition-all
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-all
                 ${filtro === key ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'}`}
             >
               {label}
               {count !== undefined && count > 0 && (
-                <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300">{count}</span>
+                <span className="text-2xs font-semibold px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300">{count}</span>
               )}
             </button>
           );
@@ -157,7 +157,7 @@ export function FacturasEmitidas({ isPrivateMode, sociedades }: Props) {
             <thead>
               <tr className="border-b border-white/5 bg-zinc-900/60">
                 {['Número', 'Cliente', 'Fecha', 'Total', 'Estado'].map(h => (
-                  <th key={h} className={`text-[10px] font-black text-zinc-500 uppercase tracking-widest px-4 py-3 text-left
+                  <th key={h} className={`text-2xs font-semibold text-zinc-500 uppercase tracking-widest px-4 py-3 text-left
                     ${h === 'Total' ? 'text-right' : ''}`}>
                     {h}
                   </th>
@@ -175,28 +175,28 @@ export function FacturasEmitidas({ isPrivateMode, sociedades }: Props) {
                     className="cursor-pointer hover:bg-white/[0.02] transition-colors"
                   >
                     <td className="px-4 py-3">
-                      <p className="text-xs font-bold text-zinc-200 font-mono">{f.numero_factura}</p>
-                      <p className="text-[10px] text-zinc-600">Serie {f.serie}</p>
+                      <p className="text-xs font-medium text-zinc-200 font-mono">{f.numero_factura}</p>
+                      <p className="text-2xs text-zinc-600">Serie {f.serie}</p>
                     </td>
                     <td className="px-4 py-3 max-w-[180px]">
-                      <p className="text-xs font-bold text-zinc-200 truncate">{f.cliente_nombre}</p>
+                      <p className="text-xs font-medium text-zinc-200 truncate">{f.cliente_nombre}</p>
                       {f.cliente_nif && (
-                        <p className="text-[10px] text-zinc-500 font-mono">{isPrivateMode ? '****' : f.cliente_nif}</p>
+                        <p className="text-2xs text-zinc-500 font-mono">{isPrivateMode ? '****' : f.cliente_nif}</p>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-xs text-zinc-400 font-mono">{f.fecha_factura}</p>
                       {f.fecha_vencimiento && (
-                        <p className="text-[10px] text-zinc-600">Vence {f.fecha_vencimiento}</p>
+                        <p className="text-2xs text-zinc-600">Vence {f.fecha_vencimiento}</p>
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <span className={`text-xs font-bold font-mono ${isPrivateMode ? 'text-zinc-500' : 'text-white'}`}>
+                      <span className={`text-xs font-medium font-mono ${isPrivateMode ? 'text-zinc-500' : 'text-white'}`}>
                         {fmt(f.total_a_cobrar)}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.color}`}>
+                      <span className={`inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full border ${meta.color}`}>
                         <Icon size={9} />{meta.label}
                       </span>
                     </td>
@@ -208,7 +208,7 @@ export function FacturasEmitidas({ isPrivateMode, sociedades }: Props) {
         </div>
       )}
 
-      <p className="text-[11px] text-zinc-600 text-right">{visible.length} facturas</p>
+      <p className="text-xs text-zinc-600 text-right">{visible.length} facturas</p>
     </div>
   );
 }

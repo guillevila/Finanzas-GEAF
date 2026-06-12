@@ -73,7 +73,7 @@ export function MaestroView({ onRefresh, onNavigateToPatrimonio }: Props) {
         <div>
           <div className="flex items-center gap-3 mb-1">
             <Database size={20} className="text-blue-400" />
-            <h1 className="text-xl font-black text-white uppercase tracking-wider">Datos Maestros</h1>
+            <h1 className="text-xl font-semibold text-white uppercase tracking-wider">Datos Maestros</h1>
           </div>
           <p className="text-xs text-zinc-500">Gestión directa del holding en Supabase — fuente única de verdad</p>
         </div>
@@ -85,14 +85,14 @@ export function MaestroView({ onRefresh, onNavigateToPatrimonio }: Props) {
       {/* Tabs */}
       <div className="flex gap-1 p-1 bg-zinc-900 rounded-xl border border-white/5 w-fit">
         {([['sociedades', Building2, 'Sociedades'], ['proyectos', FolderOpen, 'Proyectos'], ['contabilidad', BookOpen, 'Contabilidad'], ['estructura', GitBranch, 'Estructura']] as const).map(([id, Icon, label]) => (
-          <button key={id} onClick={() => setTab(id)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${tab === id ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' : 'text-zinc-500 hover:text-zinc-300'}`}>
+          <button key={id} onClick={() => setTab(id)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all ${tab === id ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' : 'text-zinc-500 hover:text-zinc-300'}`}>
             <Icon size={14} />{label}
           </button>
         ))}
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 px-4 py-3 bg-red-950/40 border border-red-500/20 rounded-xl text-xs text-red-400">
+        <div className="flex items-center gap-2 px-4 py-3 bg-rose-950/40 border border-rose-500/20 rounded-xl text-xs text-rose-400">
           <AlertTriangle size={13} />{error}
         </div>
       )}
@@ -162,14 +162,14 @@ function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: Socied
     <div className="space-y-3">
       <div className="flex justify-between items-center">
         <span className="text-xs text-zinc-500">{sociedades.length} entidades</span>
-        <button onClick={() => { setAddingNew(true); setEditingId(null); }} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-300 hover:bg-blue-500/20 transition-all text-xs font-bold">
+        <button onClick={() => { setAddingNew(true); setEditingId(null); }} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-300 hover:bg-blue-500/20 transition-all text-xs font-medium">
           <Plus size={13} />Nueva Sociedad
         </button>
       </div>
 
       <div className="rounded-xl border border-white/5 overflow-hidden">
         {/* Header */}
-        <div className="grid grid-cols-[110px_1fr_110px_64px_64px_90px_80px_60px_16px] gap-2 px-4 py-2.5 bg-zinc-900/80 text-[9px] font-bold text-zinc-500 uppercase tracking-widest border-b border-white/5">
+        <div className="grid grid-cols-[110px_1fr_110px_64px_64px_90px_80px_60px_16px] gap-2 px-4 py-2.5 bg-zinc-900/80 text-2xs font-medium text-zinc-500 uppercase tracking-widest border-b border-white/5">
           <span>ID-Ref</span><span>Nombre</span><span>Matriz</span><span>% Pav.</span><span>% Arm.</span><span>% en Matriz</span><span>Estado</span><span></span><span></span>
         </div>
 
@@ -195,7 +195,7 @@ function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: Socied
           <div key={s.id_ref} className={`border-b border-white/[0.03] last:border-0 ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}>
             {editingId === s.id_ref ? (
               <div className="grid grid-cols-[110px_1fr_110px_64px_64px_90px_80px_60px_16px] gap-2 px-4 py-3 items-center bg-blue-500/5 border-l-2 border-blue-500/50">
-                <span className="text-[10px] font-mono text-zinc-400">{s.id_ref}</span>
+                <span className="text-2xs font-mono text-zinc-400">{s.id_ref}</span>
                 <SocInput value={editForm.nombre ?? ''} onChange={v => setEditForm(f => ({ ...f, nombre: v }))} />
                 <SocInput value={editForm.parent_sociedad_id ?? ''} onChange={v => setEditForm(f => ({ ...f, parent_sociedad_id: v || null }))} placeholder="S-RIALSA" />
                 <SocInput value={String(editForm.pct_pavier ?? '')} onChange={v => setEditForm(f => ({ ...f, pct_pavier: v ? parseFloat(v) : null }))} type="number" />
@@ -210,12 +210,12 @@ function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: Socied
               </div>
             ) : (
               <div onClick={() => onDetail(s.id_ref)} className="grid grid-cols-[110px_1fr_110px_64px_64px_90px_80px_60px_16px] gap-2 px-4 py-3 items-center group hover:bg-white/[0.03] cursor-pointer transition-colors">
-                <span className="text-[10px] font-mono text-zinc-500">{s.id_ref}</span>
+                <span className="text-2xs font-mono text-zinc-500">{s.id_ref}</span>
                 <span className="text-sm font-semibold text-zinc-200 truncate">{s.nombre}</span>
-                <span className="text-[10px] font-mono text-zinc-600 truncate" title={s.parent_sociedad_id ?? ''}>{s.parent_sociedad_id ?? <span className="text-zinc-700">—</span>}</span>
-                <span className={`text-xs font-bold ${s.pct_pavier ? 'text-blue-400' : 'text-zinc-700'}`}>{s.pct_pavier != null ? `${(s.pct_pavier * 100).toFixed(0)}%` : '—'}</span>
-                <span className={`text-xs font-bold ${s.pct_armia  ? 'text-amber-400' : 'text-zinc-700'}`}>{s.pct_armia  != null ? `${(s.pct_armia  * 100).toFixed(0)}%` : '—'}</span>
-                <span className={`text-xs font-bold ${s.pct_en_sociedad_padre ? 'text-violet-400' : 'text-zinc-700'}`}>{s.pct_en_sociedad_padre != null ? `${(s.pct_en_sociedad_padre * 100).toFixed(0)}%` : '—'}</span>
+                <span className="text-2xs font-mono text-zinc-600 truncate" title={s.parent_sociedad_id ?? ''}>{s.parent_sociedad_id ?? <span className="text-zinc-700">—</span>}</span>
+                <span className={`text-xs font-medium ${s.pct_pavier ? 'text-blue-400' : 'text-zinc-700'}`}>{s.pct_pavier != null ? `${(s.pct_pavier * 100).toFixed(0)}%` : '—'}</span>
+                <span className={`text-xs font-medium ${s.pct_armia  ? 'text-amber-400' : 'text-zinc-700'}`}>{s.pct_armia  != null ? `${(s.pct_armia  * 100).toFixed(0)}%` : '—'}</span>
+                <span className={`text-xs font-medium ${s.pct_en_sociedad_padre ? 'text-violet-400' : 'text-zinc-700'}`}>{s.pct_en_sociedad_padre != null ? `${(s.pct_en_sociedad_padre * 100).toFixed(0)}%` : '—'}</span>
                 <EstadoBadge estado={s.estado} />
                 {confirmDelete === s.id_ref ? (
                   <div className="flex gap-1" onClick={e => e.stopPropagation()}>
@@ -289,13 +289,13 @@ function ProyectosTab({ proyectos, sociedades, onRefresh, onDetail }: { proyecto
     <div className="space-y-3">
       <div className="flex justify-between items-center">
         <span className="text-xs text-zinc-500">{proyectos.length} proyectos</span>
-        <button onClick={() => { setAddingNew(true); setEditingId(null); }} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-300 hover:bg-blue-500/20 transition-all text-xs font-bold">
+        <button onClick={() => { setAddingNew(true); setEditingId(null); }} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-300 hover:bg-blue-500/20 transition-all text-xs font-medium">
           <Plus size={13} />Nuevo Proyecto
         </button>
       </div>
 
       <div className="rounded-xl border border-white/5 overflow-hidden">
-        <div className="grid grid-cols-[100px_1fr_1fr_80px_60px_20px] gap-3 px-4 py-2.5 bg-zinc-900/80 text-[10px] font-bold text-zinc-500 uppercase tracking-widest border-b border-white/5">
+        <div className="grid grid-cols-[100px_1fr_1fr_80px_60px_20px] gap-3 px-4 py-2.5 bg-zinc-900/80 text-2xs font-medium text-zinc-500 uppercase tracking-widest border-b border-white/5">
           <span>ID-Ref</span><span>Nombre</span><span>Sociedad Tenedora</span><span>Estado</span><span></span><span></span>
         </div>
 
@@ -394,20 +394,20 @@ function EstructuraTab({ sociedades, onDetail }: { sociedades: SociedadRow[]; on
           style={{ paddingLeft: `${16 + indent * 24}px` }}
         >
           {indent > 0 && <span className="text-zinc-700 text-xs shrink-0">└─</span>}
-          <span className="font-mono text-[10px] text-zinc-600 shrink-0 w-20">{s.id_ref}</span>
+          <span className="font-mono text-2xs text-zinc-600 shrink-0 w-20">{s.id_ref}</span>
           <span className="text-sm font-semibold text-zinc-200 flex-1">{s.nombre}</span>
           {isDirecta && (
             <div className="flex items-center gap-2 shrink-0">
-              {(s.pct_pavier ?? 0) > 0 && <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">P: {pctLabel(s.pct_pavier)}</span>}
-              {(s.pct_armia  ?? 0) > 0 && <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">A: {pctLabel(s.pct_armia)}</span>}
-              <span className="text-[10px] font-bold text-emerald-400">{pctLabel(pTot)} grupo</span>
+              {(s.pct_pavier ?? 0) > 0 && <span className="text-2xs font-medium text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">P: {pctLabel(s.pct_pavier)}</span>}
+              {(s.pct_armia  ?? 0) > 0 && <span className="text-2xs font-medium text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">A: {pctLabel(s.pct_armia)}</span>}
+              <span className="text-2xs font-medium text-emerald-400">{pctLabel(pTot)} grupo</span>
             </div>
           )}
           {!isDirecta && pct > 0 && (
-            <span className="text-[10px] font-bold text-violet-400 shrink-0">{pctLabel(pct)} de {s.parent_sociedad_id}</span>
+            <span className="text-2xs font-medium text-violet-400 shrink-0">{pctLabel(pct)} de {s.parent_sociedad_id}</span>
           )}
           {unconfigured && (
-            <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded shrink-0">⚠ sin % configurado</span>
+            <span className="text-2xs font-medium text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded shrink-0">⚠ sin % configurado</span>
           )}
           <ChevronRight size={13} className="text-zinc-700 shrink-0" />
         </div>
@@ -428,9 +428,9 @@ function EstructuraTab({ sociedades, onDetail }: { sociedades: SociedadRow[]; on
           className="flex items-center gap-3 px-4 py-3 bg-zinc-900/50 cursor-pointer hover:bg-white/[0.04] transition-colors"
         >
           <Building2 size={15} className="text-blue-400 shrink-0" />
-          <span className="font-mono text-[10px] text-zinc-600 w-20 shrink-0">{s.id_ref}</span>
-          <span className="text-sm font-black text-white flex-1">{s.nombre}</span>
-          <span className="text-[10px] font-bold text-blue-300 bg-blue-500/10 px-2 py-0.5 rounded">Holding 100%</span>
+          <span className="font-mono text-2xs text-zinc-600 w-20 shrink-0">{s.id_ref}</span>
+          <span className="text-sm font-semibold text-white flex-1">{s.nombre}</span>
+          <span className="text-2xs font-medium text-blue-300 bg-blue-500/10 px-2 py-0.5 rounded">Holding 100%</span>
         </div>
         {direct.map(d => <NodeRow key={d.id_ref} s={d} indent={1} />)}
       </div>
@@ -441,13 +441,13 @@ function EstructuraTab({ sociedades, onDetail }: { sociedades: SociedadRow[]; on
     <div className="space-y-4">
       <div className="flex items-center gap-2 px-1">
         <GitBranch size={14} className="text-blue-400" />
-        <p className="text-xs font-bold text-zinc-400">Estructura corporativa — fuente: Supabase</p>
+        <p className="text-xs font-medium text-zinc-400">Estructura corporativa — fuente: Supabase</p>
       </div>
 
       {/* Alsari Capital virtual root */}
       <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 flex items-center gap-3">
-        <span className="text-blue-300 font-black text-sm">Alsari Capital</span>
-        <span className="text-[10px] text-blue-400/60 font-bold">Entidad virtual consolidada — Pavier + Armia</span>
+        <span className="text-blue-300 font-semibold text-sm">Alsari Capital</span>
+        <span className="text-2xs text-blue-400/60 font-medium">Entidad virtual consolidada — Pavier + Armia</span>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -482,8 +482,8 @@ function KpiMini({ label, value, color }: { label: string; value: number; color?
   const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
   return (
     <div className="px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">{label}</p>
-      <p className={`text-sm font-black mt-0.5 ${color ?? 'text-white'}`}>{fmt(value)}</p>
+      <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">{label}</p>
+      <p className={`text-sm font-semibold mt-0.5 ${color ?? 'text-white'}`}>{fmt(value)}</p>
     </div>
   );
 }
@@ -551,14 +551,14 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <p className="text-sm font-bold text-zinc-200 mb-1">Importar Balance de Sumas y Saldos</p>
+        <p className="text-sm font-medium text-zinc-200 mb-1">Importar Balance de Sumas y Saldos</p>
         <p className="text-xs text-zinc-500">Sube el export de tu software contable (Sage, A3, ContaPlus…). Los KPIs se calculan automáticamente y se actualizan en todas las vistas.</p>
       </div>
 
       {/* Selectores */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Sociedad</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1.5">Sociedad</p>
           <select
             value={selectedId}
             onChange={e => setSelectedId(e.target.value)}
@@ -571,7 +571,7 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
           </select>
         </div>
         <div>
-          <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Período (mes/año)</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1.5">Período (mes/año)</p>
           <input
             type="month"
             value={periodo}
@@ -592,15 +592,15 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
             >
               <BookOpen size={26} className="text-zinc-600 group-hover:text-blue-400 transition-colors" />
               <div className="text-center">
-                <p className="text-sm font-bold text-zinc-400 group-hover:text-zinc-200">Suelta el balance de sumas y saldos aquí</p>
+                <p className="text-sm font-medium text-zinc-400 group-hover:text-zinc-200">Suelta el balance de sumas y saldos aquí</p>
                 <p className="text-xs text-zinc-600 mt-1">o haz clic · formatos .xlsx / .xls</p>
               </div>
               <input ref={inputRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void handleFile(f); }} />
             </label>
             {!canUpload && (
-              <p className="text-[11px] text-amber-500/70 flex items-center gap-1.5"><AlertTriangle size={11} />Selecciona sociedad y período antes de subir el archivo.</p>
+              <p className="text-xs text-amber-500/70 flex items-center gap-1.5"><AlertTriangle size={11} />Selecciona sociedad y período antes de subir el archivo.</p>
             )}
-            {error && <p className="text-xs text-red-400 flex items-start gap-2 whitespace-pre-line"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{error}</p>}
+            {error && <p className="text-xs text-rose-400 flex items-start gap-2 whitespace-pre-line"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{error}</p>}
           </>
         )}
 
@@ -613,7 +613,7 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
         {phase === 'preview' && parsed && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-bold text-zinc-300">
+              <p className="text-xs font-medium text-zinc-300">
                 {parsed.lines.length} cuentas detectadas
                 <span className="ml-2 text-zinc-600 font-normal">· hoja "{parsed.sheetUsed}"</span>
               </p>
@@ -627,13 +627,13 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
               <KpiMini label="Fondo de maniobra" value={parsed.kpis.fondo_maniobra} color={parsed.kpis.fondo_maniobra >= 0 ? 'text-emerald-400' : 'text-rose-400'} />
             </div>
             {!canUpload && (
-              <p className="text-[11px] text-amber-500/70 flex items-center gap-1.5"><AlertTriangle size={11} />Selecciona sociedad y período antes de confirmar.</p>
+              <p className="text-xs text-amber-500/70 flex items-center gap-1.5"><AlertTriangle size={11} />Selecciona sociedad y período antes de confirmar.</p>
             )}
             <div className="flex gap-2">
               <button
                 onClick={() => { void doUpload(); }}
                 disabled={!canUpload}
-                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-500/20 border border-blue-500/40 text-blue-200 font-bold hover:bg-blue-500/30 transition-all text-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-500/20 border border-blue-500/40 text-blue-200 font-medium hover:bg-blue-500/30 transition-all text-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Upload size={15} />Subir a Supabase
               </button>
@@ -655,7 +655,7 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
             <div className="flex items-center gap-3 px-4 py-4 bg-emerald-950/40 border border-emerald-500/20 rounded-xl text-emerald-400">
               <Check size={18} />
               <div>
-                <p className="font-bold text-sm">Balance importado correctamente</p>
+                <p className="font-medium text-sm">Balance importado correctamente</p>
                 <p className="text-xs opacity-70 mt-0.5">KPIs actualizados · {parsed?.lines.length ?? 0} cuentas</p>
               </div>
             </div>
@@ -669,7 +669,7 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
       {/* Historial de períodos importados */}
       {periodos.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Historial importado</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Historial importado</p>
           <div className="rounded-xl border border-white/5 overflow-hidden">
             {periodos.map((p, i) => {
               const soc = sociedades.find(s => s.id_ref === p.sociedad_id);
@@ -678,12 +678,12 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
                 <div key={key} className={`flex items-center justify-between px-4 py-2.5 border-b border-white/[0.03] last:border-0 ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}>
                   <div>
                     <p className="text-xs font-semibold text-zinc-300">{soc?.nombre ?? p.sociedad_id}</p>
-                    <p className="text-[10px] text-zinc-600">{fmtPeriodo(p.periodo)} · {p.lineas} cuentas</p>
+                    <p className="text-2xs text-zinc-600">{fmtPeriodo(p.periodo)} · {p.lineas} cuentas</p>
                   </div>
                   <button
                     onClick={() => { void doDelete(p.sociedad_id, p.periodo); }}
                     disabled={deleting === key}
-                    className="p-1.5 rounded-lg text-zinc-700 hover:text-red-400 hover:bg-red-500/10 transition-all disabled:opacity-40"
+                    className="p-1.5 rounded-lg text-zinc-700 hover:text-rose-400 hover:bg-rose-500/10 transition-all disabled:opacity-40"
                   >
                     {deleting === key ? <RefreshCw size={12} className="animate-spin" /> : <Trash size={12} />}
                   </button>
@@ -728,12 +728,12 @@ function SociedadSelect({ value, onChange, options }: { value: string; onChange:
 }
 
 function EstadoBadge({ estado }: { estado: string | null }) {
-  const color = estado === 'Activo' ? 'text-emerald-400 bg-emerald-500/10' : estado === 'Liquidada' ? 'text-red-400 bg-red-500/10' : 'text-zinc-400 bg-zinc-800';
-  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${color}`}>{estado ?? '—'}</span>;
+  const color = estado === 'Activo' ? 'text-emerald-400 bg-emerald-500/10' : estado === 'Liquidada' ? 'text-rose-400 bg-rose-500/10' : 'text-zinc-400 bg-zinc-800';
+  return <span className={`text-2xs font-medium px-2 py-0.5 rounded-full uppercase tracking-wider ${color}`}>{estado ?? '—'}</span>;
 }
 
 function ActionBtn({ onClick, icon, color, disabled }: { onClick: () => void; icon: React.ReactNode; color: 'green' | 'red' | 'zinc'; disabled?: boolean }) {
-  const colors = { green: 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30', red: 'bg-red-500/20 text-red-400 hover:bg-red-500/30', zinc: 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700' };
+  const colors = { green: 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30', red: 'bg-rose-500/20 text-rose-400 hover:bg-rose-500/30', zinc: 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700' };
   return (
     <button onClick={onClick} disabled={disabled}
       className={`w-7 h-7 flex items-center justify-center rounded-lg transition-all disabled:opacity-40 ${colors[color]}`}>

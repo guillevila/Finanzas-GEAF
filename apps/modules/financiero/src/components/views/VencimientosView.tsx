@@ -99,8 +99,8 @@ function CalendarioVencimientos({
         <div className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.04] px-5 py-3 flex items-center gap-3">
           <ArrowDown size={14} className="text-rose-400" />
           <div>
-            <p className="text-[10px] font-black text-rose-700 uppercase tracking-widest">Por pagar</p>
-            <p className="text-lg font-black text-white">
+            <p className="text-2xs font-semibold text-rose-700 uppercase tracking-widest">Por pagar</p>
+            <p className="text-lg font-semibold text-white">
               {isPrivateMode ? '••••' : formatCurrency(totalPorPagar)}
             </p>
           </div>
@@ -109,8 +109,8 @@ function CalendarioVencimientos({
           <div className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.04] px-5 py-3 flex items-center gap-3">
             <ArrowUp size={14} className="text-emerald-400" />
             <div>
-              <p className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">Por cobrar</p>
-              <p className="text-lg font-black text-emerald-300">
+              <p className="text-2xs font-semibold text-emerald-700 uppercase tracking-widest">Por cobrar</p>
+              <p className="text-lg font-semibold text-emerald-300">
                 {isPrivateMode ? '••••' : formatCurrency(totalPorCobrar)}
               </p>
             </div>
@@ -119,8 +119,8 @@ function CalendarioVencimientos({
         <div className="rounded-2xl border border-white/[0.06] bg-zinc-900/30 px-5 py-3 flex items-center gap-3">
           <Clock size={14} className="text-zinc-400" />
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Vencimientos activos</p>
-            <p className="text-lg font-black text-white">{activos.length}</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Vencimientos activos</p>
+            <p className="text-lg font-semibold text-white">{activos.length}</p>
           </div>
         </div>
       </div>
@@ -133,7 +133,7 @@ function CalendarioVencimientos({
         return (
           <div key={year}>
             <div className="flex items-center gap-3 mb-4">
-              <p className="text-xs font-black text-zinc-500 uppercase tracking-widest">{year}</p>
+              <p className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">{year}</p>
               <div className="flex-1 h-px bg-white/[0.05]" />
               <div className="flex items-center gap-3">
                 {yearPorPagar > 0 && (
@@ -143,7 +143,7 @@ function CalendarioVencimientos({
                   </span>
                 )}
                 {yearPorCobrar > 0 && (
-                  <span className="flex items-center gap-1 text-xs font-bold text-emerald-700">
+                  <span className="flex items-center gap-1 text-xs font-medium text-emerald-700">
                     <ArrowUp size={10} />
                     {isPrivateMode ? '••••' : formatCurrency(yearPorCobrar)}
                   </span>
@@ -175,7 +175,7 @@ function CalendarioVencimientos({
                         {!soloEntra && vencido && <AlertTriangle size={11} className="text-rose-400" />}
                         {!soloEntra && urgente && <Clock size={11} className="text-amber-400" />}
                         {soloEntra && <ArrowUp size={11} className="text-emerald-400" />}
-                        <p className={`text-sm font-black ${
+                        <p className={`text-sm font-semibold ${
                           soloEntra ? 'text-emerald-300' :
                           vencido ? 'text-rose-300' : urgente ? 'text-amber-300' : 'text-white'
                         }`}>
@@ -184,12 +184,12 @@ function CalendarioVencimientos({
                       </div>
                       <div className="text-right space-y-0.5">
                         {totalSal > 0 && (
-                          <p className={`text-sm font-black ${vencido ? 'text-rose-400' : urgente ? 'text-amber-400' : 'text-zinc-300'}`}>
+                          <p className={`text-sm font-semibold ${vencido ? 'text-rose-400' : urgente ? 'text-amber-400' : 'text-zinc-300'}`}>
                             {isPrivateMode ? '••••' : formatCurrency(totalSal)}
                           </p>
                         )}
                         {totalEnt > 0 && (
-                          <p className={`text-[11px] font-bold text-emerald-400 flex items-center gap-0.5 justify-end ${isPrivateMode ? 'blur-sm' : ''}`}>
+                          <p className={`text-xs font-medium text-emerald-400 flex items-center gap-0.5 justify-end ${isPrivateMode ? 'blur-sm' : ''}`}>
                             <ArrowUp size={9} /> {isPrivateMode ? '••••' : formatCurrency(totalEnt)}
                           </p>
                         )}
@@ -206,15 +206,15 @@ function CalendarioVencimientos({
                           <div key={v.id} className="group flex items-start gap-2 py-1 rounded-lg hover:bg-white/[0.02] transition-colors px-1">
                             <div className={`w-2 h-2 rounded-full shrink-0 mt-1 ${sty.dot}`} />
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs font-bold text-zinc-200 truncate">{v.titulo}</p>
+                              <p className="text-xs font-medium text-zinc-200 truncate">{v.titulo}</p>
                               <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                                <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full border ${tipoCfg.bg} ${tipoCfg.color}`}>
+                                <span className={`text-2xs font-semibold px-1.5 py-0.5 rounded-full border ${tipoCfg.bg} ${tipoCfg.color}`}>
                                   {tipoCfg.label}
                                 </span>
                                 {(socMap.get(v.id) ?? []).map(s => {
                                   const sNom = sociedadOptions.find(o => o.id === s.sociedad_id)?.nombre ?? s.sociedad_id;
                                   return (
-                                    <span key={s.sociedad_id} className="flex items-center gap-0.5 text-[9px] text-zinc-600">
+                                    <span key={s.sociedad_id} className="flex items-center gap-0.5 text-2xs text-zinc-600">
                                       <Building2 size={8} />
                                       {sNom}{(socMap.get(v.id) ?? []).length > 1 ? ` ${Number(s.porcentaje).toFixed(0)}%` : ''}
                                     </span>
@@ -224,7 +224,7 @@ function CalendarioVencimientos({
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               {v.importe != null && (
-                                <span className={`flex items-center gap-0.5 text-[11px] font-bold ${v.es_entrada ? 'text-emerald-400' : 'text-zinc-400'} ${isPrivateMode ? 'blur-sm' : ''}`}>
+                                <span className={`flex items-center gap-0.5 text-xs font-medium ${v.es_entrada ? 'text-emerald-400' : 'text-zinc-400'} ${isPrivateMode ? 'blur-sm' : ''}`}>
                                   {v.es_entrada
                                     ? <ArrowUp size={9} className="text-emerald-500" />
                                     : <ArrowDown size={9} className="text-zinc-600" />
@@ -413,7 +413,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+          <h2 className="text-xl font-semibold text-white uppercase tracking-tight flex items-center gap-3">
             <Calendar className="text-amber-400" size={22} />
             Vencimientos y Compromisos
           </h2>
@@ -421,17 +421,17 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
         </div>
         <div className="flex items-center gap-2">
           {upcoming > 0 && (
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 text-[11px] font-black uppercase tracking-widest">
+            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 text-xs font-semibold uppercase tracking-widest">
               <AlertTriangle size={11} /> {upcoming} próximos
             </span>
           )}
           <div className="flex gap-0.5 p-0.5 bg-zinc-900 border border-white/10 rounded-lg">
             <button onClick={() => setVista('calendario')}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-all ${vista === 'calendario' ? 'bg-zinc-700 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}>
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${vista === 'calendario' ? 'bg-zinc-700 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}>
               <LayoutGrid size={12} /> Calendario
             </button>
             <button onClick={() => setVista('lista')}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-all ${vista === 'lista' ? 'bg-zinc-700 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}>
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${vista === 'lista' ? 'bg-zinc-700 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}>
               <List size={12} /> Lista
             </button>
           </div>
@@ -440,7 +440,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
           </button>
           <button
             onClick={() => { setEditingId(null); setForm(EMPTY_FORM); setShowForm(!showForm); }}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600/20 border border-amber-500/30 text-amber-300 text-xs font-bold hover:bg-amber-600/30 transition-all"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600/20 border border-amber-500/30 text-amber-300 text-xs font-medium hover:bg-amber-600/30 transition-all"
           >
             <Plus size={13} /> Añadir
           </button>
@@ -451,24 +451,24 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
       {showForm && (
         <div ref={formRef} className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.03] p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-black text-amber-300 uppercase tracking-widest">
+            <p className="text-sm font-semibold text-amber-300 uppercase tracking-widest">
               {editingId ? 'Editar Vencimiento' : 'Nuevo Vencimiento'}
             </p>
             <button onClick={handleCancelForm} className="text-zinc-600 hover:text-zinc-400"><X size={16} /></button>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Título</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Título</label>
               <input type="text" placeholder="Ej: Seguro multirriesgo Nave Industrial" value={form.titulo}
                 onChange={e => setForm(f => ({ ...f, titulo: e.target.value }))}
                 className="w-full mt-1.5 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50" />
             </div>
             {/* Flujo entrada/salida */}
             <div className="col-span-2">
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Flujo de caja</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Flujo de caja</label>
               <div className="flex gap-1 p-1 bg-zinc-900 border border-white/10 rounded-xl mt-1.5">
                 <button type="button" onClick={() => setForm(f => ({ ...f, es_entrada: false }))}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-medium transition-all ${
                     !form.es_entrada
                       ? 'bg-rose-500/15 text-rose-300 border border-rose-500/25'
                       : 'text-zinc-500 hover:text-zinc-300'
@@ -476,7 +476,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                   <ArrowDown size={12} /> Salida (pago)
                 </button>
                 <button type="button" onClick={() => setForm(f => ({ ...f, es_entrada: true }))}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-medium transition-all ${
                     form.es_entrada
                       ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
                       : 'text-zinc-500 hover:text-zinc-300'
@@ -486,7 +486,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Tipo</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Tipo</label>
               <div className="relative mt-1.5">
                 <select value={form.tipo} onChange={e => setForm(f => ({ ...f, tipo: e.target.value as TipoVencimiento }))}
                   className="w-full appearance-none bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 pr-8">
@@ -496,13 +496,13 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Fecha de vencimiento</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Fecha de vencimiento</label>
               <input type="date" value={form.fecha_vencimiento}
                 onChange={e => setForm(f => ({ ...f, fecha_vencimiento: e.target.value }))}
                 className="w-full mt-1.5 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50" />
             </div>
             <div>
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Importe (€, opcional)</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Importe (€, opcional)</label>
               <input type="number" placeholder="0" value={form.importe ?? ''}
                 onChange={e => setForm(f => ({ ...f, importe: e.target.value ? parseFloat(e.target.value) : null }))}
                 className="w-full mt-1.5 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50" />
@@ -510,11 +510,11 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
             {/* Editor multi-sociedad */}
             <div className="col-span-2">
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">
-                  Sociedades <span className="text-red-400">*</span>
+                <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">
+                  Sociedades <span className="text-rose-400">*</span>
                 </label>
                 {socPcts.length > 0 && (
-                  <span className={`text-[10px] font-black ${Math.abs(sumPct(socPcts) - 100) < 1 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                  <span className={`text-2xs font-semibold ${Math.abs(sumPct(socPcts) - 100) < 1 ? 'text-emerald-400' : 'text-amber-400'}`}>
                     {sumPct(socPcts).toFixed(0)}% asignado
                   </span>
                 )}
@@ -561,16 +561,16 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                 </button>
               </div>
               {socPcts.length > 0 && Math.abs(sumPct(socPcts) - 100) >= 1 && (
-                <p className="text-[10px] text-amber-500/80 mt-1.5">
+                <p className="text-2xs text-amber-500/80 mt-1.5">
                   Los porcentajes deben sumar 100% (ahora: {sumPct(socPcts).toFixed(0)}%)
                 </p>
               )}
               {socPcts.length === 0 && (
-                <p className="text-[10px] text-amber-500/80 mt-1">Añade al menos una sociedad</p>
+                <p className="text-2xs text-amber-500/80 mt-1">Añade al menos una sociedad</p>
               )}
             </div>
             <div>
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Recurrencia (opcional)</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Recurrencia (opcional)</label>
               <div className="relative mt-1.5">
                 <select value={form.recurrencia ?? ''} onChange={e => setForm(f => ({ ...f, recurrencia: (e.target.value || null) as typeof form.recurrencia }))}
                   className="w-full appearance-none bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 pr-8">
@@ -581,7 +581,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
               </div>
             </div>
             <div className="col-span-2">
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Notas (opcional)</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Notas (opcional)</label>
               <textarea placeholder="Detalles adicionales..." value={form.notas ?? ''}
                 onChange={e => setForm(f => ({ ...f, notas: e.target.value || null }))}
                 rows={2}
@@ -589,9 +589,9 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
             </div>
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={handleCancelForm} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 text-sm font-bold hover:border-white/20 transition-all">Cancelar</button>
+            <button onClick={handleCancelForm} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 text-sm font-medium hover:border-white/20 transition-all">Cancelar</button>
             <button onClick={() => { void handleSave(); }} disabled={saving || !formIsValid(form, socPcts)}
-              className="px-6 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold hover:bg-amber-500 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+              className="px-6 py-2 rounded-xl bg-amber-600 text-white text-sm font-medium hover:bg-amber-500 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
               {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Guardar'}
             </button>
           </div>
@@ -610,7 +610,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
         items.length === 0 ? (
           <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-12 text-center space-y-3">
             <Calendar size={36} className="text-zinc-700 mx-auto" />
-            <p className="text-sm font-black uppercase tracking-widest text-zinc-600">Sin vencimientos registrados</p>
+            <p className="text-sm font-semibold uppercase tracking-widest text-zinc-600">Sin vencimientos registrados</p>
           </div>
         ) : (
           <CalendarioVencimientos
@@ -632,7 +632,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
             <div className="flex items-center gap-2 flex-wrap">
               {(['todos', ...Object.keys(TIPO_CONFIG)] as (TipoVencimiento | 'todos')[]).map(t => (
                 <button key={t} onClick={() => setFilterTipo(t)}
-                  className={`text-[11px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border transition-all
+                  className={`text-xs font-semibold uppercase tracking-widest px-3 py-1.5 rounded-full border transition-all
                     ${filterTipo === t
                       ? t === 'todos' ? 'bg-white/10 border-white/20 text-white' : `${TIPO_CONFIG[t as TipoVencimiento].bg} ${TIPO_CONFIG[t as TipoVencimiento].color}`
                       : 'border-white/5 text-zinc-600 hover:text-zinc-400'
@@ -646,7 +646,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
           {filtered.length === 0 ? (
             <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-12 text-center space-y-3">
               <Calendar size={36} className="text-zinc-700 mx-auto" />
-              <p className="text-sm font-black uppercase tracking-widest text-zinc-600">Sin vencimientos registrados</p>
+              <p className="text-sm font-semibold uppercase tracking-widest text-zinc-600">Sin vencimientos registrados</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -662,13 +662,13 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                     <div className={`w-2 h-2 rounded-full shrink-0 ${sty.dot}`} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-sm font-bold ${item.estado === 'gestionado' ? 'text-zinc-500 line-through' : 'text-white'}`}>{item.titulo}</span>
-                        <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${tipoCfg.bg} ${tipoCfg.color}`}>{tipoCfg.label}</span>
-                        {item.recurrencia && <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">{RECURRENCIA_LABELS[item.recurrencia]}</span>}
+                        <span className={`text-sm font-medium ${item.estado === 'gestionado' ? 'text-zinc-500 line-through' : 'text-white'}`}>{item.titulo}</span>
+                        <span className={`text-2xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full border ${tipoCfg.bg} ${tipoCfg.color}`}>{tipoCfg.label}</span>
+                        {item.recurrencia && <span className="text-2xs font-semibold uppercase tracking-widest text-zinc-600">{RECURRENCIA_LABELS[item.recurrencia]}</span>}
                         {itemSocs.map(s => {
                           const sNom = sociedadOptions.find(o => o.id === s.sociedad_id)?.nombre ?? s.sociedad_id;
                           return (
-                            <span key={s.sociedad_id} className="flex items-center gap-0.5 text-[9px] text-zinc-500 bg-zinc-800/50 px-1.5 py-0.5 rounded-full">
+                            <span key={s.sociedad_id} className="flex items-center gap-0.5 text-2xs text-zinc-500 bg-zinc-800/50 px-1.5 py-0.5 rounded-full">
                               <Building2 size={8} />
                               {sNom}{itemSocs.length > 1 ? ` ${Number(s.porcentaje).toFixed(0)}%` : ''}
                             </span>
@@ -676,7 +676,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                         })}
                       </div>
                       <div className="flex items-center gap-3 mt-1">
-                        <span className={`text-xs font-bold ${sty.text}`}>
+                        <span className={`text-xs font-medium ${sty.text}`}>
                           {item.estado === 'gestionado'
                             ? (item.es_entrada ? 'Cobrado' : 'Pagado')
                             : item.es_entrada
@@ -689,7 +689,7 @@ export function VencimientosView({ isPrivateMode, sociedadOptions }: Props) {
                       </div>
                     </div>
                     {item.importe !== null && (
-                      <p className={`text-sm font-black shrink-0 flex items-center gap-1 ${item.es_entrada ? 'text-emerald-300' : 'text-zinc-300'} ${isPrivateMode ? 'blur-sm' : ''}`}>
+                      <p className={`text-sm font-semibold shrink-0 flex items-center gap-1 ${item.es_entrada ? 'text-emerald-300' : 'text-zinc-300'} ${isPrivateMode ? 'blur-sm' : ''}`}>
                         {item.es_entrada ? <ArrowUp size={13} className="text-emerald-500" /> : <ArrowDown size={13} className="text-zinc-600" />}
                         {v(item.importe)}
                       </p>

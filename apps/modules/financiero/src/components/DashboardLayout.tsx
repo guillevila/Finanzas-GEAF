@@ -75,7 +75,7 @@ export function DashboardLayout({
       />
       <main className={`flex-1 h-full overflow-y-auto relative bg-zinc-950 transition-[margin] duration-200 ${sidebarOpen ? 'ml-72' : 'ml-0'}`}>
         <header className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-xl border-b border-white/5 px-10 py-6">
-          <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
+          <div className="flex items-center gap-2 text-2xs text-zinc-500 font-medium uppercase tracking-widest mb-1.5">
             {!sidebarOpen && (
               <button
                 onClick={() => setSidebarOpen(true)}
@@ -99,7 +99,7 @@ export function DashboardLayout({
             <ChevronRight size={10} className="text-zinc-700" />
             <span className="text-blue-400 uppercase">{viewLabel}</span>
           </div>
-          <h1 className="text-4xl font-black tracking-tighter text-white">{headerTitle}</h1>
+          <h1 className="text-4xl font-light tracking-tighter text-white">{headerTitle}</h1>
           {!isGlobalView && selectedSociety.cif && (
             <p className="text-sm font-medium text-zinc-500 mt-1 tracking-wider">CIF: {selectedSociety.cif}</p>
           )}

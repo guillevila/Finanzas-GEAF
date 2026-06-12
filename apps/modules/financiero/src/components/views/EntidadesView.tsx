@@ -58,16 +58,16 @@ function KpiCell({ label, value, color, breakdown, field, isPrivateMode }: {
 
   return (
     <div className="group/kpi relative">
-      <p className="text-[9px] text-zinc-600 font-black uppercase tracking-widest">{label}</p>
-      <p className={`text-[13px] font-black mt-0.5 ${color} ${isPrivateMode ? 'blur-sm' : ''}`}>{value}</p>
+      <p className="text-2xs text-zinc-600 font-semibold uppercase tracking-widest">{label}</p>
+      <p className={`text-sm font-semibold mt-0.5 ${color} ${isPrivateMode ? 'blur-sm' : ''}`}>{value}</p>
       {sorted && sorted.length > 1 && !isPrivateMode && (
         <div className="absolute bottom-full left-0 mb-2 w-56 bg-zinc-900 border border-white/[0.1] rounded-xl p-2.5 z-50 pointer-events-none shadow-xl opacity-0 group-hover/kpi:opacity-100 transition-opacity duration-150 text-left">
-          <p className="text-[8px] font-black text-zinc-500 uppercase tracking-widest mb-2">{label} por sociedad</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">{label} por sociedad</p>
           <div className="space-y-1">
             {sorted.map(b => (
               <div key={b.nombre} className="flex items-center justify-between gap-2">
-                <span className="text-[10px] text-zinc-400 truncate">{b.nombre}</span>
-                <span className={`text-[10px] font-bold shrink-0 ${field === 'deuda' ? 'text-rose-400' : b[field] >= 0 ? 'text-zinc-200' : 'text-rose-400'}`}>
+                <span className="text-2xs text-zinc-400 truncate">{b.nombre}</span>
+                <span className={`text-2xs font-medium shrink-0 ${field === 'deuda' ? 'text-rose-400' : b[field] >= 0 ? 'text-zinc-200' : 'text-rose-400'}`}>
                   {formatCurrency(b[field])}
                 </span>
               </div>
@@ -108,9 +108,9 @@ function EntityCard({ society, kpis, breakdown, projectCount, isPrivateMode, onC
             <Icon size={16} />
           </div>
           <div className="min-w-0">
-            <p className="text-[13px] font-black text-white leading-tight truncate">{society.nombre}</p>
-            {society.badge && <p className="text-[9px] font-black uppercase tracking-widest text-zinc-600 mt-0.5">{society.badge}</p>}
-            {society.cif && <p className="text-[9px] text-zinc-700 mt-0.5">CIF {society.cif}</p>}
+            <p className="text-sm font-semibold text-white leading-tight truncate">{society.nombre}</p>
+            {society.badge && <p className="text-2xs font-semibold uppercase tracking-widest text-zinc-600 mt-0.5">{society.badge}</p>}
+            {society.cif && <p className="text-2xs text-zinc-700 mt-0.5">CIF {society.cif}</p>}
           </div>
         </div>
         <ChevronRight size={15} className={`shrink-0 text-zinc-700 transition-colors mt-0.5 ${accent.arrow}`} />
@@ -119,7 +119,7 @@ function EntityCard({ society, kpis, breakdown, projectCount, isPrivateMode, onC
       {isPersona ? (
         <div className="mt-4 pt-3 border-t border-white/[0.05] flex items-center gap-2 text-zinc-600">
           <Wallet size={11} />
-          <span className="text-[10px] font-black uppercase tracking-widest">Patrimonio personal</span>
+          <span className="text-2xs font-semibold uppercase tracking-widest">Patrimonio personal</span>
         </div>
       ) : kpis ? (
         <div className="mt-4 grid grid-cols-3 gap-2">
@@ -132,14 +132,14 @@ function EntityCard({ society, kpis, breakdown, projectCount, isPrivateMode, onC
         </div>
       ) : (
         <div className="mt-4 pt-3 border-t border-white/[0.05]">
-          <p className="text-[10px] text-zinc-700">Sin datos financieros</p>
+          <p className="text-2xs text-zinc-700">Sin datos financieros</p>
         </div>
       )}
 
       {projectCount > 0 && (
         <div className="mt-3 pt-3 border-t border-white/[0.05] flex items-center gap-2 text-zinc-600">
           <Briefcase size={11} />
-          <span className="text-[10px] font-black uppercase tracking-widest">{projectCount} proyecto{projectCount !== 1 ? 's' : ''}</span>
+          <span className="text-2xs font-semibold uppercase tracking-widest">{projectCount} proyecto{projectCount !== 1 ? 's' : ''}</span>
         </div>
       )}
     </button>
@@ -234,7 +234,7 @@ export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelec
   return (
     <div className="space-y-10">
       <div>
-        <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+        <h2 className="text-xl font-semibold text-white uppercase tracking-tight flex items-center gap-3">
           <Building2 className="text-blue-400" size={22} />
           Entidades
         </h2>
@@ -243,28 +243,28 @@ export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelec
 
       {personas.length > 0 && (
         <div className="space-y-3">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Personas</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Personas</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{personas.map(renderCard)}</div>
         </div>
       )}
 
       {global.length > 0 && (
         <div className="space-y-3">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Consolidado</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Consolidado</p>
           <div className="grid grid-cols-1 gap-4">{global.map(renderCard)}</div>
         </div>
       )}
 
       {holdings.length > 0 && (
         <div className="space-y-3">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Holdings</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Holdings</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{holdings.map(renderCard)}</div>
         </div>
       )}
 
       {filiales.length > 0 && (
         <div className="space-y-3">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Filiales</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Filiales</p>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{filiales.map(renderCard)}</div>
         </div>
       )}

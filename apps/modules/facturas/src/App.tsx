@@ -30,7 +30,7 @@ function StatusBadge({ status }: { status: EstadoFacturaRecibida }) {
   const cfg = STATUS_CONFIG[status];
   const Icon = cfg.icon;
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-widest ${cfg.badge}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-2xs font-semibold uppercase tracking-widest ${cfg.badge}`}>
       <Icon size={10} />
       {cfg.label}
     </span>
@@ -87,8 +87,8 @@ function ModalVincular({
         <div className="px-6 py-4 border-b border-white/[0.06] flex items-center gap-3">
           <Link2 size={16} className="text-blue-400" />
           <div className="flex-1">
-            <p className="text-sm font-black text-white">Vincular a pago de presupuesto</p>
-            <p className="text-[11px] text-zinc-500">{factura.proveedor_nombre} · {formatCurrency(factura.total_a_pagar)}</p>
+            <p className="text-sm font-semibold text-white">Vincular a pago de presupuesto</p>
+            <p className="text-xs text-zinc-500">{factura.proveedor_nombre} · {formatCurrency(factura.total_a_pagar)}</p>
           </div>
           <button onClick={onClose} className="p-1 text-zinc-500 hover:text-white transition-colors">
             <XCircle size={16} />
@@ -126,15 +126,15 @@ function ModalVincular({
             >
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-zinc-200 truncate">{pago.presupuesto_nombre}</p>
-                <p className="text-[11px] text-zinc-500 truncate">
+                <p className="text-xs text-zinc-500 truncate">
                   {pago.descripcion ?? 'Sin descripción'} · {fmtDate(pago.fecha_prevista)}
                   {pago.proyecto_nombre ? ` · ${pago.proyecto_nombre}` : ''}
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-sm font-black text-white">{formatCurrency(pago.importe)}</p>
+                <p className="text-sm font-semibold text-white">{formatCurrency(pago.importe)}</p>
                 {pago.factura_recibida_id && (
-                  <p className="text-[10px] text-zinc-600">ya vinculado</p>
+                  <p className="text-2xs text-zinc-600">ya vinculado</p>
                 )}
               </div>
               {saving ? <Loader2 size={14} className="animate-spin text-blue-400 shrink-0" /> : <ChevronRight size={14} className="text-zinc-600 shrink-0" />}
@@ -223,11 +223,11 @@ export function FacturasApp() {
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-8">
         <div className="text-center space-y-4">
           <AlertTriangle size={48} className="text-rose-500 mx-auto" />
-          <p className="text-white font-black text-xl">Error de conexión</p>
+          <p className="text-white font-semibold text-xl">Error de conexión</p>
           <p className="text-zinc-500 text-sm">No se pudo cargar la lista de facturas.</p>
           <button
             onClick={() => { void fetchFacturas(); }}
-            className="flex items-center gap-2 mx-auto px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all"
+            className="flex items-center gap-2 mx-auto px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-all"
           >
             <RefreshCw size={16} /> Reintentar
           </button>
@@ -247,12 +247,12 @@ export function FacturasApp() {
       )}
 
       <header className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-xl border-b border-white/5 px-8 py-5">
-        <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">
+        <div className="flex items-center gap-2 text-2xs text-zinc-500 font-medium uppercase tracking-widest mb-1">
           <span>ALSARI CAPITAL</span>
           <ChevronRight size={10} />
           <span className="text-blue-400">Facturas</span>
         </div>
-        <h1 className="text-3xl font-black tracking-tighter text-white flex items-center gap-3">
+        <h1 className="text-3xl font-light tracking-tighter text-white flex items-center gap-3">
           <Receipt size={24} className="text-blue-500" />
           Control de Facturas
         </h1>
@@ -268,8 +268,8 @@ export function FacturasApp() {
             { label: 'Vinculadas a presupuesto', value: String(summary.vinculadas), sub: 'de ' + String(summary.total), color: 'text-blue-400' },
           ].map(({ label, value, sub, color }) => (
             <div key={label} className="glass-panel rounded-2xl p-5">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">{label}</p>
-              <p className={`text-xl font-black ${color}`}>{value}</p>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">{label}</p>
+              <p className={`text-xl font-semibold ${color}`}>{value}</p>
               <p className="text-xs text-zinc-600 mt-1">{sub}</p>
             </div>
           ))}
@@ -292,7 +292,7 @@ export function FacturasApp() {
             <select
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value as EstadoFacturaRecibida | 'all')}
-              className="appearance-none pl-9 pr-8 py-3 bg-zinc-900/60 border border-white/10 rounded-2xl text-sm font-bold text-zinc-200 focus:outline-none focus:border-blue-500/40 transition-all cursor-pointer"
+              className="appearance-none pl-9 pr-8 py-3 bg-zinc-900/60 border border-white/10 rounded-2xl text-sm font-medium text-zinc-200 focus:outline-none focus:border-blue-500/40 transition-all cursor-pointer"
             >
               <option value="all">Todos los estados</option>
               {ALL_STATUSES.map(s => (
@@ -306,7 +306,7 @@ export function FacturasApp() {
         {facturas.length === 0 ? (
           <div className="glass-panel rounded-2xl p-16 text-center">
             <Receipt size={48} className="text-zinc-700 mx-auto mb-4" />
-            <p className="text-zinc-500 font-black uppercase tracking-widest text-sm">Sin facturas registradas</p>
+            <p className="text-zinc-500 font-semibold uppercase tracking-widest text-sm">Sin facturas registradas</p>
             <p className="text-zinc-700 text-xs mt-2">Las facturas recibidas aparecerán aquí tras importarlas en Contabilidad.</p>
           </div>
         ) : (
@@ -316,14 +316,14 @@ export function FacturasApp() {
                 <thead>
                   <tr className="bg-white/[0.02] border-b border-white/5">
                     {['Fecha', 'Proveedor', 'Nº Factura', 'Proyecto', 'Total a pagar', 'Estado', 'Presupuesto', ''].map(h => (
-                      <th key={h} className="px-5 py-4 text-[10px] font-black text-zinc-500 uppercase tracking-widest whitespace-nowrap">{h}</th>
+                      <th key={h} className="px-5 py-4 text-2xs font-semibold text-zinc-500 uppercase tracking-widest whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.02]">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="px-6 py-16 text-center text-zinc-600 font-bold">
+                      <td colSpan={8} className="px-6 py-16 text-center text-zinc-600 font-medium">
                         No se encontraron facturas con estos filtros
                       </td>
                     </tr>
@@ -340,10 +340,10 @@ export function FacturasApp() {
                         </div>
                       </td>
                       <td className="px-5 py-4">
-                        <span className="text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
+                        <span className="text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
                           {f.proveedor_nombre}
                         </span>
-                        {f.concepto && <p className="text-[11px] text-zinc-600 truncate max-w-[200px]">{f.concepto}</p>}
+                        {f.concepto && <p className="text-xs text-zinc-600 truncate max-w-[200px]">{f.concepto}</p>}
                       </td>
                       <td className="px-5 py-4 font-mono text-xs text-zinc-500">
                         {f.numero_factura ?? '—'}
@@ -351,7 +351,7 @@ export function FacturasApp() {
                       <td className="px-5 py-4 text-xs text-zinc-500">
                         {f.proyecto_id_ref ?? '—'}
                       </td>
-                      <td className="px-5 py-4 font-mono text-sm font-black text-white">
+                      <td className="px-5 py-4 font-mono text-sm font-semibold text-white">
                         {formatCurrency(f.total_a_pagar)}
                       </td>
                       <td className="px-5 py-4">
@@ -359,11 +359,11 @@ export function FacturasApp() {
                       </td>
                       <td className="px-5 py-4">
                         {f.presupuesto_pago_id ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-2xs font-medium text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">
                             <Link2 size={9} /> Vinculada
                           </span>
                         ) : (
-                          <span className="text-[10px] text-zinc-700">—</span>
+                          <span className="text-2xs text-zinc-700">—</span>
                         )}
                       </td>
                       <td className="px-5 py-4">
@@ -382,8 +382,8 @@ export function FacturasApp() {
           <div className="glass-panel rounded-2xl p-6 border border-blue-500/20 bg-blue-500/5 space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Detalle Factura</p>
-                <h3 className="text-lg font-black text-white">{selected.proveedor_nombre}</h3>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Detalle Factura</p>
+                <h3 className="text-lg font-semibold text-white">{selected.proveedor_nombre}</h3>
                 {selected.proveedor_nif && (
                   <p className="text-xs text-zinc-500 font-mono">{selected.proveedor_nif}</p>
                 )}
@@ -392,8 +392,8 @@ export function FacturasApp() {
                 )}
               </div>
               <div className="text-right shrink-0">
-                <p className="text-[10px] text-zinc-600 uppercase tracking-widest mb-0.5">Total a pagar</p>
-                <p className="text-2xl font-black text-white">{formatCurrency(selected.total_a_pagar)}</p>
+                <p className="text-2xs text-zinc-600 uppercase tracking-widest mb-0.5">Total a pagar</p>
+                <p className="text-2xl font-semibold text-white">{formatCurrency(selected.total_a_pagar)}</p>
                 <p className="text-xs text-zinc-500 mt-0.5">
                   Base {formatCurrency(selected.base_imponible)} + IVA {selected.tipo_iva}%
                 </p>
@@ -422,7 +422,7 @@ export function FacturasApp() {
                   href={selected.archivo_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1.5 text-xs font-bold text-blue-400 hover:text-blue-300 transition-colors"
+                  className="flex items-center gap-1.5 text-xs font-medium text-blue-400 hover:text-blue-300 transition-colors"
                 >
                   <FileText size={12} /> Ver documento
                 </a>
@@ -431,16 +431,16 @@ export function FacturasApp() {
 
             {/* Vinculación a presupuesto */}
             <div className="pt-3 border-t border-white/[0.06]">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Vinculación a presupuesto</p>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Vinculación a presupuesto</p>
               {selected.presupuesto_pago_id ? (
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
                     <Link2 size={13} className="text-blue-400" />
-                    <span className="text-sm text-blue-300 font-bold">Vinculada a pago de presupuesto</span>
+                    <span className="text-sm text-blue-300 font-medium">Vinculada a pago de presupuesto</span>
                   </div>
                   <button
                     onClick={() => void handleDesvincular(selected)}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all"
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all"
                   >
                     <Unlink size={12} /> Desvincular
                   </button>
@@ -448,7 +448,7 @@ export function FacturasApp() {
               ) : (
                 <button
                   onClick={() => setModalVincular(selected)}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 text-sm font-bold hover:bg-blue-600/30 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 text-sm font-medium hover:bg-blue-600/30 transition-colors"
                 >
                   <Link2 size={14} /> Asignar a pago de presupuesto
                 </button>
@@ -457,14 +457,14 @@ export function FacturasApp() {
 
             {selected.notas && (
               <div className="p-3 rounded-xl bg-zinc-800/40 border border-white/[0.04]">
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Notas</p>
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Notas</p>
                 <p className="text-sm text-zinc-400">{selected.notas}</p>
               </div>
             )}
           </div>
         )}
 
-        <div className="text-center text-[10px] font-mono text-zinc-700 pt-4">
+        <div className="text-center text-2xs font-mono text-zinc-700 pt-4">
           Mostrando {filtered.length} de {facturas.length} facturas
         </div>
       </main>

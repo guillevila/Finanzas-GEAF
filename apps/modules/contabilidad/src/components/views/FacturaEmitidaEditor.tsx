@@ -169,7 +169,7 @@ function VencimientoPopover({
           {[7, 14, 30].map(d => (
             <button key={d} type="button"
               onClick={() => { onChange(addDays(today, d)); onClose(); }}
-              className="flex-1 py-1.5 text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-lg transition-colors">
+              className="flex-1 py-1.5 text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-lg transition-colors">
               {d} días
             </button>
           ))}
@@ -178,33 +178,33 @@ function VencimientoPopover({
               onKeyDown={e => { if (e.key === 'Enter' && nDias) { onChange(addDays(today, parseInt(nDias))); onClose(); } }}
               placeholder="N"
               className="w-10 h-7 px-1.5 bg-zinc-800 border border-white/10 rounded text-xs text-white text-center focus:outline-none [color-scheme:dark]" />
-            <span className="text-[10px] text-zinc-600">d</span>
+            <span className="text-2xs text-zinc-600">d</span>
           </div>
         </div>
         {/* Month nav */}
         <div className="flex items-center justify-between mb-2">
           <button type="button" onClick={() => setCalMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
             className="p-1 text-zinc-500 hover:text-zinc-300 rounded"><ChevronLeft size={14} /></button>
-          <span className="text-xs font-bold text-zinc-300">{MONTH_NAMES[mo]} {yr}</span>
+          <span className="text-xs font-medium text-zinc-300">{MONTH_NAMES[mo]} {yr}</span>
           <button type="button" onClick={() => setCalMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
             className="p-1 text-zinc-500 hover:text-zinc-300 rounded"><ChevronRight size={14} /></button>
         </div>
         {/* Day headers */}
         <div className="grid grid-cols-7 mb-1">
-          {DAY_NAMES.map(d => <div key={d} className="text-center text-[9px] font-black text-zinc-600 py-0.5">{d}</div>)}
+          {DAY_NAMES.map(d => <div key={d} className="text-center text-2xs font-semibold text-zinc-600 py-0.5">{d}</div>)}
         </div>
         {/* Calendar grid */}
         <div className="grid grid-cols-7 gap-px">
           {cells.map((day, i) => day === null ? <div key={i} /> : (
             <button key={i} type="button" onClick={() => { onChange(new Date(yr, mo, day).toISOString().slice(0, 10)); onClose(); }}
               className={`aspect-square flex items-center justify-center text-xs rounded-lg transition-colors
-                ${isSelected(day) ? 'bg-blue-600 text-white font-bold' : 'text-zinc-400 hover:bg-white/[0.06] hover:text-white'}`}>
+                ${isSelected(day) ? 'bg-blue-600 text-white font-medium' : 'text-zinc-400 hover:bg-white/[0.06] hover:text-white'}`}>
               {day}
             </button>
           ))}
         </div>
         {/* Multiple dates link */}
-        <button type="button" className="mt-3 w-full text-center text-[10px] text-blue-400 hover:text-blue-300 transition-colors">
+        <button type="button" className="mt-3 w-full text-center text-2xs text-blue-400 hover:text-blue-300 transition-colors">
           Múltiples fechas de vencimiento
         </button>
       </div>
@@ -284,7 +284,7 @@ function ContactoSearch({
                     onMouseDown={e => { e.stopPropagation(); onSelect(c.id, c.nombre, c.nif ?? '', c.direccion ?? ''); setOpen(false); setSearch(''); }}
                     className="w-full text-left px-3 py-2 hover:bg-white/[0.04] transition-colors">
                     <p className="text-sm text-white font-medium">{c.nombre}</p>
-                    {c.nif && <p className="text-[10px] text-zinc-500 font-mono">{c.nif}</p>}
+                    {c.nif && <p className="text-2xs text-zinc-500 font-mono">{c.nif}</p>}
                   </button>
                 ))
               }
@@ -343,7 +343,7 @@ function ImpuestosCell({ selectedIds, onChange, disabled }: {
         {selected.length === 0
           ? <span className="text-xs text-zinc-600 select-none">—</span>
           : selected.map(t => (
-            <span key={t.id} className={`inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap shrink-0 ${tagColor[t.tipo]}`}>
+            <span key={t.id} className={`inline-flex items-center gap-0.5 text-2xs font-medium px-1.5 py-0.5 rounded whitespace-nowrap shrink-0 ${tagColor[t.tipo]}`}>
               {t.nombre.replace('Retención ', 'Ret. ').replace('Intracomunitario ', 'Intra. ')}
               <button type="button" onClick={e => { e.stopPropagation(); toggle(t.id); }} className="opacity-60 hover:opacity-100">
                 <X size={8} />
@@ -364,7 +364,7 @@ function ImpuestosCell({ selectedIds, onChange, disabled }: {
             onMouseDown={e => e.stopPropagation()}>
             {IMPUESTOS_CAT.map(g => (
               <div key={g.grupo}>
-                <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest px-3 pt-2 pb-1">{g.grupo}</p>
+                <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest px-3 pt-2 pb-1">{g.grupo}</p>
                 {g.items.map(t => {
                   const active = selectedIds.includes(t.id);
                   return (
@@ -455,10 +455,10 @@ function OpcionesDrawer({ serie, setSerie, idioma, setIdioma, moneda, setMoneda,
 }) {
   return createPortal(
     <>
-      <div className="fixed inset-0 z-[200] bg-black/40" onClick={onClose} />
+      <div className="fixed inset-0 z-[200] bg-black/60" onClick={onClose} />
       <div className="fixed right-0 top-0 h-full z-[201] w-80 bg-zinc-950 border-l border-white/10 flex flex-col shadow-2xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
-          <h3 className="text-sm font-bold text-white">Opciones</h3>
+          <h3 className="text-sm font-medium text-white">Opciones</h3>
           <button onClick={onClose} className="p-1.5 text-zinc-500 hover:text-white rounded-md hover:bg-white/5 transition-colors">
             <X size={14} />
           </button>
@@ -466,22 +466,22 @@ function OpcionesDrawer({ serie, setSerie, idioma, setIdioma, moneda, setMoneda,
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
 
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Numeración</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Numeración</p>
             <PortalSelect value={serie} onChange={setSerie} options={SERIES_CONFIG.map(s => ({ id: s.id, label: s.label }))} />
           </div>
 
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Idioma</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Idioma</p>
             <PortalSelect value={idioma} onChange={setIdioma} options={IDIOMAS.map(i => ({ id: i.id, label: i.label }))} />
           </div>
 
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Moneda</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Moneda</p>
             <PortalSelect value={moneda} onChange={setMoneda} options={MONEDAS.map(m => ({ id: m.id, label: m.label }))} />
           </div>
 
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Plantilla email</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Plantilla email</p>
             <PortalSelect value="default" onChange={() => {}} options={[{ id: 'default', label: 'Plantilla por defecto' }]} />
           </div>
 
@@ -495,16 +495,16 @@ function OpcionesDrawer({ serie, setSerie, idioma, setIdioma, moneda, setMoneda,
           </button>
 
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Plantilla de diseño</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Plantilla de diseño</p>
             <div className="grid grid-cols-3 gap-2">
               {['Clásica', 'Moderna', 'Minimalista'].map((t, i) => (
                 <div key={t} className={`aspect-[0.7] rounded-lg border-2 transition-colors cursor-pointer flex items-end p-2
                   ${i === 0 ? 'border-blue-500 bg-blue-500/5' : 'border-white/[0.08] hover:border-white/20 bg-zinc-900/40'}`}>
-                  <span className="text-[9px] text-zinc-500 leading-tight">{t}</span>
+                  <span className="text-2xs text-zinc-500 leading-tight">{t}</span>
                 </div>
               ))}
             </div>
-            <button type="button" className="mt-2 text-[10px] text-blue-400 hover:text-blue-300 transition-colors">
+            <button type="button" className="mt-2 text-2xs text-blue-400 hover:text-blue-300 transition-colors">
               + Crear nueva plantilla de diseño
             </button>
           </div>
@@ -713,11 +713,11 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emiso
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[300] flex bg-black/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[300] flex bg-black/60 backdrop-blur-sm">
       {/* Top bar */}
       <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10">
         <button onClick={handleDownloadPdf}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors">
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors">
           <Save size={12} />Descargar PDF
         </button>
       </div>
@@ -733,14 +733,14 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emiso
             <div>
               <img src="/logo.png" alt="Alsari Capital" className="h-10 mb-3 object-contain brightness-0 invert opacity-90" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
               <p className="text-xl font-extrabold text-white leading-tight">{emisorNombre || 'Alsari Capital'}</p>
-              {emisorCif && <p className="text-[11px] text-zinc-400 mt-0.5">CIF: {emisorCif}</p>}
-              {emisorDomicilio && <p className="text-[11px] text-zinc-400 mt-0.5">{emisorDomicilio}{emisorLocalidad ? `, ${emisorLocalidad}` : ''}</p>}
-              {emisorEmail && <p className="text-[11px] text-zinc-400 mt-0.5">{emisorEmail}</p>}
+              {emisorCif && <p className="text-xs text-zinc-400 mt-0.5">CIF: {emisorCif}</p>}
+              {emisorDomicilio && <p className="text-xs text-zinc-400 mt-0.5">{emisorDomicilio}{emisorLocalidad ? `, ${emisorLocalidad}` : ''}</p>}
+              {emisorEmail && <p className="text-xs text-zinc-400 mt-0.5">{emisorEmail}</p>}
             </div>
             <div className="text-right">
-              <p className="text-4xl font-black text-white tracking-tight leading-none">Factura</p>
+              <p className="text-4xl font-light text-white tracking-tight leading-none">Factura</p>
               <div className="mt-3 space-y-1">
-                <p className="text-xs text-zinc-400">Nº <span className="text-white font-bold font-mono">{numero || '—'}</span></p>
+                <p className="text-xs text-zinc-400">Nº <span className="text-white font-medium font-mono">{numero || '—'}</span></p>
                 <p className="text-xs text-zinc-400">Fecha: <span className="text-white font-semibold">{fecha || '—'}</span></p>
                 {vencimiento && <p className="text-xs text-zinc-400">Vencimiento: <span className="text-white font-semibold">{vencimiento}</span></p>}
               </div>
@@ -750,13 +750,13 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emiso
           {/* Bill to + total due */}
           <div className="px-10 py-7 flex justify-between items-start border-b border-zinc-100">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-2">Facturado a</p>
-              <p className="text-base font-bold text-zinc-900">{clienteNombre || '—'}</p>
+              <p className="text-2xs font-medium uppercase tracking-widest text-zinc-400 mb-2">Facturado a</p>
+              <p className="text-base font-medium text-zinc-900">{clienteNombre || '—'}</p>
               {clienteNif && !isPrivateMode && <p className="text-xs text-zinc-500 mt-1">NIF / CIF: {clienteNif}</p>}
             </div>
             <div className="text-right">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1.5">Total a cobrar</p>
-              <p className="text-3xl font-black text-zinc-900 tracking-tight">{fmt(totals.totalACobrar)}</p>
+              <p className="text-2xs font-medium uppercase tracking-widest text-zinc-400 mb-1.5">Total a cobrar</p>
+              <p className="text-3xl font-light text-zinc-900 tracking-tight">{fmt(totals.totalACobrar)}</p>
             </div>
           </div>
 
@@ -764,10 +764,10 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emiso
           <table className="w-full">
             <thead>
               <tr className="bg-zinc-50 border-b-2 border-zinc-200">
-                <th className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-widest text-zinc-400">Descripción del artículo</th>
-                <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-widest text-zinc-400 w-28">Precio</th>
-                <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-widest text-zinc-400 w-16">Cant.</th>
-                <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-widest text-zinc-400 w-28">Total</th>
+                <th className="px-4 py-3 text-left text-2xs font-semibold uppercase tracking-widest text-zinc-400">Descripción del artículo</th>
+                <th className="px-4 py-3 text-right text-2xs font-semibold uppercase tracking-widest text-zinc-400 w-28">Precio</th>
+                <th className="px-4 py-3 text-center text-2xs font-semibold uppercase tracking-widest text-zinc-400 w-16">Cant.</th>
+                <th className="px-4 py-3 text-right text-2xs font-semibold uppercase tracking-widest text-zinc-400 w-28">Total</th>
               </tr>
             </thead>
             <tbody>
@@ -776,7 +776,7 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emiso
                 : lineasCalc.map((l, i) => l.type === 'titulo'
                     ? (
                       <tr key={i} className="bg-zinc-50 border-t border-zinc-100">
-                        <td colSpan={4} className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-zinc-500">{l.concepto}</td>
+                        <td colSpan={4} className="px-4 py-3 text-2xs font-semibold uppercase tracking-widest text-zinc-500">{l.concepto}</td>
                       </tr>
                     ) : (
                       <tr key={i} className="border-t border-zinc-100 hover:bg-zinc-50/50 transition-colors">
@@ -786,7 +786,7 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emiso
                         </td>
                         <td className="px-4 py-4 text-right text-sm text-zinc-600 font-mono">{fmt(l.precio)}</td>
                         <td className="px-4 py-4 text-center text-sm text-zinc-600">{l.cantidad}</td>
-                        <td className="px-4 py-4 text-right text-sm font-bold text-zinc-900 font-mono">{fmt(l.base)}</td>
+                        <td className="px-4 py-4 text-right text-sm font-medium text-zinc-900 font-mono">{fmt(l.base)}</td>
                       </tr>
                     )
                 )
@@ -802,9 +802,9 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emiso
             <div className="w-64 space-y-2">
               <div className="flex justify-between text-sm text-zinc-500"><span>Sub Total</span><span className="font-mono">{fmt(totals.subtotalBruto)}</span></div>
               {totals.ivaTotal !== 0 && <div className="flex justify-between text-sm text-zinc-500"><span>IVA</span><span className="font-mono">{fmt(totals.ivaTotal)}</span></div>}
-              {totals.retTotal !== 0 && <div className="flex justify-between text-sm text-zinc-500"><span>Retención</span><span className="font-mono text-red-600">- {fmt(Math.abs(totals.retTotal))}</span></div>}
+              {totals.retTotal !== 0 && <div className="flex justify-between text-sm text-zinc-500"><span>Retención</span><span className="font-mono text-rose-600">- {fmt(Math.abs(totals.retTotal))}</span></div>}
               <div className="h-px bg-zinc-900 my-1" />
-              <div className="flex justify-between font-black text-base text-zinc-900">
+              <div className="flex justify-between font-semibold text-base text-zinc-900">
                 <span>Grand Total</span><span className="font-mono">{fmt(totals.totalACobrar)}</span>
               </div>
             </div>
@@ -813,20 +813,20 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emiso
           {/* Datos bancarios (solo si transferencia) */}
           {metodoPago === 'transfer' && cuentaIban && (
             <div className="px-10 py-5 border-t border-zinc-100 bg-zinc-50">
-              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3">Datos para el pago</p>
+              <p className="text-2xs font-semibold uppercase tracking-widest text-zinc-400 mb-3">Datos para el pago</p>
               <div className="space-y-1">
                 {cuentaTitular && <p className="text-xs text-zinc-600"><span className="text-zinc-400">Titular: </span>{cuentaTitular}</p>}
-                <p className="text-sm font-bold font-mono text-zinc-900 tracking-wider">{cuentaIban.replace(/(.{4})/g, '$1 ').trim()}</p>
+                <p className="text-sm font-medium font-mono text-zinc-900 tracking-wider">{cuentaIban.replace(/(.{4})/g, '$1 ').trim()}</p>
                 {cuentaBanco && <p className="text-xs text-zinc-500">{cuentaBanco}</p>}
-                {cuentaAlias && <p className="text-[10px] text-zinc-400">{cuentaAlias}</p>}
+                {cuentaAlias && <p className="text-2xs text-zinc-400">{cuentaAlias}</p>}
               </div>
             </div>
           )}
 
           {/* Footer band */}
           <div className="bg-zinc-50 border-t border-zinc-100 px-10 py-4 flex justify-between items-center">
-            <p className="text-[11px] text-zinc-400">Generado con <span className="font-semibold text-zinc-500">Alsari Capital OS</span> · alsari.net</p>
-            <p className="text-[11px] text-zinc-400 font-mono">Nº {numero || '—'}</p>
+            <p className="text-xs text-zinc-400">Generado con <span className="font-semibold text-zinc-500">Alsari Capital OS</span> · alsari.net</p>
+            <p className="text-xs text-zinc-400 font-mono">Nº {numero || '—'}</p>
           </div>
 
         </div>
@@ -1134,20 +1134,20 @@ export function FacturaEmitidaEditor({
 
       {/* Error banner */}
       {error && (
-        <div className="flex items-center gap-2 bg-red-500/8 border border-red-500/20 rounded-xl px-4 py-2.5 shrink-0">
-          <AlertCircle size={13} className="text-red-400 shrink-0" />
-          <p className="text-xs text-red-300 flex-1">{error}</p>
-          <button onClick={() => setError(null)} className="text-red-500/60 hover:text-red-400"><X size={11} /></button>
+        <div className="flex items-center gap-2 bg-rose-500/8 border border-rose-500/20 rounded-xl px-4 py-2.5 shrink-0">
+          <AlertCircle size={13} className="text-rose-400 shrink-0" />
+          <p className="text-xs text-rose-300 flex-1">{error}</p>
+          <button onClick={() => setError(null)} className="text-rose-500/60 hover:text-rose-400"><X size={11} /></button>
         </div>
       )}
 
       {/* ── TOP BAR ───────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-3 flex-wrap">
         <button onClick={onBack}
-          className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-zinc-500 hover:text-zinc-200 border border-white/[0.08] hover:border-white/15 rounded-xl transition-all">
+          className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-500 hover:text-zinc-200 border border-white/[0.08] hover:border-white/15 rounded-xl transition-all">
           <ArrowLeft size={13} />Volver
         </button>
-        <h1 className="text-lg font-black text-white">
+        <h1 className="text-lg font-semibold text-white">
           {factura ? `Factura ${factura.numero_factura}` : 'Nueva factura'}
         </h1>
 
@@ -1157,24 +1157,24 @@ export function FacturaEmitidaEditor({
             <BookOpen size={14} />
           </button>
           <button type="button" onClick={() => setShowPreview(v => !v)}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold border rounded-xl transition-all
+            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xl transition-all
               ${showPreview ? 'bg-white/5 border-white/15 text-zinc-200' : 'border-white/[0.08] text-zinc-500 hover:text-zinc-300 hover:border-white/15'}`}>
             <Eye size={13} />Vista previa
           </button>
           <button type="button" onClick={() => setShowOpciones(v => !v)}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold border rounded-xl transition-all
+            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xl transition-all
               ${showOpciones ? 'bg-white/5 border-white/15 text-zinc-200' : 'border-white/[0.08] text-zinc-500 hover:text-zinc-300 hover:border-white/15'}`}>
             <SlidersHorizontal size={13} />Opciones
           </button>
           <button type="button" onClick={() => { void handleSave('borrador'); }} disabled={saving}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-zinc-400 hover:text-zinc-200 border border-white/[0.08] hover:border-white/15 rounded-xl transition-all disabled:opacity-50">
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-400 hover:text-zinc-200 border border-white/[0.08] hover:border-white/15 rounded-xl transition-all disabled:opacity-50">
             {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
             Guardar borrador
           </button>
           {/* Approve + dropdown */}
           <div ref={approveBtnRef} className="flex items-center">
             <button type="button" onClick={() => { void handleSave('emitida'); }} disabled={saving}
-              className="flex items-center gap-1.5 pl-4 pr-3 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-l-xl transition-colors disabled:opacity-50">
+              className="flex items-center gap-1.5 pl-4 pr-3 py-2 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-l-xl transition-colors disabled:opacity-50">
               <Lock size={13} />Aprobar
             </button>
             <button type="button" onClick={openApproveMenu}
@@ -1194,7 +1194,7 @@ export function FacturaEmitidaEditor({
             <button onMouseDown={() => { void handleSave('emitida'); setShowApproveMenu(false); }}
               className="w-full text-left px-3 py-2 text-sm text-zinc-300 hover:bg-white/[0.04]">Guardar y crear nuevo</button>
             <button onMouseDown={() => { onBack(); setShowApproveMenu(false); }}
-              className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-white/[0.04]">Cancelar</button>
+              className="w-full text-left px-3 py-2 text-sm text-rose-400 hover:bg-white/[0.04]">Cancelar</button>
           </div>
         </>,
         document.body,
@@ -1205,26 +1205,26 @@ export function FacturaEmitidaEditor({
         <div className="grid grid-cols-4 gap-5">
           {/* Contacto */}
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Contacto</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1.5">Contacto</p>
             <ContactoSearch contactos={contactos} selectedId={contactoId}
               onSelect={(id, nombre, nif, dir) => { setContactoId(id); setClienteNombre(nombre); setClienteNif(nif); setClienteDireccion(dir); }} />
           </div>
           {/* Número */}
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Número de documento</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1.5">Número de documento</p>
             <input value={numero} onChange={e => { setNumero(e.target.value); setNumManual(true); }}
               className="w-full h-10 px-3 bg-zinc-900/60 border border-white/[0.08] hover:border-white/15 focus:border-blue-500/50 rounded-lg text-sm text-white font-mono focus:outline-none [color-scheme:dark] transition-colors" />
-            <p className="text-[9px] text-zinc-600 mt-1">Auto-calculado · editable si necesitas ajustarlo</p>
+            <p className="text-2xs text-zinc-600 mt-1">Auto-calculado · editable si necesitas ajustarlo</p>
           </div>
           {/* Fecha */}
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Fecha</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1.5">Fecha</p>
             <input type="date" value={fecha} onChange={e => setFecha(e.target.value)}
               className="w-full h-10 px-3 bg-zinc-900/60 border border-white/[0.08] hover:border-white/15 focus:border-blue-500/50 rounded-lg text-sm text-white focus:outline-none [color-scheme:dark] transition-colors" />
           </div>
           {/* Vencimiento */}
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Vencimiento</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1.5">Vencimiento</p>
             <button ref={vencBtnRef} type="button" onClick={() => setShowVencPop(v => !v)}
               className={`w-full h-10 px-3 flex items-center justify-between border rounded-lg text-sm transition-colors
                 ${vencimiento ? 'text-white' : 'text-zinc-500'}
@@ -1243,7 +1243,7 @@ export function FacturaEmitidaEditor({
       {/* Sociedad emisora */}
       {sociedades.length > 1 && (
         <div className="px-5 pb-5 -mt-2">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5">Sociedad emisora</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1.5">Sociedad emisora</p>
           <PortalSelect
             value={sociedadId}
             onChange={setSociedadId}
@@ -1269,8 +1269,8 @@ export function FacturaEmitidaEditor({
             <thead>
               <tr className="border-b border-white/[0.06]">
                 <th className="py-3" />
-                <th className="text-left px-3 py-3 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Concepto</th>
-                <th className="text-left px-2 py-3 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Descripción</th>
+                <th className="text-left px-3 py-3 text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Concepto</th>
+                <th className="text-left px-2 py-3 text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Descripción</th>
                 <th className="py-3">
                   <button ref={modoDocRef} type="button"
                     onClick={() => {
@@ -1280,13 +1280,13 @@ export function FacturaEmitidaEditor({
                       }
                       setShowModoDoc(v => !v);
                     }}
-                    className="flex items-center gap-1 text-[10px] font-black text-zinc-500 uppercase tracking-widest hover:text-zinc-300 transition-colors mx-auto">
+                    className="flex items-center gap-1 text-2xs font-semibold text-zinc-500 uppercase tracking-widest hover:text-zinc-300 transition-colors mx-auto">
                     Cantidad <ChevronDown size={9} />
                   </button>
                 </th>
-                <th className="text-right px-2 py-3 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Precio</th>
-                <th className="text-left px-2 py-3 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Impuestos</th>
-                <th className="text-right px-3 py-3 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Total</th>
+                <th className="text-right px-2 py-3 text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Precio</th>
+                <th className="text-left px-2 py-3 text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Impuestos</th>
+                <th className="text-right px-3 py-3 text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Total</th>
                 <th className="py-3" />
               </tr>
             </thead>
@@ -1313,12 +1313,12 @@ export function FacturaEmitidaEditor({
                       </td>
                       <td colSpan={6} className="px-3 py-2">
                         <input value={line.concepto} onChange={e => updateLinea(line._key, { concepto: e.target.value })}
-                          className="w-full bg-transparent text-sm font-bold text-zinc-300 focus:outline-none placeholder:text-zinc-600"
+                          className="w-full bg-transparent text-sm font-medium text-zinc-300 focus:outline-none placeholder:text-zinc-600"
                           placeholder="Título de sección…" />
                       </td>
                       <td className="pr-2 text-center">
                         <button type="button" onClick={() => setLineas(prev => prev.filter(l => l._key !== line._key))}
-                          className="text-zinc-600 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100">
+                          className="text-zinc-600 hover:text-rose-400 transition-colors opacity-0 group-hover:opacity-100">
                           <Trash2 size={12} />
                         </button>
                       </td>
@@ -1351,7 +1351,7 @@ export function FacturaEmitidaEditor({
                         <button type="button" className="shrink-0 text-zinc-700 hover:text-zinc-400 transition-colors"><Search size={11} /></button>
                       </div>
                       {line.type === 'suplido' && (
-                        <span className="text-[9px] font-bold bg-zinc-700/50 text-zinc-400 px-1.5 py-0.5 rounded mt-0.5 inline-block">Suplido</span>
+                        <span className="text-2xs font-medium bg-zinc-700/50 text-zinc-400 px-1.5 py-0.5 rounded mt-0.5 inline-block">Suplido</span>
                       )}
                     </td>
                     {/* Descripción */}
@@ -1384,12 +1384,12 @@ export function FacturaEmitidaEditor({
                     </td>
                     {/* Total */}
                     <td className="px-3 py-2 text-right">
-                      <span className="text-sm font-bold font-mono text-white tabular-nums">{fmt(calc?.total ?? 0)}</span>
+                      <span className="text-sm font-medium font-mono text-white tabular-nums">{fmt(calc?.total ?? 0)}</span>
                     </td>
                     {/* Delete */}
                     <td className="pr-2 text-center">
                       <button type="button" onClick={() => setLineas(prev => prev.filter(l => l._key !== line._key))}
-                        className="text-zinc-700 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100">
+                        className="text-zinc-700 hover:text-rose-400 transition-colors opacity-0 group-hover:opacity-100">
                         <Trash2 size={12} />
                       </button>
                     </td>
@@ -1408,7 +1408,7 @@ export function FacturaEmitidaEditor({
               style={{ top: modoDocPos.top, left: modoDocPos.left }}
               onMouseDown={e => e.stopPropagation()}>
               <div className="flex items-center gap-1.5 mb-2">
-                <p className="text-xs font-bold text-zinc-400">Modo documento</p>
+                <p className="text-xs font-medium text-zinc-400">Modo documento</p>
                 <Info size={11} className="text-zinc-600" />
               </div>
               <div className="space-y-1 mb-3">
@@ -1434,7 +1434,7 @@ export function FacturaEmitidaEditor({
         <div className="flex items-center justify-between px-4 py-3 border-t border-white/[0.04]">
           <div className="flex items-center">
             <button type="button" onClick={() => setLineas(prev => [...prev, emptyLine()])}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-400 hover:text-zinc-200 border border-white/[0.08] hover:border-white/15 rounded-l-lg transition-all">
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200 border border-white/[0.08] hover:border-white/15 rounded-l-lg transition-all">
               <Plus size={12} />Añadir línea
             </button>
             <div className="relative">
@@ -1473,7 +1473,7 @@ export function FacturaEmitidaEditor({
         <label className="flex items-center gap-3 cursor-not-allowed opacity-50">
           <input type="checkbox" disabled className="rounded" />
           <span className="text-sm text-zinc-400">Campos personalizados</span>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20">
+          <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20">
             Mejorar plan
           </span>
         </label>
@@ -1515,7 +1515,7 @@ export function FacturaEmitidaEditor({
                 className="px-4 py-3 min-h-[80px] text-sm text-zinc-200 focus:outline-none"
                 style={{ lineHeight: 1.6 }} />
               <div className="px-4 py-2 border-t border-white/[0.04]">
-                <button type="button" className="text-[10px] text-blue-400 hover:text-blue-300 transition-colors">
+                <button type="button" className="text-2xs text-blue-400 hover:text-blue-300 transition-colors">
                   Ver lista de palabras dinámicas →
                 </button>
               </div>
@@ -1567,7 +1567,7 @@ export function FacturaEmitidaEditor({
                     <input type="number" value={descValor} onChange={e => setDescValor(e.target.value)}
                       className="w-16 bg-zinc-800 border border-white/10 rounded px-2 py-0.5 text-xs text-white text-right font-mono focus:outline-none [color-scheme:dark]" />
                     <button type="button" onClick={() => setDescModo(m => m === 'pct' ? 'fijo' : 'pct')}
-                      className="text-[10px] font-bold text-blue-400 hover:text-blue-300 transition-colors">
+                      className="text-2xs font-medium text-blue-400 hover:text-blue-300 transition-colors">
                       {descModo === 'pct' ? '%' : '€'}
                     </button>
                     <span className="text-zinc-600 font-mono text-xs">-{fmt(totals.descImporte)}</span>
@@ -1597,7 +1597,7 @@ export function FacturaEmitidaEditor({
               <span className="font-mono">{fmt(totals.recTotal)}</span>
             </div>
           )}
-          <div className="flex justify-between text-base font-black text-white border-t border-white/[0.08] pt-2">
+          <div className="flex justify-between text-base font-semibold text-white border-t border-white/[0.08] pt-2">
             <span>Total</span>
             <span className="font-mono tabular-nums">{fmt(totals.totalACobrar)}</span>
           </div>
@@ -1609,9 +1609,9 @@ export function FacturaEmitidaEditor({
 
         {/* Método de pago */}
         <div className="bg-zinc-900/40 rounded-2xl border border-white/[0.06] p-5 space-y-4">
-          <p className="text-sm font-bold text-white">Método de pago</p>
+          <p className="text-sm font-medium text-white">Método de pago</p>
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Selecciona una forma de pago</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Selecciona una forma de pago</p>
             <PortalSelect
               value={metodoPago}
               onChange={v => { setMetodoPago(v); if (v !== 'transfer') setCuentaId(''); }}
@@ -1622,7 +1622,7 @@ export function FacturaEmitidaEditor({
           {/* Cuenta bancaria (solo si transferencia) */}
           {metodoPago === 'transfer' && (
             <div className="space-y-2.5">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Cuenta bancaria de cobro</p>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Cuenta bancaria de cobro</p>
               {cuentas.length > 0 && (
                 <PortalSelect
                   value={cuentaId}
@@ -1643,7 +1643,7 @@ export function FacturaEmitidaEditor({
                 </button>
               ) : (
                 <div className="bg-zinc-800/60 rounded-xl border border-white/[0.08] p-3 space-y-2">
-                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Nueva cuenta bancaria</p>
+                  <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Nueva cuenta bancaria</p>
                   <input value={ncAlias} onChange={e => setNcAlias(e.target.value)} placeholder="Alias (ej. BBVA Principal)"
                     className="w-full h-8 px-3 bg-zinc-900/60 border border-white/[0.08] rounded-lg text-xs text-white focus:outline-none" />
                   <input value={ncTitular} onChange={e => setNcTitular(e.target.value)} placeholder="Titular de la cuenta"
@@ -1658,7 +1658,7 @@ export function FacturaEmitidaEditor({
                   </div>
                   <div className="flex gap-2 pt-1">
                     <button type="button" onClick={() => { void handleAddCuenta(); }} disabled={savingCuenta || !ncAlias || !ncTitular || !ncIban}
-                      className="flex-1 h-8 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-40">
+                      className="flex-1 h-8 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-40">
                       {savingCuenta ? 'Guardando…' : 'Guardar cuenta'}
                     </button>
                     <button type="button" onClick={() => setShowAddCuenta(false)}
@@ -1678,35 +1678,35 @@ export function FacturaEmitidaEditor({
                 <CreditCard size={14} className="text-blue-400" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] text-zinc-400 leading-snug">Conecta tu pasarela de pago para cobrar online de forma rápida</p>
+                <p className="text-2xs text-zinc-400 leading-snug">Conecta tu pasarela de pago para cobrar online de forma rápida</p>
               </div>
-              <button type="button" className="text-[10px] font-bold text-blue-400 hover:text-blue-300 shrink-0 transition-colors">Conectar</button>
+              <button type="button" className="text-2xs font-medium text-blue-400 hover:text-blue-300 shrink-0 transition-colors">Conectar</button>
             </div>
           )}
         </div>
 
         {/* Categorización */}
         <div className="bg-zinc-900/40 rounded-2xl border border-white/[0.06] p-5 space-y-4">
-          <p className="text-sm font-bold text-white">Categorización</p>
+          <p className="text-sm font-medium text-white">Categorización</p>
 
           {/* Cuenta contable */}
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Cuenta contable</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Cuenta contable</p>
             <PortalSelect value={cuentaContable} onChange={setCuentaContable}
               options={CUENTAS_CONTABLES.map(c => ({ id: c.codigo, label: `${c.codigo} ${c.nombre}` }))} />
             <label className="flex items-center gap-2 mt-1.5 cursor-pointer">
               <input type="checkbox" className="rounded accent-blue-500" />
-              <span className="text-[10px] text-zinc-600">Cuenta por concepto</span>
+              <span className="text-2xs text-zinc-600">Cuenta por concepto</span>
             </label>
           </div>
 
           {/* Etiquetas */}
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Etiquetas</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Etiquetas</p>
             <div className="flex flex-wrap gap-1 min-h-[36px] px-3 py-1.5 bg-zinc-900/60 border border-white/[0.08] hover:border-white/15 rounded-lg cursor-text"
               onClick={() => document.getElementById('tag-input')?.focus()}>
               {tags.map(t => (
-                <span key={t} className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 bg-zinc-700/60 text-zinc-300 rounded-md">
+                <span key={t} className="inline-flex items-center gap-1 text-2xs font-medium px-1.5 py-0.5 bg-zinc-700/60 text-zinc-300 rounded-md">
                   {t}
                   <button type="button" onClick={() => setTags(prev => prev.filter(x => x !== t))} className="opacity-60 hover:opacity-100"><X size={8} /></button>
                 </span>
@@ -1724,14 +1724,14 @@ export function FacturaEmitidaEditor({
             </div>
             <label className="flex items-center gap-2 mt-1.5 cursor-pointer">
               <input type="checkbox" className="rounded accent-blue-500" />
-              <span className="text-[10px] text-zinc-600">Etiquetas por concepto</span>
+              <span className="text-2xs text-zinc-600">Etiquetas por concepto</span>
             </label>
           </div>
 
           {/* Nota interna */}
           <div>
             <div className="flex items-center gap-1.5 mb-2">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Nota interna</p>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Nota interna</p>
               <Info size={10} className="text-zinc-700" />
             </div>
             <input value={notaInterna} onChange={e => setNotaInterna(e.target.value)}
@@ -1742,7 +1742,7 @@ export function FacturaEmitidaEditor({
           {/* Asignar usuarios */}
           <div>
             <div className="flex items-center gap-1.5 mb-2">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Asignar usuarios</p>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Asignar usuarios</p>
               <Info size={10} className="text-zinc-700" />
             </div>
             <input className="w-full h-8 px-3 bg-zinc-900/60 border border-white/[0.08] hover:border-white/15 rounded-lg text-sm text-zinc-400 focus:outline-none transition-colors"

@@ -90,8 +90,8 @@ function SensTable({ title, rows }: { title: string; rows: SensRow[] }) {
   return (
     <div className="rounded-2xl border border-white/[0.06] bg-zinc-900/30 overflow-hidden">
       <div className="px-5 py-3 border-b border-white/[0.05]">
-        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{title}</p>
-        <p className="text-[10px] text-zinc-700 mt-0.5">
+        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">{title}</p>
+        <p className="text-2xs text-zinc-700 mt-0.5">
           Simula el impacto de cambios adversos en las variables clave. La columna "Diferencia" muestra el cambio absoluto; "Impacto" muestra la variación relativa respecto al escenario base.
         </p>
       </div>
@@ -100,7 +100,7 @@ function SensTable({ title, rows }: { title: string; rows: SensRow[] }) {
           <thead>
             <tr className="border-b border-white/[0.05]">
               {(['Escenario de estrés', 'Métrica analizada', 'Base', 'Estrés', 'Diferencia', 'Impacto'] as const).map(h => (
-                <th key={h} className="px-4 py-2 text-left text-[10px] font-black text-zinc-600 uppercase tracking-widest whitespace-nowrap">{h}</th>
+                <th key={h} className="px-4 py-2 text-left text-2xs font-semibold text-zinc-600 uppercase tracking-widest whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
@@ -111,8 +111,8 @@ function SensTable({ title, rows }: { title: string; rows: SensRow[] }) {
                 <td className="px-4 py-2.5 text-zinc-500">{r.metrica}</td>
                 <td className="px-4 py-2.5 text-zinc-300 tabular-nums whitespace-nowrap">{r.base}</td>
                 <td className="px-4 py-2.5 text-zinc-300 tabular-nums whitespace-nowrap">{r.stress}</td>
-                <td className={`px-4 py-2.5 font-bold tabular-nums whitespace-nowrap ${r.esNegativo ? 'text-red-400' : 'text-emerald-400'}`}>{r.deltaAbs}</td>
-                <td className={`px-4 py-2.5 font-bold tabular-nums whitespace-nowrap ${r.esNegativo ? 'text-red-400' : 'text-emerald-400'}`}>{r.deltaRel}</td>
+                <td className={`px-4 py-2.5 font-medium tabular-nums whitespace-nowrap ${r.esNegativo ? 'text-rose-400' : 'text-emerald-400'}`}>{r.deltaAbs}</td>
+                <td className={`px-4 py-2.5 font-medium tabular-nums whitespace-nowrap ${r.esNegativo ? 'text-rose-400' : 'text-emerald-400'}`}>{r.deltaRel}</td>
               </tr>
             ))}
           </tbody>

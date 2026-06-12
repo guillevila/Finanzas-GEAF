@@ -90,7 +90,7 @@ export function BalanceView({ entityId, entityName, onSaved }: { entityId?: stri
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       <div>
-        <h2 className="text-2xl font-black tracking-tight text-white">Balance desde Libro Mayor</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-white">Balance desde Libro Mayor</h2>
         <p className="text-sm text-zinc-500 mt-1">
           Sube el libro mayor exportado desde el software contable. El motor PGC clasifica las cuentas automáticamente.
         </p>
@@ -167,23 +167,23 @@ function UploadZone({
             <FileSpreadsheet size={24} className="text-emerald-400" />
           </div>
           <div>
-            <p className="font-black text-white text-lg">{parsed.entityName}</p>
+            <p className="font-semibold text-white text-lg">{parsed.entityName}</p>
             <p className="text-sm text-zinc-400">
               {parsed.periodStart} — {parsed.periodEnd} &nbsp;·&nbsp;
-              <span className="text-emerald-400 font-bold">{parsed.entries.length.toLocaleString('es-ES')} asientos</span>
+              <span className="text-emerald-400 font-medium">{parsed.entries.length.toLocaleString('es-ES')} asientos</span>
             </p>
           </div>
         </div>
         <div className="flex gap-3">
           <button
             onClick={onCompute}
-            className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm transition-all"
+            className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm transition-all"
           >
             Calcular balance
           </button>
           <button
             onClick={onReset}
-            className="px-6 py-3 rounded-xl border border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/20 font-bold text-sm transition-all"
+            className="px-6 py-3 rounded-xl border border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/20 font-medium text-sm transition-all"
           >
             Cambiar archivo
           </button>
@@ -221,14 +221,14 @@ function UploadZone({
               <Upload size={28} className="text-zinc-500" />
             </div>
             <div>
-              <p className="font-bold text-zinc-300">Arrastra el libro mayor aquí</p>
+              <p className="font-medium text-zinc-300">Arrastra el libro mayor aquí</p>
               <p className="text-sm text-zinc-600 mt-1">o haz clic para seleccionar · .xlsx / .xls</p>
             </div>
           </div>
         )}
       </label>
       {error && (
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-950/20 border border-red-500/20 text-red-400 text-sm">
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-rose-950/20 border border-rose-500/20 text-rose-400 text-sm">
           <AlertTriangle size={16} className="shrink-0" />
           {error}
         </div>
@@ -258,21 +258,21 @@ function Results({
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">
+          <p className="text-xs font-medium text-zinc-500 uppercase tracking-widest mb-1">
             {parsed.periodStart} — {parsed.periodEnd}
           </p>
-          <h3 className="text-xl font-black text-white">{parsed.entityName}</h3>
+          <h3 className="text-xl font-semibold text-white">{parsed.entityName}</h3>
         </div>
         <button
           onClick={onReset}
-          className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 hover:text-zinc-200 text-sm font-bold transition-all"
+          className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 hover:text-zinc-200 text-sm font-medium transition-all"
         >
           Nuevo archivo
         </button>
       </div>
 
       {/* Balance check */}
-      <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-bold ${
+      <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium ${
         balanced
           ? 'bg-emerald-950/20 border-emerald-500/20 text-emerald-400'
           : 'bg-amber-950/20 border-amber-500/20 text-amber-400'
@@ -317,10 +317,10 @@ function Results({
       {/* Deuda Financiera Neta */}
       <div className="glass-panel rounded-xl border border-white/5 px-5 py-4 flex items-center justify-between">
         <div>
-          <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Deuda Financiera Neta</p>
+          <p className="text-xs font-medium text-zinc-500 uppercase tracking-widest">Deuda Financiera Neta</p>
           <p className="text-sm text-zinc-500 mt-0.5">Bancaria ({fmt(kpis.deudaBancaria)}) + Partes Vinculadas ({fmt(kpis.deudaPartesVinculadas)}) − Caja ({fmt(kpis.caja)})</p>
         </div>
-        <p className={`text-2xl font-black tabular-nums ${kpis.deudaFinancieraNeta > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+        <p className={`text-2xl font-semibold tabular-nums ${kpis.deudaFinancieraNeta > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
           {kpis.deudaFinancieraNeta < 0 ? '-' : ''}{fmt(kpis.deudaFinancieraNeta)}
         </p>
       </div>
@@ -334,7 +334,7 @@ function Results({
           >
             <div className="flex items-center gap-3">
               <AlertTriangle size={16} className="text-amber-500" />
-              <span className="text-sm font-bold text-amber-400">
+              <span className="text-sm font-medium text-amber-400">
                 {kpis.sinClasificar.length} cuentas sin clasificar
               </span>
               <span className="text-xs text-zinc-600">
@@ -348,10 +348,10 @@ function Results({
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-white/5">
-                    <th className="px-5 py-2.5 text-left font-bold text-zinc-600 uppercase tracking-wider">Subcuenta</th>
-                    <th className="px-5 py-2.5 text-left font-bold text-zinc-600 uppercase tracking-wider">Nombre</th>
-                    <th className="px-5 py-2.5 text-right font-bold text-zinc-600 uppercase tracking-wider">Saldo Neto</th>
-                    <th className="px-5 py-2.5 text-right font-bold text-zinc-600 uppercase tracking-wider">Tipo</th>
+                    <th className="px-5 py-2.5 text-left font-medium text-zinc-600 uppercase tracking-wider">Subcuenta</th>
+                    <th className="px-5 py-2.5 text-left font-medium text-zinc-600 uppercase tracking-wider">Nombre</th>
+                    <th className="px-5 py-2.5 text-right font-medium text-zinc-600 uppercase tracking-wider">Saldo Neto</th>
+                    <th className="px-5 py-2.5 text-right font-medium text-zinc-600 uppercase tracking-wider">Tipo</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -361,7 +361,7 @@ function Results({
                       <td className="px-5 py-2.5 text-zinc-500">{ac.subcuentaNombre}</td>
                       <td className="px-5 py-2.5 text-right tabular-nums text-zinc-300">{formatCurrency(ac.net)}</td>
                       <td className="px-5 py-2.5 text-right">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${ac.net > 0 ? 'bg-blue-500/10 text-blue-400' : 'bg-red-500/10 text-red-400'}`}>
+                        <span className={`px-2 py-0.5 rounded text-2xs font-medium uppercase ${ac.net > 0 ? 'bg-blue-500/10 text-blue-400' : 'bg-rose-500/10 text-rose-400'}`}>
                           {ac.net > 0 ? 'Deudor' : 'Acreedor'}
                         </span>
                       </td>
@@ -404,7 +404,7 @@ function SavePanel({
       <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-emerald-950/20 border border-emerald-500/20 text-emerald-400 text-sm">
         <CheckCircle size={16} className="shrink-0" />
         <div>
-          <span className="font-bold">
+          <span className="font-medium">
             {batchAlreadyExisted ? 'KPIs actualizados en el dashboard' : 'Guardado en Supabase'}
           </span>
           {batchAlreadyExisted
@@ -420,13 +420,13 @@ function SavePanel({
     <div className="glass-panel rounded-xl border border-white/5 p-5 space-y-4">
       <div className="flex items-center gap-3">
         <Database size={16} className="text-zinc-500" />
-        <p className="text-sm font-bold text-zinc-300">Guardar en Supabase</p>
+        <p className="text-sm font-medium text-zinc-300">Guardar en Supabase</p>
         <span className="text-xs text-zinc-600">Persiste los {'{'}826{'}'} asientos para consultas históricas</span>
       </div>
 
       <div className="flex items-center gap-3">
         <div className="flex-1">
-          <label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest block mb-1.5">
+          <label className="text-2xs font-medium text-zinc-600 uppercase tracking-widest block mb-1.5">
             ID de Sociedad <span className="text-zinc-700 normal-case font-normal">(ej. S-001, S-003…)</span>
           </label>
           <input
@@ -441,7 +441,7 @@ function SavePanel({
           <button
             onClick={() => { if (effectiveId) onSave(effectiveId); }}
             disabled={!effectiveId || savePhase === 'saving'}
-            className="flex items-center gap-2 px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm transition-all"
+            className="flex items-center gap-2 px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium text-sm transition-all"
           >
             {savePhase === 'saving' ? (
               <><Loader2 size={14} className="animate-spin" />Guardando…</>
@@ -453,13 +453,13 @@ function SavePanel({
       </div>
 
       {savePhase === 'error' && saveError && (
-        <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-red-950/20 border border-red-500/20 text-red-400 text-xs">
+        <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-rose-950/20 border border-rose-500/20 text-rose-400 text-xs">
           <AlertTriangle size={13} className="shrink-0 mt-0.5" />
           {saveError}
         </div>
       )}
 
-      <p className="text-[10px] text-zinc-700">
+      <p className="text-2xs text-zinc-700">
         El ID de sociedad debe coincidir con el ID-Ref del holding (columna ID-Ref en Alsari_DB).
         Si ya guardaste este periodo, el sistema lo rechazará para evitar duplicados.
       </p>
@@ -473,11 +473,11 @@ function DebugPanel({ parsed, onReset }: { parsed: ParsedMayor; onReset: () => v
     <div className="space-y-6">
       <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-amber-950/20 border border-amber-500/20 text-amber-400 text-sm">
         <AlertTriangle size={16} className="shrink-0" />
-        <span className="font-bold">No se encontraron asientos.</span>
+        <span className="font-medium">No se encontraron asientos.</span>
         <span className="text-zinc-500">El parser leyó {_debug.totalRows} filas totales · inicio detectado en fila {_debug.detectedStartRow} · offset columnas: {_debug.colOffset}</span>
       </div>
       <div className="glass-panel rounded-xl border border-white/5 p-5 space-y-3">
-        <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Primeras filas leídas por SheetJS (raw)</p>
+        <p className="text-xs font-medium text-zinc-500 uppercase tracking-widest">Primeras filas leídas por SheetJS (raw)</p>
         <div className="overflow-x-auto">
           <table className="w-full text-xs font-mono">
             <thead>
@@ -508,11 +508,11 @@ function DebugPanel({ parsed, onReset }: { parsed: ParsedMayor; onReset: () => v
             </tbody>
           </table>
         </div>
-        <p className="text-[10px] text-zinc-600">Fila resaltada en azul = inicio detectado. Copia esto y compártelo para depurar el parser.</p>
+        <p className="text-2xs text-zinc-600">Fila resaltada en azul = inicio detectado. Copia esto y compártelo para depurar el parser.</p>
       </div>
       <button
         onClick={onReset}
-        className="px-5 py-2.5 rounded-xl border border-white/10 text-zinc-400 hover:text-zinc-200 font-bold text-sm transition-all"
+        className="px-5 py-2.5 rounded-xl border border-white/10 text-zinc-400 hover:text-zinc-200 font-medium text-sm transition-all"
       >
         Intentar con otro archivo
       </button>
@@ -525,7 +525,7 @@ function BalanceColumn({ title, accent, children }: { title: string; accent: str
   const label = accent === 'blue' ? 'text-blue-400' : 'text-purple-400';
   return (
     <div className={`glass-panel rounded-xl border ${border} p-5 space-y-2`}>
-      <p className={`text-[10px] font-black uppercase tracking-widest mb-3 ${label}`}>{title}</p>
+      <p className={`text-2xs font-semibold uppercase tracking-widest mb-3 ${label}`}>{title}</p>
       {children}
     </div>
   );
@@ -538,10 +538,10 @@ function BalanceLine({ label, value, indent = false, small = false, bold = false
   const isNeg = negative || (signed && value < 0);
   return (
     <div className={`flex items-center justify-between ${indent ? 'pl-3' : ''}`}>
-      <span className={`${small ? 'text-[11px] text-zinc-600' : bold ? 'text-sm font-black text-zinc-200' : 'text-sm text-zinc-400'}`}>
+      <span className={`${small ? 'text-xs text-zinc-600' : bold ? 'text-sm font-semibold text-zinc-200' : 'text-sm text-zinc-400'}`}>
         {label}
       </span>
-      <span className={`tabular-nums ${small ? 'text-[11px] text-zinc-600' : bold ? 'text-sm font-black text-white' : 'text-sm font-semibold text-zinc-300'} ${isNeg ? 'text-red-400' : ''}`}>
+      <span className={`tabular-nums ${small ? 'text-xs text-zinc-600' : bold ? 'text-sm font-semibold text-white' : 'text-sm font-semibold text-zinc-300'} ${isNeg ? 'text-rose-400' : ''}`}>
         {isNeg ? `(${fmt(value)})` : fmt(value)}
       </span>
     </div>
@@ -555,7 +555,7 @@ function BalanceDivider() {
 function KpiCard({ label, value, color, signed = false }: { label: string; value: number; color: string; signed?: boolean }) {
   const colors: Record<string, string> = {
     emerald: 'text-emerald-400',
-    red: 'text-red-400',
+    red: 'text-rose-400',
     orange: 'text-orange-400',
     blue: 'text-blue-400',
   };
@@ -563,8 +563,8 @@ function KpiCard({ label, value, color, signed = false }: { label: string; value
   const fmt = (n: number) => formatCurrency(Math.abs(n));
   return (
     <div className="glass-panel rounded-xl border border-white/5 px-4 py-4">
-      <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider leading-tight mb-2">{label}</p>
-      <p className={`text-lg font-black tabular-nums ${textColor}`}>
+      <p className="text-2xs font-medium text-zinc-600 uppercase tracking-wider leading-tight mb-2">{label}</p>
+      <p className={`text-lg font-semibold tabular-nums ${textColor}`}>
         {signed && value < 0 ? `(${fmt(value)})` : fmt(value)}
       </p>
     </div>

@@ -22,7 +22,7 @@ const TIPO_FLUJO_COLOR: Record<TipoFlujo, string> = {
   venta: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20',
   dividendo: 'bg-teal-500/15 text-teal-400 border-teal-500/20',
   ingreso_operativo: 'bg-zinc-500/15 text-zinc-300 border-zinc-500/20',
-  gasto_operativo: 'bg-red-500/15 text-red-400 border-red-500/20',
+  gasto_operativo: 'bg-rose-500/15 text-rose-400 border-rose-500/20',
   otro: 'bg-zinc-700/30 text-zinc-400 border-zinc-600/20',
 };
 
@@ -80,7 +80,7 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
   if (!project || !projectFinancial) {
     return (
       <div className="flex items-center justify-center py-32 text-zinc-600">
-        <p className="text-lg font-black uppercase tracking-widest">Proyecto no encontrado</p>
+        <p className="text-lg font-semibold uppercase tracking-widest">Proyecto no encontrado</p>
       </div>
     );
   }
@@ -116,27 +116,27 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
       {/* Cabecera */}
       <div className="flex justify-between items-end">
         <div>
-          <h2 className="text-3xl font-bold text-white tracking-tight">{projectName}</h2>
+          <h2 className="text-3xl font-light text-white tracking-tight">{projectName}</h2>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
             <p className="text-zinc-400 text-sm">ID: {projectId} · {projectType}</p>
             {detalle?.tipo_activo && (
-              <span className="px-2 py-0.5 rounded-full bg-violet-500/10 border border-violet-500/20 text-[10px] text-violet-400 font-bold uppercase tracking-wide">
+              <span className="px-2 py-0.5 rounded-full bg-violet-500/10 border border-violet-500/20 text-2xs text-violet-400 font-medium uppercase tracking-wide">
                 {detalle.tipo_activo}
               </span>
             )}
             {detalle?.ubicacion && (
-              <span className="flex items-center gap-1 text-[10px] text-zinc-500">
+              <span className="flex items-center gap-1 text-2xs text-zinc-500">
                 <MapPin size={10} />{detalle.ubicacion}
               </span>
             )}
             {detalle?.superficie_m2 && (
-              <span className="flex items-center gap-1 text-[10px] text-zinc-500">
+              <span className="flex items-center gap-1 text-2xs text-zinc-500">
                 <Layers size={10} />{detalle.superficie_m2.toLocaleString('es-ES')} m²
               </span>
             )}
           </div>
         </div>
-        <div className={`px-4 py-1 rounded-full text-sm font-medium ${margen >= 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
+        <div className={`px-4 py-1 rounded-full text-sm font-medium ${margen >= 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
           {margen >= 0 ? 'Rentable' : 'En Pérdida'}
         </div>
       </div>
@@ -146,7 +146,7 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
         <KpiCard label="Capital Expuesto" value={mask(capitalExpuesto)}
           sub={<span className="flex justify-between w-full"><span>Inv: {mask(inversion)}</span><span>Capex: {mask(capex)}</span></span>} />
         <KpiCard label="Valoración Actual" value={mask(valoracion)} valueColor="text-emerald-400" sub="Valor de mercado estimado" />
-        <KpiCard label="Margen Latente" value={mask(margen)} valueColor={margen >= 0 ? 'text-emerald-400' : 'text-red-400'}
+        <KpiCard label="Margen Latente" value={mask(margen)} valueColor={margen >= 0 ? 'text-emerald-400' : 'text-rose-400'}
           sub={`Rentabilidad: ${isPrivateMode ? '••' : `${margenPorcentaje.toFixed(2)}%`}`} />
       </div>
 
@@ -156,7 +156,7 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
           <h3 className="text-zinc-300 font-medium mb-4">Análisis de Valor</h3>
           <div className="flex-1 w-full">
             {isPrivateMode ? (
-              <div className="h-full flex items-center justify-center text-zinc-600 text-sm font-bold">Datos ocultos</div>
+              <div className="h-full flex items-center justify-center text-zinc-600 text-sm font-medium">Datos ocultos</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
@@ -176,13 +176,13 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
         <div className="p-6 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md flex flex-col justify-center items-center">
           <div className="text-center">
             <p className="text-zinc-400 mb-2">Rentabilidad s/Capital</p>
-            <div className={`text-5xl font-bold ${isPrivateMode ? 'blur-sm select-none' : ''} ${margenPorcentaje >= 0 ? 'text-emerald-500' : 'text-red-500'}`}>
+            <div className={`text-5xl font-light ${isPrivateMode ? 'blur-sm select-none' : ''} ${margenPorcentaje >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
               {margenPorcentaje > 0 ? '+' : ''}{margenPorcentaje.toFixed(2)}%
             </div>
             <p className="text-sm text-zinc-500 mt-4">Multiplicador: {isPrivateMode ? '••' : `x${multiplicador.toFixed(2)}`}</p>
             <div className="mt-6 w-full max-w-xs">
               <div className="h-3 bg-zinc-800 rounded-full overflow-hidden">
-                <div className={`h-full transition-all duration-500 ${margenPorcentaje >= 0 ? 'bg-emerald-500' : 'bg-red-500'}`}
+                <div className={`h-full transition-all duration-500 ${margenPorcentaje >= 0 ? 'bg-emerald-500' : 'bg-rose-500'}`}
                   style={{ width: `${Math.min(Math.abs(margenPorcentaje), 100)}%` }} />
               </div>
             </div>
@@ -194,8 +194,8 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <MiniKpi label="Inversión Inicial" value={mask(inversion)} />
         <MiniKpi label="ReCapex Acumulado" value={mask(capex)} color="text-blue-400" />
-        <MiniKpi label="Beneficio Acumulado" value={mask(beneficio)} color={beneficio >= 0 ? 'text-emerald-400' : 'text-red-400'} />
-        <MiniKpi label="ROI Potencial" value={isPrivateMode ? '••' : `${margenPorcentaje > 0 ? '+' : ''}${margenPorcentaje.toFixed(2)}%`} color={margenPorcentaje >= 0 ? 'text-emerald-400' : 'text-red-400'} />
+        <MiniKpi label="Beneficio Acumulado" value={mask(beneficio)} color={beneficio >= 0 ? 'text-emerald-400' : 'text-rose-400'} />
+        <MiniKpi label="ROI Potencial" value={isPrivateMode ? '••' : `${margenPorcentaje > 0 ? '+' : ''}${margenPorcentaje.toFixed(2)}%`} color={margenPorcentaje >= 0 ? 'text-emerald-400' : 'text-rose-400'} />
       </div>
 
       {/* Ficha del activo + fechas */}
@@ -233,21 +233,21 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
               label="TIR (XIRR)"
               value={metricas.tir != null ? `${(metricas.tir * 100).toFixed(2)}%` : '—'}
               sub="Tasa interna de retorno"
-              color={metricas.tir != null ? (metricas.tir > 0 ? 'text-emerald-400' : 'text-red-400') : 'text-zinc-400'}
+              color={metricas.tir != null ? (metricas.tir > 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-zinc-400'}
               isPrivate={isPrivateMode}
             />
             <MetricaCard
               label="VAN"
               value={metricas.van != null ? mask(metricas.van) : '—'}
               sub={`Tasa ${(TASA_DEFAULT * 100).toFixed(0)}%`}
-              color={metricas.van != null ? (metricas.van > 0 ? 'text-emerald-400' : 'text-red-400') : 'text-zinc-400'}
+              color={metricas.van != null ? (metricas.van > 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-zinc-400'}
               isPrivate={isPrivateMode}
             />
             <MetricaCard
               label="MOIC"
               value={metricas.moic != null ? `×${metricas.moic.toFixed(2)}` : '—'}
               sub="Múltiplo sobre capital"
-              color={metricas.moic != null ? (metricas.moic > 1 ? 'text-emerald-400' : 'text-red-400') : 'text-zinc-400'}
+              color={metricas.moic != null ? (metricas.moic > 1 ? 'text-emerald-400' : 'text-rose-400') : 'text-zinc-400'}
               isPrivate={isPrivateMode}
             />
             <MetricaCard
@@ -305,11 +305,11 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[10px] text-zinc-500 uppercase tracking-widest border-b border-white/5">
-                  <th className="pb-2 text-left font-bold">Fecha</th>
-                  <th className="pb-2 text-left font-bold">Tipo</th>
-                  <th className="pb-2 text-left font-bold">Concepto</th>
-                  <th className="pb-2 text-right font-bold">Importe</th>
+                <tr className="text-2xs text-zinc-500 uppercase tracking-widest border-b border-white/5">
+                  <th className="pb-2 text-left font-medium">Fecha</th>
+                  <th className="pb-2 text-left font-medium">Tipo</th>
+                  <th className="pb-2 text-left font-medium">Concepto</th>
+                  <th className="pb-2 text-right font-medium">Importe</th>
                 </tr>
               </thead>
               <tbody>
@@ -319,12 +319,12 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
                       {new Date(f.fecha).toLocaleDateString('es-ES')}
                     </td>
                     <td className="py-2.5 pr-4">
-                      <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wide ${TIPO_FLUJO_COLOR[f.tipo_flujo]}`}>
+                      <span className={`px-2 py-0.5 rounded-full border text-2xs font-medium uppercase tracking-wide ${TIPO_FLUJO_COLOR[f.tipo_flujo]}`}>
                         {TIPO_FLUJO_LABELS[f.tipo_flujo]}
                       </span>
                     </td>
                     <td className="py-2.5 pr-4 text-zinc-500 text-xs truncate max-w-[200px]">{f.concepto ?? '—'}</td>
-                    <td className={`py-2.5 text-right font-mono font-bold text-sm ${f.importe >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                    <td className={`py-2.5 text-right font-mono font-medium text-sm ${f.importe >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       {isPrivateMode ? '••••' : `${f.importe >= 0 ? '+' : ''}${formatCurrency(f.importe)}`}
                     </td>
                   </tr>
@@ -332,12 +332,12 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
               </tbody>
               <tfoot className="border-t border-white/10">
                 <tr>
-                  <td colSpan={3} className="pt-3 text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Balance</td>
+                  <td colSpan={3} className="pt-3 text-2xs text-zinc-500 uppercase tracking-widest font-medium">Balance</td>
                   <td className="pt-3 text-right">
                     <div className="flex flex-col items-end gap-0.5">
                       <span className="text-emerald-400 font-mono text-xs">+{isPrivateMode ? '••••' : formatCurrency(totalEntradas)}</span>
-                      <span className="text-red-400 font-mono text-xs">{isPrivateMode ? '••••' : formatCurrency(totalSalidas)}</span>
-                      <span className={`font-mono font-black text-sm ${(totalEntradas + totalSalidas) >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>
+                      <span className="text-rose-400 font-mono text-xs">{isPrivateMode ? '••••' : formatCurrency(totalSalidas)}</span>
+                      <span className={`font-mono font-semibold text-sm ${(totalEntradas + totalSalidas) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                         {isPrivateMode ? '••••' : `${(totalEntradas + totalSalidas) >= 0 ? '+' : ''}${formatCurrency(totalEntradas + totalSalidas)}`}
                       </span>
                     </div>
@@ -346,7 +346,7 @@ export function ProjectView({ data, projectId, isPrivateMode }: ProjectViewProps
               </tfoot>
             </table>
           </div>
-          <p className="text-[10px] text-zinc-600 mt-4">Los flujos se gestionan desde Datos Maestros → Proyecto.</p>
+          <p className="text-2xs text-zinc-600 mt-4">Los flujos se gestionan desde Datos Maestros → Proyecto.</p>
         </Section>
       ) : null}
     </div>
@@ -359,7 +359,7 @@ function KpiCard({ label, value, valueColor = 'text-white', sub }: { label: stri
   return (
     <div className="p-6 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md">
       <p className="text-zinc-400 text-sm mb-1">{label}</p>
-      <p className={`text-2xl font-bold ${valueColor}`}>{value}</p>
+      <p className={`text-2xl font-medium ${valueColor}`}>{value}</p>
       <div className="mt-2 text-xs text-zinc-500 flex justify-between">{sub}</div>
     </div>
   );
@@ -369,7 +369,7 @@ function MiniKpi({ label, value, color = 'text-white' }: { label: string; value:
   return (
     <div className="p-4 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md">
       <p className="text-zinc-400 text-xs mb-1">{label}</p>
-      <p className={`text-lg font-bold font-mono ${color}`}>{value}</p>
+      <p className={`text-lg font-medium font-mono ${color}`}>{value}</p>
     </div>
   );
 }
@@ -377,9 +377,9 @@ function MiniKpi({ label, value, color = 'text-white' }: { label: string; value:
 function MetricaCard({ label, value, sub, color, isPrivate }: { label: string; value: string; sub: string; color: string; isPrivate?: boolean }) {
   return (
     <div className="p-4 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md">
-      <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">{label}</p>
-      <p className={`text-2xl font-black ${color} ${isPrivate ? 'blur-sm select-none' : ''}`}>{value}</p>
-      <p className="text-[10px] text-zinc-600 mt-1">{sub}</p>
+      <p className="text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">{label}</p>
+      <p className={`text-2xl font-semibold ${color} ${isPrivate ? 'blur-sm select-none' : ''}`}>{value}</p>
+      <p className="text-2xs text-zinc-600 mt-1">{sub}</p>
     </div>
   );
 }
@@ -387,7 +387,7 @@ function MetricaCard({ label, value, sub, color, isPrivate }: { label: string; v
 function InfoField({ label, value, icon, color = 'text-zinc-300' }: { label: string; value: string; icon?: React.ReactNode; color?: string }) {
   return (
     <div className="p-3 rounded-lg bg-zinc-900/40 border border-white/[0.04]">
-      <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-1">{label}</p>
+      <p className="text-2xs font-medium text-zinc-600 uppercase tracking-widest mb-1">{label}</p>
       <p className={`text-sm font-semibold ${color} flex items-center gap-1`}>{icon}{value}</p>
     </div>
   );
@@ -398,7 +398,7 @@ function Section({ icon, title, children }: { icon: React.ReactNode; title: stri
     <div className="rounded-xl border border-white/5 bg-white/[0.02] overflow-hidden">
       <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-white/5 bg-zinc-900/50">
         <span className="text-violet-400">{icon}</span>
-        <h3 className="text-xs font-black text-white uppercase tracking-wider">{title}</h3>
+        <h3 className="text-xs font-semibold text-white uppercase tracking-wider">{title}</h3>
       </div>
       <div className="p-5">{children}</div>
     </div>

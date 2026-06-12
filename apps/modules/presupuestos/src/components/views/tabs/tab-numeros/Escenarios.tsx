@@ -101,13 +101,13 @@ function EscenarioCard({
         <div className="flex items-center gap-2">
           <Icon size={15} className={style.color} />
           <div>
-            <p className={`text-sm font-black ${style.color}`}>{style.label}</p>
-            <p className="text-[10px] text-zinc-600 leading-tight mt-0.5">{style.desc}</p>
+            <p className={`text-sm font-semibold ${style.color}`}>{style.label}</p>
+            <p className="text-2xs text-zinc-600 leading-tight mt-0.5">{style.desc}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          {isBest  && <span className="px-2 py-0.5 text-[10px] font-black bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-full uppercase tracking-widest">Mejor</span>}
-          {isWorst && <span className="px-2 py-0.5 text-[10px] font-black bg-red-500/10 border border-red-500/20 text-red-400 rounded-full uppercase tracking-widest">Peor</span>}
+          {isBest  && <span className="px-2 py-0.5 text-2xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-full uppercase tracking-widest">Mejor</span>}
+          {isWorst && <span className="px-2 py-0.5 text-2xs font-semibold bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-full uppercase tracking-widest">Peor</span>}
         </div>
       </div>
 
@@ -119,14 +119,14 @@ function EscenarioCard({
           return (
             <div key={kpi.key} className="flex items-center justify-between text-xs">
               <span className="text-zinc-500">{kpi.label}</span>
-              <span className={`font-bold ${val === '—' ? 'text-zinc-700' : 'text-zinc-200'}`}>{val}</span>
+              <span className={`font-medium ${val === '—' ? 'text-zinc-700' : 'text-zinc-200'}`}>{val}</span>
             </div>
           );
         })}
       </div>
 
       {/* Indicador guardado / sin guardar */}
-      <div className={`flex items-center gap-1 pt-1 border-t border-white/[0.04] text-[10px] font-bold ${esDeBD ? 'text-emerald-600' : 'text-amber-600'}`}>
+      <div className={`flex items-center gap-1 pt-1 border-t border-white/[0.04] text-2xs font-medium ${esDeBD ? 'text-emerald-600' : 'text-amber-600'}`}>
         {esDeBD
           ? <><Cloud size={10} /> Guardado</>
           : <><CloudOff size={10} /> Sin guardar</>
@@ -152,7 +152,7 @@ function ComparacionRow({ label, cons, opt }: { label: string; cons: unknown; op
         <span className="text-zinc-700">→</span>
         <span className="text-emerald-400">{oNum.toLocaleString('es-ES', { maximumFractionDigits: 2 })}</span>
         {pct !== null && (
-          <span className={`font-bold ${diff >= 0 ? 'text-emerald-500' : 'text-red-400'}`}>
+          <span className={`font-medium ${diff >= 0 ? 'text-emerald-500' : 'text-rose-400'}`}>
             ({diff >= 0 ? '+' : ''}{(pct * 100).toFixed(0)}%)
           </span>
         )}
@@ -263,7 +263,7 @@ export function Escenarios({ analisis, proyecto }: Props) {
 
   if (state.kind === 'error_migration') return (
     <div className="flex flex-col items-center justify-center py-10 rounded-2xl border border-amber-500/20 bg-amber-500/5">
-      <p className="text-sm font-bold text-amber-400">Tabla de escenarios no disponible</p>
+      <p className="text-sm font-medium text-amber-400">Tabla de escenarios no disponible</p>
       <p className="text-xs text-zinc-500 mt-1 text-center max-w-sm">Aplica la migración <code className="text-zinc-400">20260531000002_proyecto_escenarios.sql</code> en Supabase Dashboard para activar esta funcionalidad.</p>
     </div>
   );
@@ -274,9 +274,9 @@ export function Escenarios({ analisis, proyecto }: Props) {
       {/* Toolbar */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Escenarios financieros</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Escenarios financieros</p>
           {state.kind === 'loaded' && state.savedAt != null && (
-            <span className="text-[10px] text-zinc-600">
+            <span className="text-2xs text-zinc-600">
               · Guardado {new Date(state.savedAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
             </span>
           )}
@@ -285,7 +285,7 @@ export function Escenarios({ analisis, proyecto }: Props) {
           {tieneBase && (
             <button
               onClick={handleGenerar}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border border-white/10 text-zinc-300 hover:border-white/20 hover:text-white transition-all"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium border border-white/10 text-zinc-300 hover:border-white/20 hover:text-white transition-all"
             >
               <RefreshCw size={12} />
               {state.kind === 'empty' ? 'Generar escenarios' : 'Regenerar'}
@@ -295,7 +295,7 @@ export function Escenarios({ analisis, proyecto }: Props) {
             <button
               onClick={() => void handleGuardar(state.escenarios)}
               disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-violet-600/20 border border-violet-500/30 text-violet-300 hover:bg-violet-600/30 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium bg-violet-600/20 border border-violet-500/30 text-violet-300 hover:bg-violet-600/30 transition-all disabled:opacity-50"
             >
               {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
               Guardar
@@ -304,7 +304,7 @@ export function Escenarios({ analisis, proyecto }: Props) {
         </div>
       </div>
 
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-xs text-rose-400">{error}</p>}
 
       {/* Estado vacío */}
       {(state.kind === 'empty' || escenarios.length === 0) && (
@@ -339,7 +339,7 @@ export function Escenarios({ analisis, proyecto }: Props) {
             return typeof c === 'number' && isFinite(c) && typeof o === 'number' && isFinite(o);
           }) && (
             <div className="rounded-2xl border border-white/[0.06] bg-zinc-900/30 p-5">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">
                 Rango conservador → optimista
               </p>
               {kpis.map(kpi => (

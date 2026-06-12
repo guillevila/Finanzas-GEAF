@@ -97,16 +97,16 @@ export function DashboardPresupuestos({ isPrivateMode, onNavigate, onSelectPresu
             value: vencidos.length.toString(),
             sub: vencidos.length > 0 ? 'Requieren atención' : 'Todo al día',
             icon: AlertTriangle,
-            color: vencidos.length > 0 ? 'text-red-400' : 'text-zinc-500',
-            bg: vencidos.length > 0 ? 'bg-red-500/10' : 'bg-zinc-800/40',
+            color: vencidos.length > 0 ? 'text-rose-400' : 'text-zinc-500',
+            bg: vencidos.length > 0 ? 'bg-rose-500/10' : 'bg-zinc-800/40',
           },
         ].map(kpi => (
           <div key={kpi.label} className="bg-zinc-900/60 border border-white/[0.06] rounded-2xl p-5">
             <div className={`w-9 h-9 rounded-xl ${kpi.bg} flex items-center justify-center mb-4`}>
               <kpi.icon size={16} className={kpi.color} />
             </div>
-            <p className="text-2xl font-black text-white tracking-tight">{kpi.value}</p>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mt-1">{kpi.label}</p>
+            <p className="text-2xl font-semibold text-white tracking-tight">{kpi.value}</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mt-1">{kpi.label}</p>
             <p className="text-xs text-zinc-600 mt-0.5">{kpi.sub}</p>
           </div>
         ))}
@@ -116,7 +116,7 @@ export function DashboardPresupuestos({ isPrivateMode, onNavigate, onSelectPresu
       {proximosPagos.length > 0 && (
         <section>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xs font-black text-zinc-400 uppercase tracking-widest">
+            <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
               Próximos 30 días
             </h2>
             <button
@@ -134,7 +134,7 @@ export function DashboardPresupuestos({ isPrivateMode, onNavigate, onSelectPresu
                 <div
                   key={pago.id}
                   className={`flex items-center justify-between px-4 py-3 rounded-xl border ${
-                    urgent ? 'border-red-500/20 bg-red-500/5' : 'border-white/[0.06] bg-zinc-900/40'
+                    urgent ? 'border-rose-500/20 bg-rose-500/5' : 'border-white/[0.06] bg-zinc-900/40'
                   }`}
                 >
                   <div className="flex-1 min-w-0">
@@ -147,7 +147,7 @@ export function DashboardPresupuestos({ isPrivateMode, onNavigate, onSelectPresu
                       {dias === 0 ? 'Hoy' : dias < 0 ? `Vencido hace ${Math.abs(dias)}d` : `En ${dias} días`}
                     </p>
                   </div>
-                  <span className={`text-sm font-black ml-4 ${urgent ? 'text-red-300' : 'text-white'}`}>
+                  <span className={`text-sm font-semibold ml-4 ${urgent ? 'text-rose-300' : 'text-white'}`}>
                     {fmt(pago.importe, isPrivateMode)}
                   </span>
                 </div>
@@ -160,7 +160,7 @@ export function DashboardPresupuestos({ isPrivateMode, onNavigate, onSelectPresu
       {/* Lista de presupuestos activos */}
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xs font-black text-zinc-400 uppercase tracking-widest">
+          <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
             Presupuestos activos
           </h2>
           <button
@@ -177,7 +177,7 @@ export function DashboardPresupuestos({ isPrivateMode, onNavigate, onSelectPresu
             <p className="text-zinc-500 text-sm font-semibold">No hay presupuestos activos</p>
             <button
               onClick={() => onNavigate('nuevo')}
-              className="mt-4 px-4 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-bold hover:bg-emerald-600/30 transition-colors"
+              className="mt-4 px-4 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-medium hover:bg-emerald-600/30 transition-colors"
             >
               Crear primer presupuesto
             </button>
@@ -196,21 +196,21 @@ export function DashboardPresupuestos({ isPrivateMode, onNavigate, onSelectPresu
                 >
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div>
-                      <p className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                      <p className="text-sm font-medium text-white group-hover:text-emerald-300 transition-colors">
                         {p.nombre}
                       </p>
                       {p.proyecto_nombre && (
                         <p className="text-xs text-zinc-500 mt-0.5">{p.proyecto_nombre}</p>
                       )}
                     </div>
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest shrink-0 ${ESTADO_STYLES[p.estado]}`}>
+                    <span className={`text-2xs font-semibold px-2 py-0.5 rounded-full uppercase tracking-widest shrink-0 ${ESTADO_STYLES[p.estado]}`}>
                       {TIPO_LABEL[p.tipo] ?? p.tipo}
                     </span>
                   </div>
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-zinc-500">Ejecutado</span>
-                      <span className="text-white font-bold">{pct}%</span>
+                      <span className="text-white font-medium">{pct}%</span>
                     </div>
                     <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                       <div
@@ -233,7 +233,7 @@ export function DashboardPresupuestos({ isPrivateMode, onNavigate, onSelectPresu
       {/* Borradores */}
       {presupuestos.filter(p => p.estado === 'borrador').length > 0 && (
         <section>
-          <h2 className="text-xs font-black text-zinc-500 uppercase tracking-widest mb-3">
+          <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">
             Borradores
           </h2>
           <div className="space-y-2">
@@ -247,7 +247,7 @@ export function DashboardPresupuestos({ isPrivateMode, onNavigate, onSelectPresu
                   <p className="text-sm font-semibold text-zinc-400">{p.nombre}</p>
                   {p.proyecto_nombre && <p className="text-xs text-zinc-600">{p.proyecto_nombre}</p>}
                 </div>
-                <span className="text-[10px] font-black text-zinc-600 uppercase tracking-widest bg-zinc-800 px-2 py-0.5 rounded-full">
+                <span className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest bg-zinc-800 px-2 py-0.5 rounded-full">
                   Borrador
                 </span>
               </button>

@@ -23,15 +23,15 @@ function BreakdownTooltip({ label, items, mask }: {
   if (!sorted.length) return <span>{label} — sin datos</span>;
   return (
     <div className="text-left w-72">
-      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-3">{label} por sociedad</p>
+      <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">{label} por sociedad</p>
       <div className="space-y-2.5">
         {sorted.map(({ nombre, valor, pct }) => (
           <div key={nombre} className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-[9px] font-bold text-zinc-600 shrink-0">{(pct * 100).toFixed(0)}%</span>
-              <span className="text-zinc-300 text-[11px] truncate">{nombre}</span>
+              <span className="text-2xs font-medium text-zinc-600 shrink-0">{(pct * 100).toFixed(0)}%</span>
+              <span className="text-zinc-300 text-xs truncate">{nombre}</span>
             </div>
-            <span className="text-white font-black text-[11px] shrink-0">{mask(valor)}</span>
+            <span className="text-white font-semibold text-xs shrink-0">{mask(valor)}</span>
           </div>
         ))}
       </div>
@@ -223,7 +223,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
       <div className="space-y-12">
         <NAVSection data={data} selectedSociety={selectedSociety} isPrivateMode={isPrivateMode} />
         <div className="text-center py-12 text-zinc-600">
-          <p className="text-sm font-bold">Sin datos contables · {selectedSociety.nombre}</p>
+          <p className="text-sm font-medium">Sin datos contables · {selectedSociety.nombre}</p>
           <p className="text-xs mt-1">Sube el libro mayor desde Datos Maestros para ver el balance.</p>
         </div>
       </div>
@@ -247,7 +247,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
       <NAVSection data={data} selectedSociety={selectedSociety} isPrivateMode={isPrivateMode} />
 
       <div className="space-y-6">
-        <h2 className="text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+        <h2 className="text-2xl font-semibold text-white uppercase tracking-tight flex items-center gap-3">
           <BookOpen className="text-blue-400" size={24} />
           Balance Contable
         </h2>
@@ -261,10 +261,10 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300">
           <AlertTriangle size={15} className="shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs font-black uppercase tracking-widest mb-0.5">% de participación sin configurar</p>
-            <p className="text-[11px] text-amber-400/80 leading-snug">
+            <p className="text-xs font-semibold uppercase tracking-widest mb-0.5">% de participación sin configurar</p>
+            <p className="text-xs text-amber-400/80 leading-snug">
               {unconfigured.join(', ')} — se están contabilizando al 100% en vez del % real del grupo.
-              Entra en <span className="font-bold text-amber-300">Datos Maestros → Sociedades</span> y configura
+              Entra en <span className="font-medium text-amber-300">Datos Maestros → Sociedades</span> y configura
               los campos <span className="font-mono">% Pavier</span> y <span className="font-mono">% Armia</span> para corregirlo.
             </p>
           </div>
@@ -293,11 +293,11 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
             <div className="space-y-2 text-left">
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Largo Plazo (L/P):</span>
-                <span className="text-white font-black">{mask(consolidated.deudaBancariaLP)}</span>
+                <span className="text-white font-semibold">{mask(consolidated.deudaBancariaLP)}</span>
               </div>
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Corto Plazo (C/P):</span>
-                <span className="text-white font-black">{mask(consolidated.deudaBancariaCP)}</span>
+                <span className="text-white font-semibold">{mask(consolidated.deudaBancariaCP)}</span>
               </div>
             </div>
           )}
@@ -324,11 +324,11 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
             <div className="space-y-2 text-left">
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Activo Corriente:</span>
-                <span className="text-white font-black">{mask(consolidated.activoCorriente)}</span>
+                <span className="text-white font-semibold">{mask(consolidated.activoCorriente)}</span>
               </div>
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Pasivo Corriente:</span>
-                <span className="text-white font-black">{mask(consolidated.pasivoCorriente)}</span>
+                <span className="text-white font-semibold">{mask(consolidated.pasivoCorriente)}</span>
               </div>
             </div>
           )}
@@ -345,11 +345,11 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
             <div className="space-y-2 text-left">
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Activo Total:</span>
-                <span className="text-white font-black">{mask(consolidated.activoTotal)}</span>
+                <span className="text-white font-semibold">{mask(consolidated.activoTotal)}</span>
               </div>
               <div className="flex justify-between items-center gap-4">
                 <span className="text-zinc-400">Pasivo Total:</span>
-                <span className="text-white font-black">{mask(consolidated.pasivoTotal)}</span>
+                <span className="text-white font-semibold">{mask(consolidated.pasivoTotal)}</span>
               </div>
             </div>
           )}
@@ -360,7 +360,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
       {selectedSociety.idRef !== null && (
         <div className="space-y-6">
           <div>
-            <h2 className="text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+            <h2 className="text-2xl font-semibold text-white uppercase tracking-tight flex items-center gap-3">
               <Table2 className="text-blue-400" size={24} />
               Sumas y Saldos
             </h2>

@@ -64,8 +64,8 @@ function ModalVincularFactura({
         <div className="px-6 py-4 border-b border-white/[0.06] flex items-center gap-3">
           <Link2 size={16} className="text-blue-400" />
           <div className="flex-1">
-            <p className="text-sm font-black text-white">Vincular factura recibida</p>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-sm font-semibold text-white">Vincular factura recibida</p>
+            <p className="text-xs text-zinc-500">
               Pago {pago.descripcion ?? 'sin descripción'} · {fmtEur(pago.importe)}
             </p>
           </div>
@@ -105,15 +105,15 @@ function ModalVincularFactura({
             >
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-zinc-200 truncate">{f.proveedor_nombre}</p>
-                <p className="text-[11px] text-zinc-500 truncate">
+                <p className="text-xs text-zinc-500 truncate">
                   {f.numero_factura ? `Nº ${f.numero_factura} · ` : ''}{f.fecha_factura}
                   {f.concepto ? ` · ${f.concepto}` : ''}
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-sm font-black text-white">{fmtEur(f.total_a_pagar)}</p>
+                <p className="text-sm font-semibold text-white">{fmtEur(f.total_a_pagar)}</p>
                 {f.presupuesto_pago_id && (
-                  <p className="text-[10px] text-zinc-600">ya vinculada</p>
+                  <p className="text-2xs text-zinc-600">ya vinculada</p>
                 )}
               </div>
               {!f.presupuesto_pago_id && <ChevronRight size={14} className="text-zinc-600 shrink-0" />}
@@ -549,7 +549,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
             {editingNombre ? (
               <input
                 autoFocus
-                className="text-xl font-black text-white bg-transparent border-b border-blue-500 outline-none w-full max-w-md"
+                className="text-xl font-semibold text-white bg-transparent border-b border-blue-500 outline-none w-full max-w-md"
                 value={nombreDraft}
                 onChange={e => setNombreDraft(e.target.value)}
                 onBlur={() => void handleSaveNombre()}
@@ -561,18 +561,18 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
             ) : (
               <button
                 onClick={handleStartNombre}
-                className="text-xl font-black text-white hover:text-zinc-300 transition-colors text-left group flex items-center gap-2"
+                className="text-xl font-semibold text-white hover:text-zinc-300 transition-colors text-left group flex items-center gap-2"
                 title="Haz clic para editar el nombre"
               >
                 {presupuesto.nombre}
                 <Pencil size={13} className="text-zinc-700 group-hover:text-zinc-500 transition-colors shrink-0" />
               </button>
             )}
-            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest ${ESTADO_STYLES[presupuesto.estado]}`}>
+            <span className={`text-2xs font-semibold px-2 py-0.5 rounded-full uppercase tracking-widest ${ESTADO_STYLES[presupuesto.estado]}`}>
               {presupuesto.estado}
             </span>
             {presupuesto.es_presupuesto_maestro && (
-              <span className="flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <span className="flex items-center gap-1 text-2xs font-semibold px-2 py-0.5 rounded-full uppercase tracking-widest bg-amber-500/10 text-amber-400 border border-amber-500/20">
                 <Star size={9} className="fill-current" /> Maestro
               </span>
             )}
@@ -585,7 +585,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
           {presupuesto.proyecto_id_ref && (
             <button
               onClick={() => void handleMarcarMaestro()}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-all ${
                 presupuesto.es_presupuesto_maestro
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-400 cursor-default'
                   : 'border-white/10 text-zinc-400 hover:border-amber-500/30 hover:text-amber-400'
@@ -599,7 +599,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
           {siguienteEstado && (
             <button
               onClick={() => void handleEstado(siguienteEstado.to)}
-              className="px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-bold hover:bg-emerald-600/30 transition-colors"
+              className="px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-medium hover:bg-emerald-600/30 transition-colors"
             >
               {siguienteEstado.label}
             </button>
@@ -618,16 +618,16 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
       {/* Resumen global */}
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Total presupuestado</p>
-          <p className="text-xl font-black text-white">{fmt(totalPresupuestado, isPrivateMode)}</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Total presupuestado</p>
+          <p className="text-xl font-semibold text-white">{fmt(totalPresupuestado, isPrivateMode)}</p>
         </div>
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Pagado</p>
-          <p className="text-xl font-black text-emerald-400">{fmt(totalPagado, isPrivateMode)}</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Pagado</p>
+          <p className="text-xl font-semibold text-emerald-400">{fmt(totalPagado, isPrivateMode)}</p>
         </div>
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Pendiente</p>
-          <p className="text-xl font-black text-white">{fmt(totalPresupuestado - totalPagado, isPrivateMode)}</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Pendiente</p>
+          <p className="text-xl font-semibold text-white">{fmt(totalPresupuestado - totalPagado, isPrivateMode)}</p>
           <div className="mt-2 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
             <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pctGlobal}%` }} />
           </div>
@@ -657,11 +657,11 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                 })}
               >
                 {expanded ? <ChevronDown size={14} className="text-zinc-500 shrink-0" /> : <ChevronRight size={14} className="text-zinc-500 shrink-0" />}
-                <span className="text-sm font-bold text-white flex-1">{cap.nombre}</span>
+                <span className="text-sm font-medium text-white flex-1">{cap.nombre}</span>
                 <span className="text-xs text-zinc-500">{capPct}% · {fmt(capPagado, isPrivateMode)} / {fmt(capTotal, isPrivateMode)}</span>
                 <button
                   onClick={(e) => { e.stopPropagation(); void handleDeleteCapitulo(cap.id); }}
-                  className="ml-2 p-1 rounded text-zinc-700 hover:text-red-400 transition-colors"
+                  className="ml-2 p-1 rounded text-zinc-700 hover:text-rose-400 transition-colors"
                 >
                   <Trash2 size={12} />
                 </button>
@@ -703,7 +703,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                 <input className="field-input w-40" placeholder="Opcional" value={editPartProv} onChange={e => setEditPartProv(e.target.value)} />
                               </div>
                               <div className="flex gap-1">
-                                <button onClick={() => void handleSavePartida(cap.id, partida.id)} disabled={saving} className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-colors">
+                                <button onClick={() => void handleSavePartida(cap.id, partida.id)} disabled={saving} className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-medium hover:bg-blue-600/30 transition-colors">
                                   <Save size={12} />
                                 </button>
                                 <button onClick={() => setEditingPartida(null)} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
@@ -713,12 +713,12 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                             </div>
                             {editPartImporte && editPartIva > 0 && (
                               <div className="flex items-center gap-3 px-3 py-1.5 rounded bg-amber-500/5 border border-amber-500/15">
-                                <span className="text-[10px] text-zinc-500">Base:</span>
-                                <span className="text-xs font-bold text-zinc-300">{fmt(parseFloat(editPartImporte || '0'), false)}</span>
-                                <span className="text-[10px] text-zinc-500">IVA {editPartIva}%:</span>
-                                <span className="text-xs font-bold text-amber-400">{fmt(parseFloat(editPartImporte || '0') * editPartIva / 100, false)}</span>
-                                <span className="text-[10px] text-zinc-500">Total:</span>
-                                <span className="text-sm font-black text-white">{fmt(parseFloat(editPartImporte || '0') * (1 + editPartIva / 100), false)}</span>
+                                <span className="text-2xs text-zinc-500">Base:</span>
+                                <span className="text-xs font-medium text-zinc-300">{fmt(parseFloat(editPartImporte || '0'), false)}</span>
+                                <span className="text-2xs text-zinc-500">IVA {editPartIva}%:</span>
+                                <span className="text-xs font-medium text-amber-400">{fmt(parseFloat(editPartImporte || '0') * editPartIva / 100, false)}</span>
+                                <span className="text-2xs text-zinc-500">Total:</span>
+                                <span className="text-sm font-semibold text-white">{fmt(parseFloat(editPartImporte || '0') * (1 + editPartIva / 100), false)}</span>
                               </div>
                             )}
                           </div>
@@ -729,7 +729,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                             <div className="flex items-center gap-2 flex-wrap">
                               <p className="text-sm font-semibold text-zinc-200">{partida.descripcion}</p>
                               {partida.proveedor_esperado && (
-                                <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-2 py-0.5 rounded-full">
+                                <span className="text-2xs text-zinc-600 bg-zinc-800/50 px-2 py-0.5 rounded-full">
                                   {partida.proveedor_esperado}
                                 </span>
                               )}
@@ -743,7 +743,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                               )}
                               <span className="text-emerald-400">Pagado {fmt(pagado, isPrivateMode)}</span>
                               {desv !== 0 && (
-                                <span className={desv > 0 ? 'text-red-400' : 'text-emerald-400'}>
+                                <span className={desv > 0 ? 'text-rose-400' : 'text-emerald-400'}>
                                   {desv > 0 ? '+' : ''}{fmt(desv, isPrivateMode)}
                                 </span>
                               )}
@@ -759,13 +759,13 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                             </button>
                             <button
                               onClick={() => { setAddingPago(partida.id); setNewPagoDesc(''); setNewPagoImporte(''); setNewPagoFecha(''); setNewPagoIva((Number(partida.tipo_iva) as 0|4|10|21) || 0); }}
-                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10 transition-all border border-transparent hover:border-blue-500/20"
+                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10 transition-all border border-transparent hover:border-blue-500/20"
                             >
                               <Calendar size={11} /> Pago
                             </button>
                             <button
                               onClick={() => void handleDeletePartida(cap.id, partida.id)}
-                              className="p-1 rounded text-zinc-700 hover:text-red-400 transition-colors"
+                              className="p-1 rounded text-zinc-700 hover:text-rose-400 transition-colors"
                             >
                               <Trash2 size={11} />
                             </button>
@@ -811,7 +811,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                         </select>
                                       </div>
                                       <div className="flex gap-1">
-                                        <button onClick={() => void handleSavePago(cap.id, partida.id, pago.id)} disabled={saving} className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-colors">
+                                        <button onClick={() => void handleSavePago(cap.id, partida.id, pago.id)} disabled={saving} className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-medium hover:bg-blue-600/30 transition-colors">
                                           <Save size={12} />
                                         </button>
                                         <button onClick={() => setEditingPago(null)} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
@@ -821,12 +821,12 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                     </div>
                                     {editPagoImporte && editPagoIva > 0 && (
                                       <div className="flex items-center gap-3 px-3 py-1.5 rounded bg-amber-500/5 border border-amber-500/15">
-                                        <span className="text-[10px] text-zinc-500">Base:</span>
-                                        <span className="text-xs font-bold text-zinc-300">{fmt(parseFloat(editPagoImporte || '0'), false)}</span>
-                                        <span className="text-[10px] text-zinc-500">IVA {editPagoIva}%:</span>
-                                        <span className="text-xs font-bold text-amber-400">{fmt(parseFloat(editPagoImporte || '0') * editPagoIva / 100, false)}</span>
-                                        <span className="text-[10px] text-zinc-500">Total caja:</span>
-                                        <span className="text-sm font-black text-white">{fmt(parseFloat(editPagoImporte || '0') * (1 + editPagoIva / 100), false)}</span>
+                                        <span className="text-2xs text-zinc-500">Base:</span>
+                                        <span className="text-xs font-medium text-zinc-300">{fmt(parseFloat(editPagoImporte || '0'), false)}</span>
+                                        <span className="text-2xs text-zinc-500">IVA {editPagoIva}%:</span>
+                                        <span className="text-xs font-medium text-amber-400">{fmt(parseFloat(editPagoImporte || '0') * editPagoIva / 100, false)}</span>
+                                        <span className="text-2xs text-zinc-500">Total caja:</span>
+                                        <span className="text-sm font-semibold text-white">{fmt(parseFloat(editPagoImporte || '0') * (1 + editPagoIva / 100), false)}</span>
                                       </div>
                                     )}
                                   </div>
@@ -843,18 +843,18 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                       <span className={`text-xs ${pago.estado === 'pagado' ? 'line-through text-zinc-600' : 'text-zinc-300'}`}>
                                         {pago.descripcion ?? 'Pago'}
                                       </span>
-                                      <span className="text-[10px] text-zinc-600 ml-2">{fmtDate(pago.fecha_prevista)}</span>
+                                      <span className="text-2xs text-zinc-600 ml-2">{fmtDate(pago.fecha_prevista)}</span>
                                       {pago.factura_recibida_id && (() => {
                                         const f = facturasMap.get(pago.factura_recibida_id);
                                         return f ? (
-                                          <span className="ml-2 text-[9px] font-bold text-blue-400/80 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                          <span className="ml-2 text-2xs font-medium text-blue-400/80 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                                             <Link2 size={8} />
                                             {f.proveedor_nombre}
                                             {f.numero_factura ? ` · ${f.numero_factura}` : ''}
                                             {' · '}{fmt(f.total_a_pagar, false)}
                                           </span>
                                         ) : (
-                                          <span className="ml-2 text-[9px] font-bold text-blue-400/70 bg-blue-500/10 px-1.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                                          <span className="ml-2 text-2xs font-medium text-blue-400/70 bg-blue-500/10 px-1.5 py-0.5 rounded-full inline-flex items-center gap-1">
                                             <Link2 size={8} /> factura
                                           </span>
                                         );
@@ -862,16 +862,16 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                       {Number(pago.tipo_iva) > 0 && (
-                                        <span className="text-[10px] text-zinc-500">
+                                        <span className="text-2xs text-zinc-500">
                                           {fmt(pago.importe, isPrivateMode)} + IVA {pago.tipo_iva}%
                                         </span>
                                       )}
                                       {Number(pago.tipo_iva) > 0 && (
-                                        <span className="text-[9px] font-black text-amber-400/80 bg-amber-500/8 border border-amber-500/15 px-1.5 py-0.5 rounded">
+                                        <span className="text-2xs font-semibold text-amber-400/80 bg-amber-500/8 border border-amber-500/15 px-1.5 py-0.5 rounded">
                                           Total {fmt(pago.importe * (1 + Number(pago.tipo_iva) / 100), isPrivateMode)}
                                         </span>
                                       )}
-                                      <span className={`text-xs font-bold ${pago.tipo_flujo === 'ingreso' ? 'text-emerald-400' : 'text-white'}`}>
+                                      <span className={`text-xs font-medium ${pago.tipo_flujo === 'ingreso' ? 'text-emerald-400' : 'text-white'}`}>
                                         {pago.tipo_flujo === 'ingreso' ? '+' : ''}{fmt(Number(pago.tipo_iva) > 0 ? pago.importe * (1 + Number(pago.tipo_iva) / 100) : pago.importe, isPrivateMode)}
                                       </span>
                                     </div>
@@ -895,7 +895,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                     <button onClick={() => startEditPago(pago)} className="opacity-0 group-hover:opacity-100 p-1 text-zinc-600 hover:text-blue-400 transition-all">
                                       <Pencil size={11} />
                                     </button>
-                                    <button onClick={() => void handleDeletePago(cap.id, partida.id, pago.id)} className="opacity-0 group-hover:opacity-100 text-zinc-600 hover:text-red-400 transition-all">
+                                    <button onClick={() => void handleDeletePago(cap.id, partida.id, pago.id)} className="opacity-0 group-hover:opacity-100 text-zinc-600 hover:text-rose-400 transition-all">
                                       <X size={11} />
                                     </button>
                                   </div>
@@ -945,7 +945,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                                 <button
                                   onClick={() => void handleAddPago(cap.id, partida.id)}
                                   disabled={saving}
-                                  className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold hover:bg-blue-600/30 transition-colors"
+                                  className="px-3 py-2 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-medium hover:bg-blue-600/30 transition-colors"
                                 >
                                   <Save size={12} />
                                 </button>
@@ -960,12 +960,12 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                             {/* Preview total con IVA */}
                             {newPagoImporte && newPagoIva > 0 && (
                               <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-amber-500/5 border border-amber-500/15">
-                                <span className="text-[10px] text-zinc-500">Base:</span>
-                                <span className="text-xs font-bold text-zinc-300">{fmt(parseFloat(newPagoImporte || '0'), false)}</span>
-                                <span className="text-[10px] text-zinc-500">IVA {newPagoIva}%:</span>
-                                <span className="text-xs font-bold text-amber-400">{fmt(parseFloat(newPagoImporte || '0') * newPagoIva / 100, false)}</span>
-                                <span className="text-[10px] text-zinc-500">Total caja:</span>
-                                <span className="text-sm font-black text-white">{fmt(parseFloat(newPagoImporte || '0') * (1 + newPagoIva / 100), false)}</span>
+                                <span className="text-2xs text-zinc-500">Base:</span>
+                                <span className="text-xs font-medium text-zinc-300">{fmt(parseFloat(newPagoImporte || '0'), false)}</span>
+                                <span className="text-2xs text-zinc-500">IVA {newPagoIva}%:</span>
+                                <span className="text-xs font-medium text-amber-400">{fmt(parseFloat(newPagoImporte || '0') * newPagoIva / 100, false)}</span>
+                                <span className="text-2xs text-zinc-500">Total caja:</span>
+                                <span className="text-sm font-semibold text-white">{fmt(parseFloat(newPagoImporte || '0') * (1 + newPagoIva / 100), false)}</span>
                               </div>
                             )}
                           </div>
@@ -1000,7 +1000,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                           <input className="field-input w-40" placeholder="Opcional" value={newPartProv} onChange={e => setNewPartProv(e.target.value)} />
                         </div>
                         <div className="flex gap-1">
-                          <button onClick={() => void handleAddPartida(cap.id)} disabled={saving || (!!newPartRecurrencia && (!newPartFechaInicio || !newPartFechaFin))} className="px-3 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold hover:bg-emerald-600/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                          <button onClick={() => void handleAddPartida(cap.id)} disabled={saving || (!!newPartRecurrencia && (!newPartFechaInicio || !newPartFechaFin))} className="px-3 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-medium hover:bg-emerald-600/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
                             <Save size={12} />
                           </button>
                           <button onClick={() => { setAddingPartida(null); setNewPartRecurrencia(''); setNewPartFechaInicio(''); setNewPartFechaFin(''); }} className="px-3 py-2 rounded-lg text-zinc-500 hover:text-white">
@@ -1038,11 +1038,11 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                               const nPagos = Math.max(1, Math.round(((d2.getFullYear() - d1.getFullYear()) * 12 + d2.getMonth() - d1.getMonth()) / meses) + 1);
                               const porPago = (parseFloat(newPartImporte) / nPagos).toFixed(2);
                               return (
-                                <div className="flex items-center gap-2 px-3 py-1.5 rounded bg-violet-500/5 border border-violet-500/15 text-[11px]">
+                                <div className="flex items-center gap-2 px-3 py-1.5 rounded bg-violet-500/5 border border-violet-500/15 text-xs">
                                   <span className="text-zinc-500">Se generarán</span>
-                                  <span className="font-bold text-violet-300">{nPagos} pagos</span>
+                                  <span className="font-medium text-violet-300">{nPagos} pagos</span>
                                   <span className="text-zinc-500">de</span>
-                                  <span className="font-bold text-violet-300">{fmtEur(parseFloat(porPago))}</span>
+                                  <span className="font-medium text-violet-300">{fmtEur(parseFloat(porPago))}</span>
                                 </div>
                               );
                             })()}
@@ -1051,12 +1051,12 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
                       </div>
                       {newPartImporte && newPartIva > 0 && (
                         <div className="flex items-center gap-3 px-3 py-1.5 rounded bg-amber-500/5 border border-amber-500/15">
-                          <span className="text-[10px] text-zinc-500">Base:</span>
-                          <span className="text-xs font-bold text-zinc-300">{fmt(parseFloat(newPartImporte || '0'), false)}</span>
-                          <span className="text-[10px] text-zinc-500">IVA {newPartIva}%:</span>
-                          <span className="text-xs font-bold text-amber-400">{fmt(parseFloat(newPartImporte || '0') * newPartIva / 100, false)}</span>
-                          <span className="text-[10px] text-zinc-500">Total presupuesto con IVA:</span>
-                          <span className="text-sm font-black text-white">{fmt(parseFloat(newPartImporte || '0') * (1 + newPartIva / 100), false)}</span>
+                          <span className="text-2xs text-zinc-500">Base:</span>
+                          <span className="text-xs font-medium text-zinc-300">{fmt(parseFloat(newPartImporte || '0'), false)}</span>
+                          <span className="text-2xs text-zinc-500">IVA {newPartIva}%:</span>
+                          <span className="text-xs font-medium text-amber-400">{fmt(parseFloat(newPartImporte || '0') * newPartIva / 100, false)}</span>
+                          <span className="text-2xs text-zinc-500">Total presupuesto con IVA:</span>
+                          <span className="text-sm font-semibold text-white">{fmt(parseFloat(newPartImporte || '0') * (1 + newPartIva / 100), false)}</span>
                         </div>
                       )}
                     </div>
@@ -1090,7 +1090,7 @@ export function DetallePresupuesto({ presupuestoId, isPrivateMode, onBack }: Pro
             <button
               onClick={() => void handleAddCapitulo()}
               disabled={saving}
-              className="px-4 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-bold hover:bg-emerald-600/30 transition-colors"
+              className="px-4 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-sm font-medium hover:bg-emerald-600/30 transition-colors"
             >
               <Save size={14} />
             </button>

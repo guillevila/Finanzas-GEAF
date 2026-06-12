@@ -21,7 +21,7 @@ const ESTADO_META: Record<EstadoFacturaRecibida, {
   revision_javi:  { label: 'Revisión',      color: 'text-blue-300    bg-blue-500/15    border-blue-500/20',   icon: Clock },
   pendiente_pago: { label: 'Pago',          color: 'text-violet-300  bg-violet-500/15  border-violet-500/20', icon: CreditCard },
   pagada:         { label: 'Pagada',        color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/20',icon: CheckCircle },
-  rechazada:      { label: 'Rechazada',     color: 'text-red-400     bg-red-500/15     border-red-500/20',    icon: XCircle },
+  rechazada:      { label: 'Rechazada',     color: 'text-rose-400     bg-rose-500/15     border-rose-500/20',    icon: XCircle },
 };
 
 const FILTROS: Array<{ key: EstadoFacturaRecibida | 'todas'; label: string }> = [
@@ -105,11 +105,11 @@ function UploadZone({
   return (
     <div className="rounded-2xl border border-white/5 bg-zinc-900/40 p-5 space-y-4">
       <div className="flex items-center gap-3">
-        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest flex-1">Subir facturas</p>
+        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest flex-1">Subir facturas</p>
         {allFinished && (
           <button
             onClick={() => setQueue([])}
-            className="text-[10px] text-zinc-500 hover:text-zinc-300 transition-colors"
+            className="text-2xs text-zinc-500 hover:text-zinc-300 transition-colors"
           >
             Limpiar
           </button>
@@ -130,7 +130,7 @@ function UploadZone({
         >
           <Upload size={20} className="text-zinc-500" />
           <div className="text-center">
-            <p className="text-sm font-bold text-zinc-400">Arrastra los PDFs aquí o haz clic</p>
+            <p className="text-sm font-medium text-zinc-400">Arrastra los PDFs aquí o haz clic</p>
             <p className="text-xs text-zinc-600 mt-0.5">PDF, JPG o PNG · Puedes seleccionar varios a la vez</p>
           </div>
         </div>
@@ -143,14 +143,14 @@ function UploadZone({
                 {item.status === 'pending'    && <Clock size={12} className="text-zinc-500" />}
                 {item.status === 'processing' && <Loader2 size={12} className="animate-spin text-blue-400" />}
                 {item.status === 'done'       && <CheckCircle size={12} className="text-emerald-400" />}
-                {item.status === 'error'      && <AlertTriangle size={12} className="text-red-400" />}
+                {item.status === 'error'      && <AlertTriangle size={12} className="text-rose-400" />}
               </div>
               <span className="flex-1 text-xs text-zinc-300 truncate">{item.file.name}</span>
-              <span className={`text-[10px] shrink-0 ${
+              <span className={`text-2xs shrink-0 ${
                 item.status === 'pending'    ? 'text-zinc-600' :
                 item.status === 'processing' ? 'text-blue-400' :
                 item.status === 'done'       ? 'text-emerald-400' :
-                'text-red-400'
+                'text-rose-400'
               }`}>
                 {item.status === 'pending'    && 'En cola'}
                 {item.status === 'processing' && 'Procesando…'}
@@ -202,28 +202,28 @@ function FacturaRow({
     >
       <td className="px-4 py-3 text-xs text-zinc-400 font-mono whitespace-nowrap">{factura.fecha_factura}</td>
       <td className="px-4 py-3 max-w-[200px]">
-        <p className="text-xs font-bold text-zinc-200 truncate">{factura.proveedor_nombre}</p>
+        <p className="text-xs font-medium text-zinc-200 truncate">{factura.proveedor_nombre}</p>
         {factura.numero_factura && (
-          <p className="text-[10px] text-zinc-500 truncate">{factura.numero_factura}</p>
+          <p className="text-2xs text-zinc-500 truncate">{factura.numero_factura}</p>
         )}
       </td>
       <td className="px-4 py-3 text-xs text-zinc-400 max-w-[160px]">
         <p className="truncate">{factura.concepto ?? '—'}</p>
       </td>
       <td className="px-4 py-3 text-right">
-        <span className={`text-xs font-bold font-mono ${isPrivateMode ? 'text-zinc-500' : 'text-white'}`}>
+        <span className={`text-xs font-medium font-mono ${isPrivateMode ? 'text-zinc-500' : 'text-white'}`}>
           {fmt(factura.total)}
         </span>
       </td>
       <td className="px-4 py-3">
-        <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.color}`}>
+        <span className={`inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full border ${meta.color}`}>
           <Icon size={9} />{meta.label}
         </span>
       </td>
       <td className="px-4 py-3 text-center w-8">
         <button
           onClick={e => { e.stopPropagation(); if (confirm('¿Eliminar esta factura?')) onDelete(factura.id); }}
-          className="opacity-0 group-hover:opacity-100 text-zinc-600 hover:text-red-400 transition-all"
+          className="opacity-0 group-hover:opacity-100 text-zinc-600 hover:text-rose-400 transition-all"
         >
           <X size={12} />
         </button>
@@ -255,12 +255,12 @@ function ConfigPanel({ config, onSave }: { config: ConfiguracionContabilidad; on
     setSaving(false);
   };
 
-  const lbl = 'block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1';
+  const lbl = 'block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1';
   const inp = 'w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors [color-scheme:dark]';
 
   return (
     <div className="rounded-2xl border border-white/5 bg-zinc-900/40 p-5 space-y-4">
-      <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Configuración del workflow</p>
+      <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Configuración del workflow</p>
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className={lbl}>Umbral aprobación Javi (€)</label>
@@ -283,7 +283,7 @@ function ConfigPanel({ config, onSave }: { config: ConfiguracionContabilidad; on
       <button
         onClick={() => { void save(); }}
         disabled={saving}
-        className="flex items-center gap-2 px-4 py-2 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50"
+        className="flex items-center gap-2 px-4 py-2 text-xs font-semibold uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50"
       >
         {saving ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle size={12} />}
         Guardar configuración
@@ -378,7 +378,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
       <div className="flex items-center gap-3 flex-wrap">
         <button
           onClick={() => setShowUpload(v => !v)}
-          className={`flex items-center gap-2 px-4 py-2 text-xs font-black uppercase tracking-widest rounded-xl border transition-all
+          className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold uppercase tracking-widest rounded-xl border transition-all
             ${showUpload ? 'bg-blue-600 text-white border-blue-600' : 'border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/20'}`}
         >
           <Upload size={13} />Subir PDF
@@ -388,14 +388,14 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
         {reviewQueue.length > 0 && (
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20">
             <Clock size={12} className="text-amber-400 shrink-0" />
-            <span className="text-xs font-bold text-amber-300">
+            <span className="text-xs font-medium text-amber-300">
               {reviewQueue.length} en cola para revisar
             </span>
           </div>
         )}
         <button
           onClick={() => setShowConfig(v => !v)}
-          className={`flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border transition-all
+          className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-xl border transition-all
             ${showConfig ? 'bg-white/5 border-white/10 text-zinc-200' : 'border-white/5 text-zinc-500 hover:text-zinc-300'}`}
         >
           Configuración
@@ -421,12 +421,12 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
             <button
               key={key}
               onClick={() => setFiltro(key)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap transition-all
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-all
                 ${filtro === key ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'}`}
             >
               {label}
               {count !== undefined && count > 0 && (
-                <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">{count}</span>
+                <span className="text-2xs font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">{count}</span>
               )}
             </button>
           );
@@ -453,7 +453,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
             <thead>
               <tr className="border-b border-white/5 bg-zinc-900/60">
                 {['Fecha', 'Proveedor', 'Concepto', 'Total', 'Estado', ''].map(h => (
-                  <th key={h} className={`text-[10px] font-black text-zinc-500 uppercase tracking-widest px-4 py-3
+                  <th key={h} className={`text-2xs font-semibold text-zinc-500 uppercase tracking-widest px-4 py-3
                     ${h === 'Total' ? 'text-right' : h === '' ? 'text-center w-8' : 'text-left'}`}>
                     {h}
                   </th>
@@ -476,7 +476,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
         </div>
       )}
 
-      <p className="text-[11px] text-zinc-600 text-right">{visible.length} facturas</p>
+      <p className="text-xs text-zinc-600 text-right">{visible.length} facturas</p>
 
       {/* ── Modal full-screen (PDF + OCR) ── */}
       {selected && (

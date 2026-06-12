@@ -45,7 +45,7 @@ const TIPO_FLUJO_COLOR: Record<TipoFlujo, string> = {
   venta: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20',
   dividendo: 'bg-teal-500/15 text-teal-400 border-teal-500/20',
   ingreso_operativo: 'bg-zinc-500/15 text-zinc-300 border-zinc-500/20',
-  gasto_operativo: 'bg-red-500/15 text-red-400 border-red-500/20',
+  gasto_operativo: 'bg-rose-500/15 text-rose-400 border-rose-500/20',
   otro: 'bg-zinc-700/30 text-zinc-400 border-zinc-600/20',
 };
 
@@ -225,7 +225,7 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
             <FolderOpen size={22} />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-white tracking-tight">{proyecto.nombre}</h1>
+            <h1 className="text-2xl font-semibold text-white tracking-tight">{proyecto.nombre}</h1>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               <p className="text-xs text-zinc-500 font-mono">{proyecto.id_ref}{proyecto.sociedad_tenedora ? ` · ${proyecto.sociedad_tenedora}` : ''}</p>
               {detalle.tipo_activo && <Badge color="violet">{detalle.tipo_activo}</Badge>}
@@ -242,12 +242,12 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
       <Card icon={<FolderOpen size={15} />} title="Datos del Proyecto">
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
-            <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Nombre</label>
+            <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">Nombre</label>
             <input value={info.nombre} onChange={e => setInfo(f => ({ ...f, nombre: e.target.value }))}
               className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors" />
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Sociedad Tenedora</label>
+            <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">Sociedad Tenedora</label>
             <select value={info.sociedad_tenedora ?? ''} onChange={e => setInfo(f => ({ ...f, sociedad_tenedora: e.target.value || null }))}
               className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors">
               <option value="">— Sin asignar —</option>
@@ -255,7 +255,7 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
             </select>
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Estado</label>
+            <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">Estado</label>
             <select value={info.estado ?? 'Activo'} onChange={e => setInfo(f => ({ ...f, estado: e.target.value }))}
               className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors">
               <option>Activo</option><option>En venta</option><option>Cerrado</option><option>Inactivo</option>
@@ -272,7 +272,7 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
           <>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Tipo de Activo</label>
+                <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">Tipo de Activo</label>
                 <select value={detalle.tipo_activo ?? ''} onChange={e => setDetalle(d => ({ ...d, tipo_activo: e.target.value || null }))}
                   className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors">
                   <option value="">—</option>
@@ -288,7 +288,7 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
               <FldTxt label="Ubicación" value={detalle.ubicacion ?? ''} onChange={v => setDetalle(d => ({ ...d, ubicacion: v || null }))} placeholder="Ciudad o municipio" />
               <FldNum label="Superficie (m²)" value={detalle.superficie_m2} onChange={v => setDetalle(d => ({ ...d, superficie_m2: v }))} />
               <div className="border-t border-white/5 col-span-2 mt-1 pt-4">
-                <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-3">Temporalidad</p>
+                <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-3">Temporalidad</p>
               </div>
               <FldDate label="Fecha de Inicio" value={detalle.fecha_inicio ?? ''} onChange={v => setDetalle(d => ({ ...d, fecha_inicio: v || null }))} />
               <FldDate label="Fecha Prevista Salida" value={detalle.fecha_prevista_salida ?? ''} onChange={v => setDetalle(d => ({ ...d, fecha_prevista_salida: v || null }))} />
@@ -304,14 +304,14 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
       <Card icon={<TrendingUp size={15} />} title="KPIs de Inversión">
         {loadingKpis ? <Spinner /> : (
           <>
-            <p className="text-[10px] text-zinc-600 mb-4 uppercase tracking-widest font-bold">Capital y financiación</p>
+            <p className="text-2xs text-zinc-600 mb-4 uppercase tracking-widest font-medium">Capital y financiación</p>
             <div className="grid grid-cols-2 gap-4">
               <FldNum label="Presupuesto (€)"       value={kpis.presupuesto}       onChange={v => setKpis(k => ({ ...k, presupuesto: v }))} />
               <FldNum label="Inversión Inicial (€)" value={kpis.inversion_inicial} onChange={v => setKpis(k => ({ ...k, inversion_inicial: v }))} />
               <FldNum label="ReCapex Acumulado (€)" value={kpis.recapex_acumulado} onChange={v => setKpis(k => ({ ...k, recapex_acumulado: v }))} />
               <FldNum label="Deuda (€)"             value={kpis.deuda}             onChange={v => setKpis(k => ({ ...k, deuda: v }))} />
             </div>
-            <p className="text-[10px] text-zinc-600 mt-5 mb-4 uppercase tracking-widest font-bold">Resultado y valoración</p>
+            <p className="text-2xs text-zinc-600 mt-5 mb-4 uppercase tracking-widest font-medium">Resultado y valoración</p>
             <div className="grid grid-cols-2 gap-4">
               <FldNum label="Beneficio Acumulado Bruto (€)" value={kpis.beneficio_acumulado_bruto} onChange={v => setKpis(k => ({ ...k, beneficio_acumulado_bruto: v }))} />
               <FldNum label="OPEX Acumulado (€)"            value={kpis.opex_acumulado}            onChange={v => setKpis(k => ({ ...k, opex_acumulado: v }))} />
@@ -319,7 +319,7 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
               <FldNum label="Margen Latente Salida (€)"     value={kpis.margen_latente_salida}     onChange={v => setKpis(k => ({ ...k, margen_latente_salida: v }))} />
               <FldNum label="Margen Latente Salida (%)" value={kpis.margen_latente_salida_pct !== null ? kpis.margen_latente_salida_pct * 100 : null} onChange={v => setKpis(k => ({ ...k, margen_latente_salida_pct: v !== null ? v / 100 : null }))} />
               <div>
-                <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Fecha Actualización</label>
+                <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">Fecha Actualización</label>
                 <input type="date" value={kpis.fecha_actualizacion ?? ''}
                   onChange={e => setKpis(k => ({ ...k, fecha_actualizacion: e.target.value || null }))}
                   className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors" />
@@ -365,7 +365,7 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
           <div className="flex items-center gap-3 mt-2">
             {editingTasa ? (
               <>
-                <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Tasa VAN (%)</span>
+                <span className="text-2xs text-zinc-500 uppercase tracking-widest font-medium">Tasa VAN (%)</span>
                 <input type="number" value={tasaInput} onChange={e => setTasaInput(e.target.value)}
                   className="w-24 bg-zinc-900 border border-white/10 rounded-lg px-2 py-1 text-sm text-white focus:outline-none focus:border-violet-500/50"
                   step="0.5" min="0" max="100" />
@@ -376,7 +376,7 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
               </>
             ) : (
               <button onClick={() => { setTasaInput(String(tasa * 100)); setEditingTasa(true); }}
-                className="text-[10px] text-zinc-500 hover:text-zinc-300 transition-colors uppercase tracking-widest font-bold border border-white/5 rounded-lg px-3 py-1.5">
+                className="text-2xs text-zinc-500 hover:text-zinc-300 transition-colors uppercase tracking-widest font-medium border border-white/5 rounded-lg px-3 py-1.5">
                 Cambiar tasa VAN ({(tasa * 100).toFixed(1)}%)
               </button>
             )}
@@ -389,13 +389,13 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/5 bg-zinc-900/50">
           <div className="flex items-center gap-2.5">
             <span className="text-violet-400"><TrendingUp size={15} /></span>
-            <h2 className="text-sm font-black text-white uppercase tracking-wider">Flujos de Caja</h2>
+            <h2 className="text-sm font-semibold text-white uppercase tracking-wider">Flujos de Caja</h2>
             {flujos.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-zinc-800 border border-white/5 text-[10px] text-zinc-400 font-bold">{flujos.length}</span>
+              <span className="px-2 py-0.5 rounded-full bg-zinc-800 border border-white/5 text-2xs text-zinc-400 font-medium">{flujos.length}</span>
             )}
           </div>
           <button onClick={startNewFlujo} disabled={editingId !== null}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-500/20 border border-violet-500/30 text-violet-200 text-xs font-bold hover:bg-violet-500/30 transition-colors disabled:opacity-40">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-500/20 border border-violet-500/30 text-violet-200 text-xs font-medium hover:bg-violet-500/30 transition-colors disabled:opacity-40">
             <Plus size={12} />Añadir flujo
           </button>
         </div>
@@ -411,11 +411,11 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="text-[10px] text-zinc-500 uppercase tracking-widest border-b border-white/5">
-                        <th className="pb-2 text-left font-bold">Fecha</th>
-                        <th className="pb-2 text-left font-bold">Tipo</th>
-                        <th className="pb-2 text-left font-bold">Concepto</th>
-                        <th className="pb-2 text-right font-bold">Importe (€)</th>
+                      <tr className="text-2xs text-zinc-500 uppercase tracking-widest border-b border-white/5">
+                        <th className="pb-2 text-left font-medium">Fecha</th>
+                        <th className="pb-2 text-left font-medium">Tipo</th>
+                        <th className="pb-2 text-left font-medium">Concepto</th>
+                        <th className="pb-2 text-right font-medium">Importe (€)</th>
                         <th className="pb-2 w-16" />
                       </tr>
                     </thead>
@@ -445,18 +445,18 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
                             {new Date(f.fecha).toLocaleDateString('es-ES')}
                           </td>
                           <td className="py-2.5 pr-4">
-                            <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wide ${TIPO_FLUJO_COLOR[f.tipo_flujo]}`}>
+                            <span className={`px-2 py-0.5 rounded-full border text-2xs font-medium uppercase tracking-wide ${TIPO_FLUJO_COLOR[f.tipo_flujo]}`}>
                               {TIPO_FLUJO_LABELS[f.tipo_flujo]}
                             </span>
                           </td>
                           <td className="py-2.5 pr-4 text-zinc-400 text-xs truncate max-w-[180px]">{f.concepto ?? '—'}</td>
-                          <td className={`py-2.5 text-right font-mono font-bold text-sm ${f.importe >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          <td className={`py-2.5 text-right font-mono font-medium text-sm ${f.importe >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                             {f.importe >= 0 ? '+' : ''}{formatCurrency(f.importe)}
                           </td>
                           <td className="py-2.5 pl-3">
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button onClick={() => startEditFlujo(f)} className="p-1 rounded text-zinc-500 hover:text-zinc-200 hover:bg-white/5 transition-colors"><Pencil size={12} /></button>
-                              <button onClick={() => { void deleteFlujo(f.id); }} className="p-1 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"><Trash2 size={12} /></button>
+                              <button onClick={() => { void deleteFlujo(f.id); }} className="p-1 rounded text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"><Trash2 size={12} /></button>
                             </div>
                           </td>
                         </tr>
@@ -465,12 +465,12 @@ export function ProyectoDetail({ proyecto, sociedades, onBack, onRefresh }: Prop
                     {flujos.length > 0 && (
                       <tfoot className="border-t border-white/10">
                         <tr>
-                          <td colSpan={3} className="pt-3 text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Totales</td>
+                          <td colSpan={3} className="pt-3 text-2xs text-zinc-500 uppercase tracking-widest font-medium">Totales</td>
                           <td className="pt-3 text-right">
                             <div className="flex flex-col items-end gap-0.5">
-                              <span className="text-emerald-400 font-mono font-bold text-xs">+{formatCurrency(totalEntradas)}</span>
-                              <span className="text-red-400 font-mono font-bold text-xs">{formatCurrency(totalSalidas)}</span>
-                              <span className={`font-mono font-black text-sm ${saldoNeto >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>
+                              <span className="text-emerald-400 font-mono font-medium text-xs">+{formatCurrency(totalEntradas)}</span>
+                              <span className="text-rose-400 font-mono font-medium text-xs">{formatCurrency(totalSalidas)}</span>
+                              <span className={`font-mono font-semibold text-sm ${saldoNeto >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                                 {saldoNeto >= 0 ? '+' : ''}{formatCurrency(saldoNeto)}
                               </span>
                             </div>
@@ -545,7 +545,7 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
     <div className="rounded-2xl border border-white/5 bg-white/[0.02] overflow-hidden">
       <div className="flex items-center gap-2.5 px-6 py-4 border-b border-white/5 bg-zinc-900/50">
         <span className="text-violet-400">{icon}</span>
-        <h2 className="text-sm font-black text-white uppercase tracking-wider">{title}</h2>
+        <h2 className="text-sm font-semibold text-white uppercase tracking-wider">{title}</h2>
       </div>
       <div className="p-6">{children}</div>
     </div>
@@ -553,25 +553,25 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
 }
 
 function MetricaCard({ label, sublabel, value, positive, negative }: { label: string; sublabel: string; value: string; positive?: boolean; negative?: boolean }) {
-  const color = positive ? 'text-emerald-400' : negative ? 'text-red-400' : 'text-zinc-300';
+  const color = positive ? 'text-emerald-400' : negative ? 'text-rose-400' : 'text-zinc-300';
   return (
     <div className="rounded-xl border border-white/5 bg-zinc-900/40 p-4">
-      <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">{label}</p>
-      <p className={`text-2xl font-black ${color}`}>{value}</p>
-      <p className="text-[10px] text-zinc-600 mt-1">{sublabel}</p>
+      <p className="text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">{label}</p>
+      <p className={`text-2xl font-semibold ${color}`}>{value}</p>
+      <p className="text-2xs text-zinc-600 mt-1">{sublabel}</p>
     </div>
   );
 }
 
 function Badge({ children, color }: { children: React.ReactNode; color: 'violet' | 'blue' | 'zinc' }) {
   const cls = { violet: 'bg-violet-500/10 text-violet-400 border-violet-500/20', blue: 'bg-blue-500/10 text-blue-400 border-blue-500/20', zinc: 'bg-zinc-800 text-zinc-400 border-white/5' }[color];
-  return <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${cls}`}>{children}</span>;
+  return <span className={`px-2 py-0.5 rounded-full border text-2xs font-medium ${cls}`}>{children}</span>;
 }
 
 function FldTxt({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <div>
-      <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</label>
+      <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">{label}</label>
       <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
         className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/50 transition-colors" />
     </div>
@@ -581,7 +581,7 @@ function FldTxt({ label, value, onChange, placeholder }: { label: string; value:
 function FldNum({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number | null) => void }) {
   return (
     <div>
-      <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</label>
+      <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">{label}</label>
       <input type="number" value={value ?? ''} onChange={e => onChange(e.target.value ? parseFloat(e.target.value) : null)}
         className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/50 transition-colors" />
     </div>
@@ -591,7 +591,7 @@ function FldNum({ label, value, onChange }: { label: string; value: number | nul
 function FldDate({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div>
-      <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</label>
+      <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">{label}</label>
       <input type="date" value={value} onChange={e => onChange(e.target.value)}
         className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors" />
     </div>
@@ -602,7 +602,7 @@ function SaveBtn({ onClick, saving, saved }: { onClick: () => void; saving: bool
   return (
     <div className="flex justify-end mt-5">
       <button onClick={onClick} disabled={saving}
-        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all disabled:opacity-50 ${saved ? 'bg-emerald-500/20 border border-emerald-500/30 text-emerald-300' : 'bg-violet-500/20 border border-violet-500/30 text-violet-200 hover:bg-violet-500/30'}`}>
+        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all disabled:opacity-50 ${saved ? 'bg-emerald-500/20 border border-emerald-500/30 text-emerald-300' : 'bg-violet-500/20 border border-violet-500/30 text-violet-200 hover:bg-violet-500/30'}`}>
         {saving ? <RefreshCw size={14} className="animate-spin" /> : saved ? <Check size={14} /> : null}
         {saved ? 'Guardado' : saving ? 'Guardando...' : 'Guardar cambios'}
       </button>
@@ -611,4 +611,4 @@ function SaveBtn({ onClick, saving, saved }: { onClick: () => void; saving: bool
 }
 
 function Spinner() { return <div className="flex items-center gap-2 text-zinc-500 text-xs py-4"><RefreshCw size={13} className="animate-spin" />Cargando...</div>; }
-function Err({ msg }: { msg: string }) { return <div className="flex items-center gap-2 text-red-400 text-xs mt-3"><AlertTriangle size={12} />{msg}</div>; }
+function Err({ msg }: { msg: string }) { return <div className="flex items-center gap-2 text-rose-400 text-xs mt-3"><AlertTriangle size={12} />{msg}</div>; }
