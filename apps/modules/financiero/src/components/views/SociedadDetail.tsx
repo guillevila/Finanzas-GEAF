@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, Building2, BarChart3, BookOpen, Check, RefreshCw, AlertTriangle, Wallet, ExternalLink, Table2 } from 'lucide-react';
+import { ArrowLeft, Building2, BarChart3, BookOpen, Check, RefreshCw, AlertTriangle, Wallet, ExternalLink, Table2, History } from 'lucide-react';
 import type { SociedadRow, KpisSocRow } from '../../lib/maestroParser';
 import type { ActivoPatrimonio } from '@alsari/types';
 import { updateSociedad, getKpisSociedad, saveKpisSociedad } from '../../lib/maestroImport';
 import { getActivosBySociedad } from '../../lib/patrimonioImport';
 import { BssSaldosSection } from './BssSaldosSection';
+import { HistoricoKpisSection } from './HistoricoKpisSection';
 import { BalanceView } from './BalanceView';
 import { formatCurrency } from '@alsari/utils';
 
@@ -147,6 +148,14 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
             <SaveBtn onClick={saveKpis} saving={savingKpis} saved={savedKpis} />
           </>
         )}
+      </Card>
+
+      {/* ── Histórico de KPIs ─────────────────────────────────────────────── */}
+      <Card icon={<History size={15} />} title="Histórico de KPIs">
+        <p className="text-xs text-zinc-500 mb-5">
+          Evolución de la sociedad período a período, derivada de los balances de sumas y saldos importados.
+        </p>
+        <HistoricoKpisSection societyIdRef={sociedad.id_ref} />
       </Card>
 
       {/* ── Activos Patrimoniales ─────────────────────────────────────────── */}
