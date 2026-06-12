@@ -21,7 +21,8 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 **`@alsari/financiero` — CorporateMap:**
 - Nuevo marco punteado **"Alsari Capital · denominación comercial"** agrupando Pavier y Armia: documenta en el propio mapa que la marca comercial no es una sociedad constituida.
 
-> ⚠️ Si el Excel maestro aún contiene la fila "Transporte", un reimport la recrearía (el sync hace upsert, no borra). Actualizar el Excel.
+**Eliminado — vía de carga Excel del maestro:**
+- `syncFromExcel` y `parseMaestroDB` eran código muerto (sin llamadas desde la UI) y un riesgo latente: el Excel maestro fue solo el vehículo de carga inicial y quedó anticuado — un reimport accidental habría machacado los datos buenos de Supabase con la estructura antigua. `maestroParser.ts` queda como archivo de tipos; el CRUD desde la app es la única vía de edición de datos maestros.
 
 #### Refresh estético "Quiet Luxury": tokens unificados, rebalanceo tipográfico y componentes UI (2026-06-12)
 
