@@ -5,12 +5,13 @@ import type { FacturaRecibida, EstadoFacturaRecibida } from '@alsari/types';
 import {
   Receipt, RefreshCw, AlertTriangle, Search, CheckCircle2,
   Clock, XCircle, ChevronRight, Filter,
-  FileText, Building2, Calendar, Link2, Unlink, Loader2,
+  FileText, Building2, Calendar, Link2, Unlink, Loader2, Copy,
 } from 'lucide-react';
 import {
   getFacturas, vincularFacturaAPago, desvincularFactura,
   searchPagosParaVincular, type PagoParaVincular,
 } from './lib/facturasApi';
+import { detectarDuplicados, MOTIVO_LABEL, type InfoDuplicado } from './lib/duplicados';
 
 const STATUS_CONFIG: Record<EstadoFacturaRecibida, {
   label: string; badge: string; icon: typeof Clock;
@@ -45,10 +46,12 @@ function fmtDate(d: string) {
 
 function ModalVincular({
   factura,
+  duplicado,
   onVincular,
   onClose,
 }: {
   factura: FacturaRecibida;
+  duplicado: InfoDuplicado | undefined;
   onVincular: (pagoId: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -94,6 +97,21 @@ function ModalVincular({
             <XCircle size={16} />
           </button>
         </div>
+
+        {duplicado && (
+          <div className={`flex items-start gap-2.5 px-5 py-3 border-b text-xs ${
+            duplicado.algunaVinculada
+              ? 'bg-rose-500/10 border-rose-500/20 text-rose-300'
+              : 'bg-amber-500/10 border-amber-500/20 text-amber-300'
+          }`}>
+            <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+            <span>
+              {duplicado.algunaVinculada
+                ? <><span className="font-semibold">Posible duplicado YA imputado a un presupuesto.</span> Comprueba antes de vincular: imputarías el mismo gasto dos veces.</>
+                : <>Esta factura tiene {duplicado.otras.length === 1 ? 'un posible duplicado' : `${duplicado.otras.length} posibles duplicados`} ({MOTIVO_LABEL[duplicado.motivo]}).</>}
+            </span>
+          </div>
+        )}
 
         <div className="px-4 py-3 border-b border-white/[0.04]">
           <div className="relative">
@@ -192,6 +210,8 @@ export function FacturasApp() {
     vinculadas: facturas.filter(f => f.presupuesto_pago_id !== null).length,
   }), [facturas]);
 
+  const duplicados = useMemo(() => detectarDuplicados(facturas), [facturas]);
+
   async function handleVincular(facturaId: string, pagoId: string) {
     await vincularFacturaAPago(facturaId, pagoId);
     setFacturas(prev => prev.map(f =>
@@ -241,6 +261,7 @@ export function FacturasApp() {
       {modalVincular && (
         <ModalVincular
           factura={modalVincular}
+          duplicado={duplicados.get(modalVincular.id)}
           onVincular={(pagoId) => handleVincular(modalVincular.id, pagoId)}
           onClose={() => setModalVincular(null)}
         />
@@ -302,6 +323,17 @@ export function FacturasApp() {
           </div>
         </div>
 
+        {/* Aviso de duplicados */}
+        {duplicados.size > 0 && (
+          <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300">
+            <Copy size={15} className="shrink-0 mt-0.5" />
+            <p className="text-xs leading-snug">
+              <span className="font-semibold uppercase tracking-widest">{duplicados.size} posibles facturas duplicadas.</span>{' '}
+              Revísalas antes de imputarlas a presupuesto — están marcadas en la lista. Si una es un duplicado real, márcala como rechazada y dejará de avisar.
+            </p>
+          </div>
+        )}
+
         {/* Invoice list */}
         {facturas.length === 0 ? (
           <div className="glass-panel rounded-2xl p-16 text-center">
@@ -340,9 +372,23 @@ export function FacturasApp() {
                         </div>
                       </td>
                       <td className="px-5 py-4">
-                        <span className="text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
-                          {f.proveedor_nombre}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
+                            {f.proveedor_nombre}
+                          </span>
+                          {duplicados.has(f.id) && (
+                            <span
+                              title={`Posible duplicado: ${MOTIVO_LABEL[duplicados.get(f.id)!.motivo]}`}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-2xs font-semibold uppercase tracking-widest shrink-0 ${
+                                duplicados.get(f.id)!.algunaVinculada
+                                  ? 'bg-rose-500/15 border-rose-500/30 text-rose-400'
+                                  : 'bg-amber-500/15 border-amber-500/30 text-amber-400'
+                              }`}
+                            >
+                              <Copy size={9} /> Duplicada
+                            </span>
+                          )}
+                        </div>
                         {f.concepto && <p className="text-xs text-zinc-600 truncate max-w-[200px]">{f.concepto}</p>}
                       </td>
                       <td className="px-5 py-4 font-mono text-xs text-zinc-500">
@@ -428,6 +474,47 @@ export function FacturasApp() {
                 </a>
               )}
             </div>
+
+            {/* Posibles duplicados */}
+            {duplicados.has(selected.id) && (() => {
+              const dup = duplicados.get(selected.id)!;
+              return (
+                <div className={`p-4 rounded-xl border ${dup.algunaVinculada ? 'bg-rose-500/5 border-rose-500/25' : 'bg-amber-500/5 border-amber-500/25'}`}>
+                  <p className={`flex items-center gap-2 text-2xs font-semibold uppercase tracking-widest mb-3 ${dup.algunaVinculada ? 'text-rose-400' : 'text-amber-400'}`}>
+                    <Copy size={11} />
+                    {dup.otras.length === 1 ? 'Posible duplicado' : `${dup.otras.length} posibles duplicados`} · {MOTIVO_LABEL[dup.motivo]}
+                  </p>
+                  <div className="space-y-2">
+                    {dup.otras.map(o => (
+                      <button
+                        key={o.id}
+                        onClick={() => setSelected(o)}
+                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-white/[0.02] border border-white/[0.05] hover:border-white/15 transition-all text-left"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm text-zinc-200 truncate">
+                            {o.proveedor_nombre}
+                            {o.numero_factura && <span className="font-mono text-xs text-zinc-500 ml-2">Nº {o.numero_factura}</span>}
+                          </p>
+                          <p className="text-xs text-zinc-500">{fmtDate(o.fecha_factura)} · {STATUS_CONFIG[o.estado].label}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-medium text-white">{formatCurrency(o.total_a_pagar)}</p>
+                          {o.presupuesto_pago_id && (
+                            <p className="text-2xs font-semibold text-rose-400 uppercase tracking-wider">Ya imputada</p>
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  {dup.algunaVinculada && (
+                    <p className="text-xs text-rose-300/80 mt-3 leading-snug">
+                      Una de estas facturas ya está imputada a un presupuesto. Si esta es un duplicado real, márcala como rechazada para no contar el gasto dos veces.
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Vinculación a presupuesto */}
             <div className="pt-3 border-t border-white/[0.06]">

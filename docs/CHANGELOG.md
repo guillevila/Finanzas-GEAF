@@ -11,6 +11,12 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/facturas` — Detección de facturas duplicadas (2026-06-12)
+
+- Detector con dos criterios (de fuerte a débil): mismo proveedor + mismo nº de factura, o mismo proveedor + misma fecha + mismo importe. El proveedor se compara por NIF cuando existe; el nº de factura se normaliza (mayúsculas, sin espacios/guiones). Las rechazadas no cuentan — rechazar un duplicado lo resuelve.
+- Cuatro superficies de aviso: banner global con el recuento, badge "Duplicada" en la fila (rose si la otra ya está imputada, amber si no), panel comparativo en el detalle con click para saltar a la otra factura, y aviso en el modal de imputación — el punto crítico para no contar el gasto dos veces.
+- Al estrenar la detección ya hay 2 duplicados reales en producción (La Vega de Mijas C26VEG0099, Alwazgary 26002317).
+
 #### `@alsari/presupuestos` — Gasto real (facturas) vs presupuesto en proyectos (2026-06-12)
 
 - El detalle de presupuesto compara ahora tres magnitudes en vez de dos: **Presupuestado** (estimación previa), **Gasto real** (la base imponible de las facturas vinculadas + pagos confirmados sin factura) y **Pagado** (salida de caja). Antes el importe real de la factura nunca entraba en la comparación — se comparaba contra el importe previsto del pago.
