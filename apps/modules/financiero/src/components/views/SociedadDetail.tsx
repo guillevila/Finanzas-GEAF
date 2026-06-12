@@ -9,7 +9,7 @@ import { HistoricoKpisSection } from './HistoricoKpisSection';
 import { BalanceView } from './BalanceView';
 import { formatCurrency } from '@alsari/utils';
 
-type Props = { sociedad: SociedadRow; onBack: () => void; onRefresh?: () => void; onNavigateToPatrimonio?: () => void };
+type Props = { sociedad: SociedadRow; onBack: () => void; onRefresh?: () => void; onNavigateToPatrimonio?: () => void; backLabel?: string };
 
 const EMPTY_KPIS = (idRef: string, nombre: string): KpisSocRow => ({
   id_ref: idRef, nombre, tipo: 'Sociedad',
@@ -20,7 +20,7 @@ const EMPTY_KPIS = (idRef: string, nombre: string): KpisSocRow => ({
   fondo_maniobra: null, patrimonio_neto: null, fecha_actualizacion: null,
 });
 
-export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrimonio }: Props) {
+export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrimonio, backLabel = 'Volver a Datos Maestros' }: Props) {
   const [info, setInfo]         = useState<SociedadRow>({ ...sociedad });
   const [savingInfo, setSavingInfo]   = useState(false);
   const [savedInfo, setSavedInfo]     = useState(false);
@@ -79,7 +79,7 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
       {/* Cabecera */}
       <div>
         <button onClick={onBack} className="flex items-center gap-2 text-xs text-zinc-500 hover:text-zinc-300 transition-colors mb-5">
-          <ArrowLeft size={14} />Volver a Datos Maestros
+          <ArrowLeft size={14} />{backLabel}
         </button>
         <div className="flex items-center gap-4">
           <div className="p-3 rounded-2xl bg-blue-500/15 text-blue-400 border border-blue-500/20">

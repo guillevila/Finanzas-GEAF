@@ -1,7 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { formatCurrency, parseCurrency } from '@alsari/utils';
 import type { DashboardData, SocietyOption } from '@alsari/types';
-import { Building2, Globe, Crown, ChevronRight, Wallet, Briefcase } from 'lucide-react';
+import { Building2, Globe, Crown, ChevronRight, Wallet, Briefcase, Pencil, RefreshCw } from 'lucide-react';
+import type { SociedadRow } from '../../lib/maestroParser';
+import { getSociedades } from '../../lib/maestroImport';
+import { SociedadDetail } from './SociedadDetail';
 
 function normP(v: number | null | undefined): number {
   if (!v) return 0; return v > 1 ? v / 100 : v;
@@ -30,6 +33,8 @@ type Props = {
   availableSocieties: SocietyOption[];
   isPrivateMode: boolean;
   onSelectSociety: (s: SocietyOption) => void;
+  onRefresh?: () => void;
+  onNavigateToPatrimonio?: () => void;
 };
 
 type Kpis = { caja: number; deuda: number; neto: number };
@@ -42,6 +47,7 @@ type CardProps = {
   projectCount: number;
   isPrivateMode: boolean;
   onClick: () => void;
+  onOpenFicha?: () => void;
 };
 
 function KpiCell({ label, value, color, breakdown, field, isPrivateMode }: {
@@ -80,7 +86,7 @@ function KpiCell({ label, value, color, breakdown, field, isPrivateMode }: {
   );
 }
 
-function EntityCard({ society, kpis, breakdown, projectCount, isPrivateMode, onClick }: CardProps) {
+function EntityCard({ society, kpis, breakdown, projectCount, isPrivateMode, onClick, onOpenFicha }: CardProps) {
   const v = (n: number) => isPrivateMode ? '••••' : formatCurrency(n);
 
   const isPersona = society.id === 'javier_alarcon' || society.id === 'ivan_alarcon';
@@ -98,9 +104,12 @@ function EntityCard({ society, kpis, breakdown, projectCount, isPrivateMode, onC
   const Icon = isGlobal ? Globe : (isPersona || society.showCrown) ? Crown : Building2;
 
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      className={`w-full text-left rounded-2xl border bg-white/[0.02] p-5 transition-all group hover:bg-white/[0.04] ${accent.border}`}
+      onKeyDown={e => { if (e.key === 'Enter') onClick(); }}
+      className={`w-full text-left rounded-2xl border bg-white/[0.02] p-5 transition-all group hover:bg-white/[0.04] cursor-pointer ${accent.border}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">
@@ -113,7 +122,18 @@ function EntityCard({ society, kpis, breakdown, projectCount, isPrivateMode, onC
             {society.cif && <p className="text-2xs text-zinc-700 mt-0.5">CIF {society.cif}</p>}
           </div>
         </div>
-        <ChevronRight size={15} className={`shrink-0 text-zinc-700 transition-colors mt-0.5 ${accent.arrow}`} />
+        <div className="flex items-center gap-1 shrink-0 mt-0.5">
+          {onOpenFicha && (
+            <button
+              onClick={e => { e.stopPropagation(); onOpenFicha(); }}
+              title="Abrir ficha completa (datos, KPIs, histórico, balances)"
+              className="p-1.5 rounded-lg text-zinc-700 hover:text-blue-400 hover:bg-blue-500/10 transition-colors"
+            >
+              <Pencil size={13} />
+            </button>
+          )}
+          <ChevronRight size={15} className={`text-zinc-700 transition-colors ${accent.arrow}`} />
+        </div>
       </div>
 
       {isPersona ? (
@@ -142,11 +162,31 @@ function EntityCard({ society, kpis, breakdown, projectCount, isPrivateMode, onC
           <span className="text-2xs font-semibold uppercase tracking-widest">{projectCount} proyecto{projectCount !== 1 ? 's' : ''}</span>
         </div>
       )}
-    </button>
+    </div>
   );
 }
 
-export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelectSociety }: Props) {
+export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelectSociety, onRefresh, onNavigateToPatrimonio }: Props) {
+  // Ficha completa de gestión abierta in-situ (la misma que en Datos Maestros)
+  const [detailSoc, setDetailSoc]         = useState<SociedadRow | null>(null);
+  const [loadingFicha, setLoadingFicha]   = useState(false);
+  const [errorFicha, setErrorFicha]       = useState<string | null>(null);
+
+  const openFicha = async (idRef: string) => {
+    setLoadingFicha(true);
+    setErrorFicha(null);
+    try {
+      const all = await getSociedades();
+      const soc = all.find(s => s.id_ref === idRef);
+      if (!soc) throw new Error(`No se encontró la sociedad ${idRef} en datos maestros`);
+      setDetailSoc(soc);
+    } catch (e) {
+      setErrorFicha(e instanceof Error ? e.message : 'Error abriendo la ficha');
+    } finally {
+      setLoadingFicha(false);
+    }
+  };
+
   const kpisMap = useMemo(() => {
     const map = new Map<string, Kpis>();
     data.finanzas_sociedades?.forEach(f => {
@@ -218,6 +258,9 @@ export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelec
 
   const renderCard = (s: SocietyOption) => {
     const bd = s.idRef === null ? consolidatedBreakdown : undefined;
+    // La ficha de gestión solo aplica a sociedades reales (no personas ni consolidado)
+    const isPersona = s.id === 'javier_alarcon' || s.id === 'ivan_alarcon';
+    const fichaRef  = !isPersona && s.idRef ? s.idRef : null;
     return (
       <EntityCard
         key={s.id}
@@ -227,9 +270,22 @@ export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelec
         projectCount={s.idRef ? (projectCounts.get(s.idRef) ?? 0) : 0}
         isPrivateMode={isPrivateMode}
         onClick={() => onSelectSociety(s)}
+        {...(fichaRef ? { onOpenFicha: () => { void openFicha(fichaRef); } } : {})}
       />
     );
   };
+
+  if (detailSoc) {
+    return (
+      <SociedadDetail
+        sociedad={detailSoc}
+        onBack={() => setDetailSoc(null)}
+        backLabel="Volver a Entidades"
+        {...(onRefresh ? { onRefresh } : {})}
+        {...(onNavigateToPatrimonio ? { onNavigateToPatrimonio } : {})}
+      />
+    );
+  }
 
   return (
     <div className="space-y-10">
@@ -238,7 +294,15 @@ export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelec
           <Building2 className="text-blue-400" size={22} />
           Entidades
         </h2>
-        <p className="text-xs text-zinc-500 mt-1">Selecciona una entidad para ver su detalle, proyectos y balance</p>
+        <p className="text-xs text-zinc-500 mt-1">
+          Selecciona una entidad para ver su detalle, proyectos y balance · el lápiz abre la ficha de gestión
+        </p>
+        {loadingFicha && (
+          <p className="flex items-center gap-2 text-xs text-zinc-500 mt-2">
+            <RefreshCw size={12} className="animate-spin" />Abriendo ficha...
+          </p>
+        )}
+        {errorFicha && <p className="text-xs text-rose-400 mt-2">{errorFicha}</p>}
       </div>
 
       {personas.length > 0 && (

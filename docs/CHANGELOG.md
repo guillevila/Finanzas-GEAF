@@ -16,6 +16,7 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Nueva sección **"Histórico de KPIs"** en la ficha de cada sociedad: navegador de períodos (selector + flechas), grid de 8 KPIs con variación absoluta y porcentual vs período anterior (color semántico: emerald mejora / rose deterioro según la naturaleza del KPI), y gráfico de evolución temporal con métrica seleccionable (caja, deuda financiera neta, patrimonio neto, fondo de maniobra, activo total).
 - Los KPIs de cada período se derivan **al vuelo** desde las líneas guardadas en `balance_sumas_saldos` con la misma lógica del import (`deriveKpis`, ahora exportada): sin tablas nuevas, sin migración, y **retroactivo** — funciona con los balances ya subidos.
 - Flujo de uso: subir un sumas y saldos mensual por sociedad (Datos Maestros) → el histórico crece solo.
+- **Ficha de gestión accesible desde Entidades**: cada tarjeta de sociedad tiene ahora un botón lápiz que abre la ficha completa in-situ (datos básicos, KPIs, histórico, balances) sin pasar por Datos Maestros. El click en la tarjeta sigue llevando a la visión general como antes. `SociedadDetail` acepta `backLabel` para contextualizar el botón de volver.
 
 #### Estructura societaria real: Perisur directa, duplicado Andalvia y marco "Alsari Capital" (2026-06-12)
 
