@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   ArrowLeft, MapPin, Building2, Target, ListTodo, Wallet, TrendingUp,
   Pencil, Save, Loader2, X, AlertTriangle, Plus, Trash2,
 } from 'lucide-react';
-import type { ProyectoRow, SociedadRow } from '../../lib/proyectosApi';
-import { updateProyecto, getParticipacionesByProyecto, setParticipaciones } from '../../lib/proyectosApi';
+import type { ProyectoRow, SociedadRow, ResumenEliminacion } from '../../lib/proyectosApi';
+import { updateProyecto, getParticipacionesByProyecto, setParticipaciones, getResumenEliminacion, deleteProyectoCompleto } from '../../lib/proyectosApi';
 import { updateNombreProyectoEnPresupuestos } from '../../lib/presupuestosApi';
 import type { ProyectoTab } from '../ProyectosSidebar';
 import { TabOKRs }        from './tabs/TabOKRs';
@@ -47,9 +47,10 @@ type Props = {
   onTabChange: (t: ProyectoTab) => void;
   onBack: () => void;
   onUpdated?: (p: ProyectoRow) => void;
+  onDeleted?: (idRef: string) => void;
 };
 
-export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedades, onTabChange, onBack, onUpdated }: Props) {
+export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedades, onTabChange, onBack, onUpdated, onDeleted }: Props) {
   const [editing,     setEditing]     = useState(false);
   const [nombre,      setNombre]      = useState('');
   const [tipoActivo,  setTipoActivo]  = useState('');
@@ -60,6 +61,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
   const [parts,       setParts]       = useState<Part[]>([]);
   const [saving,      setSaving]      = useState(false);
   const [error,       setError]       = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function handleStartEdit() {
     setNombre(proyecto.nombre);
@@ -132,6 +134,14 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
   return (
     <div className="space-y-5 animate-fade-in">
 
+      {confirmDelete && (
+        <ModalEliminarProyecto
+          proyecto={proyecto}
+          onClose={() => setConfirmDelete(false)}
+          onDeleted={() => { setConfirmDelete(false); onDeleted?.(proyecto.id_ref); }}
+        />
+      )}
+
       {/* Header — modo lectura */}
       {!editing && (
         <div>
@@ -177,6 +187,13 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-500 hover:text-white border border-white/10 hover:border-white/20 rounded-lg transition-all"
               >
                 <Pencil size={11} /> Editar
+              </button>
+              <button
+                onClick={() => setConfirmDelete(true)}
+                title="Eliminar proyecto"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:text-rose-400 border border-white/10 hover:border-rose-500/30 rounded-lg transition-all"
+              >
+                <Trash2 size={11} /> Eliminar
               </button>
               <span className={`text-2xs font-semibold uppercase tracking-wider px-2 py-1 rounded-lg border ${estadoBadge(proyecto.estado)}`}>
                 {proyecto.estado ?? '—'}
@@ -371,6 +388,140 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
         )}
         {selectedTab === 'numeros' && <TabNumeros proyecto={proyecto} />}
       </div>
+    </div>
+  );
+}
+
+// ── Modal de eliminación ────────────────────────────────────────────────────────
+
+function ModalEliminarProyecto({
+  proyecto,
+  onClose,
+  onDeleted,
+}: {
+  proyecto: ProyectoRow;
+  onClose: () => void;
+  onDeleted: () => void;
+}) {
+  const [resumen, setResumen] = useState<ResumenEliminacion | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [confirmText, setConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    getResumenEliminacion(proyecto.id_ref)
+      .then(setResumen)
+      .catch(() => setResumen({ presupuestos: 0, objetivos: 0, tareas: 0, facturasVinculadas: 0 }))
+      .finally(() => setLoading(false));
+  }, [proyecto.id_ref]);
+
+  const puedeEliminar = confirmText.trim() === proyecto.nombre.trim();
+
+  async function handleDelete() {
+    if (!puedeEliminar) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await deleteProyectoCompleto(proyecto.id_ref);
+      onDeleted();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al eliminar el proyecto');
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-lg bg-zinc-900 border border-rose-500/20 rounded-2xl shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="px-6 py-4 border-b border-white/[0.06] flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-rose-500/15 text-rose-400">
+            <Trash2 size={16} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-white">Eliminar proyecto</p>
+            <p className="text-xs text-zinc-500 truncate">{proyecto.nombre}</p>
+          </div>
+          <button onClick={onClose} className="p-1 text-zinc-500 hover:text-white transition-colors">
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="px-6 py-5 space-y-4">
+          {loading ? (
+            <div className="flex items-center gap-2 text-zinc-500 text-sm py-4">
+              <Loader2 size={14} className="animate-spin" /> Calculando lo que se eliminará...
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-zinc-300">
+                Esta acción es <span className="text-rose-400 font-semibold">irreversible</span>. Se eliminarán permanentemente:
+              </p>
+
+              <div className="space-y-1.5 text-sm">
+                <FilaResumen n={resumen?.presupuestos ?? 0} label="presupuestos" sublabel="con sus capítulos, partidas y pagos" />
+                <FilaResumen n={resumen?.objetivos ?? 0} label="objetivos (OKR)" sublabel="con sus key results" />
+                <FilaResumen n={resumen?.tareas ?? 0} label="tareas" sublabel="del panel kanban" />
+                <FilaResumen n={1} label="ficha del proyecto" sublabel="datos, escenarios y análisis financiero" forzar />
+              </div>
+
+              {(resumen?.facturasVinculadas ?? 0) > 0 && (
+                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-300">
+                  <AlertTriangle size={13} className="shrink-0 mt-0.5" />
+                  <span>
+                    {resumen!.facturasVinculadas} {resumen!.facturasVinculadas === 1 ? 'factura vinculada se conservará' : 'facturas vinculadas se conservarán'} en el módulo de Facturas, pero perderán el vínculo a este proyecto.
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1.5">
+                  Escribe <span className="text-zinc-300 font-semibold normal-case tracking-normal">{proyecto.nombre}</span> para confirmar
+                </label>
+                <input
+                  autoFocus
+                  value={confirmText}
+                  onChange={e => setConfirmText(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && puedeEliminar) void handleDelete(); }}
+                  placeholder={proyecto.nombre}
+                  className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-700 focus:outline-none focus:border-rose-500/50 transition-colors"
+                />
+              </div>
+
+              {error && (
+                <p className="text-xs text-rose-400 flex items-center gap-1.5">
+                  <AlertTriangle size={12} /> {error}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="px-6 py-4 border-t border-white/[0.06] flex items-center justify-end gap-2">
+          <button onClick={onClose} className="px-4 py-2 text-xs font-medium text-zinc-400 hover:text-white transition-colors">
+            Cancelar
+          </button>
+          <button
+            onClick={() => void handleDelete()}
+            disabled={!puedeEliminar || deleting}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {deleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+            Eliminar definitivamente
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FilaResumen({ n, label, sublabel, forzar }: { n: number; label: string; sublabel: string; forzar?: boolean }) {
+  const apagado = n === 0 && !forzar;
+  return (
+    <div className={`flex items-baseline gap-2 ${apagado ? 'opacity-40' : ''}`}>
+      <span className={`text-sm font-semibold tabular-nums ${apagado ? 'text-zinc-600' : 'text-rose-400'}`}>{forzar ? '' : n}</span>
+      <span className="text-sm text-zinc-300">{label}</span>
+      <span className="text-2xs text-zinc-600">{sublabel}</span>
     </div>
   );
 }

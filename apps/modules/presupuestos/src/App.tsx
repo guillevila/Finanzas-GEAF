@@ -88,6 +88,10 @@ export function ProyectosDashboard() {
           onTabChange={setSelectedTab}
           onBack={() => handleViewChange('global')}
           onUpdated={p => setProyectos(prev => prev.map(x => x.id_ref === p.id_ref ? p : x))}
+          onDeleted={idRef => {
+            setProyectos(prev => prev.filter(x => x.id_ref !== idRef));
+            handleViewChange('global');
+          }}
         />
       ) : (
         <div className="flex items-center justify-center h-40 text-zinc-600 text-sm">
