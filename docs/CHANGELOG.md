@@ -11,6 +11,12 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/financiero` — Fix: "deuda de socios" no contaba la deuda a largo plazo (2026-06-15)
+
+- El KPI **deuda de socios** sumaba solo cuentas a corto plazo (550-553) **+ la 555** (partidas pendientes de aplicación, que no es deuda de socios y metía ruido). Faltaba el grueso, que está a largo plazo: subgrupo **16** (partes vinculadas) y **171** (préstamos de socios — p.ej. la 1710 de Perisur: Iván, Javier y Construcciones Maygar). En Perisur daba 31 € cuando son **1.708.934,60 €**.
+- `deriveKpis` corregida: `deuda_socios = 550-553 + grupo 16 + 171`, sin la 555. Afecta a todas las vistas en vivo (histórico, selector de período).
+- Migración `202606151600_recalcular_deuda_socios.sql` (aplicada al remoto): recalcula el caché `kpis_sociedades.deuda_socios` desde el último balance de cada sociedad, para que también se corrijan las tarjetas y la ficha. Idempotente.
+
 #### `@alsari/financiero` — Balances importados agrupados por sociedad (2026-06-15)
 
 - El "Historial importado" de Datos Maestros → Contabilidad pasa de lista plana (todas las sociedades mezcladas, ordenadas por fecha) a **agrupado por sociedad**: cada sociedad es una tarjeta con su recuento de balances y sus períodos ("Inicial" primero con su chip "Partida", luego meses de más reciente a más antiguo).

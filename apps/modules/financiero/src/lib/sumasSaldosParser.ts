@@ -271,8 +271,17 @@ export function deriveKpis(rows: KpiLine[]): DerivedKpis {
   const deuda_bancaria_cp = sumA(pre(['520', '527']));
   const deuda_bancaria    = deuda_bancaria_lp + deuda_bancaria_cp;
 
-  // Deuda socios CP: 550-553, 555
-  const deuda_socios = sumA(pre(['550', '551', '552', '553', '555']));
+  // Deuda con socios y partes vinculadas (en Alsari, las vinculadas también son
+  // socios, p.ej. Construcciones Maygar en Perisur):
+  //   · Corto plazo: titular y cuentas corrientes con socios/vinculadas (550-553)
+  //   · Largo plazo: deudas con partes vinculadas (subgrupo 16) y préstamos de
+  //     socios (171 — p.ej. la 1710 de Perisur: Iván, Javier y Maygar)
+  // NO incluye la 555 (partidas pendientes de aplicación, no es deuda de socios)
+  // ni la 170 (deuda bancaria, ya contada en deuda_bancaria_lp).
+  const deuda_socios =
+    sumA(pre(['550', '551', '552', '553'])) +
+    sumA(pre(['16'])) +
+    sumA(pre(['171']));
 
   const deuda_financiera_neta = deuda_bancaria - caja_disponible;
 
