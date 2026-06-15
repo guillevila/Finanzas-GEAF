@@ -5,7 +5,7 @@ import { Wallet, Landmark, Briefcase, Scale, Banknote, BookOpen, Table2, AlertTr
 import type { DashboardData, SocietyOption } from '@alsari/types';
 import { NAVSection } from './NAVSection';
 import { BssSaldosSection } from './BssSaldosSection';
-import { getPeriodosBySociedad, getLineasBSS } from '../../lib/sumasSaldosImport';
+import { getPeriodosBySociedad, getLineasBSS, fmtPeriodo } from '../../lib/sumasSaldosImport';
 import { deriveKpis, type DerivedKpis } from '../../lib/sumasSaldosParser';
 
 type OverviewProps = {
@@ -101,12 +101,6 @@ function mulRow(r: KpiRow, w: number): KpiRow {
     activoCorriente: r.activoCorriente * w, pasivoCorriente: r.pasivoCorriente * w,
     patrimonioNeto: r.patrimonioNeto * w, activoTotal: r.activoTotal * w, pasivoTotal: r.pasivoTotal * w,
   };
-}
-
-function fmtPeriodo(iso: string): string {
-  const d = new Date(iso);
-  const s = d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function sumRows(rows: KpiRow[]): KpiRow {

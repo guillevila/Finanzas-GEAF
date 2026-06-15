@@ -11,6 +11,12 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/financiero` — Balance "Inicial" por sociedad (2026-06-15)
+
+- El balance de sumas y saldos más antiguo de cada sociedad se etiqueta como **"Inicial"** (balance de partida tomado de un sumas y saldos antiguo); los posteriores se nombran por su mes/año. Migración `202606151200_balance_inicial.sql`: el `periodo` mínimo de cada sociedad pasa a la fecha sentinela `1900-01-01` (aplicada al remoto). Idempotente.
+- `fmtPeriodo`/`fmtPeriodoCorto` centralizadas en `sumasSaldosImport.ts` (antes 4 copias divergentes, una de ellas sin capitalizar): devuelven "Inicial" para la sentinela. La sentinela ordena primero, así que "Inicial" siempre aparece como primer punto del histórico y del selector de período.
+- Resultado: Pavier/Armia/Capellanía tienen solo "Inicial"; Alsari/Perisur tienen "Inicial" (marzo) + "Mayo 2026"; Le Toit "Inicial" (abril) + "Mayo 2026". Las subidas futuras (selector de mes) se nombran por su mes automáticamente.
+
 #### `@alsari/presupuestos` — Eliminar proyecto (2026-06-15)
 
 - Nuevo botón **Eliminar** en la ficha de proyecto (módulo Proyectos), con modal de confirmación informada: muestra cuántos presupuestos, objetivos y tareas se borrarán y avisa de las facturas que se conservarán pero perderán el vínculo. Requiere escribir el nombre del proyecto para confirmar (acción irreversible).

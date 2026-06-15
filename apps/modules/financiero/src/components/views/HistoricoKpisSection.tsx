@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, RefreshCw, History } from 'lucide-react';
 import { ResponsiveContainer, ComposedChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { formatCurrency } from '@alsari/utils';
 import { deriveKpis, type DerivedKpis } from '../../lib/sumasSaldosParser';
-import { getPeriodosBySociedad, getLineasBSS } from '../../lib/sumasSaldosImport';
+import { getPeriodosBySociedad, getLineasBSS, fmtPeriodo, fmtPeriodoCorto } from '../../lib/sumasSaldosImport';
 
 // Histórico de KPIs por sociedad. Los KPIs de cada período se derivan al vuelo
 // desde las líneas guardadas en balance_sumas_saldos — la misma lógica que el
@@ -31,16 +31,6 @@ const CHART_METRICS: { key: keyof DerivedKpis; label: string }[] = [
   { key: 'fondo_maniobra',        label: 'Fondo maniobra' },
   { key: 'activo_total',          label: 'Activo total' },
 ];
-
-function fmtPeriodo(iso: string): string {
-  const d = new Date(iso);
-  const s = d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function fmtPeriodoCorto(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
-}
 
 export function HistoricoKpisSection({ societyIdRef }: Props) {
   const [historico, setHistorico] = useState<PeriodoKpis[]>([]);

@@ -8,7 +8,7 @@ import {
 } from '../../lib/maestroImport';
 import { parseSumasSaldos } from '../../lib/sumasSaldosParser';
 import type { BalanceParseResult } from '../../lib/sumasSaldosParser';
-import { uploadSumasSaldos, getPeriodosImportados, deletePeriodo } from '../../lib/sumasSaldosImport';
+import { uploadSumasSaldos, getPeriodosImportados, deletePeriodo, fmtPeriodo } from '../../lib/sumasSaldosImport';
 import type { PeriodoImportado } from '../../lib/sumasSaldosImport';
 import { SociedadDetail } from './SociedadDetail';
 import { ProyectoDetail } from './ProyectoDetail';
@@ -471,11 +471,6 @@ type SSPhase = 'idle' | 'parsing' | 'preview' | 'uploading' | 'done' | 'error';
 function lastDayOfMonth(yyyyMM: string): string {
   const [y, m] = yyyyMM.split('-').map(Number);
   return new Date(y!, m!, 0).toISOString().split('T')[0]!;
-}
-
-function fmtPeriodo(iso: string): string {
-  const d = new Date(iso + 'T00:00:00');
-  return d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
 }
 
 function KpiMini({ label, value, color }: { label: string; value: number; color?: string }) {
