@@ -11,6 +11,14 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Simulador de financiación por proyecto (2026-06-17)
+
+- Nueva sub-sección **"Financiación"** dentro de la pestaña Números, junto a Escenarios. Para proyectos **no financiados** genera **3 niveles de apalancamiento** (Conservadora 50%, Moderada 60%, Agresiva 70% de deuda) y los compara contra la base **"Sin financiación"**, para responder a "¿merece la pena financiar?".
+- **Veredicto basado en DSCR** (no en comparar yield vs tipo de interés, que pasa a dato secundario). Prioriza: DSCR → cash flow después de deuda → rentabilidad sobre capital propio → TIR financiada vs sin deuda → VAN. Reglas: con DSCR < 1 nunca sale "apalancamiento positivo"; DSCR 1-1,15 = "financiación muy ajustada"; "positivo" exige DSCR ≥ 1,25 y mejora de TIR; si libera capital pero empeora caja/TIR, lo dice claramente. Texto honesto cuando la renta no cubre cómodamente la cuota, y marca **riesgo alto** (DSCR < 1) aunque la TIR salga positiva.
+- Por opción muestra: deuda, capital propio necesario, **capital liberado**, cuota mensual, **cash flow anual**, DSCR (renta) o coste financiero y MOIC (compra-venta), rentabilidad sobre capital propio, TIR y **VAN** apalancados. Las **medallas ±pp comparan siempre la misma métrica** (TIR financiada vs TIR sin deuda); en rojo si es negativa.
+- **TIR/VAN financiados con flujos coherentes (sin doble penalización de la deuda)**: año 0 = −capital propio; años = NOI − cuota; salida = valor residual − **deuda pendiente ya amortizada** (no la deuda inicial). Base y opciones usan el mismo modelo para que TIR↔TIR y VAN↔VAN sean comparables.
+- **Supuestos editables** (tipo de interés y plazo) con valores por defecto sensatos. Compra-venta: préstamo promotor tipo bullet (intereses acumulados, principal a la venta). Cálculo en cliente, no se persiste (es exploratorio). Nuevo `simulacionFinanciacion.ts` + componente `Financiacion.tsx`.
+
 #### `@alsari/presupuestos` — Documentos justificativos por proyecto (2026-06-17)
 
 - Nueva pestaña **"Documentos"** en cada proyecto para adjuntar los archivos con los que se calcularon datos (estudios de mercado, tasaciones oficiales, escrituras), con categoría y una nota de qué dato justifican — para que más adelante se pueda trazar de dónde salió cada cifra (valor actual, renta…).

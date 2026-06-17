@@ -12,6 +12,7 @@ import type { FormData } from './tab-numeros/forms';
 import { KpisCV, KpisRentaView, KpisExplotacionView, KpisPrestamoView, KpisCapexView, KpisAlternativoView } from './tab-numeros/kpis';
 import { Escenarios } from './tab-numeros/Escenarios';
 import { Sensibilidad } from './tab-numeros/Sensibilidad';
+import { Financiacion } from './tab-numeros/Financiacion';
 
 // Lazy-load Recharts heavy section — se carga solo al abrir "Métricas reales"
 const MetricasReales = lazy(() =>
@@ -138,7 +139,7 @@ function SpinnerRow() {
 // ── Componente principal ──────────────────────────────────────────────────────
 
 type Props = { proyecto: ProyectoRow };
-type Section = 'analisis' | 'escenarios' | 'metricas';
+type Section = 'analisis' | 'escenarios' | 'financiacion' | 'metricas';
 
 export function TabNumeros({ proyecto }: Props) {
   const [analisis, setAnalisis] = useState<AnalisisFinanciero | null>(null);
@@ -191,9 +192,10 @@ export function TabNumeros({ proyecto }: Props) {
       {/* Sub-navegación */}
       <div className="flex gap-1 p-1 bg-zinc-900/60 border border-white/[0.06] rounded-xl w-fit flex-wrap">
         {([
-          ['analisis',   'Análisis financiero'],
-          ['escenarios', 'Escenarios'],
-          ['metricas',   'Métricas reales'],
+          ['analisis',    'Análisis financiero'],
+          ['escenarios',  'Escenarios'],
+          ['financiacion','Financiación'],
+          ['metricas',    'Métricas reales'],
         ] as [Section, string][]).map(([s, label]) => (
           <button key={s} onClick={() => setSection(s)}
             className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
@@ -310,6 +312,16 @@ export function TabNumeros({ proyecto }: Props) {
       {section === 'escenarios' && !analisis && (
         <div className="flex flex-col items-center justify-center py-10 rounded-2xl border border-white/[0.06] bg-zinc-900/20">
           <p className="text-sm text-zinc-500">Guarda primero un análisis financiero para generar escenarios.</p>
+        </div>
+      )}
+
+      {/* ── Sección: Financiación ── */}
+      {section === 'financiacion' && analisis && (
+        <Financiacion analisis={analisis} proyecto={proyecto} />
+      )}
+      {section === 'financiacion' && !analisis && (
+        <div className="flex flex-col items-center justify-center py-10 rounded-2xl border border-white/[0.06] bg-zinc-900/20">
+          <p className="text-sm text-zinc-500">Guarda primero un análisis financiero para simular la financiación.</p>
         </div>
       )}
 
