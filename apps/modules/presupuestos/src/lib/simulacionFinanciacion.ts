@@ -137,7 +137,6 @@ function construirVeredicto(
   financiadas: OpcionFinanciacion[],
 ): VeredictoFinanciacion {
   const tirBase = num(base.tir);
-  const vanBase = num(base.van);
   const cocBase = num(base.rentabilidadEquity);
 
   const conTir   = financiadas.filter(o => num(o.tir) != null);
@@ -148,12 +147,13 @@ function construirVeredicto(
   const minDscr = dscrs.length ? Math.min(...dscrs) : null;
   const riesgoAlto = minDscr != null && minDscr < 1;
 
-  // Una opción solo es "positiva" si:
-  //  · (renta) DSCR ≥ 1,25  · TIR financiada mejora la de sin deuda  · VAN no empeora
+  // Una opción solo es "positiva" si (señales independientes de la escala):
+  //  · (renta) DSCR ≥ 1,25  · TIR financiada mejora la de sin deuda
+  // El VAN NO se usa como filtro: es un importe absoluto y, al financiar con menos
+  // equity, baja de forma natural; compararlo en bruto penalizaría el apalancamiento.
   const esPositiva = (o: OpcionFinanciacion): boolean => {
-    const t = num(o.tir), v = num(o.van);
+    const t = num(o.tir);
     if (t == null || tirBase == null || t <= tirBase + 1e-4) return false;
-    if (vanBase != null && v != null && v < vanBase - 1e-6) return false;
     if (tipo === 'renta') {
       if (o.dscr == null || o.dscr < 1.25) return false;
     } else {
