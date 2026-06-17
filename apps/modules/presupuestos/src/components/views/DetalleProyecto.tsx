@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
   ArrowLeft, MapPin, Building2, Target, ListTodo, Wallet, TrendingUp,
-  Pencil, Save, Loader2, X, AlertTriangle, Plus, Trash2,
+  Pencil, Save, Loader2, X, AlertTriangle, Plus, Trash2, Paperclip,
 } from 'lucide-react';
 import type { ProyectoRow, SociedadRow, ResumenEliminacion } from '../../lib/proyectosApi';
 import { updateProyecto, getParticipacionesByProyecto, setParticipaciones, getResumenEliminacion, deleteProyectoCompleto } from '../../lib/proyectosApi';
@@ -11,6 +11,7 @@ import { TabOKRs }        from './tabs/TabOKRs';
 import { TabKanban }      from './tabs/TabKanban';
 import { TabPresupuesto } from './tabs/TabPresupuesto';
 import { TabNumeros }     from './tabs/TabNumeros';
+import { TabDocumentos }  from './tabs/TabDocumentos';
 
 const TABS: { id: ProyectoTab; label: string; icon: typeof Target }[] = [
   { id: 'objetivos',           label: 'Objetivos',          icon: Target },
@@ -18,6 +19,7 @@ const TABS: { id: ProyectoTab; label: string; icon: typeof Target }[] = [
   { id: 'presupuesto-gasto',   label: 'Presupuesto Gasto',  icon: Wallet },
   { id: 'presupuesto-ingreso', label: 'Presupuesto Ingreso', icon: TrendingUp },
   { id: 'numeros',             label: 'Números',            icon: TrendingUp },
+  { id: 'documentos',          label: 'Documentos',         icon: Paperclip },
 ];
 
 const TIPOS_ACTIVO = [
@@ -387,6 +389,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
           />
         )}
         {selectedTab === 'numeros' && <TabNumeros proyecto={proyecto} />}
+        {selectedTab === 'documentos' && <TabDocumentos proyectoId={proyecto.id_ref} />}
       </div>
     </div>
   );
