@@ -1,14 +1,9 @@
 import { useState, useEffect } from 'react';
 import { RefreshCw, AlertTriangle, Table2 } from 'lucide-react';
-import { getPeriodosBySociedad, getLineasBSS } from '../../lib/sumasSaldosImport';
+import { getPeriodosBySociedad, getLineasBSS, fmtPeriodo } from '../../lib/sumasSaldosImport';
 import type { PeriodoImportado, BalanceSumasSaldosRow } from '../../lib/sumasSaldosImport';
 
 type Props = { societyIdRef: string | null };
-
-function fmtPeriodo(iso: string): string {
-  const d = new Date(iso + 'T00:00:00');
-  return d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-}
 
 function fmtEur(n: number): string {
   if (n === 0) return '—';

@@ -22,6 +22,24 @@ export type PeriodoImportado = {
   importado_en: string;
 };
 
+// El balance más antiguo de cada sociedad (su "Inicial" / balance de partida) se
+// guarda con esta fecha sentinela. Cualquier otro período es un mes real.
+export const PERIODO_INICIAL = '1900-01-01';
+
+/** Etiqueta de un período: "Inicial" para la sentinela, "Mayo 2026" para meses. */
+export function fmtPeriodo(iso: string): string {
+  if (iso === PERIODO_INICIAL) return 'Inicial';
+  const d = new Date(iso + 'T00:00:00');
+  const s = d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Etiqueta corta para ejes de gráfico: "Inicial" o "may 26". */
+export function fmtPeriodoCorto(iso: string): string {
+  if (iso === PERIODO_INICIAL) return 'Inicial';
+  return new Date(iso + 'T00:00:00').toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
+}
+
 // ── Queries ───────────────────────────────────────────────────────────────────
 
 export async function getPeriodosImportados(): Promise<PeriodoImportado[]> {
