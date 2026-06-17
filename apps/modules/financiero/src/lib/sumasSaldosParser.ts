@@ -157,6 +157,84 @@ function filterLeaves(lines: BalanceLine[]): BalanceLine[] {
   );
 }
 
+// ── Parser de respaldo anclado a datos ────────────────────────────────────────
+// Para exports con celdas combinadas donde las columnas de datos NO coinciden con
+// las etiquetas de cabecera (p.ej. Microsoft Dynamics NAV / Navision, donde la
+// cuenta cae en la columna 0 aunque el rótulo "Cuenta" esté en otra). Se ancla a
+// los DATOS, no a los rótulos:
+//   · Columna de cuenta = la que más códigos de cuenta contiene.
+//   · Columna de saldo  = la única columna numérica que cuadra a cero con signos
+//     mixtos (un balance suma deudor = acreedor). Saldo con signo: positivo =
+//     deudor, negativo = acreedor.
+// Solo se invoca cuando el parser principal no encuentra ninguna línea, así que
+// no altera el comportamiento de los formatos que ya funcionan.
+function extractAnchoredLines(raw: unknown[][]): BalanceLine[] {
+  const accountRe = /^\d{3,10}$/;
+  const dottedRe  = /^\d{3,4}\.\d+$/;
+  const isAcc = (v: unknown) => {
+    const s = String(v ?? '').trim().replace(/\.$/, '');
+    return accountRe.test(s) || dottedRe.test(s);
+  };
+  const maxCol = raw.reduce((m, r) => Math.max(m, r.length), 0);
+  if (maxCol === 0) return [];
+
+  // 1. Columna de cuenta: la que más códigos contiene
+  let accCol = -1, accBest = 0;
+  for (let c = 0; c < maxCol; c++) {
+    let n = 0;
+    for (const r of raw) if (isAcc(r[c])) n++;
+    if (n > accBest) { accBest = n; accCol = c; }
+  }
+  if (accCol < 0 || accBest < 3) return [];
+
+  const accRows = raw.filter(r => isAcc(r[accCol]));
+
+  // 2. Columna de saldo: numérica, suma ≈ 0, con positivos y negativos
+  let saldoCol = -1, bestScore = Infinity;
+  for (let c = 0; c < maxCol; c++) {
+    if (c === accCol) continue;
+    let sum = 0, gross = 0, neg = 0, pos = 0, cnt = 0;
+    for (const r of accRows) {
+      const v = r[c];
+      if (typeof v === 'number' && isFinite(v) && v !== 0) {
+        sum += v; gross += Math.abs(v);
+        if (v < 0) neg++; else pos++;
+        cnt++;
+      }
+    }
+    if (cnt >= 3 && neg >= 1 && pos >= 1 && gross > 0) {
+      const score = Math.abs(sum) / gross;
+      if (score < 0.05 && score < bestScore) { bestScore = score; saldoCol = c; }
+    }
+  }
+  if (saldoCol < 0) return [];
+
+  // 3. Construir líneas
+  const lines: BalanceLine[] = [];
+  for (const r of accRows) {
+    const cuenta = String(r[accCol] ?? '').trim().replace(/\.$/, '');
+    let descripcion = '';
+    for (let c = 0; c < r.length; c++) {
+      if (c === accCol) continue;
+      const v = r[c];
+      if (typeof v === 'string' && /[a-záéíóúñ]/i.test(v) && v.trim().length > 2) {
+        descripcion = v.trim().replace(/^'/, '');
+        break;
+      }
+    }
+    const saldo = typeof r[saldoCol] === 'number' ? (r[saldoCol] as number) : 0;
+    lines.push({
+      cuenta,
+      descripcion,
+      debe: 0,
+      haber: 0,
+      saldo_deudor:   saldo > 0 ?  saldo : 0,
+      saldo_acreedor: saldo < 0 ? -saldo : 0,
+    });
+  }
+  return lines;
+}
+
 // ── Parser principal ──────────────────────────────────────────────────────────
 
 export function parseSumasSaldos(buffer: ArrayBuffer): BalanceParseResult {
@@ -188,54 +266,62 @@ export function parseSumasSaldos(buffer: ArrayBuffer): BalanceParseResult {
     if (h) { sheetName = name; raw = candidate; found = h; break; }
   }
 
-  if (!found) {
-    throw new Error(
-      'No se pudo detectar el formato del balance.\n' +
-      'Asegúrate de exportar el Balance de Sumas y Saldos en Excel desde tu software contable.\n' +
-      'Columnas esperadas: Subcuenta / Descripción / Debe / Haber / Saldo\n' +
-      '(o variantes con Saldo Deudor / Saldo Acreedor separados)'
-    );
+  let allLines: BalanceLine[] = [];
+
+  // ── Parser principal: columnas ancladas a las etiquetas de cabecera ─────────
+  if (found) {
+    const { rowIdx, cols } = found;
+    for (let i = rowIdx + 1; i < raw.length; i++) {
+      const row = raw[i] ?? [];
+      if (!isAccountRow(row, cols.cuenta)) continue;
+
+      const cuenta      = String(row[cols.cuenta] ?? '').trim().replace(/\.$/, '');
+      // Algunos exports Excel añaden ' inicial para evitar que la celda se interprete como fórmula
+      const descripcion = cols.desc >= 0 ? String(row[cols.desc] ?? '').trim().replace(/^'/, '') : '';
+      const debe        = cols.debe >= 0 ? parseNum(row[cols.debe]) : 0;
+      const haber       = cols.haber >= 0 ? parseNum(row[cols.haber]) : 0;
+
+      let saldo_deudor: number;
+      let saldo_acreedor: number;
+
+      if (cols.saldo_deudor >= 0 && cols.saldo_acreedor >= 0) {
+        // Formato con columnas separadas (Saldo Deudor | Saldo Acreedor)
+        saldo_deudor   = parseNum(row[cols.saldo_deudor]);
+        saldo_acreedor = parseNum(row[cols.saldo_acreedor]);
+      } else if (cols.saldo_final >= 0) {
+        // Formato A3/Sage ES: una columna 'Saldo' con signo (positivo = deudor, negativo = acreedor)
+        const saldo    = parseNum(row[cols.saldo_final]);
+        saldo_deudor   = saldo > 0 ? saldo : 0;
+        saldo_acreedor = saldo < 0 ? -saldo : 0;
+      } else {
+        // Fallback: derivar del movimiento debe/haber del período
+        const net      = debe - haber;
+        saldo_deudor   = net > 0 ? net : 0;
+        saldo_acreedor = net < 0 ? -net : 0;
+      }
+
+      allLines.push({ cuenta, descripcion, debe, haber, saldo_deudor, saldo_acreedor });
+    }
   }
 
-  const { rowIdx, cols } = found;
-  const allLines: BalanceLine[] = [];
-
-  for (let i = rowIdx + 1; i < raw.length; i++) {
-    const row = raw[i] ?? [];
-    if (!isAccountRow(row, cols.cuenta)) continue;
-
-    const cuenta      = String(row[cols.cuenta] ?? '').trim().replace(/\.$/, '');
-    // Algunos exports Excel añaden ' inicial para evitar que la celda se interprete como fórmula
-    const descripcion = cols.desc >= 0 ? String(row[cols.desc] ?? '').trim().replace(/^'/, '') : '';
-    const debe        = cols.debe >= 0 ? parseNum(row[cols.debe]) : 0;
-    const haber       = cols.haber >= 0 ? parseNum(row[cols.haber]) : 0;
-
-    let saldo_deudor: number;
-    let saldo_acreedor: number;
-
-    if (cols.saldo_deudor >= 0 && cols.saldo_acreedor >= 0) {
-      // Formato con columnas separadas (Saldo Deudor | Saldo Acreedor)
-      saldo_deudor   = parseNum(row[cols.saldo_deudor]);
-      saldo_acreedor = parseNum(row[cols.saldo_acreedor]);
-    } else if (cols.saldo_final >= 0) {
-      // Formato A3/Sage ES: una columna 'Saldo' con signo (positivo = deudor, negativo = acreedor)
-      const saldo    = parseNum(row[cols.saldo_final]);
-      saldo_deudor   = saldo > 0 ? saldo : 0;
-      saldo_acreedor = saldo < 0 ? -saldo : 0;
-    } else {
-      // Fallback: derivar del movimiento debe/haber del período
-      const net      = debe - haber;
-      saldo_deudor   = net > 0 ? net : 0;
-      saldo_acreedor = net < 0 ? -net : 0;
+  // ── Respaldo anclado a datos: para exports con columnas descolocadas ────────
+  // (celdas combinadas tipo Navision/Dynamics NAV, donde el rótulo "Cuenta" no
+  // está sobre los códigos). Solo si el parser principal no sacó nada.
+  if (allLines.length === 0) {
+    for (const name of orderedNames) {
+      const ws = wb.Sheets[name];
+      if (!ws) continue;
+      const candidate = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
+      const anchored = extractAnchoredLines(candidate);
+      if (anchored.length > 0) { allLines = anchored; sheetName = name; break; }
     }
-
-    allLines.push({ cuenta, descripcion, debe, haber, saldo_deudor, saldo_acreedor });
   }
 
   if (allLines.length === 0) {
     throw new Error(
-      'No se encontraron líneas de cuenta válidas.\n' +
-      'Verifica que los códigos de cuenta son numéricos (ej. 5720000, 17000001).'
+      'No se pudo leer el balance.\n' +
+      'Asegúrate de exportar el Balance de Sumas y Saldos en Excel desde tu software contable,\n' +
+      'con una columna de cuenta (códigos numéricos) y una de saldo (o Debe / Haber).'
     );
   }
 

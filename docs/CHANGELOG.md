@@ -11,6 +11,13 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/financiero` — Soporte de sumas y saldos formato Navision/Dynamics NAV (2026-06-16)
+
+- El importador de sumas y saldos no leía el export de **Microsoft Dynamics NAV** (Rialsa): usa celdas combinadas que descolocan las columnas respecto a los rótulos (el código de cuenta cae en la columna 0 aunque la etiqueta "Cuenta" esté en otra, y el desfase difiere por columna), así que el parser no encontraba ni una línea.
+- Nuevo **parser de respaldo anclado a datos** (`extractAnchoredLines`) que se activa solo cuando el parser principal no saca nada: detecta la columna de cuenta por los códigos y la de saldo como la única columna numérica que cuadra a cero con signos mixtos (un balance suma deudor = acreedor). Saldo con signo: positivo = deudor, negativo = acreedor.
+- Verificado contra el archivo real de Rialsa: 121 cuentas, caja 5,64 M, deuda bancaria 55,6 k, PN ~7 M. Al subirlo, además, sustituye el valor heredado negativo de deuda de socios (−109 k del Excel antiguo) por el correcto.
+- No altera los formatos que ya funcionaban (Sage/A3/ContaPlus): el respaldo solo corre si el parser principal devuelve 0 líneas.
+
 #### `@alsari/financiero` — Fix: "deuda de socios" no contaba la deuda a largo plazo (2026-06-15)
 
 - El KPI **deuda de socios** sumaba solo cuentas a corto plazo (550-553) **+ la 555** (partidas pendientes de aplicación, que no es deuda de socios y metía ruido). Faltaba el grueso, que está a largo plazo: subgrupo **16** (partes vinculadas) y **171** (préstamos de socios — p.ej. la 1710 de Perisur: Iván, Javier y Construcciones Maygar). En Perisur daba 31 € cuando son **1.708.934,60 €**.
