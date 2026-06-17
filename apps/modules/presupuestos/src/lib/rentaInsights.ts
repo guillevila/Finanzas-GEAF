@@ -6,16 +6,13 @@
 
 import type { AnalisisFinanciero } from './analisisFinanciero';
 import type { KpisRentaExtended } from './analisisFinanciero';
+import {
+  evaluarCalidad, tieneValor as tiene,
+  type Veredicto, type CalidadDato, type DefCampo,
+} from './insights';
 
-// ── Veredicto ─────────────────────────────────────────────────────────────────
-
-export type VeredictoTipo = 'Atractivo' | 'Defensivo' | 'Agresivo' | 'Revisar';
-
-export type Veredicto = {
-  tipo: VeredictoTipo;
-  motivo: string;       // una línea en lenguaje simple
-  bullets: string[];    // 3-5 razones
-};
+// Re-export de tipos comunes para compatibilidad con importadores existentes.
+export type { Veredicto, VeredictoTipo, CalidadDato, CalidadNivel, CampoCalidad } from './insights';
 
 export function evaluarVeredictoRenta(
   a: AnalisisFinanciero,
@@ -92,33 +89,7 @@ export function evaluarVeredictoRenta(
   return { tipo: 'Defensivo', motivo: 'Perfil conservador: rentabilidad moderada y riesgo bajo.', bullets: bullets.slice(0, 5) };
 }
 
-// ── Calidad del dato ──────────────────────────────────────────────────────────
-
-export type CalidadNivel = 'Alta' | 'Media' | 'Baja';
-
-export type CampoCalidad = { label: string; estado: 'completo' | 'estimado' | 'faltante'; critico: boolean };
-
-export type CalidadDato = {
-  score: number;            // 0-100
-  nivel: CalidadNivel;
-  campos: CampoCalidad[];
-  completos: string[];
-  estimados: string[];
-  faltantes: string[];
-  faltantesCriticos: string[];
-};
-
-// Definición de los campos que componen la calidad del análisis de renta.
-// `peso` pondera su importancia; `critico` marca los que, si faltan, impiden
-// fiarse del análisis.
-type DefCampo = {
-  label: string;
-  peso: number;
-  critico?: boolean;
-  estado: (a: AnalisisFinanciero) => 'completo' | 'estimado' | 'faltante';
-};
-
-const tiene = (v: number | null | undefined) => v != null && v !== 0;
+// ── Calidad del dato (campos requeridos de renta) ─────────────────────────────
 
 export function evaluarCalidadRenta(a: AnalisisFinanciero): CalidadDato {
   const tieneDeuda = (a.deuda_hipotecaria ?? 0) > 0;
@@ -159,21 +130,5 @@ export function evaluarCalidadRenta(a: AnalisisFinanciero): CalidadDato {
     );
   }
 
-  const campos: CampoCalidad[] = defs.map(d => ({ label: d.label, estado: d.estado(a), critico: !!d.critico }));
-
-  // Puntuación: completo = peso, estimado = 60% del peso, faltante = 0
-  const pesoTotal = defs.reduce((s, d) => s + d.peso, 0);
-  const pesoObtenido = defs.reduce((s, d) => {
-    const e = d.estado(a);
-    return s + (e === 'completo' ? d.peso : e === 'estimado' ? d.peso * 0.6 : 0);
-  }, 0);
-  const score = pesoTotal > 0 ? Math.round((pesoObtenido / pesoTotal) * 100) : 0;
-  const nivel: CalidadNivel = score >= 80 ? 'Alta' : score >= 55 ? 'Media' : 'Baja';
-
-  const completos = campos.filter(c => c.estado === 'completo').map(c => c.label);
-  const estimados = campos.filter(c => c.estado === 'estimado').map(c => c.label);
-  const faltantes = campos.filter(c => c.estado === 'faltante').map(c => c.label);
-  const faltantesCriticos = campos.filter(c => c.estado === 'faltante' && c.critico).map(c => c.label);
-
-  return { score, nivel, campos, completos, estimados, faltantes, faltantesCriticos };
+  return evaluarCalidad(a, defs);
 }
