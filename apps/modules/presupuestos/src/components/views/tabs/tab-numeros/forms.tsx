@@ -1,6 +1,6 @@
 // Formularios de parámetros por tipo de proyecto
 import type { TipoAnalisis } from '../../../../lib/analisisFinanciero';
-import { NumInput, PctInput, SelectInput, TextAreaInput, lbl, inp } from './shared';
+import { NumInput, PctInput, SelectInput, TextAreaInput, TasaDescuentoInput, lbl, inp } from './shared';
 
 export type FormData = Record<string, string>;
 type SetFn = (k: string, v: string) => void;
@@ -29,7 +29,7 @@ export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
         <NumInput label="Deuda promotora" value={form['deuda_promotora'] ?? ''} onChange={v => set('deuda_promotora', v)} hint="Préstamo promotor si aplica" />
         <NumInput label="Coste financiero deuda" value={form['coste_financiero_deuda'] ?? ''} onChange={v => set('coste_financiero_deuda', v)} hint="Intereses totales del préstamo" />
         <NumInput label="Superficie m²" value={form['superficie_arrendable_m2'] ?? ''} onChange={v => set('superficie_arrendable_m2', v)} suffix="m²" step="1" hint="Para coste/m² y precio/m²" />
-        <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para VAN (ej. 8%)" />
+        <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (VAN / TIR)" />
         <PctInput label="Impuesto de sociedades %" value={form['impuesto_sociedades_pct'] ?? '26'} onChange={v => set('impuesto_sociedades_pct', v)} hint="Sobre beneficio bruto. Por defecto 26%" />
       </div>
 
@@ -135,7 +135,7 @@ export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">€/m²</span>
           </div>
         </div>
-        <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para TIR con residual (ej. 5%)" />
+        <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (TIR con residual)" />
       </div>
 
       {/* Horizonte de análisis */}
@@ -217,7 +217,7 @@ export function FormExplotacion({ form, set }: { form: FormData; set: SetFn }) {
           value={form['anio_break_even_previsto'] ?? ''} placeholder="ej. 2026"
           onChange={e => set('anio_break_even_previsto', e.target.value)} />
       </div>
-      <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para VAN (ej. 10%)" />
+      <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (VAN)" />
     </div>
   );
 }
@@ -270,7 +270,7 @@ export function FormPrestamo({ form, set }: { form: FormData; set: SetFn }) {
         </div>
         <PctInput label="Probabilidad impago %" value={form['probabilidad_impago_pct'] ?? ''} onChange={v => set('probabilidad_impago_pct', v)} hint="PD para cálculo de pérdida esperada" />
         <PctInput label="LGD % (pérdida en caso de impago)" value={form['lgd_pct'] ?? ''} onChange={v => set('lgd_pct', v)} hint="Loss Given Default — estima recuperación" />
-        <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para VAN / pricing (ej. 6%)" />
+        <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (VAN / pricing)" />
       </div>
     </div>
   );
@@ -314,7 +314,7 @@ export function FormAlternativo({ form, set }: { form: FormData; set: SetFn }) {
         <NumInput label="Equity aportado por Alsari *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Total desembolsado" />
         <NumInput label="Retorno previsto total *" value={form['retorno_previsto_total'] ?? ''} onChange={v => set('retorno_previsto_total', v)} hint="Suma de todos los cobros esperados" />
         <NumInput label="Valoración actual" value={form['valoracion_actual'] ?? ''} onChange={v => set('valoracion_actual', v)} hint="Tasación / estimación mercado" />
-        <PctInput label="Tasa descuento" value={form['tasa_descuento'] ? String(parseFloat(form['tasa_descuento'] ?? '8') * 100) : ''} onChange={v => set('tasa_descuento', String(parseFloat(v) / 100))} hint="Para VAN (ej. 8%)" />
+        <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (VAN / TIR)" />
       </div>
     </div>
   );
