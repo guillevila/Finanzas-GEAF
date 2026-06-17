@@ -70,6 +70,18 @@ export type AnalisisFinanciero = {
   metodo_valor_residual?: string | null;         // 'manual'|'valor_actual'|'crecimiento_anual'|'cap_rate_salida'
   fecha_inicio_explotacion?: string | null;      // fallback de fecha_inicio del proyecto
 
+  // ── Renta — financiación detallada (opcional; mejora DSCR/LTV/TIR/VAN) ──────
+  tipo_interes_deuda_pct?: number | null;         // TIN anual de la hipoteca, en %
+  plazo_restante_anios?: number | null;           // plazo pendiente de amortización
+  sistema_amortizacion_deuda?: string | null;     // 'frances' | 'bullet' | 'manual'
+
+  // ── Renta — fiscalidad opcional (cerrada por defecto) ──────────────────────
+  aplicar_fiscalidad?: boolean | null;            // si false/null → análisis antes de impuestos
+  amortizacion_fiscal_anual?: number | null;      // gasto fiscal deducible (amortización contable)
+  costes_venta_pct?: number | null;               // % sobre valor de salida (comisión, gastos)
+  impuesto_plusvalia_pct?: number | null;         // % sobre la plusvalía en la venta
+  // impuesto_sociedades_pct se reutiliza del bloque común (ya existe en BD)
+
   // ── Alternativo ─────────────────────────────────────────────────────────────
   descripcion_operacion?: string | null;
   retorno_previsto_total?: number | null;
@@ -526,7 +538,6 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
   const costeFin  = a.coste_financiero_deuda ?? 0;
   const venta     = a.precio_venta_previsto ?? 0;
   const tasa      = a.tasa_descuento ?? 0.08;
-  const pctEquity = (a.porcentaje_equity ?? 100) / 100;
 
   const NULL_RESULT: KpisCompraVenta = {
     inversionTotal: null, margenBruto: null, margenPct: null,
@@ -560,7 +571,10 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
   const comisionAgente = venta > 0 && a.comision_agente_pct ? venta * (a.comision_agente_pct / 100) : 0;
   const ivaNoRecup     = a.iva_soportado_obra ?? 0;
   const inversionTotal = compra + gastosAdq + obra + gastosVta + costeFin + comisionAgente + ivaNoRecup;
-  const equity         = inversionTotal * pctEquity;
+  // Capital propio aportado = coste total − deuda promotora (no un % de la inversión).
+  // La TIR/MOIC sobre equity ya quedan apalancadas porque el beneficio se reparte
+  // sobre el capital realmente aportado y la deuda se devuelve a la venta.
+  const equity         = Math.max(inversionTotal - (a.deuda_promotora ?? 0), 0);
   const margenBruto    = venta > 0 ? venta - inversionTotal : null;
   const margenPct      = venta > 0 && margenBruto !== null ? margenBruto / venta : null;
 
@@ -625,7 +639,6 @@ export function calcKpisRenta(a: AnalisisFinanciero, ingresoRealAnual?: number):
   const capex       = a.capex_inicial ?? 0;
   const rentaMes    = ingresoRealAnual ? ingresoRealAnual / 12 : (a.renta_mensual_bruta ?? 0);
   const gastosAnual = a.gastos_operativos_anuales ?? 0;
-  const pctEquity   = (a.porcentaje_equity ?? 100) / 100;
   const hipotecaMes = a.cuota_hipoteca_mensual ?? 0;
   const deudaHip    = a.deuda_hipotecaria ?? 0;
   const valoracion  = a.valoracion_actual;
@@ -633,7 +646,8 @@ export function calcKpisRenta(a: AnalisisFinanciero, ingresoRealAnual?: number):
   if (!compra && !rentaMes) return { inversionTotal: null, noIAnual: null, yieldBruto: null, yieldNeto: null, cashOnCash: null, dscr: null, paybackAnos: null, margenLatente: null, ltv: null };
 
   const inversionTotal = compra + gastosAdq + capex;
-  const equity         = inversionTotal * pctEquity;
+  // Capital propio aportado = coste total − deuda (no un % de la inversión).
+  const equity         = Math.max(inversionTotal - deudaHip, 0);
   const rentaAnual     = rentaMes * 12;
   const noIAnual       = rentaAnual - gastosAnual;
   // Bruta sobre el coste inicial total (precio + gastos + capex), igual que la neta
@@ -748,6 +762,16 @@ export type KpisRentaExtended = {
   ltv: number | null;
   valorReversion: number | null;
   tirConResidual: number | null;
+  // VAN (convive con la TIR; descuenta los flujos de caja al tipo exigido)
+  van: number | null;
+  tasaDescuentoUsada: number | null;
+  diferencialTirTasa: number | null;   // TIR − tasa de descuento (puntos)
+  // Financiación a salida (para TIR/VAN con deuda)
+  servicioDeudaAnual: number | null;
+  deudaSalidaEstimada: number | null;
+  financiacionEstimada: boolean;        // deuda a salida calculada con fallback conservador
+  // Fiscalidad
+  fiscalidadAplicada: boolean;
   // Horizonte y valor residual
   valorResidualUsado: number | null;
   horizonteUsado: number | null;
@@ -782,6 +806,173 @@ function calcValorResidualRenta(
   return a.valoracion_actual ?? null;
 }
 
+// ── Financiación de renta: servicio de deuda, deuda a salida, LTV ──────────────
+// Calcula el servicio de deuda anual y la deuda viva estimada al final del
+// horizonte según el sistema de amortización. Si faltan datos usa un fallback
+// conservador (no rompe el cálculo) y marca el resultado como estimado.
+
+export type FinanciacionRenta = {
+  deudaViva: number;
+  servicioDeudaAnual: number | null;
+  cuotaMensual: number | null;
+  interesesAnual: number | null;
+  amortizacionAnual: number | null;
+  deudaSalida: number | null;       // deuda viva estimada al final del horizonte
+  ltv: number | null;
+  sistema: string;
+  estimado: boolean;                // deuda a salida o servicio con fallback conservador
+  incompleto: boolean;              // faltan datos para un cálculo fiable
+};
+
+export function calcFinanciacionRenta(a: AnalisisFinanciero, horizonteAnios: number): FinanciacionRenta {
+  const deuda       = a.deuda_hipotecaria ?? 0;
+  const interes     = (a.tipo_interes_deuda_pct ?? 0) / 100;
+  const plazoAnios  = a.plazo_restante_anios ?? 0;
+  const cuotaManual = a.cuota_hipoteca_mensual ?? 0;
+  const sistema     = a.sistema_amortizacion_deuda ?? (cuotaManual > 0 ? 'manual' : 'frances');
+  const valoracion  = a.valoracion_actual ?? null;
+  // LTV sobre valor actual, coherente con la etiqueta del KPI ("Hipoteca / valor actual").
+  const ltv         = deuda > 0 && valoracion && valoracion > 0 ? deuda / valoracion : null;
+
+  if (deuda <= 0) {
+    return { deudaViva: 0, servicioDeudaAnual: null, cuotaMensual: null, interesesAnual: null,
+      amortizacionAnual: null, deudaSalida: null, ltv: null, sistema, estimado: false, incompleto: false };
+  }
+
+  // Francés con datos completos → cuadro de amortización real
+  if (sistema === 'frances' && interes > 0 && plazoAnios > 0) {
+    const plazoMeses = Math.max(1, Math.round(plazoAnios * 12));
+    const cuadro = calcularCuadroAmortizacion(deuda, interes, plazoMeses, 'frances');
+    const cuotaMensual      = cuadro[0]?.cuota ?? 0;
+    const interesesAnual    = cuadro.slice(0, 12).reduce((s, c) => s + c.interes, 0);
+    const amortizacionAnual = cuadro.slice(0, 12).reduce((s, c) => s + c.amortizacion, 0);
+    const mesSalida   = Math.min(Math.max(1, Math.round(horizonteAnios * 12)), plazoMeses);
+    const deudaSalida = cuadro[mesSalida - 1]?.capitalPendiente ?? 0;
+    return { deudaViva: deuda, servicioDeudaAnual: cuotaMensual * 12, cuotaMensual,
+      interesesAnual, amortizacionAnual, deudaSalida, ltv, sistema, estimado: false, incompleto: false };
+  }
+
+  // Bullet / interest-only → solo intereses, principal íntegro a salida
+  if (sistema === 'bullet' && interes > 0) {
+    const interesesAnual = deuda * interes;
+    return { deudaViva: deuda, servicioDeudaAnual: interesesAnual, cuotaMensual: interesesAnual / 12,
+      interesesAnual, amortizacionAnual: 0, deudaSalida: deuda, ltv, sistema, estimado: false, incompleto: false };
+  }
+
+  // Manual / cuota conocida (incluye datos antiguos: solo deuda + cuota mensual)
+  if (cuotaManual > 0) {
+    const servicio          = cuotaManual * 12;
+    const interesesAnual    = interes > 0 ? deuda * interes : null;
+    const amortizacionAnual = interesesAnual != null ? Math.max(0, servicio - interesesAnual) : null;
+    // Deuda a salida: con amortización conocida se descuenta lineal; si no, conservador = deuda viva.
+    const deudaSalida = amortizacionAnual != null ? Math.max(0, deuda - amortizacionAnual * horizonteAnios) : deuda;
+    return { deudaViva: deuda, servicioDeudaAnual: servicio, cuotaMensual: cuotaManual,
+      interesesAnual, amortizacionAnual, deudaSalida, ltv, sistema: 'manual',
+      estimado: amortizacionAnual == null, incompleto: interes <= 0 };
+  }
+
+  // Deuda sin cuota ni datos → fallback conservador (interest-only si hay tipo)
+  const interesesAnual = interes > 0 ? deuda * interes : null;
+  return { deudaViva: deuda, servicioDeudaAnual: interesesAnual, cuotaMensual: interesesAnual != null ? interesesAnual / 12 : null,
+    interesesAnual, amortizacionAnual: 0, deudaSalida: deuda, ltv, sistema, estimado: true, incompleto: true };
+}
+
+// ── Desglose del flujo de caja anual de renta (cascada) ───────────────────────
+// Separa internamente: renta bruta → ocupación → renta efectiva → gastos →
+// NOI → servicio de deuda → caja antes de impuestos → impuestos → caja neta.
+// NOTA: NOI mantiene la convención actual del módulo (incluye CAPEX de
+// mantenimiento como gasto del activo) para no alterar los KPIs ya conocidos.
+
+export type FlujoAnualRenta = {
+  rentaBrutaAnual: number;
+  ajusteOcupacion: number;       // ≤ 0
+  rentaEfectiva: number;
+  gastosOperativos: number;
+  ibi: number;
+  seguro: number;
+  capexMantenimiento: number;
+  noi: number;                   // = renta efectiva − gastos op − ibi − seguro − capex mant
+  servicioDeuda: number;
+  intereses: number | null;
+  amortizacion: number | null;
+  cajaAntesImpuestos: number;
+  baseImponible: number | null;
+  impuestos: number;
+  fiscalidadAplicada: boolean;
+  cajaNetaFinal: number;
+};
+
+export function calcFlujoAnualRenta(
+  a: AnalisisFinanciero,
+  fechaInicio: string | null,
+  fechaSalida: string | null,
+): FlujoAnualRenta | null {
+  const compra   = a.precio_adquisicion ?? 0;
+  const rentaMes = a.renta_mensual_bruta ?? 0;
+  if (!compra && !rentaMes) return null;
+
+  const tasaOcup  = a.tasa_ocupacion_prevista_pct ?? 100;
+  const gastosOp  = a.gastos_operativos_anuales ?? 0;
+  const ibi       = a.ibi_anual ?? 0;
+  const seguro    = a.seguro_anual ?? 0;
+  const capexMant = a.capex_mantenimiento_anual ?? 0;
+
+  const fiEfectiva     = a.fecha_inicio_explotacion ?? fechaInicio;
+  const horizonteDeF   = duracionAnos(fiEfectiva, fechaSalida);
+  const horizonte      = a.horizonte_analisis_anios ?? (horizonteDeF != null ? Math.round(horizonteDeF) : 10);
+
+  const rentaBrutaAnual = rentaMes * 12;
+  const rentaEfectiva   = rentaBrutaAnual * (tasaOcup / 100);
+  const ajusteOcupacion = rentaEfectiva - rentaBrutaAnual;
+  const noi             = rentaEfectiva - gastosOp - ibi - seguro - capexMant;
+
+  const fin = calcFinanciacionRenta(a, horizonte);
+  const servicioDeuda = fin.servicioDeudaAnual ?? 0;
+  const cajaAntesImpuestos = noi - servicioDeuda;
+
+  const fiscalidadAplicada = a.aplicar_fiscalidad === true;
+  const isPct      = (a.impuesto_sociedades_pct ?? 25) / 100;
+  const amortFiscal = a.amortizacion_fiscal_anual ?? 0;
+  // Base imponible: NOI − intereses − amortización fiscal (el principal no es gasto).
+  const baseImponible = fiscalidadAplicada
+    ? noi - (fin.interesesAnual ?? 0) - amortFiscal
+    : null;
+  const impuestos = fiscalidadAplicada && baseImponible != null ? Math.max(baseImponible, 0) * isPct : 0;
+  const cajaNetaFinal = cajaAntesImpuestos - impuestos;
+
+  return {
+    rentaBrutaAnual, ajusteOcupacion, rentaEfectiva,
+    gastosOperativos: gastosOp, ibi, seguro, capexMantenimiento: capexMant, noi,
+    servicioDeuda, intereses: fin.interesesAnual, amortizacion: fin.amortizacionAnual,
+    cajaAntesImpuestos, baseImponible, impuestos, fiscalidadAplicada, cajaNetaFinal,
+  };
+}
+
+// ── VAN/TIR sobre flujos de renta (caja anual constante + venta neta al corte) ─
+
+function vanRentaFlujos(equity: number, cajaAnual: number, ventaNeta: number, horizonte: number, tasa: number): number | null {
+  if (equity <= 0 || horizonte <= 0) return null;
+  let van = -equity;
+  for (let t = 1; t <= horizonte; t++) van += cajaAnual / Math.pow(1 + tasa, t);
+  van += ventaNeta / Math.pow(1 + tasa, horizonte);
+  return van;
+}
+
+function irrRentaFlujos(equity: number, cajaAnual: number, ventaNeta: number, horizonte: number): number | null {
+  if (equity <= 0 || horizonte <= 0) return null;
+  if (cajaAnual * horizonte + ventaNeta <= 0) return null;   // no recupera el equity
+  let lo = -0.5, hi = 5.0;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    let v = -equity;
+    for (let t = 1; t <= horizonte; t++) v += cajaAnual / Math.pow(1 + mid, t);
+    v += ventaNeta / Math.pow(1 + mid, horizonte);
+    if (Math.abs(v) < 1e-6) return mid;
+    if (v > 0) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
 export function calcKpisRentaExtended(
   a: AnalisisFinanciero,
   fechaInicio: string | null,
@@ -792,7 +983,6 @@ export function calcKpisRentaExtended(
   const capex       = a.capex_inicial ?? 0;
   const rentaMes    = a.renta_mensual_bruta ?? 0;
   const tasaOcup    = a.tasa_ocupacion_prevista_pct ?? 100;
-  const pctEquity   = (a.porcentaje_equity ?? 100) / 100;
   const hipotecaMes = a.cuota_hipoteca_mensual ?? 0;
   const deudaHip    = a.deuda_hipotecaria ?? 0;
   const valoracion  = a.valoracion_actual ?? null;
@@ -817,13 +1007,21 @@ export function calcKpisRentaExtended(
     noIAnual: null, yieldBruto: null, yieldNetoCoste: null, yieldNetoValorActual: null,
     cashOnCash: null, dscr: null, paybackAnos: null, margenLatente: null, ltv: null,
     valorReversion: null, tirConResidual: null,
+    van: null, tasaDescuentoUsada: null, diferencialTirTasa: null,
+    servicioDeudaAnual: null, deudaSalidaEstimada: null, financiacionEstimada: false,
+    fiscalidadAplicada: false,
     valorResidualUsado: null, horizonteUsado: null, metodoResidualLabel, tirSinDatos: false,
   };
 
   if (!compra && !rentaMes) return null_result;
 
   const inversionTotal     = compra + gastosAdq + capex;
-  const equity             = inversionTotal * pctEquity;
+  // Capital propio aportado = coste total − deuda hipotecaria (NO un % de la
+  // inversión). Antes se usaba inversionTotal × %equity, lo que dividía el
+  // capital parcial entre flujos completos sin coste de deuda e inflaba TIR/VAN.
+  // Sin deuda → equity = coste total → TIR económica del activo. Con deuda, los
+  // flujos ya van netos de cuota y la salida neta de la deuda pendiente.
+  const equity             = Math.max(inversionTotal - deudaHip, 0);
   const rentaEfectiva      = rentaMes * 12 * (tasaOcup / 100);
   const gastosAnualesTotal = gastosOp + ibi + seguro + capexMant;
   const noIAnual           = rentaEfectiva - gastosAnualesTotal;
@@ -833,32 +1031,57 @@ export function calcKpisRentaExtended(
   const yieldBruto         = inversionTotal > 0 ? rentaAnualBruta / inversionTotal : null;
   const yieldNetoCoste     = inversionTotal > 0 ? noIAnual / inversionTotal : null;
   const yieldNetoValorActual = valoracion && valoracion > 0 ? noIAnual / valoracion : null;
-  const servDeudaAnual     = hipotecaMes * 12;
+
+  // ── Financiación: servicio de deuda y deuda a salida (motor unificado) ──────
+  const hAnios = horizonteUsado ?? 10;
+  const fin    = calcFinanciacionRenta(a, hAnios);
+  // Servicio de deuda: del motor (datos detallados) o, en su defecto, cuota mensual antigua.
+  const servDeudaAnual     = fin.servicioDeudaAnual ?? (hipotecaMes * 12);
   const cashOnCash         = equity > 0 ? (noIAnual - servDeudaAnual) / equity : null;
   const dscr               = servDeudaAnual > 0 ? noIAnual / servDeudaAnual : null;
   const cashflowAnual      = noIAnual - servDeudaAnual;
   const paybackAnos        = equity > 0 && cashflowAnual > 0 ? equity / cashflowAnual : null;
   const margenLatente      = valoracion != null ? valoracion - inversionTotal : null;
-  const ltv                = deudaHip > 0 && valoracion && valoracion > 0 ? deudaHip / valoracion : null;
+  // LTV: del motor (base valor/coste) o fallback antiguo (deuda/valoración)
+  const ltv                = fin.ltv ?? (deudaHip > 0 && valoracion && valoracion > 0 ? deudaHip / valoracion : null);
 
   // valorReversion clásico (cap rate): se mantiene para compatibilidad
   const valorReversion     = noIAnual > 0 && capRata && capRata > 0
     ? calcularValorReversion(noIAnual, capRata) : null;
 
   // Valor residual según método elegido + horizonte
-  const hAnios = horizonteUsado ?? 10;
   const valorResidualUsado = calcValorResidualRenta(a, noIAnual, hAnios);
+
+  // ── Fiscalidad y flujo neto para TIR/VAN ────────────────────────────────────
+  const flujo              = calcFlujoAnualRenta(a, fechaInicio, fechaSalida);
+  const fiscalidadAplicada = a.aplicar_fiscalidad === true;
+  const deudaSalida        = fin.deudaSalida ?? deudaHip;
+  // Caja anual para descuento: neta de impuestos si fiscalidad activa, si no antes de impuestos.
+  const cajaAnualDescuento = flujo ? (fiscalidadAplicada ? flujo.cajaNetaFinal : flujo.cajaAntesImpuestos) : (noIAnual - servDeudaAnual);
+  // Venta neta al corte: valor residual − deuda a salida − (costes venta + plusvalía si fiscalidad)
+  const costesVenta        = fiscalidadAplicada && valorResidualUsado != null ? valorResidualUsado * ((a.costes_venta_pct ?? 0) / 100) : 0;
+  const baseePlusvalia     = valorResidualUsado != null ? valorResidualUsado - inversionTotal - costesVenta : 0;
+  const impuestoPlusvalia  = fiscalidadAplicada ? Math.max(baseePlusvalia, 0) * ((a.impuesto_plusvalia_pct ?? 0) / 100) : 0;
+  const ventaNeta          = valorResidualUsado != null ? valorResidualUsado - (deudaSalida ?? 0) - costesVenta - impuestoPlusvalia : null;
 
   // TIR con residual — requiere equity > 0, horizonte y valor residual
   const tirSinDatos = equity <= 0 || horizonteUsado === null || valorResidualUsado === null;
-  const tirConResidual = tirSinDatos ? null
-    : calcularTirRentaConValorResidual(equity, noIAnual, servDeudaAnual, valorResidualUsado, deudaHip, hAnios, tasa);
+  const tirConResidual = tirSinDatos || ventaNeta === null ? null
+    : irrRentaFlujos(equity, cajaAnualDescuento, ventaNeta, hAnios);
+
+  // VAN — mismo modelo de flujos, descontado a la tasa exigida
+  const van = tirSinDatos || ventaNeta === null ? null
+    : vanRentaFlujos(equity, cajaAnualDescuento, ventaNeta, hAnios, tasa);
+  const diferencialTirTasa = tirConResidual != null ? tirConResidual - tasa : null;
 
   return {
     inversionTotal, rentaAnualBruta, gastosAnualesTotal, noIAnual,
     yieldBruto, yieldNetoCoste, yieldNetoValorActual,
     cashOnCash, dscr, paybackAnos, margenLatente, ltv,
     valorReversion, tirConResidual,
+    van, tasaDescuentoUsada: tasa, diferencialTirTasa,
+    servicioDeudaAnual: fin.servicioDeudaAnual, deudaSalidaEstimada: deudaSalida, financiacionEstimada: fin.estimado,
+    fiscalidadAplicada,
     valorResidualUsado, horizonteUsado, metodoResidualLabel, tirSinDatos,
   };
 }

@@ -1,9 +1,9 @@
 // KPI view components por tipo de proyecto
 import {
   type AnalisisFinanciero,
-  calcKpisCV, calcKpisRentaExtended, calcKpisAlternativo,
+  calcKpisCV, calcKpisAlternativo,
   calcKpisExplotacion, calcKpisPrestamo, calcKpisCapexInterno,
-  semaforoTir, semaforoYieldRenta, semaforoDSCR, semaforoLTV,
+  semaforoTir, semaforoLTV,
   semaforoMargenCV, semaforoMargenEbitda, semaforoPayback, semaforoProbImpago,
   duracionAnos,
 } from '../../../../lib/analisisFinanciero';
@@ -14,17 +14,18 @@ import { KpiCard, KpiGrid, SectionHint, fmt, fmtPct, fmtX, fmtAno, safe } from '
 
 export function KpisCV({ analisis, proyecto }: { analisis: AnalisisFinanciero; proyecto: ProyectoRow }) {
   const k = calcKpisCV(analisis, proyecto.fecha_inicio, proyecto.fecha_prevista_salida, analisis.superficie_arrendable_m2 ?? null);
-  const pct = analisis.porcentaje_equity ?? 100;
   const isPct = analisis.impuesto_sociedades_pct ?? 26;
+  const deuda = analisis.deuda_promotora ?? 0;
+  // Capital propio aportado = coste total − deuda promotora (coherente con la TIR sobre equity).
+  const equity = k.inversionTotal != null ? Math.max(k.inversionTotal - deuda, 0) : null;
 
   return (
     <div className="space-y-5">
       {/* Resumen equity */}
       {k.inversionTotal && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 rounded-xl bg-zinc-800/40 border border-white/[0.06] text-xs text-zinc-400">
-          <span>Equity Alsari: <strong className="text-white">{fmt(k.inversionTotal * pct / 100)}</strong></span>
-          <span className="text-zinc-700">·</span>
-          <span>Financiación propia: <strong className="text-zinc-300">{pct}%</strong></span>
+          <span>Capital aportado: <strong className="text-white">{equity != null ? fmt(equity) : '—'}</strong></span>
+          {deuda > 0 && <><span className="text-zinc-700">·</span><span>Deuda promotora: <strong className="text-zinc-300">{fmt(deuda)}</strong></span></>}
           {k.anosUsados && <><span className="text-zinc-700">·</span><span>Horizonte: <strong className="text-zinc-300">{k.anosUsados.toFixed(1)} años</strong></span></>}
           <span className="text-zinc-700">·</span>
           <span>IS estimado: <strong className="text-zinc-300">{isPct}%</strong></span>
@@ -179,134 +180,9 @@ export function KpisCV({ analisis, proyecto }: { analisis: AnalisisFinanciero; p
 }
 
 // ── Patrimonial en renta ──────────────────────────────────────────────────────
-
-export function KpisRentaView({ analisis, proyecto }: { analisis: AnalisisFinanciero; proyecto: ProyectoRow }) {
-  const k = calcKpisRentaExtended(analisis, proyecto.fecha_inicio, proyecto.fecha_prevista_salida);
-
-  return (
-    <div className="space-y-4">
-      <KpiGrid cols={4}>
-        <KpiCard
-          label="Inversión total"
-          value={safe(k.inversionTotal, fmt)}
-          sub="Compra, gastos y CAPEX inicial"
-          tooltip="Capital total invertido en el activo: precio de compra, gastos de adquisición y CAPEX inicial."
-        />
-        <KpiCard
-          label="Renta anual bruta"
-          value={safe(k.rentaAnualBruta, fmt)}
-          sub={analisis.tasa_ocupacion_prevista_pct != null ? `${analisis.tasa_ocupacion_prevista_pct}% ocupación` : undefined}
-          tooltip="Ingresos anuales antes de descontar gastos. Se calcula multiplicando la renta mensual por 12."
-        />
-        <KpiCard
-          label="Renta neta operativa (NOI)"
-          value={safe(k.noIAnual, fmt)}
-          sub="Renta anual después de gastos operativos"
-          semaforo={k.noIAnual != null ? (k.noIAnual > 0 ? 'verde' : 'rojo') : 'neutro'}
-          tooltip="Renta anual después de restar gastos del activo: IBI, seguro, mantenimiento y otros costes no repercutidos. No incluye deuda ni impuestos societarios."
-        />
-        <KpiCard
-          label="Gastos anuales totales"
-          value={safe(k.gastosAnualesTotal, fmt)}
-          sub="Gastos operativos, IBI, seguro y CAPEX de mantenimiento"
-          tooltip="Suma anual de gastos operativos, IBI, seguro y CAPEX de mantenimiento."
-        />
-      </KpiGrid>
-      <KpiGrid cols={4}>
-        <KpiCard
-          label="Rentabilidad bruta sobre coste"
-          value={safe(k.yieldBruto, fmtPct)}
-          sub="Renta anual bruta / inversión total"
-          tooltip="Renta anual bruta dividida entre el coste inicial total (precio de adquisición + gastos de adquisición + capex). Mide cuánto genera el activo antes de gastos sobre todo lo invertido. Misma base que la rentabilidad neta sobre coste."
-        />
-        <KpiCard
-          label="Rentabilidad neta sobre coste"
-          value={safe(k.yieldNetoCoste, fmtPct)}
-          sub="Renta neta operativa / inversión total"
-          semaforo={semaforoYieldRenta(k.yieldNetoCoste)}
-          tooltip="Renta neta operativa dividida entre la inversión total. Métrica clave para evaluar la rentabilidad real del activo sobre el dinero invertido."
-        />
-        <KpiCard
-          label="Rentabilidad neta sobre valor actual"
-          value={safe(k.yieldNetoValorActual, fmtPct)}
-          sub="Renta neta operativa / valor actual"
-          semaforo={semaforoYieldRenta(k.yieldNetoValorActual)}
-          tooltip="Renta neta operativa dividida entre el valor actual estimado del activo. Sirve para decidir si compensa mantener el activo o venderlo y reinvertir."
-        />
-        <KpiCard
-          label="Rentabilidad sobre capital aportado"
-          value={safe(k.cashOnCash, fmtPct)}
-          sub="Caja neta anual / capital propio aportado"
-          semaforo={semaforoTir(k.cashOnCash)}
-          tooltip="Caja neta anual generada dividida entre el capital propio aportado. Si hay deuda, mide la rentabilidad real sobre el equity invertido."
-        />
-      </KpiGrid>
-      <KpiGrid cols={3}>
-        {k.dscr != null && (
-          <KpiCard
-            label="Ratio de cobertura de deuda (DSCR)"
-            value={fmtX(k.dscr)}
-            sub="Cobertura del servicio de deuda"
-            semaforo={semaforoDSCR(k.dscr)}
-            tooltip="Mide si la renta neta operativa cubre las cuotas de deuda. Un valor superior a 1 indica que el activo genera más caja que la deuda que debe pagar."
-          />
-        )}
-        {k.ltv != null && (
-          <KpiCard
-            label="Endeudamiento sobre valor (LTV)"
-            value={fmtPct(k.ltv)}
-            sub="Hipoteca / valor actual"
-            semaforo={semaforoLTV(k.ltv)}
-            tooltip="Deuda asociada al activo dividida entre su valor actual. Mide el nivel de apalancamiento del proyecto."
-          />
-        )}
-        {k.paybackAnos != null && (
-          <KpiCard
-            label="Recuperación del capital"
-            value={fmtAno(k.paybackAnos)}
-            sub="Años para recuperar el capital vía caja neta"
-            semaforo={semaforoPayback(k.paybackAnos)}
-            tooltip="Años estimados necesarios para recuperar el capital aportado mediante la caja neta generada por el activo."
-          />
-        )}
-        {k.margenLatente != null && (
-          <KpiCard
-            label="Plusvalía latente"
-            value={fmt(k.margenLatente)}
-            sub="Valor actual estimado menos inversión total"
-            semaforo={k.margenLatente > 0 ? 'verde' : 'rojo'}
-            tooltip="Diferencia entre el valor actual estimado del activo y la inversión total realizada. Es una ganancia potencial no realizada."
-          />
-        )}
-        {k.valorResidualUsado != null && (
-          <KpiCard
-            label="Valor residual estimado"
-            value={fmt(k.valorResidualUsado)}
-            sub="Valor residual usado para el horizonte de análisis"
-            tooltip="Valor estimado del activo al final del horizonte de análisis. No implica venta real; se usa para calcular la TIR económica."
-          />
-        )}
-        {k.tirConResidual != null && (
-          <KpiCard
-            label={`TIR con valor residual${k.horizonteUsado ? ` — ${k.horizonteUsado} años` : ''}`}
-            value={fmtPct(k.tirConResidual)}
-            sub={`Residual: ${k.valorResidualUsado ? fmt(k.valorResidualUsado) : '—'} · ${k.metodoResidualLabel ?? '—'}`}
-            semaforo={semaforoTir(k.tirConResidual)}
-            tooltip="Tasa Interna de Retorno calculada con las rentas esperadas y el valor residual estimado al final del horizonte. No significa que se vaya a vender el activo."
-          />
-        )}
-      </KpiGrid>
-      {k.tirSinDatos && (
-        <SectionHint>
-          Completa horizonte de análisis y valor residual para calcular TIR. Ve a "Editar parámetros" → sección "Horizonte de análisis".
-        </SectionHint>
-      )}
-      <SectionHint>
-        La TIR se calcula con un valor residual teórico al final del horizonte de análisis. No implica venta real del activo.
-      </SectionHint>
-    </div>
-  );
-}
+// La vista de renta se reorganizó a una lectura ejecutiva (veredicto, calidad del
+// dato, KPIs clave, VAN/TIR, escenarios y detalle desplegable). Vive en RentaView.
+export { RentaAnalisisView as KpisRentaView } from './RentaView';
 
 // ── Negocio operativo ─────────────────────────────────────────────────────────
 

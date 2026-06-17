@@ -1,17 +1,50 @@
 // Formularios de parámetros por tipo de proyecto
 import type { TipoAnalisis } from '../../../../lib/analisisFinanciero';
-import { NumInput, PctInput, SelectInput, TextAreaInput, TasaDescuentoInput, lbl, inp } from './shared';
+import { NumInput, PctInput, SelectInput, TextAreaInput, TasaDescuentoInput, Collapsible, lbl, inp } from './shared';
 
 export type FormData = Record<string, string>;
 type SetFn = (k: string, v: string) => void;
+
+// Cabecera de bloque dentro de un formulario
+function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-white/[0.05] pt-4 space-y-3 first:border-0 first:pt-0">
+      <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">{titulo}</p>
+      {children}
+    </div>
+  );
+}
+
+// Toggle sí/no para campos booleanos (el form trabaja con 'true'/'false')
+function ToggleInput({ label, value, onChange, hint }: { label: string; value: string; onChange: (v: string) => void; hint?: string }) {
+  const on = value === 'true';
+  return (
+    <div>
+      <label className={lbl}>{label}</label>
+      <div className="flex gap-2">
+        {([['true', 'Sí'], ['false', 'No']] as const).map(([v, t]) => (
+          <button
+            key={v} type="button" onClick={() => onChange(v)}
+            className={`px-4 py-2 rounded-lg text-xs font-medium border transition-all ${
+              (v === 'true') === on
+                ? 'bg-violet-600/15 border-violet-500/30 text-violet-300'
+                : 'border-white/10 text-zinc-400 hover:border-white/20'
+            }`}
+          >{t}</button>
+        ))}
+      </div>
+      {hint && <p className="text-2xs text-zinc-600 mt-0.5">{hint}</p>}
+    </div>
+  );
+}
 
 // ── Compra / Reforma / Venta ──────────────────────────────────────────────────
 
 export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
   const total = ['precio_adquisicion','gastos_adquisicion','presupuesto_obra','gastos_venta','coste_financiero_deuda']
     .reduce((s, k) => s + (parseFloat(form[k] ?? '0') || 0), 0);
-  const pct     = parseFloat(form['porcentaje_equity'] ?? '100') || 100;
-  const equityC = total * pct / 100;
+  const deudaProm = parseFloat(form['deuda_promotora'] ?? '0') || 0;
+  const equityC   = Math.max(total - deudaProm, 0);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
@@ -69,20 +102,14 @@ export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
         </div>
       </div>
 
-      <div>
-        <label className={lbl}>% que financia Alsari *</label>
-        <div className="relative">
-          <input type="number" min="0" max="100" step="1" className={`${inp} pr-8`}
-            value={form['porcentaje_equity'] ?? '100'} onChange={e => set('porcentaje_equity', e.target.value)} />
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
+      {total > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-lg bg-zinc-800/40 border border-white/[0.06] text-xs text-zinc-400">
+          <span>Capital propio aportado: <strong className="text-white">{equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong></span>
+          <span className="text-zinc-700">·</span>
+          <span>Deuda promotora: <strong className="text-zinc-300">{deudaProm.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong></span>
+          <span className="text-2xs text-zinc-600 w-full">Coste total − deuda promotora. La TIR/MOIC sobre equity se calculan sobre este capital.</span>
         </div>
-        {total > 0 && (
-          <p className="text-2xs text-zinc-500 mt-1">
-            Equity: <strong>{equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong>
-            {' · '}Deuda: {(total - equityC).toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
-          </p>
-        )}
-      </div>
+      )}
     </div>
   );
 }
@@ -92,74 +119,96 @@ export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
 export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
   const total = ['precio_adquisicion','gastos_adquisicion','capex_inicial']
     .reduce((s, k) => s + (parseFloat(form[k] ?? '0') || 0), 0);
-  const pct     = parseFloat(form['porcentaje_equity'] ?? '100') || 100;
-  const equityC = total * pct / 100;
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <NumInput label="Coste histórico / inversión *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Precio compra + gastos formalización" />
-        <NumInput label="Gastos adquisición" value={form['gastos_adquisicion'] ?? ''} onChange={v => set('gastos_adquisicion', v)} hint="ITP/AJD, notaría (~8-10%)" />
-        <NumInput label="CAPEX inicial" value={form['capex_inicial'] ?? ''} onChange={v => set('capex_inicial', v)} hint="Reforma antes de arrendar" />
-        <NumInput label="Valor actual estimado" value={form['valoracion_actual'] ?? ''} onChange={v => set('valoracion_actual', v)} hint="Tasación / valor de mercado hoy" />
-        <div>
-          <label className={lbl}>Renta mensual bruta *</label>
-          <div className="relative">
-            <input type="number" min="0" step="50" className={`${inp} pr-14`}
-              value={form['renta_mensual_bruta'] ?? ''} placeholder="0"
-              onChange={e => set('renta_mensual_bruta', e.target.value)} />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">€/mes</span>
-          </div>
-        </div>
-        <PctInput label="Tasa ocupación prevista %" value={form['tasa_ocupacion_prevista_pct'] ?? '100'} onChange={v => set('tasa_ocupacion_prevista_pct', v)} hint="Normalmente 90-100%" />
-        <NumInput label="Gastos operativos anuales" value={form['gastos_operativos_anuales'] ?? ''} onChange={v => set('gastos_operativos_anuales', v)} hint="Comunidad, mantenimiento, etc." />
-        <NumInput label="IBI anual" value={form['ibi_anual'] ?? ''} onChange={v => set('ibi_anual', v)} />
-        <NumInput label="Seguro anual" value={form['seguro_anual'] ?? ''} onChange={v => set('seguro_anual', v)} />
-        <NumInput label="CAPEX mantenimiento anual" value={form['capex_mantenimiento_anual'] ?? ''} onChange={v => set('capex_mantenimiento_anual', v)} hint="Dotación anual estimada" />
-        <NumInput label="Deuda hipotecaria" value={form['deuda_hipotecaria'] ?? ''} onChange={v => set('deuda_hipotecaria', v)} hint="Saldo vivo actual" />
-        <div>
-          <label className={lbl}>Cuota hipoteca mensual</label>
-          <div className="relative">
-            <input type="number" min="0" step="50" className={`${inp} pr-14`}
-              value={form['cuota_hipoteca_mensual'] ?? ''} placeholder="0"
-              onChange={e => set('cuota_hipoteca_mensual', e.target.value)} />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">€/mes</span>
-          </div>
-        </div>
-        <NumInput label="Superficie arrendable m²" value={form['superficie_arrendable_m2'] ?? ''} onChange={v => set('superficie_arrendable_m2', v)} suffix="m²" step="1" />
-        <div>
-          <label className={lbl}>Renta por m²</label>
-          <div className="relative">
-            <input type="number" min="0" step="0.5" className={`${inp} pr-14`}
-              value={form['renta_por_m2'] ?? ''} placeholder="0"
-              onChange={e => set('renta_por_m2', e.target.value)} />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">€/m²</span>
-          </div>
-        </div>
-        <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (TIR con residual)" />
-      </div>
+  const deuda   = parseFloat(form['deuda_hipotecaria'] ?? '0') || 0;
+  const capitalAportado = Math.max(total - deuda, 0);
+  const metodo  = form['metodo_valor_residual'] ?? 'valor_actual';
+  const fiscalidadOn = form['aplicar_fiscalidad'] === 'true';
 
-      {/* Horizonte de análisis */}
-      <div className="border-t border-white/[0.05] pt-4 space-y-3">
-        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Horizonte de análisis</p>
-        <p className="text-xs text-zinc-600">Permite calcular TIR sin necesidad de una venta real. Se asume un valor residual teórico al final del horizonte.</p>
+  return (
+    <div className="space-y-5">
+      {/* 1 · Básico */}
+      <Bloque titulo="Básico">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Coste histórico / inversión *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Precio compra + gastos formalización" />
+          <NumInput label="Gastos adquisición" value={form['gastos_adquisicion'] ?? ''} onChange={v => set('gastos_adquisicion', v)} hint="ITP/AJD, notaría (~8-10%)" />
+          <NumInput label="CAPEX inicial" value={form['capex_inicial'] ?? ''} onChange={v => set('capex_inicial', v)} hint="Reforma antes de arrendar" />
+          <NumInput label="Valor actual estimado" value={form['valoracion_actual'] ?? ''} onChange={v => set('valoracion_actual', v)} hint="Tasación / valor de mercado hoy" />
+          <div>
+            <label className={lbl}>Renta mensual bruta *</label>
+            <div className="relative">
+              <input type="number" min="0" step="50" className={`${inp} pr-14`}
+                value={form['renta_mensual_bruta'] ?? ''} placeholder="0"
+                onChange={e => set('renta_mensual_bruta', e.target.value)} />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">€/mes</span>
+            </div>
+          </div>
+        </div>
+      </Bloque>
+
+      {/* 2 · Gastos y ocupación */}
+      <Bloque titulo="Gastos y ocupación">
+        <div className="grid grid-cols-2 gap-4">
+          <PctInput label="Tasa ocupación prevista %" value={form['tasa_ocupacion_prevista_pct'] ?? '100'} onChange={v => set('tasa_ocupacion_prevista_pct', v)} hint="Normalmente 90-100%" />
+          <NumInput label="Gastos operativos anuales" value={form['gastos_operativos_anuales'] ?? ''} onChange={v => set('gastos_operativos_anuales', v)} hint="Comunidad, mantenimiento, etc." />
+          <NumInput label="IBI anual" value={form['ibi_anual'] ?? ''} onChange={v => set('ibi_anual', v)} />
+          <NumInput label="Seguro anual" value={form['seguro_anual'] ?? ''} onChange={v => set('seguro_anual', v)} />
+          <NumInput label="CAPEX mantenimiento anual" value={form['capex_mantenimiento_anual'] ?? ''} onChange={v => set('capex_mantenimiento_anual', v)} hint="Dotación anual estimada" />
+        </div>
+      </Bloque>
+
+      {/* 3 · Financiación */}
+      <Bloque titulo="Financiación">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Deuda hipotecaria" value={form['deuda_hipotecaria'] ?? ''} onChange={v => set('deuda_hipotecaria', v)} hint="Deuda viva actual. El resto es capital propio." />
+          <div>
+            <label className={lbl}>Cuota hipoteca mensual</label>
+            <div className="relative">
+              <input type="number" min="0" step="50" className={`${inp} pr-14`}
+                value={form['cuota_hipoteca_mensual'] ?? ''} placeholder="0"
+                onChange={e => set('cuota_hipoteca_mensual', e.target.value)} />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">€/mes</span>
+            </div>
+          </div>
+          <PctInput label="Tipo de interés anual %" value={form['tipo_interes_deuda_pct'] ?? ''} onChange={v => set('tipo_interes_deuda_pct', v)} hint="TIN de la hipoteca" />
+          <NumInput label="Plazo restante (años)" value={form['plazo_restante_anios'] ?? ''} onChange={v => set('plazo_restante_anios', v)} suffix="años" step="1" hint="Para estimar deuda a salida" />
+          <SelectInput label="Sistema de amortización" value={form['sistema_amortizacion_deuda'] ?? 'frances'}
+            onChange={v => set('sistema_amortizacion_deuda', v)}
+            options={[
+              { value: 'frances', label: 'Francés (cuota constante)' },
+              { value: 'bullet',  label: 'Interest-only / bullet' },
+              { value: 'manual',  label: 'Manual (uso la cuota indicada)' },
+            ]}
+          />
+        </div>
+        {total > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-lg bg-zinc-800/40 border border-white/[0.06] text-xs text-zinc-400">
+            <span>Capital propio aportado: <strong className="text-white">{capitalAportado.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong></span>
+            <span className="text-zinc-700">·</span>
+            <span>Deuda: <strong className="text-zinc-300">{deuda.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong> ({total > 0 ? ((deuda / total) * 100).toFixed(0) : 0}% del coste)</span>
+          </div>
+        )}
+        <p className="text-2xs text-zinc-600">El capital propio aportado se calcula como coste total − deuda. La rentabilidad sobre capital aportado, la TIR y el VAN se calculan sobre ese capital, con los flujos netos de cuota. Si solo conoces la cuota, deja el sistema en "Manual"; el tipo y el plazo permiten estimar intereses, amortización y deuda a la salida.</p>
+      </Bloque>
+
+      {/* 4 · Horizonte y salida */}
+      <Bloque titulo="Horizonte y salida">
+        <p className="text-xs text-zinc-600">Permite calcular TIR/VAN sin una venta real. Se asume un valor residual teórico al final del horizonte.</p>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className={lbl}>Horizonte (años)</label>
             <input type="number" min="1" max="50" step="1" className={inp}
               value={form['horizonte_analisis_anios'] ?? '10'}
-              onChange={e => set('horizonte_analisis_anios', e.target.value)}
-            />
+              onChange={e => set('horizonte_analisis_anios', e.target.value)} />
             <p className="text-2xs text-zinc-600 mt-0.5">Por defecto: 10 años</p>
           </div>
           <div>
             <label className={lbl}>Fecha inicio explotación</label>
             <input type="date" className={inp}
               value={form['fecha_inicio_explotacion'] ?? ''}
-              onChange={e => set('fecha_inicio_explotacion', e.target.value)}
-            />
-            <p className="text-2xs text-zinc-600 mt-0.5">Si es distinta a la fecha de inicio del proyecto</p>
+              onChange={e => set('fecha_inicio_explotacion', e.target.value)} />
+            <p className="text-2xs text-zinc-600 mt-0.5">Si es distinta a la del proyecto</p>
           </div>
-          <SelectInput label="Método valor residual" value={form['metodo_valor_residual'] ?? 'valor_actual'}
+          <SelectInput label="Método valor residual" value={metodo}
             onChange={v => set('metodo_valor_residual', v)}
             options={[
               { value: 'valor_actual',      label: 'Valor actual estimado' },
@@ -168,32 +217,50 @@ export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
               { value: 'manual',            label: 'Manual (introducir directamente)' },
             ]}
           />
-          {(form['metodo_valor_residual'] ?? 'valor_actual') === 'manual' && (
+          {metodo === 'manual' && (
             <NumInput label="Valor residual estimado" value={form['valor_residual_estimado'] ?? ''} onChange={v => set('valor_residual_estimado', v)} hint="Valor teórico del activo al corte" />
           )}
-          {(form['metodo_valor_residual'] ?? '') === 'cap_rate_salida' && (
+          {metodo === 'cap_rate_salida' && (
             <PctInput label="Cap rate de salida %" value={form['cap_rate_salida_pct'] ?? ''} onChange={v => set('cap_rate_salida_pct', v)} hint="NOI / cap_rate = valor residual" />
           )}
-          {(form['metodo_valor_residual'] ?? '') === 'crecimiento_anual' && (
+          {metodo === 'crecimiento_anual' && (
             <PctInput label="Crecimiento anual del activo %" value={form['tasa_crecimiento_anual_pct'] ?? ''} onChange={v => set('tasa_crecimiento_anual_pct', v)} hint="Apreciación anual estimada del inmueble" />
           )}
+          <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (TIR y VAN)" />
         </div>
-      </div>
+      </Bloque>
 
-      <div>
-        <label className={lbl}>% que financia Alsari *</label>
-        <div className="relative">
-          <input type="number" min="0" max="100" step="1" className={`${inp} pr-8`}
-            value={form['porcentaje_equity'] ?? '100'} onChange={e => set('porcentaje_equity', e.target.value)} />
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
+      {/* 5 · Fiscalidad avanzada (cerrada por defecto) */}
+      <Collapsible title="Fiscalidad avanzada" subtitle="Opcional — si no la activas, el análisis es antes de impuestos">
+        <div className="space-y-4">
+          <ToggleInput label="¿Aplicar fiscalidad?" value={form['aplicar_fiscalidad'] ?? 'false'} onChange={v => set('aplicar_fiscalidad', v)}
+            hint="Al activarla, la TIR, el VAN y la caja se calculan después de impuestos" />
+          {fiscalidadOn && (
+            <div className="grid grid-cols-2 gap-4">
+              <PctInput label="Tipo de Impuesto de Sociedades %" value={form['impuesto_sociedades_pct'] ?? '25'} onChange={v => set('impuesto_sociedades_pct', v)} hint="Sobre base imponible. Por defecto 25%" />
+              <NumInput label="Amortización fiscal anual" value={form['amortizacion_fiscal_anual'] ?? ''} onChange={v => set('amortizacion_fiscal_anual', v)} hint="Gasto deducible (no es caja)" />
+              <PctInput label="Costes de venta %" value={form['costes_venta_pct'] ?? ''} onChange={v => set('costes_venta_pct', v)} hint="Comisión y gastos sobre valor de salida" />
+              <PctInput label="Impuesto sobre plusvalía %" value={form['impuesto_plusvalia_pct'] ?? ''} onChange={v => set('impuesto_plusvalia_pct', v)} hint="Sobre la plusvalía en la venta" />
+            </div>
+          )}
         </div>
-        {total > 0 && (
-          <p className="text-2xs text-zinc-500 mt-1">
-            Entrada: {equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
-            {' · '}Hipoteca: {(total - equityC).toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
-          </p>
-        )}
-      </div>
+      </Collapsible>
+
+      {/* 6 · Supuestos avanzados (cerrada por defecto) */}
+      <Collapsible title="Supuestos avanzados" subtitle="Superficie y métricas por m²">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Superficie arrendable m²" value={form['superficie_arrendable_m2'] ?? ''} onChange={v => set('superficie_arrendable_m2', v)} suffix="m²" step="1" hint="Para métricas €/m²" />
+          <div>
+            <label className={lbl}>Renta por m²</label>
+            <div className="relative">
+              <input type="number" min="0" step="0.5" className={`${inp} pr-14`}
+                value={form['renta_por_m2'] ?? ''} placeholder="0"
+                onChange={e => set('renta_por_m2', e.target.value)} />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">€/m²</span>
+            </div>
+          </div>
+        </div>
+      </Collapsible>
     </div>
   );
 }

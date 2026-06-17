@@ -55,6 +55,9 @@ const NUM_FIELDS: (keyof AnalisisFinanciero)[] = [
   'tasa_descuento_interna','equity_aportado',
   'horizonte_analisis_anios','valor_residual_estimado',
   'plazo_total_operacion_meses','impuesto_sociedades_pct',
+  // Renta — financiación detallada y fiscalidad opcional
+  'tipo_interes_deuda_pct','plazo_restante_anios',
+  'amortizacion_fiscal_anual','costes_venta_pct','impuesto_plusvalia_pct',
 ];
 
 const STR_FIELDS: (keyof AnalisisFinanciero)[] = [
@@ -62,6 +65,11 @@ const STR_FIELDS: (keyof AnalisisFinanciero)[] = [
   'fecha_vencimiento_instrumento','colateral','rating_interno','depreciacion_tipo',
   'metodo_valor_residual','fecha_inicio_explotacion',
   'fecha_inicio_operacion','fecha_salida_prevista',
+  'sistema_amortizacion_deuda',
+];
+
+const BOOL_FIELDS: (keyof AnalisisFinanciero)[] = [
+  'aplicar_fiscalidad',
 ];
 
 function analisisToForm(a: AnalisisFinanciero): FormData {
@@ -73,6 +81,10 @@ function analisisToForm(a: AnalisisFinanciero): FormData {
   for (const k of STR_FIELDS) {
     const v = a[k];
     if (v != null && typeof v === 'string') f[k] = v;
+  }
+  for (const k of BOOL_FIELDS) {
+    const v = a[k];
+    if (v != null) f[k] = v ? 'true' : 'false';
   }
   return f;
 }
@@ -89,6 +101,10 @@ function formToAnalisis(form: FormData, tipo: TipoAnalisis, proyectoId: string):
   for (const k of STR_FIELDS) {
     const v = form[k];
     if (v) (result as Record<string, unknown>)[k] = v;
+  }
+  for (const k of BOOL_FIELDS) {
+    const v = form[k];
+    if (v != null && v !== '') (result as Record<string, unknown>)[k] = v === 'true';
   }
   return result;
 }

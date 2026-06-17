@@ -44,7 +44,12 @@ function calcResultado(a: AnalisisFinanciero, fechaInicio: string | null, fechaS
   }
   if (tipo === 'renta') {
     const k = calcKpisRentaExtended(a, fechaInicio, fechaSalida);
-    return { noIAnual: k.noIAnual, yieldNetoCoste: k.yieldNetoCoste, yieldNetoValorActual: k.yieldNetoValorActual, cashOnCash: k.cashOnCash, dscr: k.dscr, tirConResidual: k.tirConResidual, valorReversion: k.valorReversion };
+    const cashflowAnual = k.noIAnual != null ? k.noIAnual - (k.servicioDeudaAnual ?? 0) : null;
+    return {
+      noIAnual: k.noIAnual, yieldNetoCoste: k.yieldNetoCoste, yieldNetoValorActual: k.yieldNetoValorActual,
+      cashOnCash: k.cashOnCash, dscr: k.dscr, tirConResidual: k.tirConResidual, valorReversion: k.valorReversion,
+      rentaAnualBruta: k.rentaAnualBruta, van: k.van, cashflowAnual, valorResidualUsado: k.valorResidualUsado,
+    };
   }
   if (tipo === 'explotacion') {
     const k = calcKpisExplotacion(a);
