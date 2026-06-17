@@ -538,7 +538,6 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
   const costeFin  = a.coste_financiero_deuda ?? 0;
   const venta     = a.precio_venta_previsto ?? 0;
   const tasa      = a.tasa_descuento ?? 0.08;
-  const pctEquity = (a.porcentaje_equity ?? 100) / 100;
 
   const NULL_RESULT: KpisCompraVenta = {
     inversionTotal: null, margenBruto: null, margenPct: null,
@@ -572,7 +571,10 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
   const comisionAgente = venta > 0 && a.comision_agente_pct ? venta * (a.comision_agente_pct / 100) : 0;
   const ivaNoRecup     = a.iva_soportado_obra ?? 0;
   const inversionTotal = compra + gastosAdq + obra + gastosVta + costeFin + comisionAgente + ivaNoRecup;
-  const equity         = inversionTotal * pctEquity;
+  // Capital propio aportado = coste total − deuda promotora (no un % de la inversión).
+  // La TIR/MOIC sobre equity ya quedan apalancadas porque el beneficio se reparte
+  // sobre el capital realmente aportado y la deuda se devuelve a la venta.
+  const equity         = Math.max(inversionTotal - (a.deuda_promotora ?? 0), 0);
   const margenBruto    = venta > 0 ? venta - inversionTotal : null;
   const margenPct      = venta > 0 && margenBruto !== null ? margenBruto / venta : null;
 
@@ -637,7 +639,6 @@ export function calcKpisRenta(a: AnalisisFinanciero, ingresoRealAnual?: number):
   const capex       = a.capex_inicial ?? 0;
   const rentaMes    = ingresoRealAnual ? ingresoRealAnual / 12 : (a.renta_mensual_bruta ?? 0);
   const gastosAnual = a.gastos_operativos_anuales ?? 0;
-  const pctEquity   = (a.porcentaje_equity ?? 100) / 100;
   const hipotecaMes = a.cuota_hipoteca_mensual ?? 0;
   const deudaHip    = a.deuda_hipotecaria ?? 0;
   const valoracion  = a.valoracion_actual;
@@ -645,7 +646,8 @@ export function calcKpisRenta(a: AnalisisFinanciero, ingresoRealAnual?: number):
   if (!compra && !rentaMes) return { inversionTotal: null, noIAnual: null, yieldBruto: null, yieldNeto: null, cashOnCash: null, dscr: null, paybackAnos: null, margenLatente: null, ltv: null };
 
   const inversionTotal = compra + gastosAdq + capex;
-  const equity         = inversionTotal * pctEquity;
+  // Capital propio aportado = coste total − deuda (no un % de la inversión).
+  const equity         = Math.max(inversionTotal - deudaHip, 0);
   const rentaAnual     = rentaMes * 12;
   const noIAnual       = rentaAnual - gastosAnual;
   // Bruta sobre el coste inicial total (precio + gastos + capex), igual que la neta
@@ -981,7 +983,6 @@ export function calcKpisRentaExtended(
   const capex       = a.capex_inicial ?? 0;
   const rentaMes    = a.renta_mensual_bruta ?? 0;
   const tasaOcup    = a.tasa_ocupacion_prevista_pct ?? 100;
-  const pctEquity   = (a.porcentaje_equity ?? 100) / 100;
   const hipotecaMes = a.cuota_hipoteca_mensual ?? 0;
   const deudaHip    = a.deuda_hipotecaria ?? 0;
   const valoracion  = a.valoracion_actual ?? null;
@@ -1015,7 +1016,12 @@ export function calcKpisRentaExtended(
   if (!compra && !rentaMes) return null_result;
 
   const inversionTotal     = compra + gastosAdq + capex;
-  const equity             = inversionTotal * pctEquity;
+  // Capital propio aportado = coste total − deuda hipotecaria (NO un % de la
+  // inversión). Antes se usaba inversionTotal × %equity, lo que dividía el
+  // capital parcial entre flujos completos sin coste de deuda e inflaba TIR/VAN.
+  // Sin deuda → equity = coste total → TIR económica del activo. Con deuda, los
+  // flujos ya van netos de cuota y la salida neta de la deuda pendiente.
+  const equity             = Math.max(inversionTotal - deudaHip, 0);
   const rentaEfectiva      = rentaMes * 12 * (tasaOcup / 100);
   const gastosAnualesTotal = gastosOp + ibi + seguro + capexMant;
   const noIAnual           = rentaEfectiva - gastosAnualesTotal;

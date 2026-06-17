@@ -43,8 +43,8 @@ function ToggleInput({ label, value, onChange, hint }: { label: string; value: s
 export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
   const total = ['precio_adquisicion','gastos_adquisicion','presupuesto_obra','gastos_venta','coste_financiero_deuda']
     .reduce((s, k) => s + (parseFloat(form[k] ?? '0') || 0), 0);
-  const pct     = parseFloat(form['porcentaje_equity'] ?? '100') || 100;
-  const equityC = total * pct / 100;
+  const deudaProm = parseFloat(form['deuda_promotora'] ?? '0') || 0;
+  const equityC   = Math.max(total - deudaProm, 0);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
@@ -102,20 +102,14 @@ export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
         </div>
       </div>
 
-      <div>
-        <label className={lbl}>% que financia Alsari *</label>
-        <div className="relative">
-          <input type="number" min="0" max="100" step="1" className={`${inp} pr-8`}
-            value={form['porcentaje_equity'] ?? '100'} onChange={e => set('porcentaje_equity', e.target.value)} />
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
+      {total > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-lg bg-zinc-800/40 border border-white/[0.06] text-xs text-zinc-400">
+          <span>Capital propio aportado: <strong className="text-white">{equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong></span>
+          <span className="text-zinc-700">·</span>
+          <span>Deuda promotora: <strong className="text-zinc-300">{deudaProm.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong></span>
+          <span className="text-2xs text-zinc-600 w-full">Coste total − deuda promotora. La TIR/MOIC sobre equity se calculan sobre este capital.</span>
         </div>
-        {total > 0 && (
-          <p className="text-2xs text-zinc-500 mt-1">
-            Equity: <strong>{equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong>
-            {' · '}Deuda: {(total - equityC).toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
-          </p>
-        )}
-      </div>
+      )}
     </div>
   );
 }
@@ -125,8 +119,8 @@ export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
 export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
   const total = ['precio_adquisicion','gastos_adquisicion','capex_inicial']
     .reduce((s, k) => s + (parseFloat(form[k] ?? '0') || 0), 0);
-  const pct     = parseFloat(form['porcentaje_equity'] ?? '100') || 100;
-  const equityC = total * pct / 100;
+  const deuda   = parseFloat(form['deuda_hipotecaria'] ?? '0') || 0;
+  const capitalAportado = Math.max(total - deuda, 0);
   const metodo  = form['metodo_valor_residual'] ?? 'valor_actual';
   const fiscalidadOn = form['aplicar_fiscalidad'] === 'true';
 
@@ -165,21 +159,7 @@ export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
       {/* 3 · Financiación */}
       <Bloque titulo="Financiación">
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className={lbl}>% que financia Alsari *</label>
-            <div className="relative">
-              <input type="number" min="0" max="100" step="1" className={`${inp} pr-8`}
-                value={form['porcentaje_equity'] ?? '100'} onChange={e => set('porcentaje_equity', e.target.value)} />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
-            </div>
-            {total > 0 && (
-              <p className="text-2xs text-zinc-500 mt-0.5">
-                Entrada: {equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
-                {' · '}Hipoteca: {(total - equityC).toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
-              </p>
-            )}
-          </div>
-          <NumInput label="Deuda hipotecaria" value={form['deuda_hipotecaria'] ?? ''} onChange={v => set('deuda_hipotecaria', v)} hint="Deuda viva actual" />
+          <NumInput label="Deuda hipotecaria" value={form['deuda_hipotecaria'] ?? ''} onChange={v => set('deuda_hipotecaria', v)} hint="Deuda viva actual. El resto es capital propio." />
           <div>
             <label className={lbl}>Cuota hipoteca mensual</label>
             <div className="relative">
@@ -200,7 +180,14 @@ export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
             ]}
           />
         </div>
-        <p className="text-2xs text-zinc-600">Si solo conoces la cuota, déjalo en "Manual". El tipo y el plazo permiten estimar intereses, amortización y deuda a la salida (DSCR, LTV, TIR y VAN más fiables).</p>
+        {total > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-lg bg-zinc-800/40 border border-white/[0.06] text-xs text-zinc-400">
+            <span>Capital propio aportado: <strong className="text-white">{capitalAportado.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong></span>
+            <span className="text-zinc-700">·</span>
+            <span>Deuda: <strong className="text-zinc-300">{deuda.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong> ({total > 0 ? ((deuda / total) * 100).toFixed(0) : 0}% del coste)</span>
+          </div>
+        )}
+        <p className="text-2xs text-zinc-600">El capital propio aportado se calcula como coste total − deuda. La rentabilidad sobre capital aportado, la TIR y el VAN se calculan sobre ese capital, con los flujos netos de cuota. Si solo conoces la cuota, deja el sistema en "Manual"; el tipo y el plazo permiten estimar intereses, amortización y deuda a la salida.</p>
       </Bloque>
 
       {/* 4 · Horizonte y salida */}

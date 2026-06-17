@@ -11,6 +11,12 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Corrección TIR/VAN: capital aportado vs flujos completos (2026-06-18)
+
+- **Bug corregido:** la TIR y el VAN (renta y compra-venta) usaban como inversión inicial solo `inversión total × % equity` (p. ej. el 50%), pero mantenían el **100% de la renta/caja y del valor residual sin coste de deuda** — eso inflaba la TIR (un activo con TIR económica ~4,9% mostraba 14,3%) y desalineaba la vista principal con el simulador de financiación.
+- Ahora el **capital propio aportado = coste total − deuda real** (deuda hipotecaria en renta, deuda promotora en compra-venta), no un % de la inversión. Sin deuda → equity = coste total → **TIR económica del activo**. Con deuda, los flujos van netos de cuota y la salida neta de la **deuda pendiente** → **TIR sobre equity apalancada**. No se mezcla capital parcial con flujos completos. Afecta a `calcKpisRentaExtended`, `calcKpisRenta` y `calcKpisCV`.
+- El campo "% que financia Alsari" deja de gobernar el cálculo (era la causa de la confusión); el formulario muestra ahora "Capital propio aportado = coste − deuda" derivado de la deuda introducida. La nomenclatura visible de los KPIs no cambia.
+
 #### `@alsari/presupuestos` — Vista ejecutiva del análisis de renta (Fase 1) (2026-06-18)
 
 Reorganización del análisis financiero de proyectos en renta para una lectura ejecutiva (primero veredicto y KPIs clave; el detalle, en bloques desplegables). **No se renombró ningún KPI existente.**

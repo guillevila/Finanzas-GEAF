@@ -134,7 +134,7 @@ export function evaluarCalidadRenta(a: AnalisisFinanciero): CalidadDato {
     { label: 'IBI',                        peso: 1,                 estado: a => tiene(a.ibi_anual) ? 'completo' : 'faltante' },
     { label: 'Seguro',                     peso: 1,                 estado: a => tiene(a.seguro_anual) ? 'completo' : 'faltante' },
     { label: 'CAPEX de mantenimiento',     peso: 1,                 estado: a => tiene(a.capex_mantenimiento_anual) ? 'completo' : 'faltante' },
-    { label: 'Capital aportado (equity)',  peso: 1,                 estado: a => a.porcentaje_equity != null ? 'completo' : 'estimado' },
+    { label: 'Estructura de capital (deuda)', peso: 1,               estado: a => a.deuda_hipotecaria != null ? 'completo' : 'estimado' },
     { label: 'Tasa de descuento',          peso: 2, critico: true,  estado: a => a.tasa_descuento != null ? 'completo' : 'estimado' },
     { label: 'Horizonte de análisis',      peso: 2,                 estado: a => a.horizonte_analisis_anios != null ? 'completo' : 'estimado' },
     { label: 'Método de valor residual',   peso: 2, critico: true,  estado: a => a.metodo_valor_residual != null ? 'completo' : 'estimado' },

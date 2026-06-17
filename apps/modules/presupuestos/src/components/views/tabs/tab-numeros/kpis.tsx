@@ -14,17 +14,18 @@ import { KpiCard, KpiGrid, SectionHint, fmt, fmtPct, fmtX, fmtAno, safe } from '
 
 export function KpisCV({ analisis, proyecto }: { analisis: AnalisisFinanciero; proyecto: ProyectoRow }) {
   const k = calcKpisCV(analisis, proyecto.fecha_inicio, proyecto.fecha_prevista_salida, analisis.superficie_arrendable_m2 ?? null);
-  const pct = analisis.porcentaje_equity ?? 100;
   const isPct = analisis.impuesto_sociedades_pct ?? 26;
+  const deuda = analisis.deuda_promotora ?? 0;
+  // Capital propio aportado = coste total − deuda promotora (coherente con la TIR sobre equity).
+  const equity = k.inversionTotal != null ? Math.max(k.inversionTotal - deuda, 0) : null;
 
   return (
     <div className="space-y-5">
       {/* Resumen equity */}
       {k.inversionTotal && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 rounded-xl bg-zinc-800/40 border border-white/[0.06] text-xs text-zinc-400">
-          <span>Equity Alsari: <strong className="text-white">{fmt(k.inversionTotal * pct / 100)}</strong></span>
-          <span className="text-zinc-700">·</span>
-          <span>Financiación propia: <strong className="text-zinc-300">{pct}%</strong></span>
+          <span>Capital aportado: <strong className="text-white">{equity != null ? fmt(equity) : '—'}</strong></span>
+          {deuda > 0 && <><span className="text-zinc-700">·</span><span>Deuda promotora: <strong className="text-zinc-300">{fmt(deuda)}</strong></span></>}
           {k.anosUsados && <><span className="text-zinc-700">·</span><span>Horizonte: <strong className="text-zinc-300">{k.anosUsados.toFixed(1)} años</strong></span></>}
           <span className="text-zinc-700">·</span>
           <span>IS estimado: <strong className="text-zinc-300">{isPct}%</strong></span>
