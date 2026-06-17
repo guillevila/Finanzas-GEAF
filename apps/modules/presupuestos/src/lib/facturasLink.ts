@@ -51,6 +51,7 @@ export type FacturaMini = {
   proveedor_nombre: string;
   numero_factura: string | null;
   fecha_factura: string;
+  base_imponible: number | null;
   total_a_pagar: number;
   estado: string;
 };
@@ -59,7 +60,7 @@ export async function getFacturasMini(ids: string[]): Promise<Map<string, Factur
   if (ids.length === 0) return new Map();
   const rows = await req<FacturaMini[]>(
     'GET',
-    `facturas_recibidas?select=id,proveedor_nombre,numero_factura,fecha_factura,total_a_pagar,estado&id=in.(${ids.join(',')})`,
+    `facturas_recibidas?select=id,proveedor_nombre,numero_factura,fecha_factura,base_imponible,total_a_pagar,estado&id=in.(${ids.join(',')})`,
   );
   return new Map(rows.map(f => [f.id, f]));
 }
