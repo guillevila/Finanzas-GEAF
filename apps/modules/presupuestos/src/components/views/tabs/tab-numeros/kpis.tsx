@@ -216,8 +216,8 @@ export function KpisRentaView({ analisis, proyecto }: { analisis: AnalisisFinanc
         <KpiCard
           label="Rentabilidad bruta sobre coste"
           value={safe(k.yieldBruto, fmtPct)}
-          sub="Renta anual / precio de compra"
-          tooltip="Renta anual bruta dividida entre el coste histórico del activo. Mide cuánto genera el activo antes de gastos sobre lo que costó."
+          sub="Renta anual bruta / inversión total"
+          tooltip="Renta anual bruta dividida entre el coste inicial total (precio de adquisición + gastos de adquisición + capex). Mide cuánto genera el activo antes de gastos sobre todo lo invertido. Misma base que la rentabilidad neta sobre coste."
         />
         <KpiCard
           label="Rentabilidad neta sobre coste"
