@@ -1,4 +1,5 @@
 // Shared primitives for TabNumeros sub-components
+import { useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 import type { Semaforo } from '../../../../lib/analisisFinanciero';
 import { SEMAFORO_COLORS, SEMAFORO_BG } from '../../../../lib/analisisFinanciero';
@@ -87,6 +88,68 @@ export function PctInput({ label, value, onChange, hint }: {
           value={value} placeholder="0" onChange={e => onChange(e.target.value)} />
         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
       </div>
+      {hint && <p className="text-2xs text-zinc-600 mt-0.5">{hint}</p>}
+    </div>
+  );
+}
+
+// ── Tasa de descuento: desplegable por tipo de inversión + personalizado ──────
+// Valores orientativos por riesgo del activo. Al elegir un tipo se fija su tasa;
+// "Personalizado" abre un campo % para introducir cualquier valor.
+// Trabaja en decimales (value/onChange = "0.08" para 8%), igual que el resto del
+// análisis; la conversión a % es interna.
+const TASA_PRESETS: { label: string; value: number }[] = [
+  { label: 'Liquidez / monetarios (3-4,5%)',                   value: 0.04 },
+  { label: 'Renta fija conservadora (4-6%)',                   value: 0.05 },
+  { label: 'Vivienda alquilada prime / segura (6-7,5%)',       value: 0.07 },
+  { label: 'Vivienda normal en alquiler (7,5-9%)',             value: 0.08 },
+  { label: 'Local / nave con buen contrato (8-10%)',           value: 0.09 },
+  { label: 'Proyecto inmobiliario con obra/licencia (10-15%)', value: 0.12 },
+  { label: 'Promoción / desarrollo / suelo (15-20%+)',         value: 0.18 },
+  { label: 'Startup / negocio operativo (20-30%+)',            value: 0.25 },
+];
+
+export function TasaDescuentoInput({ label = 'Tasa de descuento', value, onChange, hint }: {
+  label?: string; value: string; onChange: (v: string) => void; hint?: string;
+}) {
+  const decimal  = value !== '' ? parseFloat(value) : NaN;
+  const matchIdx = isNaN(decimal) ? -1 : TASA_PRESETS.findIndex(p => Math.abs(p.value - decimal) < 1e-4);
+  const [customMode, setCustomMode] = useState(false);
+  // Muestra el campo % si el usuario eligió "Personalizado" o si el valor guardado
+  // no coincide con ningún preset (p.ej. una tasa antigua a medida).
+  const showCustom  = customMode || (!isNaN(decimal) && matchIdx < 0);
+  const selectValue = showCustom ? 'custom' : (matchIdx >= 0 ? String(matchIdx) : '');
+
+  return (
+    <div>
+      <label className={lbl}>{label}</label>
+      <select
+        className={`${inp} pr-8 appearance-none`}
+        value={selectValue}
+        onChange={e => {
+          const v = e.target.value;
+          if (v === 'custom') { setCustomMode(true); return; }
+          if (v === '') return;
+          setCustomMode(false);
+          onChange(String(TASA_PRESETS[Number(v)]!.value));
+        }}
+      >
+        <option value="" disabled>— Tipo de inversión —</option>
+        {TASA_PRESETS.map((p, i) => <option key={i} value={String(i)}>{p.label}</option>)}
+        <option value="custom">Personalizado…</option>
+      </select>
+      {showCustom && (
+        <div className="relative mt-2">
+          <input
+            type="number" min="0" max="100" step="0.1"
+            className={`${inp} pr-8`}
+            value={!isNaN(decimal) ? String(+(decimal * 100).toFixed(2)) : ''}
+            placeholder="8"
+            onChange={e => onChange(e.target.value !== '' ? String(parseFloat(e.target.value) / 100) : '')}
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
+        </div>
+      )}
       {hint && <p className="text-2xs text-zinc-600 mt-0.5">{hint}</p>}
     </div>
   );

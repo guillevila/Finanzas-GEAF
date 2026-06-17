@@ -11,6 +11,11 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Tasa de descuento como desplegable por tipo de inversión (2026-06-17)
+
+- El campo de tasa de descuento (antes un número a pelo) pasa a ser un **desplegable con tipos de inversión y su tasa orientativa** (liquidez 4%, renta fija 5%, vivienda prime 7%, vivienda normal 8%, local/nave 9%, proyecto con obra 12%, promoción/suelo 18%, startup 25%) más una opción **"Personalizado…"** que abre un campo % para cualquier valor.
+- Nuevo componente reutilizable `TasaDescuentoInput`, aplicado en los 5 análisis que usan tasa de descuento (compra-venta, renta, explotación, préstamo, alternativo). Si el valor guardado no coincide con ningún preset, se muestra como personalizado automáticamente.
+
 #### `@alsari/presupuestos` — "Rentabilidad bruta sobre coste" usa el coste inicial total (2026-06-17)
 
 - La rentabilidad bruta sobre coste (yield bruto) de los análisis de renta dividía la renta anual bruta entre **solo el precio de adquisición**, pese a la etiqueta "sobre coste". Ahora divide entre la **inversión total** (precio + gastos de adquisición + capex inicial), la misma base que la rentabilidad neta sobre coste — así ambas son comparables. Corregido en `calcKpisRentaExtended` y `calcKpisRenta`.
