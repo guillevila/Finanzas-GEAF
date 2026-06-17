@@ -328,6 +328,52 @@ function MercadoBlock({ analisis, kpis }: { analisis: AnalisisFinanciero; kpis: 
   );
 }
 
+// ── Valor residual (cómo se llega al valor de salida) ─────────────────────────
+
+function ValorResidualBlock({ analisis, kpis }: { analisis: AnalisisFinanciero; kpis: ReturnType<typeof calcKpisRentaExtended> }) {
+  if (kpis.valorResidualUsado == null) {
+    return (
+      <Collapsible title="Valor residual" subtitle="Cómo se calcula el valor de salida">
+        <p className="text-xs text-zinc-600">Falta el valor actual estimado, el cap rate de salida o el valor manual, según el método elegido. Complétalo en "Editar parámetros" → "Horizonte y salida".</p>
+      </Collapsible>
+    );
+  }
+  const metodo = analisis.metodo_valor_residual ?? 'valor_actual';
+  const esValorActual = metodo === 'valor_actual' || metodo === 'crecimiento_anual';
+  const h = kpis.horizonteUsado ?? 10;
+  return (
+    <Collapsible
+      title="Valor residual"
+      subtitle={`${kpis.metodoResidualLabel ?? '—'} · ${h} años`}
+      badge={kpis.revalorizacionPorDefecto ? <span className="text-2xs font-semibold text-amber-400 uppercase tracking-widest">0% supuesto</span> : undefined}
+    >
+      <div className="space-y-3">
+        <KpiGrid cols={4}>
+          {esValorActual && (
+            <KpiCard label="Valor actual estimado" value={analisis.valoracion_actual != null ? fmt(analisis.valoracion_actual) : '—'} sub="Valor de mercado hoy" tooltip="Valor de mercado del activo a día de hoy. Es el punto de partida para proyectar el valor residual." />
+          )}
+          {esValorActual && (
+            <KpiCard label="Revalorización anual usada" value={kpis.revalorizacionResidualPct != null ? fmtPct(kpis.revalorizacionResidualPct / 100) : '—'} sub={kpis.revalorizacionPorDefecto ? '0% por defecto (conservador)' : 'Apreciación anual estimada'} tooltip="Apreciación anual estimada del activo. Si se deja vacía se usa 0% (supuesto conservador: el activo mantiene su valor de hoy)." />
+          )}
+          {metodo === 'cap_rate_salida' && (
+            <KpiCard label="Cap rate de salida" value={analisis.cap_rate_salida_pct != null ? `${analisis.cap_rate_salida_pct}%` : '—'} sub="NOI / cap rate = valor futuro" tooltip="Tasa de capitalización a la salida. El valor residual se estima como NOI dividido entre este cap rate." />
+          )}
+          <KpiCard label="Valor residual futuro" value={fmt(kpis.valorResidualUsado)} sub={`Estimado en el año ${h}`} tooltip="Valor estimado del activo al final del horizonte de análisis. No implica venta real; se usa para calcular TIR y VAN." />
+          <KpiCard label="Valor presente del residual" value={kpis.valorResidualPresente != null ? fmt(kpis.valorResidualPresente) : '—'} sub={kpis.tasaDescuentoUsada != null ? `Descontado al ${fmtPct(kpis.tasaDescuentoUsada)}` : 'Descontado a hoy'} tooltip="Valor residual futuro traído a hoy, descontado a la tasa exigida. Es lo que aporta el residual al VAN." />
+        </KpiGrid>
+        {kpis.revalorizacionPorDefecto && (
+          <SectionHint>
+            Se está usando <strong className="text-amber-400">0% de revalorización</strong> como supuesto conservador: el valor residual mantiene el valor de hoy. Si esperas que el activo se aprecie, indica la "Revalorización anual estimada" en "Editar parámetros".
+          </SectionHint>
+        )}
+        {metodo === 'manual' && (
+          <SectionHint>Valor introducido manualmente como valor esperado en el año {h}. No se revaloriza; solo se descuenta a hoy para el VAN.</SectionHint>
+        )}
+      </div>
+    </Collapsible>
+  );
+}
+
 // ── Vista principal ───────────────────────────────────────────────────────────
 
 export function RentaAnalisisView({ analisis, proyecto }: Props) {
@@ -458,6 +504,7 @@ export function RentaAnalisisView({ analisis, proyecto }: Props) {
       {/* 5 · Detalle desplegable */}
       <div className="space-y-3">
         <FlujoAnualBlock analisis={analisis} proyecto={proyecto} />
+        <ValorResidualBlock analisis={analisis} kpis={k} />
         <FinanciacionBlock analisis={analisis} kpis={k} />
         <FiscalidadBlock analisis={analisis} proyecto={proyecto} />
         <MercadoBlock analisis={analisis} kpis={k} />

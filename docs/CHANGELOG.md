@@ -11,6 +11,13 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Valor residual de renta con revalorización explícita (2026-06-18)
+
+- **Corrección:** el método "Valor actual estimado" tomaba el valor de mercado de hoy como valor residual del año final sin revalorizarlo. Ahora el valor actual es el valor **hoy** y se proyecta al horizonte con una **revalorización anual estimada** (campo nuevo en el formulario, reutiliza `tasa_crecimiento_anual_pct`). **Vacío = 0%** (supuesto conservador: mantiene el valor de hoy — el resultado numérico no cambia para proyectos existentes).
+- `valorResidualFuturo = valorActual × (1 + revalorización)^horizonte`; el VAN/TIR lo descuenta a hoy: `valorPresente = valorResidualFuturo / (1 + tasa)^horizonte`. Manual = valor del año final introducido directamente (no se revaloriza, solo se descuenta). Cap rate = NOI / cap rate de salida (valor futuro), luego se descuenta.
+- Se consolidan los métodos a 3 (Valor actual + revalorización · Cap rate · Manual); "crecimiento anual" se pliega dentro de "valor actual" y se mantiene compatibilidad con datos antiguos (`crecimiento_anual` sigue calculándose). El método manual aclara que es el valor del año final.
+- **UI nueva** (bloque desplegable "Valor residual"): valor actual estimado, revalorización usada, valor residual futuro, valor presente del residual, y aviso cuando se usa 0% como supuesto conservador. `calcKpisRentaExtended` expone `valorResidualPresente`, `revalorizacionResidualPct` y `revalorizacionPorDefecto`. Sin migración (campo reutilizado).
+
 #### `@alsari/presupuestos` — Corrección TIR/VAN: capital aportado vs flujos completos (2026-06-18)
 
 - **Bug corregido:** la TIR y el VAN (renta y compra-venta) usaban como inversión inicial solo `inversión total × % equity` (p. ej. el 50%), pero mantenían el **100% de la renta/caja y del valor residual sin coste de deuda** — eso inflaba la TIR (un activo con TIR económica ~4,9% mostraba 14,3%) y desalineaba la vista principal con el simulador de financiación.
