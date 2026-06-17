@@ -11,6 +11,13 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Documentos justificativos por proyecto (2026-06-17)
+
+- Nueva pestaña **"Documentos"** en cada proyecto para adjuntar los archivos con los que se calcularon datos (estudios de mercado, tasaciones oficiales, escrituras), con categoría y una nota de qué dato justifican — para que más adelante se pueda trazar de dónde salió cada cifra (valor actual, renta…).
+- Subida de archivos a un bucket de Storage **`proyecto-documentos`** (vía REST desde el cliente, mismo patrón de bucket público + RLS que `facturas`), con listado, descarga y borrado con confirmación.
+- Migración `202606171400_proyecto_documentos.sql` (aplicada al remoto): tabla `proyecto_documentos` (FK a `proyectos` con `on delete cascade`, RLS activado) + bucket + políticas de Storage. API en `documentosApi.ts`. Verificado el ciclo completo subida → URL pública → borrado.
+- Nota: al eliminar un proyecto se borran las filas de documentos (cascada) pero los binarios quedan en Storage (huérfanos, inofensivos); limpieza pendiente como mejora.
+
 #### `@alsari/presupuestos` — Tasa de descuento como desplegable por tipo de inversión (2026-06-17)
 
 - El campo de tasa de descuento (antes un número a pelo) pasa a ser un **desplegable con tipos de inversión y su tasa orientativa** (liquidez 4%, renta fija 5%, vivienda prime 7%, vivienda normal 8%, local/nave 9%, proyecto con obra 12%, promoción/suelo 18%, startup 25%) más una opción **"Personalizado…"** que abre un campo % para cualquier valor.
