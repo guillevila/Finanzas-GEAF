@@ -299,3 +299,23 @@ Plantilla para copiar:
 - [x] Lección registrada
 
 **Tags:** #verificacion #flujo-datos #kpis #sumas-saldos
+
+---
+
+## 2026-06-15 — Fórmula de "deuda de socios" incompleta (faltaba largo plazo)
+
+**Contexto:** Guille subió el sumas y saldos de Perisur y el KPI "Deuda de socios" daba 31 € cuando debía dar ~1,71 M.
+
+**Error:** El cálculo (`deriveKpis` en `sumasSaldosParser.ts`) sumaba solo 550-553 + 555 (cuentas de socios a CORTO plazo). El grueso de la deuda de socios de Alsari está a LARGO plazo en la 171 (préstamos de socios: Iván, Javier, Maygar) y en el subgrupo 16 (partes vinculadas), que no se miraban. Además colaba la 555 (partidas pendientes de aplicación), que no es deuda de socios y metía 31 € de ruido de un apunte de CaixaBank.
+
+**Causa raíz:** La fórmula se diseñó pensando solo en cuentas corrientes con socios (CP) y no en préstamos de socios capitalizados a LP, que es la práctica real del holding. En Alsari las "partes vinculadas" (p.ej. Construcciones Maygar) también son socios.
+
+**Lección:** Los KPIs derivados del PGC hay que validarlos contra los datos reales de varias sociedades, no solo contra la teoría del plan contable. Antes de definir/corregir una fórmula de KPalfa, censar qué cuentas usa de verdad el holding (`SELECT substring(cuenta,1,4), sum(...) GROUP BY`) para no dejar fuera las cuentas donde está el dinero. La 171 en Alsari = préstamos de socios, no deuda genérica.
+
+**Acciones tomadas:**
+- [x] `deriveKpis`: deuda_socios = 550-553 + subgrupo 16 + 171; quitada la 555
+- [x] Migración `202606151600` recalcula el caché `kpis_sociedades.deuda_socios` desde el último balance de cada sociedad
+- [x] Verificado: Perisur 31 € → 1.708.934,60 €
+- [x] Detectado aparte: Rialsa (S-006) tiene un valor negativo heredado del Excel antiguo (no tiene S&S subido)
+
+**Tags:** #kpis #contabilidad #pgc #deuda-socios #sumas-saldos
