@@ -246,9 +246,11 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
   }, [data, selectedSociety]);
 
   // ── Selector de período (balance histórico) ────────────────────────────────
-  // null = "Actual" (kpis_sociedades, comportamiento de siempre). Una fecha =
-  // KPIs derivados al vuelo del balance de sumas y saldos de ese período, para
-  // la sociedad y todas sus participadas (ponderadas por su % efectivo).
+  // Cada período muestra los KPIs derivados al vuelo del balance de sumas y saldos
+  // de ese mes, para la sociedad y todas sus participadas (ponderadas por su %
+  // efectivo). Por defecto se selecciona el último período (el más reciente).
+  // selPeriodo es null solo mientras se cargan los períodos o si la sociedad no
+  // tiene ninguno (entonces se muestran los KPIs de kpis_sociedades).
   const [periodos, setPeriodos]           = useState<string[]>([]);
   const [selPeriodo, setSelPeriodo]       = useState<string | null>(null);
   const [periodById, setPeriodById]       = useState<{ periodo: string; map: Map<string, KpiRow> } | null>(null);
@@ -259,7 +261,11 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     setPeriodById(null);
     if (!selectedSociety.idRef) { setPeriodos([]); return; }
     getPeriodosBySociedad(selectedSociety.idRef)
-      .then(ps => setPeriodos(ps.map(p => p.periodo).sort()))
+      .then(ps => {
+        const sorted = ps.map(p => p.periodo).sort();
+        setPeriodos(sorted);
+        setSelPeriodo(sorted.length > 0 ? sorted[sorted.length - 1]! : null);
+      })
       .catch(() => setPeriodos([]));
   }, [selectedSociety.idRef]);
 
@@ -285,7 +291,8 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     return () => { cancelled = true; };
   }, [selPeriodo, kpis]);
 
-  // Vista activa: "Actual" o el período seleccionado ya cargado
+  // Vista activa: el período seleccionado (una vez cargado) o, si la sociedad no
+  // tiene balances, los KPIs base de kpis_sociedades.
   const view = useMemo(() => {
     if (!kpis) return null;
     if (!selPeriodo || !periodById || periodById.periodo !== selPeriodo) {
@@ -324,9 +331,9 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
 
   const { propio, consolidated, hasChildren, breakdown, unconfigured, periodoActivo, missing } = view ?? { ...kpis, periodoActivo: null, missing: [] };
 
-  // Índice del selector: 0..n-1 = períodos (asc), n = "Actual"
-  const selIdx = selPeriodo === null ? periodos.length : Math.max(0, periodos.indexOf(selPeriodo));
-  const setIdx = (i: number) => setSelPeriodo(i >= periodos.length ? null : (periodos[i] ?? null));
+  // Índice del selector: 0..n-1 = períodos (asc). El último es el más reciente.
+  const selIdx = selPeriodo === null ? periodos.length - 1 : Math.max(0, periodos.indexOf(selPeriodo));
+  const setIdx = (i: number) => { const p = periodos[i]; if (p) setSelPeriodo(p); };
 
   const bdTooltip = (label: string, field: 'caja' | 'deudaBancaria' | 'deudaSocios' | 'fondoManiobra' | 'patrimonioNeto') =>
     breakdown
@@ -356,7 +363,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
           </p>
         </div>
 
-        {/* Selector de período: ← Mayo 2026 → ... Actual */}
+        {/* Selector de período: ← Inicial · Mayo 2026 → (el último es el más reciente) */}
         {selectedSociety.idRef !== null && periodos.length > 0 && (
           <div className="flex items-center gap-1">
             <button
@@ -373,11 +380,10 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
               className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors"
             >
               {periodos.map((p, i) => <option key={p} value={i}>{fmtPeriodo(p)}</option>)}
-              <option value={periodos.length}>Actual</option>
             </select>
             <button
               onClick={() => setIdx(selIdx + 1)}
-              disabled={selIdx === periodos.length}
+              disabled={selIdx === periodos.length - 1}
               className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
               aria-label="Período siguiente"
             >
