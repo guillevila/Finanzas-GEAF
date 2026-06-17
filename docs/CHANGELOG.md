@@ -11,6 +11,13 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Simulador de financiación por proyecto (2026-06-17)
+
+- Nueva sub-sección **"Financiación"** dentro de la pestaña Números, junto a Escenarios. Para proyectos **no financiados** genera **3 niveles de apalancamiento** (Conservadora 50%, Moderada 60%, Agresiva 70% de deuda) y los compara contra la base **"Sin financiación"**, para responder a "¿merece la pena financiar?".
+- **Veredicto en lenguaje claro** basado en el apalancamiento positivo/negativo: compara la rentabilidad del activo (yield neto sobre coste en renta; ROI anual en compra-venta) con el coste de la deuda, y recomienda la mejor opción que mantenga el DSCR sano.
+- Por opción muestra: deuda, capital propio necesario, **capital liberado**, cuota mensual y DSCR (renta), o coste financiero total y MOIC (compra-venta), más la rentabilidad sobre capital propio y la TIR apalancada, con semáforos y la mejora en puntos porcentuales frente a comprar sin deuda.
+- **Supuestos editables** (tipo de interés y plazo) con valores por defecto sensatos. Renta: hipoteca a sistema francés y TIR con valor residual reusando `calcularTirRentaConValorResidual`. Compra-venta: préstamo promotor tipo bullet (intereses acumulados, principal a la venta). Cálculo en cliente, no se persiste (es exploratorio). Nuevo `simulacionFinanciacion.ts` + componente `Financiacion.tsx`.
+
 #### `@alsari/presupuestos` — Documentos justificativos por proyecto (2026-06-17)
 
 - Nueva pestaña **"Documentos"** en cada proyecto para adjuntar los archivos con los que se calcularon datos (estudios de mercado, tasaciones oficiales, escrituras), con categoría y una nota de qué dato justifican — para que más adelante se pueda trazar de dónde salió cada cifra (valor actual, renta…).
