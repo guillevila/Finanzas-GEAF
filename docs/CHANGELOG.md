@@ -11,6 +11,11 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/financiero` — Balances importados agrupados por sociedad (2026-06-15)
+
+- El "Historial importado" de Datos Maestros → Contabilidad pasa de lista plana (todas las sociedades mezcladas, ordenadas por fecha) a **agrupado por sociedad**: cada sociedad es una tarjeta con su recuento de balances y sus períodos ("Inicial" primero con su chip "Partida", luego meses de más reciente a más antiguo).
+- El borrado de un balance ahora **pide confirmación inline** ("¿Borrar? · Sí, borrar / Cancelar") en vez de eliminar al primer clic.
+
 #### `@alsari/financiero` — Balance "Inicial" por sociedad (2026-06-15)
 
 - El balance de sumas y saldos más antiguo de cada sociedad se etiqueta como **"Inicial"** (balance de partida tomado de un sumas y saldos antiguo); los posteriores se nombran por su mes/año. Migración `202606151200_balance_inicial.sql`: el `periodo` mínimo de cada sociedad pasa a la fecha sentinela `1900-01-01` (aplicada al remoto). Idempotente.

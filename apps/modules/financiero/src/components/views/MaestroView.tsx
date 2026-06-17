@@ -8,7 +8,7 @@ import {
 } from '../../lib/maestroImport';
 import { parseSumasSaldos } from '../../lib/sumasSaldosParser';
 import type { BalanceParseResult } from '../../lib/sumasSaldosParser';
-import { uploadSumasSaldos, getPeriodosImportados, deletePeriodo, fmtPeriodo } from '../../lib/sumasSaldosImport';
+import { uploadSumasSaldos, getPeriodosImportados, deletePeriodo, fmtPeriodo, PERIODO_INICIAL } from '../../lib/sumasSaldosImport';
 import type { PeriodoImportado } from '../../lib/sumasSaldosImport';
 import { SociedadDetail } from './SociedadDetail';
 import { ProyectoDetail } from './ProyectoDetail';
@@ -491,6 +491,7 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
   const [periodos, setPeriodos] = useState<PeriodoImportado[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const loadPeriodos = async () => {
@@ -532,12 +533,35 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
   const doDelete = async (sId: string, per: string) => {
     const key = `${sId}|${per}`;
     setDeleting(key);
+    setConfirmDel(null);
     try {
       await deletePeriodo(sId, per);
       await loadPeriodos();
     } catch (e) { alert(e instanceof Error ? e.message : 'Error eliminando'); }
     finally { setDeleting(null); }
   };
+
+  // Agrupar el historial por sociedad para que sea fácil ver y borrar los de cada una.
+  // Dentro de cada sociedad: "Inicial" primero, luego meses de más reciente a más antiguo.
+  const periodosPorSociedad = (() => {
+    const bySoc = new Map<string, PeriodoImportado[]>();
+    for (const p of periodos) {
+      if (!bySoc.has(p.sociedad_id)) bySoc.set(p.sociedad_id, []);
+      bySoc.get(p.sociedad_id)!.push(p);
+    }
+    const nombre = (id: string) => sociedades.find(s => s.id_ref === id)?.nombre ?? id;
+    return [...bySoc.entries()]
+      .map(([sociedadId, lista]) => ({
+        sociedadId,
+        sociedadNombre: nombre(sociedadId),
+        periodos: [...lista].sort((a, b) => {
+          if (a.periodo === PERIODO_INICIAL) return -1;
+          if (b.periodo === PERIODO_INICIAL) return 1;
+          return b.periodo.localeCompare(a.periodo);
+        }),
+      }))
+      .sort((a, b) => a.sociedadNombre.localeCompare(b.sociedadNombre));
+  })();
 
   const reset = () => { setPhase('idle'); setParsed(null); setError(null); };
 
@@ -661,30 +685,66 @@ function ContabilidadTab({ sociedades, onDone }: { sociedades: SociedadRow[]; on
         )}
       </div>
 
-      {/* Historial de períodos importados */}
-      {periodos.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Historial importado</p>
-          <div className="rounded-xl border border-white/5 overflow-hidden">
-            {periodos.map((p, i) => {
-              const soc = sociedades.find(s => s.id_ref === p.sociedad_id);
-              const key = `${p.sociedad_id}|${p.periodo}`;
-              return (
-                <div key={key} className={`flex items-center justify-between px-4 py-2.5 border-b border-white/[0.03] last:border-0 ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}>
-                  <div>
-                    <p className="text-xs font-semibold text-zinc-300">{soc?.nombre ?? p.sociedad_id}</p>
-                    <p className="text-2xs text-zinc-600">{fmtPeriodo(p.periodo)} · {p.lineas} cuentas</p>
-                  </div>
-                  <button
-                    onClick={() => { void doDelete(p.sociedad_id, p.periodo); }}
-                    disabled={deleting === key}
-                    className="p-1.5 rounded-lg text-zinc-700 hover:text-rose-400 hover:bg-rose-500/10 transition-all disabled:opacity-40"
-                  >
-                    {deleting === key ? <RefreshCw size={12} className="animate-spin" /> : <Trash size={12} />}
-                  </button>
+      {/* Balances importados, agrupados por sociedad */}
+      {periodosPorSociedad.length > 0 && (
+        <div className="space-y-3">
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">
+            Balances importados por sociedad
+          </p>
+          <div className="space-y-3">
+            {periodosPorSociedad.map(({ sociedadId, sociedadNombre, periodos: ps }) => (
+              <div key={sociedadId} className="rounded-xl border border-white/5 overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-2.5 bg-zinc-900/60 border-b border-white/5">
+                  <p className="text-xs font-semibold text-zinc-200">{sociedadNombre}</p>
+                  <span className="text-2xs text-zinc-600 uppercase tracking-widest">
+                    {ps.length} {ps.length === 1 ? 'balance' : 'balances'}
+                  </span>
                 </div>
-              );
-            })}
+                <div>
+                  {ps.map((p, i) => {
+                    const key = `${p.sociedad_id}|${p.periodo}`;
+                    const esInicial = p.periodo === PERIODO_INICIAL;
+                    return (
+                      <div key={key} className={`flex items-center justify-between px-4 py-2.5 border-b border-white/[0.03] last:border-0 ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-xs font-medium ${esInicial ? 'text-blue-300' : 'text-zinc-300'}`}>{fmtPeriodo(p.periodo)}</span>
+                          {esInicial && (
+                            <span className="text-2xs font-semibold text-blue-400/70 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded uppercase tracking-wider">Partida</span>
+                          )}
+                          <span className="text-2xs text-zinc-600">· {p.lineas} cuentas</span>
+                        </div>
+                        {confirmDel === key ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-2xs text-rose-400 font-medium mr-1">¿Borrar?</span>
+                            <button
+                              onClick={() => { void doDelete(p.sociedad_id, p.periodo); }}
+                              disabled={deleting === key}
+                              className="px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-2xs font-semibold hover:bg-rose-500/25 transition-all disabled:opacity-40"
+                            >
+                              {deleting === key ? <RefreshCw size={11} className="animate-spin" /> : 'Sí, borrar'}
+                            </button>
+                            <button
+                              onClick={() => setConfirmDel(null)}
+                              className="px-2 py-1 rounded-lg text-zinc-500 hover:text-zinc-300 text-2xs font-medium transition-colors"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setConfirmDel(key)}
+                            title="Eliminar este balance"
+                            className="p-1.5 rounded-lg text-zinc-700 hover:text-rose-400 hover:bg-rose-500/10 transition-all"
+                          >
+                            <Trash size={12} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
