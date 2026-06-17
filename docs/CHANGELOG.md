@@ -11,6 +11,19 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### Estructura societaria real: Perisur directa, duplicado Andalvia y marco "Alsari Capital" (2026-06-12)
+
+**Datos — migración `202606121000_estructura_societaria_real.sql` (aplicada al remoto):**
+- **Perisur** colgaba de Alsari Inversiones como filial al 50%; en realidad es participada **directa** de Pavier (25%) y Armia (25%), al mismo nivel que Rialsa y Alsari. Eliminado el `parent_sociedad_id` erróneo — el mapa la pintaba (junto a Capellanía y UTE Lagunas Park) en la rama equivocada.
+- Eliminada la fila duplicada **"Transporte" (S-006-2)**: era el nombre antiguo de Andalvia (S-002-2). Sin datos asociados (KPIs todo NULL); se conserva Andalvia.
+- Consistencia look-through: Alrive y Andalvia pasan de 0/0 a `pct_pavier`/`pct_armia` 0.20/0.20 (vía Rialsa), igual que Capellanía/UTE llevan su 12,5%. No altera la consolidación (los hijos directos se detectan por `parent_sociedad_id IS NULL`).
+
+**`@alsari/financiero` — CorporateMap:**
+- Nuevo marco punteado **"Alsari Capital · denominación comercial"** agrupando Pavier y Armia: documenta en el propio mapa que la marca comercial no es una sociedad constituida.
+
+**Eliminado — vía de carga Excel del maestro:**
+- `syncFromExcel` y `parseMaestroDB` eran código muerto (sin llamadas desde la UI) y un riesgo latente: el Excel maestro fue solo el vehículo de carga inicial y quedó anticuado — un reimport accidental habría machacado los datos buenos de Supabase con la estructura antigua. `maestroParser.ts` queda como archivo de tipos; el CRUD desde la app es la única vía de edición de datos maestros.
+
 #### Refresh estético "Quiet Luxury": tokens unificados, rebalanceo tipográfico y componentes UI (2026-06-12)
 
 **Tokens — preset Tailwind compartido (`@alsari/config/tailwind-preset`):**

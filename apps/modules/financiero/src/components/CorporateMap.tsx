@@ -264,6 +264,43 @@ function StemEdge({ fromId, toId, busY, color, nodes }: {
   );
 }
 
+// ── Alsari Capital frame ──────────────────────────────────────────────────────
+// Pavier + Armia operan comercialmente como "Alsari Capital", pero no existe
+// una sociedad con ese nombre: el recuadro punteado documenta esa realidad.
+
+function AlsariCapitalFrame({ nodes }: { nodes: MapNode[] }) {
+  const holdings = nodes.filter(n => n.isHolding);
+  const first = holdings[0];
+  if (holdings.length < 2 || !first) return null;
+
+  const PAD_X   = 28;
+  const LABEL_H = 34;
+  const minX = Math.min(...holdings.map(n => n.x)) - NODE_W / 2 - PAD_X;
+  const maxX = Math.max(...holdings.map(n => n.x)) + NODE_W / 2 + PAD_X;
+  const top  = first.y - LABEL_H;
+  const bot  = first.y + NODE_H + 14;
+  const midX = (minX + maxX) / 2;
+
+  return (
+    <g>
+      <rect
+        x={minX} y={top}
+        width={maxX - minX} height={bot - top}
+        rx={16}
+        fill="#F5F0E1" fillOpacity={0.015}
+        stroke="#F5F0E1" strokeOpacity={0.18}
+        strokeWidth={1} strokeDasharray="6 4"
+      />
+      <text x={midX} y={top + 16} textAnchor="middle" fill="#F5F0E1" fillOpacity={0.65} fontSize={11} fontWeight="600" letterSpacing="3">
+        ALSARI CAPITAL
+      </text>
+      <text x={midX} y={top + 27} textAnchor="middle" fill="#71717a" fontSize={8} letterSpacing="1">
+        denominación comercial · sin sociedad constituida
+      </text>
+    </g>
+  );
+}
+
 // ── Node box ──────────────────────────────────────────────────────────────────
 
 function NodeBox({ node, onClick }: { node: MapNode; onClick: () => void }) {
@@ -458,6 +495,9 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
                 nodes={nodes}
               />
             ))}
+
+            {/* Marco comercial Alsari Capital (Pavier + Armia) */}
+            <AlsariCapitalFrame nodes={nodes} />
 
             {/* Nodos (encima de las aristas) */}
             {nodes.map(node => (

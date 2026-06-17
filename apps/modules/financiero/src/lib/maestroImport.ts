@@ -1,4 +1,4 @@
-import type { SociedadRow, ProyectoRow, KpisSocRow, KpisProjRow, MaestroParseResult } from './maestroParser';
+import type { SociedadRow, ProyectoRow, KpisSocRow, KpisProjRow } from './maestroParser';
 import type { FlujoCajaRow, ProyectoDetalle } from '@alsari/types';
 
 import { sbHeaders as h, sbUrl } from '@alsari/supabase-client';
@@ -129,26 +129,6 @@ export async function deleteFlujoCaja(id: string): Promise<void> {
   await req('DELETE', `flujos_caja_proyectos?id=eq.${encodeURIComponent(id)}`);
 }
 
-// ── Sincronización desde Excel (upsert bulk) ──────────────────────────────────
-
-async function upsert(table: string, rows: unknown[]): Promise<void> {
-  if (!rows.length) return;
-  const CHUNK = 200;
-  for (let i = 0; i < rows.length; i += CHUNK) {
-    await fetch(sbUrl(table), {
-      method: 'POST',
-      headers: h({ Prefer: 'resolution=merge-duplicates' }),
-      body: JSON.stringify(rows.slice(i, i + CHUNK)),
-    }).then(async r => {
-      if (!r.ok) throw new Error(`upsert ${table}: ${r.status} — ${(await r.text()).slice(0, 200)}`);
-    });
-  }
-}
-
-export async function syncFromExcel(parsed: MaestroParseResult): Promise<{ sociedades: number; proyectos: number; kpisSoc: number; kpisProj: number }> {
-  await upsert('sociedades',      parsed.sociedades);
-  await upsert('proyectos',       parsed.proyectos);
-  await upsert('kpis_sociedades', parsed.kpisSoc);
-  await upsert('kpis_proyectos',  parsed.kpisProj);
-  return { sociedades: parsed.sociedades.length, proyectos: parsed.proyectos.length, kpisSoc: parsed.kpisSoc.length, kpisProj: parsed.kpisProj.length };
-}
+// El antiguo `syncFromExcel` (upsert masivo desde el Excel maestro) se eliminó:
+// el Excel fue solo el vehículo de carga inicial y Supabase es la única fuente
+// de verdad. Los datos maestros se editan desde la propia app (CRUD de arriba).
