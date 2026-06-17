@@ -1,6 +1,6 @@
 // Simulador "¿merece la pena financiar?" — 3 niveles de apalancamiento vs. base sin financiar.
 import { useState, useMemo } from 'react';
-import { Landmark, TrendingUp, TrendingDown, Info, ShieldCheck } from 'lucide-react';
+import { Landmark, TrendingUp, TrendingDown, Info, ShieldCheck, AlertTriangle } from 'lucide-react';
 import type { AnalisisFinanciero } from '../../../../lib/analisisFinanciero';
 import type { ProyectoRow } from '../../../../lib/proyectosApi';
 import {
@@ -8,19 +8,30 @@ import {
   SUPUESTOS_DEFAULT_RENTA,
   SUPUESTOS_DEFAULT_CV,
   type OpcionFinanciacion,
+  type VeredictoNivel,
 } from '../../../../lib/simulacionFinanciacion';
 import { semaforoDSCR, semaforoTir, SEMAFORO_COLORS } from '../../../../lib/analisisFinanciero';
 import { fmt, fmtPct, fmtX, lbl, inp } from './shared';
 
 type Props = { analisis: AnalisisFinanciero; proyecto: ProyectoRow };
+type Tipo = 'renta' | 'compra_venta';
 
-// ── Estilos por nivel ─────────────────────────────────────────────────────────
+// ── Estilos por nivel de apalancamiento (encabezado de la tarjeta) ────────────
 
 const NIVEL_STYLE: Record<string, { color: string; border: string; bg: string }> = {
   sin:          { color: 'text-zinc-300',    border: 'border-white/[0.08]',   bg: 'bg-zinc-900/40' },
   conservadora: { color: 'text-emerald-400', border: 'border-emerald-500/20', bg: 'bg-emerald-500/5' },
   moderada:     { color: 'text-blue-400',    border: 'border-blue-500/20',    bg: 'bg-blue-500/5' },
   agresiva:     { color: 'text-amber-400',   border: 'border-amber-500/20',   bg: 'bg-amber-500/5' },
+};
+
+// ── Estilos del veredicto ─────────────────────────────────────────────────────
+
+const VEREDICTO_UI: Record<VeredictoNivel, { color: string; border: string; bg: string; icon: typeof TrendingUp }> = {
+  positivo: { color: 'text-emerald-400', border: 'border-emerald-500/20', bg: 'bg-emerald-500/5', icon: TrendingUp },
+  ajustado: { color: 'text-amber-400',   border: 'border-amber-500/20',   bg: 'bg-amber-500/5',   icon: AlertTriangle },
+  reduce:   { color: 'text-rose-400',    border: 'border-rose-500/20',    bg: 'bg-rose-500/5',    icon: TrendingDown },
+  na:       { color: 'text-zinc-400',    border: 'border-white/[0.08]',   bg: 'bg-zinc-900/40',   icon: Info },
 };
 
 function MetricRow({ label, value, semaforo }: { label: string; value: string; semaforo?: keyof typeof SEMAFORO_COLORS }) {
@@ -34,35 +45,42 @@ function MetricRow({ label, value, semaforo }: { label: string; value: string; s
   );
 }
 
-function OpcionCard({
-  opcion, tipo, mejora,
-}: {
-  opcion: OpcionFinanciacion;
-  tipo: 'renta' | 'compra_venta';
-  mejora: number | null; // puntos porcentuales de mejora de rentabilidad vs sin financiar
-}) {
+function OpcionCard({ opcion, tipo, mejora }: { opcion: OpcionFinanciacion; tipo: Tipo; mejora: number | null }) {
   const style = NIVEL_STYLE[opcion.id] ?? NIVEL_STYLE.sin;
   const esSin = opcion.id === 'sin';
+  // DSCR < 1 → riesgo alto: la renta no cubre la cuota. Marca visual aunque la TIR salga positiva.
+  const riesgo = opcion.riesgoAlto;
+  const borde = riesgo ? 'border-rose-500/30' : style!.border;
+  const fondo = riesgo ? 'bg-rose-500/[0.03]' : style!.bg;
 
   return (
-    <div className={`rounded-2xl border p-5 space-y-3 ${style!.border} ${style!.bg}`}>
-      <div className="flex items-center justify-between">
-        <div>
+    <div className={`rounded-2xl border p-5 space-y-3 ${borde} ${fondo}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
           <p className={`text-sm font-semibold ${style!.color}`}>{opcion.label}</p>
           <p className="text-2xs text-zinc-600 leading-tight mt-0.5">
             {esSin ? 'Compra 100% con capital propio' : `Deuda ${(opcion.ltv * 100).toFixed(0)}% sobre referencia`}
           </p>
         </div>
         {!esSin && mejora != null && (
-          <span className={`px-2 py-0.5 text-2xs font-semibold rounded-full uppercase tracking-widest border ${
-            mejora >= 0
-              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-              : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
-          }`}>
-            {mejora >= 0 ? '+' : ''}{(mejora * 100).toFixed(1)} pp
+          <span
+            title="TIR financiada vs TIR sin deuda"
+            className={`px-2 py-0.5 text-2xs font-semibold rounded-full uppercase tracking-widest border shrink-0 ${
+              mejora >= 0
+                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
+            }`}
+          >
+            {mejora >= 0 ? '+' : ''}{(mejora * 100).toFixed(1)} pp TIR
           </span>
         )}
       </div>
+
+      {riesgo && (
+        <div className="flex items-center gap-1.5 text-2xs font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-2 py-1">
+          <AlertTriangle size={11} /> Riesgo alto · la renta no cubre la cuota (DSCR &lt; 1)
+        </div>
+      )}
 
       <div className="space-y-2 pt-1">
         <MetricRow label="Deuda" value={esSin ? '—' : fmt(opcion.deuda)} />
@@ -72,6 +90,7 @@ function OpcionCard({
         {tipo === 'renta' && (
           <>
             <MetricRow label="Cuota mensual" value={opcion.cuotaMensual != null ? fmt(opcion.cuotaMensual) : '—'} />
+            <MetricRow label="Cash flow anual" value={opcion.cashflowAnual != null ? fmt(opcion.cashflowAnual) : '—'} semaforo={opcion.cashflowAnual != null ? (opcion.cashflowAnual >= 0 ? 'verde' : 'rojo') : 'neutro'} />
             <MetricRow
               label="Cobertura deuda (DSCR)"
               value={opcion.dscr != null ? fmtX(opcion.dscr) : '—'}
@@ -87,6 +106,7 @@ function OpcionCard({
               value={opcion.tir != null ? fmtPct(opcion.tir) : '—'}
               semaforo={opcion.tir != null ? semaforoTir(opcion.tir) : 'neutro'}
             />
+            <MetricRow label="VAN" value={opcion.van != null ? fmt(opcion.van) : '—'} semaforo={opcion.van != null ? (opcion.van > 0 ? 'verde' : 'rojo') : 'neutro'} />
           </>
         )}
 
@@ -99,6 +119,7 @@ function OpcionCard({
               value={opcion.tir != null ? fmtPct(opcion.tir) : '—'}
               semaforo={opcion.tir != null ? semaforoTir(opcion.tir) : 'neutro'}
             />
+            <MetricRow label="VAN" value={opcion.van != null ? fmt(opcion.van) : '—'} semaforo={opcion.van != null ? (opcion.van > 0 ? 'verde' : 'rojo') : 'neutro'} />
           </>
         )}
       </div>
@@ -127,17 +148,16 @@ export function Financiacion({ analisis, proyecto }: Props) {
     );
   }
 
-  const tipo = sim.tipo as 'renta' | 'compra_venta';
-  const sinOpcion = sim.opciones.find(o => o.id === 'sin');
-  const rentBase  = sinOpcion?.rentabilidadEquity ?? sinOpcion?.tir ?? null;
+  const tipo = sim.tipo as Tipo;
+  const ver  = sim.veredicto;
+  const vUi   = VEREDICTO_UI[ver.nivel];
+  const VIcon = vUi.icon;
 
-  // Mejor opción: la de mayor rentabilidad de equity que mantenga DSCR sano (renta).
-  const candidatas = sim.opciones.filter(o => o.id !== 'sin');
-  const rentOf = (o: OpcionFinanciacion) => (tipo === 'renta' ? o.tir ?? o.rentabilidadEquity : o.tir) ?? null;
-  const segura = (o: OpcionFinanciacion) => tipo !== 'renta' || o.dscr == null || o.dscr >= 1.2;
-  const mejor = candidatas
-    .filter(o => rentOf(o) != null && segura(o))
-    .sort((a, b) => (rentOf(b) ?? -Infinity) - (rentOf(a) ?? -Infinity))[0] ?? null;
+  // Medallas y comparativas: SIEMPRE la misma métrica (TIR financiada vs TIR sin deuda).
+  const rentOf  = (o: OpcionFinanciacion): number | null => (tipo === 'renta' ? o.tir ?? o.rentabilidadEquity : o.tir) ?? null;
+  const sinOpcion = sim.opciones.find(o => o.id === 'sin');
+  const rentBase  = sinOpcion ? rentOf(sinOpcion) : null;
+  const recomendada = ver.recomendada ? sim.opciones.find(o => o.id === ver.recomendada) ?? null : null;
 
   return (
     <div className="space-y-5">
@@ -176,35 +196,24 @@ export function Financiacion({ analisis, proyecto }: Props) {
         </div>
       )}
 
-      {/* Veredicto apalancamiento */}
-      <div className={`flex items-start gap-2.5 rounded-xl px-4 py-3 border ${
-        sim.apalancamientoPositivo
-          ? 'bg-emerald-500/5 border-emerald-500/20'
-          : 'bg-rose-500/5 border-rose-500/20'
-      }`}>
-        {sim.apalancamientoPositivo
-          ? <TrendingUp size={15} className="text-emerald-400 mt-0.5 shrink-0" />
-          : <TrendingDown size={15} className="text-rose-400 mt-0.5 shrink-0" />}
+      {/* Veredicto (DSCR → caja → rentabilidad → TIR → VAN) */}
+      <div className={`flex items-start gap-2.5 rounded-xl px-4 py-3 border ${vUi.border} ${vUi.bg}`}>
+        <VIcon size={15} className={`${vUi.color} mt-0.5 shrink-0`} />
         <div className="text-xs leading-relaxed">
-          {sim.apalancamientoPositivo ? (
-            <p className="text-zinc-300">
-              <strong className="text-emerald-400">Apalancamiento positivo.</strong>{' '}
-              La rentabilidad del activo ({sim.rentabilidadActivo != null ? fmtPct(sim.rentabilidadActivo) : '—'}{tipo === 'compra_venta' ? ' anual' : ' s/ coste'})
-              {' '}supera el coste de la deuda ({fmtPct(sim.tipoInteres)}): financiar aumenta la rentabilidad de tu capital y libera dinero para otras inversiones.
-            </p>
-          ) : (
-            <p className="text-zinc-300">
-              <strong className="text-rose-400">Apalancamiento negativo.</strong>{' '}
-              La rentabilidad del activo ({sim.rentabilidadActivo != null ? fmtPct(sim.rentabilidadActivo) : '—'}{tipo === 'compra_venta' ? ' anual' : ' s/ coste'})
-              {' '}no supera el coste de la deuda ({fmtPct(sim.tipoInteres)}): financiar restaría rentabilidad. Conviene comprar con capital propio o renegociar el tipo.
-            </p>
-          )}
-          {mejor && (
+          <p className="text-zinc-300">
+            <strong className={vUi.color}>{ver.titulo}.</strong>{' '}{ver.mensaje}
+          </p>
+          {/* Dato secundario: rentabilidad del activo vs coste de la deuda (NO determina el veredicto) */}
+          <p className="text-2xs text-zinc-600 mt-1">
+            Dato: rentabilidad del activo {sim.rentabilidadActivo != null ? fmtPct(sim.rentabilidadActivo) : '—'}
+            {tipo === 'compra_venta' ? ' anual' : ' s/ coste'} · coste de la deuda {fmtPct(sim.tipoInteres)}.
+          </p>
+          {recomendada && (
             <p className="text-zinc-500 mt-1.5 flex items-center gap-1.5">
-              <ShieldCheck size={12} className="text-zinc-600" />
-              Opción recomendada: <strong className="text-zinc-300">{mejor.label}</strong> (deuda {(mejor.ltv * 100).toFixed(0)}%
-              {tipo === 'renta' && mejor.dscr != null ? `, DSCR ${fmtX(mejor.dscr)}` : ''}
-              {rentOf(mejor) != null ? `, rentab. ${fmtPct(rentOf(mejor)!)}` : ''}).
+              <ShieldCheck size={12} className="text-emerald-500" />
+              Opción recomendada: <strong className="text-zinc-300">{recomendada.label}</strong> (deuda {(recomendada.ltv * 100).toFixed(0)}%
+              {tipo === 'renta' && recomendada.dscr != null ? `, DSCR ${fmtX(recomendada.dscr)}` : ''}
+              {recomendada.tir != null ? `, TIR ${fmtPct(recomendada.tir)}` : ''}).
             </p>
           )}
         </div>
@@ -221,9 +230,9 @@ export function Financiacion({ analisis, proyecto }: Props) {
 
       <p className="text-xs text-zinc-600 bg-zinc-900/60 border border-white/[0.05] rounded-lg px-3 py-2">
         {tipo === 'renta'
-          ? 'Hipoteca a tipo y plazo indicados (sistema francés). El DSCR mide si la renta neta cubre la cuota: por encima de 1,2-1,3 es holgado. La rentabilidad sobre capital propio (cash-on-cash) sube al financiar si el apalancamiento es positivo.'
-          : 'Préstamo promotor tipo bullet: los intereses se acumulan y el principal se devuelve a la venta. El coste financiero reduce el beneficio, pero al necesitar menos capital propio la TIR del equity se amplifica si el apalancamiento es positivo.'}
-        {' '}Simulación orientativa; no se guarda.
+          ? 'Hipoteca a tipo y plazo indicados (sistema francés). El DSCR mide si la renta neta cubre la cuota: por debajo de 1 la renta no llega a pagarla. La TIR/VAN financiados usan flujos = NOI − cuota cada año y, a la salida, el valor residual menos la deuda PENDIENTE (ya amortizada por las cuotas).'
+          : 'Préstamo promotor tipo bullet: los intereses se acumulan y el principal se devuelve a la venta. El coste financiero reduce el beneficio, pero al necesitar menos capital propio la TIR del equity se amplifica si el retorno supera el coste de la deuda.'}
+        {' '}Las medallas comparan siempre TIR financiada vs TIR sin deuda. Simulación orientativa; no se guarda.
       </p>
     </div>
   );
