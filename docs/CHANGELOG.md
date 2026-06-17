@@ -11,6 +11,23 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Vista ejecutiva del análisis de renta (Fase 1) (2026-06-18)
+
+Reorganización del análisis financiero de proyectos en renta para una lectura ejecutiva (primero veredicto y KPIs clave; el detalle, en bloques desplegables). **No se renombró ningún KPI existente.**
+
+- **Veredicto ejecutivo** automático (Atractivo / Defensivo / Agresivo / Revisar) con motivo en lenguaje simple y 3-5 razones, según TIR vs tasa, VAN, cash flow, DSCR, LTV y datos faltantes. Es ayuda interna, no recomendación.
+- **Calidad del dato** (Alta/Media/Baja + %) según campos completados, con desglose desplegable de datos completos / estimados / faltantes y aviso de faltantes críticos.
+- **VAN** nuevo para renta, conviviendo con la TIR: descuenta los flujos de caja anuales + valor residual − deuda a salida a la tasa exigida, menos el equity. Muestra tasa usada y diferencial TIR − tasa.
+- **Desglose del flujo anual** (cascada): renta bruta → ocupación → renta efectiva → gastos (operativos, IBI, seguro, CAPEX) → NOI → servicio de deuda → caja antes de impuestos → impuestos → caja neta.
+- **Financiación mejorada**: tipo de interés, plazo restante y sistema de amortización (francés / bullet / manual). Estima intereses, amortización y **deuda viva a la salida**; DSCR y LTV solo si hay deuda; fallback conservador con aviso si faltan datos.
+- **Fiscalidad opcional** (cerrada por defecto): IS, amortización fiscal, costes de venta y plusvalía. Si está inactiva, el análisis es antes de impuestos y se marca como dato no aplicado.
+- **Escenarios resumidos** compactos en pantalla (Pesimista / Base / Optimista × Renta anual, NOI, Cash flow, VAN, TIR, Valor residual).
+- **Bloque de mercado** (€/m²): precio, valor y renta por m², rentabilidad sobre valor actual, prima/descuento y plusvalía latente. Oculto si falta superficie.
+- **Formulario reorganizado** en bloques: Básico · Gastos y ocupación · Financiación · Horizonte y salida · Fiscalidad avanzada (desplegable) · Supuestos avanzados (desplegable).
+- **Validaciones suaves**: sin renta mensual no se calculan rentabilidades; sin valor residual/horizonte la TIR/VAN no son definitivas; LTV sin DSCR si falta cuota; €/m² oculto sin superficie.
+- Migración `202606180900_renta_financiacion_fiscalidad.sql` (aplicada al remoto): 7 columnas aditivas. `upsertAnalisisFinanciero` ahora es resiliente: si una columna no existe aún, la omite y reintenta. Confirmado que "Rentabilidad bruta sobre coste" usa la inversión total (precio + gastos + capex), coherente con su nombre.
+- Pendiente (fases siguientes del sprint): desglose por unidades/viviendas (#10, requiere modelo de datos nuevo), auditoría de centralización Supabase (#14) y naming interno Proyectos/Presupuestos (#15).
+
 #### `@alsari/presupuestos` — Simulador de financiación por proyecto (2026-06-17)
 
 - Nueva sub-sección **"Financiación"** dentro de la pestaña Números, junto a Escenarios. Para proyectos **no financiados** genera **3 niveles de apalancamiento** (Conservadora 50%, Moderada 60%, Agresiva 70% de deuda) y los compara contra la base **"Sin financiación"**, para responder a "¿merece la pena financiar?".

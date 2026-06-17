@@ -365,32 +365,45 @@ export async function getAnalisisFinanciero(proyectoId: string): Promise<Analisi
   return rows[0] ?? null;
 }
 
-// Columnas añadidas en migración 003 — si no están aplicadas, se omiten del payload
-const M003_FIELDS = [
-  'horizonte_analisis_anios', 'valor_residual_estimado',
-  'metodo_valor_residual', 'fecha_inicio_explotacion',
-] as const;
+// Detecta el nombre de columna que PostgREST reporta como inexistente.
+// Mensajes típicos:
+//   PGRST204 "Could not find the 'X' column of '...' in the schema cache"
+//   42703    "column \"X\" of relation ... does not exist"
+function columnaDesconocida(msg: string): string | null {
+  const m = msg.match(/Could not find the '([^']+)' column/)
+    ?? msg.match(/column "?([\w-]+)"? of/i)
+    ?? msg.match(/'([\w-]+)' column/);
+  return m?.[1] ?? null;
+}
 
 export async function upsertAnalisisFinanciero(data: AnalisisFinanciero): Promise<AnalisisFinanciero> {
   const url = sbUrl('proyecto_analisis_financiero') + '?on_conflict=proyecto_id';
-  const opts: RequestInit = {
+  const mk = (body: Record<string, unknown>): RequestInit => ({
     method: 'POST',
-    body: JSON.stringify(data),
+    body: JSON.stringify(body),
     headers: { Prefer: 'return=representation,resolution=merge-duplicates' },
-  };
-  try {
-    const [row] = await req<AnalisisFinanciero[]>(url, opts);
-    return row!;
-  } catch (e) {
-    // Migración 003 no aplicada: reintentar sin los campos nuevos de horizonte
-    const msg = e instanceof Error ? e.message : String(e);
-    const esMigration003 = M003_FIELDS.some(f => msg.includes(f));
-    if (esMigration003) {
-      const compat = { ...data } as Record<string, unknown>;
-      for (const f of M003_FIELDS) delete compat[f];
-      const [row] = await req<AnalisisFinanciero[]>(url, { ...opts, body: JSON.stringify(compat) });
+  });
+
+  // Reintenta eliminando columnas que la BD aún no conozca (migración no aplicada).
+  // Así la app no se rompe aunque falte una migración; simplemente no persiste ese campo.
+  let payload = { ...data } as Record<string, unknown>;
+  for (let intento = 0; intento < 10; intento++) {
+    try {
+      const [row] = await req<AnalisisFinanciero[]>(url, mk(payload));
       return row!;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      const col = columnaDesconocida(msg);
+      if (col && col in payload) {
+        const { [col]: _omit, ...resto } = payload;
+        void _omit;
+        payload = resto;
+        continue;
+      }
+      throw e;
     }
-    throw e;
   }
+  // Último intento sin la red de seguridad (propaga el error real)
+  const [row] = await req<AnalisisFinanciero[]>(url, mk(payload));
+  return row!;
 }

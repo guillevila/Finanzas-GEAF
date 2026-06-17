@@ -1,6 +1,6 @@
 // Shared primitives for TabNumeros sub-components
 import { useState } from 'react';
-import { HelpCircle } from 'lucide-react';
+import { HelpCircle, ChevronDown } from 'lucide-react';
 import type { Semaforo } from '../../../../lib/analisisFinanciero';
 import { SEMAFORO_COLORS, SEMAFORO_BG } from '../../../../lib/analisisFinanciero';
 
@@ -193,6 +193,40 @@ export function KpiGrid({ children, cols = 4 }: { children: React.ReactNode; col
     ? 'grid grid-cols-2 md:grid-cols-3 gap-3'
     : 'grid grid-cols-2 gap-3';
   return <div className={cls}>{children}</div>;
+}
+
+// ── Collapsible: bloque desplegable (cerrado por defecto) ─────────────────────
+// Para detalle secundario que no debe competir en la primera pantalla.
+
+export function Collapsible({
+  title, subtitle, defaultOpen = false, badge, children,
+}: {
+  title: string;
+  subtitle?: string;
+  defaultOpen?: boolean;
+  badge?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="rounded-2xl border border-white/[0.06] bg-zinc-900/30 overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-white/[0.02] transition-colors"
+      >
+        <div className="flex items-center gap-2.5 min-w-0 text-left">
+          <ChevronDown size={14} className={`text-zinc-500 shrink-0 transition-transform ${open ? '' : '-rotate-90'}`} />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-zinc-200 truncate">{title}</p>
+            {subtitle && <p className="text-2xs text-zinc-600 truncate mt-0.5">{subtitle}</p>}
+          </div>
+        </div>
+        {badge && <div className="shrink-0">{badge}</div>}
+      </button>
+      {open && <div className="px-5 pb-5 pt-1 animate-fade-in">{children}</div>}
+    </div>
+  );
 }
 
 export function SectionHint({ children }: { children: React.ReactNode }) {
