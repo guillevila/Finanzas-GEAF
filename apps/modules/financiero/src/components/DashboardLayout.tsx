@@ -112,6 +112,8 @@ export function DashboardLayout({
               availableSocieties={availableSocieties}
               isPrivateMode={isPrivateMode}
               onSelectSociety={(s) => { onSocietyChange(s); onViewChange('overview'); }}
+              {...(onRefreshData ? { onRefresh: onRefreshData } : {})}
+              onNavigateToPatrimonio={() => onViewChange('patrimonio')}
             />
           ) : selectedView === 'map' ? (
             <CorporateMap

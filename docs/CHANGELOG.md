@@ -11,6 +11,14 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/financiero` — Histórico de KPIs por sociedad (2026-06-12)
+
+- Nueva sección **"Histórico de KPIs"** en la ficha de cada sociedad: navegador de períodos (selector + flechas), grid de 8 KPIs con variación absoluta y porcentual vs período anterior (color semántico: emerald mejora / rose deterioro según la naturaleza del KPI), y gráfico de evolución temporal con métrica seleccionable (caja, deuda financiera neta, patrimonio neto, fondo de maniobra, activo total).
+- Los KPIs de cada período se derivan **al vuelo** desde las líneas guardadas en `balance_sumas_saldos` con la misma lógica del import (`deriveKpis`, ahora exportada): sin tablas nuevas, sin migración, y **retroactivo** — funciona con los balances ya subidos.
+- Flujo de uso: subir un sumas y saldos mensual por sociedad (Datos Maestros) → el histórico crece solo.
+- **Ficha de gestión accesible desde Entidades**: cada tarjeta de sociedad tiene ahora un botón lápiz que abre la ficha completa in-situ (datos básicos, KPIs, histórico, balances) sin pasar por Datos Maestros. El click en la tarjeta sigue llevando a la visión general como antes. `SociedadDetail` acepta `backLabel` para contextualizar el botón de volver.
+- **Selector de período en la vista de entidad (Balance Contable)**: al entrar en una sociedad, un selector `← Mes →` (+opción "Actual") permite viajar en el tiempo: los 5 KPI cards —incluido el consolidado con participadas ponderadas por su % efectivo— se recalculan desde los balances de sumas y saldos del período elegido. Si alguna participada no tiene balance de ese mes, aviso ámbar con la lista (sus importes constan a 0).
+
 #### Estructura societaria real: Perisur directa, duplicado Andalvia y marco "Alsari Capital" (2026-06-12)
 
 **Datos — migración `202606121000_estructura_societaria_real.sql` (aplicada al remoto):**

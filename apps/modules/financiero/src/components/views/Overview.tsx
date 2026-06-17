@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { KPICard } from '@alsari/ui';
 import { formatCurrency, parseCurrency } from '@alsari/utils';
-import { Wallet, Landmark, Briefcase, Scale, Banknote, BookOpen, Table2, AlertTriangle } from 'lucide-react';
+import { Wallet, Landmark, Briefcase, Scale, Banknote, BookOpen, Table2, AlertTriangle, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import type { DashboardData, SocietyOption } from '@alsari/types';
 import { NAVSection } from './NAVSection';
 import { BssSaldosSection } from './BssSaldosSection';
+import { getPeriodosBySociedad, getLineasBSS } from '../../lib/sumasSaldosImport';
+import { deriveKpis, type DerivedKpis } from '../../lib/sumasSaldosParser';
 
 type OverviewProps = {
   data: DashboardData;
@@ -72,6 +74,39 @@ function parseRow(fin: NonNullable<DashboardData['finanzas_sociedades']>[0], w =
     activoTotal:     parseCurrency(fin['Activo Total'])       * w,
     pasivoTotal:     parseCurrency(fin['Pasivo Total'])       * w,
   };
+}
+
+// KPIs derivados de un balance histórico → formato KpiRow de esta vista
+function derivedToRow(d: DerivedKpis): KpiRow {
+  return {
+    caja:            d.caja_disponible,
+    deudaBancaria:   d.deuda_bancaria,
+    deudaBancariaLP: d.deuda_bancaria_lp,
+    deudaBancariaCP: d.deuda_bancaria_cp,
+    deudaSocios:     d.deuda_socios,
+    fondoManiobra:   d.fondo_maniobra,
+    activoCorriente: d.activo_corriente,
+    pasivoCorriente: d.pasivo_corriente,
+    patrimonioNeto:  d.patrimonio_neto,
+    activoTotal:     d.activo_total,
+    pasivoTotal:     d.pasivo_total,
+  };
+}
+
+function mulRow(r: KpiRow, w: number): KpiRow {
+  return {
+    caja: r.caja * w, deudaBancaria: r.deudaBancaria * w,
+    deudaBancariaLP: r.deudaBancariaLP * w, deudaBancariaCP: r.deudaBancariaCP * w,
+    deudaSocios: r.deudaSocios * w, fondoManiobra: r.fondoManiobra * w,
+    activoCorriente: r.activoCorriente * w, pasivoCorriente: r.pasivoCorriente * w,
+    patrimonioNeto: r.patrimonioNeto * w, activoTotal: r.activoTotal * w, pasivoTotal: r.pasivoTotal * w,
+  };
+}
+
+function fmtPeriodo(iso: string): string {
+  const d = new Date(iso);
+  const s = d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function sumRows(rows: KpiRow[]): KpiRow {
@@ -213,8 +248,71 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         }).map(item => item.nombre)
       : [];
 
-    return { propio, consolidated, isHolding, hasChildren, breakdown, unconfigured };
+    return { propio, consolidated, isHolding, hasChildren, breakdown, unconfigured, flatItems };
   }, [data, selectedSociety]);
+
+  // ── Selector de período (balance histórico) ────────────────────────────────
+  // null = "Actual" (kpis_sociedades, comportamiento de siempre). Una fecha =
+  // KPIs derivados al vuelo del balance de sumas y saldos de ese período, para
+  // la sociedad y todas sus participadas (ponderadas por su % efectivo).
+  const [periodos, setPeriodos]           = useState<string[]>([]);
+  const [selPeriodo, setSelPeriodo]       = useState<string | null>(null);
+  const [periodById, setPeriodById]       = useState<{ periodo: string; map: Map<string, KpiRow> } | null>(null);
+  const [loadingPeriodo, setLoadingPeriodo] = useState(false);
+
+  useEffect(() => {
+    setSelPeriodo(null);
+    setPeriodById(null);
+    if (!selectedSociety.idRef) { setPeriodos([]); return; }
+    getPeriodosBySociedad(selectedSociety.idRef)
+      .then(ps => setPeriodos(ps.map(p => p.periodo).sort()))
+      .catch(() => setPeriodos([]));
+  }, [selectedSociety.idRef]);
+
+  useEffect(() => {
+    if (!selPeriodo || !kpis?.flatItems) return;
+    let cancelled = false;
+    setLoadingPeriodo(true);
+    void Promise.all(
+      kpis.flatItems.map(async it => {
+        try {
+          const lineas = await getLineasBSS(it.idRef, selPeriodo);
+          return [it.idRef, lineas.length > 0 ? derivedToRow(deriveKpis(lineas)) : null] as const;
+        } catch {
+          return [it.idRef, null] as const;
+        }
+      }),
+    ).then(entries => {
+      if (cancelled) return;
+      const map = new Map<string, KpiRow>();
+      for (const [id, row] of entries) if (row) map.set(id, row);
+      setPeriodById({ periodo: selPeriodo, map });
+    }).finally(() => { if (!cancelled) setLoadingPeriodo(false); });
+    return () => { cancelled = true; };
+  }, [selPeriodo, kpis]);
+
+  // Vista activa: "Actual" o el período seleccionado ya cargado
+  const view = useMemo(() => {
+    if (!kpis) return null;
+    if (!selPeriodo || !periodById || periodById.periodo !== selPeriodo) {
+      return { ...kpis, periodoActivo: null as string | null, missing: [] as string[] };
+    }
+    const items = kpis.flatItems.map(it => {
+      const base = periodById.map.get(it.idRef);
+      return { ...it, ...(base ? mulRow(base, it.pct) : { ...ZERO_ROW }) };
+    });
+    const consolidated = sumRows(items);
+    const own    = selectedSociety.idRef ? periodById.map.get(selectedSociety.idRef) : undefined;
+    const propio = own ?? { ...ZERO_ROW };
+    const missing = kpis.flatItems.filter(it => !periodById.map.has(it.idRef)).map(it => it.nombre);
+    return {
+      propio, consolidated,
+      isHolding: kpis.isHolding, hasChildren: kpis.hasChildren,
+      breakdown: kpis.hasChildren ? items : null,
+      unconfigured: kpis.unconfigured, flatItems: items,
+      periodoActivo: selPeriodo, missing,
+    };
+  }, [kpis, selPeriodo, periodById, selectedSociety.idRef]);
 
   const mask = (val: number) => isPrivateMode ? '••••' : formatCurrency(val);
 
@@ -230,7 +328,11 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     );
   }
 
-  const { propio, consolidated, hasChildren, breakdown, unconfigured } = kpis;
+  const { propio, consolidated, hasChildren, breakdown, unconfigured, periodoActivo, missing } = view ?? { ...kpis, periodoActivo: null, missing: [] };
+
+  // Índice del selector: 0..n-1 = períodos (asc), n = "Actual"
+  const selIdx = selPeriodo === null ? periodos.length : Math.max(0, periodos.indexOf(selPeriodo));
+  const setIdx = (i: number) => setSelPeriodo(i >= periodos.length ? null : (periodos[i] ?? null));
 
   const bdTooltip = (label: string, field: 'caja' | 'deudaBancaria' | 'deudaSocios' | 'fondoManiobra' | 'patrimonioNeto') =>
     breakdown
@@ -246,16 +348,61 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     <div className="space-y-12">
       <NAVSection data={data} selectedSociety={selectedSociety} isPrivateMode={isPrivateMode} />
 
-      <div className="space-y-6">
-        <h2 className="text-2xl font-semibold text-white uppercase tracking-tight flex items-center gap-3">
-          <BookOpen className="text-blue-400" size={24} />
-          Balance Contable
-        </h2>
-        <p className="text-xs text-zinc-500 -mt-4 font-medium">
-          Posición de liquidez y deuda a valor contable ·{' '}
-          {hasChildren ? `${selectedSociety.nombre} — consolidado ponderado` : selectedSociety.nombre}
-        </p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="space-y-2">
+          <h2 className="text-2xl font-semibold text-white uppercase tracking-tight flex items-center gap-3">
+            <BookOpen className="text-blue-400" size={24} />
+            Balance Contable
+          </h2>
+          <p className="text-xs text-zinc-500 font-medium">
+            {periodoActivo
+              ? <>Balance a <span className="text-blue-300">{fmtPeriodo(periodoActivo)}</span> — derivado del sumas y saldos del período</>
+              : <>Posición de liquidez y deuda a valor contable ·{' '}
+                  {hasChildren ? `${selectedSociety.nombre} — consolidado ponderado` : selectedSociety.nombre}</>}
+          </p>
+        </div>
+
+        {/* Selector de período: ← Mayo 2026 → ... Actual */}
+        {selectedSociety.idRef !== null && periodos.length > 0 && (
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setIdx(selIdx - 1)}
+              disabled={selIdx === 0}
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+              aria-label="Período anterior"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <select
+              value={selIdx}
+              onChange={e => setIdx(Number(e.target.value))}
+              className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors"
+            >
+              {periodos.map((p, i) => <option key={p} value={i}>{fmtPeriodo(p)}</option>)}
+              <option value={periodos.length}>Actual</option>
+            </select>
+            <button
+              onClick={() => setIdx(selIdx + 1)}
+              disabled={selIdx === periodos.length}
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+              aria-label="Período siguiente"
+            >
+              <ChevronRight size={16} />
+            </button>
+            {loadingPeriodo && <RefreshCw size={13} className="animate-spin text-zinc-500 ml-1" />}
+          </div>
+        )}
       </div>
+
+      {periodoActivo && missing.length > 0 && (
+        <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300">
+          <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+          <p className="text-xs leading-snug">
+            <span className="font-semibold uppercase tracking-widest">Sin balance de {fmtPeriodo(periodoActivo)}:</span>{' '}
+            {missing.join(', ')} — sus importes constan a 0 en esta vista. Sube su sumas y saldos del período para completar el consolidado.
+          </p>
+        </div>
+      )}
 
       {unconfigured.length > 0 && (
         <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300">

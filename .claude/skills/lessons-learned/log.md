@@ -279,3 +279,23 @@ Plantilla para copiar:
 ---
 
 -->
+
+---
+
+## 2026-06-12 — Afirmar cómo funciona el sistema sin verificarlo en el código
+
+**Contexto:** Guille preguntó de dónde se nutren los datos de sociedades en el módulo financiero y cómo se actualizan.
+
+**Error:** Afirmé que los KPIs de `kpis_sociedades` eran "foto manual" que nadie actualiza automáticamente, sin haber comprobado el código de los importadores.
+
+**Corrección de Guille:** "en principio creo que se actualizaba a partir de insertar un balance de sumas y saldos de esa sociedad" — y tenía razón: `uploadSumasSaldos` deriva los KPIs del balance y los upserta en `kpis_sociedades` automáticamente.
+
+**Causa raíz:** Respondí desde el modelo mental construido en la sesión (acababa de revisar el CRUD manual de maestroImport) en vez de verificar el flujo completo. Generalicé "lo que vi" a "lo que hay".
+
+**Lección:** Antes de afirmar cómo funciona un flujo de datos del sistema, grep/leer el código que lo implementa — especialmente cuando la respuesta es para Guille, que toma decisiones operativas con ella. Si no se ha verificado, decir "creo que" y comprobarlo en el momento.
+
+**Acciones tomadas:**
+- [x] Verificado el flujo real en `sumasSaldosImport.ts` y corregida la respuesta
+- [x] Lección registrada
+
+**Tags:** #verificacion #flujo-datos #kpis #sumas-saldos

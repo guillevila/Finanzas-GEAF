@@ -246,14 +246,18 @@ export function parseSumasSaldos(buffer: ArrayBuffer): BalanceParseResult {
 }
 
 // ── Derivación de KPIs desde PGC ─────────────────────────────────────────────
+// Exportada: además del flujo de import, el histórico de KPIs la usa para
+// recalcular los KPIs de cualquier período guardado en balance_sumas_saldos.
 
-function deriveKpis(rows: BalanceLine[]): DerivedKpis {
+export type KpiLine = Pick<BalanceLine, 'cuenta' | 'saldo_deudor' | 'saldo_acreedor'>;
+
+export function deriveKpis(rows: KpiLine[]): DerivedKpis {
   const pre = (prefixes: string[]) =>
     rows.filter(r => prefixes.some(p => r.cuenta.startsWith(p)));
 
-  const sumD = (rs: BalanceLine[]) => rs.reduce((s, r) => s + r.saldo_deudor, 0);
-  const sumA = (rs: BalanceLine[]) => rs.reduce((s, r) => s + r.saldo_acreedor, 0);
-  const netA = (rs: BalanceLine[]) => rs.reduce((s, r) => s + (r.saldo_acreedor - r.saldo_deudor), 0);
+  const sumD = (rs: KpiLine[]) => rs.reduce((s, r) => s + r.saldo_deudor, 0);
+  const sumA = (rs: KpiLine[]) => rs.reduce((s, r) => s + r.saldo_acreedor, 0);
+  const netA = (rs: KpiLine[]) => rs.reduce((s, r) => s + (r.saldo_acreedor - r.saldo_deudor), 0);
 
   // Tesorería: 57x
   const caja_disponible = sumD(pre(['570', '571', '572', '573', '574', '575', '576']));
