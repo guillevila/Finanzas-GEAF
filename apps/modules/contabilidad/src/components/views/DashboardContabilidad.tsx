@@ -42,7 +42,7 @@ const CATEGORIA_COLOR: Record<string, string> = {
   cobros_operacion_inmobiliaria: 'bg-emerald-500/20 text-emerald-300',
   gastos_inmobiliarios:          'bg-orange-500/20 text-orange-300',
   bancarios:                     'bg-blue-500/20 text-blue-300',
-  fiscal:                        'bg-red-500/20 text-red-300',
+  fiscal:                        'bg-rose-500/20 text-rose-300',
   notaria_legal:                 'bg-amber-500/20 text-amber-300',
   devoluciones:                  'bg-cyan-500/20 text-cyan-300',
   proveedores:                   'bg-zinc-500/20 text-zinc-300',
@@ -80,12 +80,12 @@ function KpiCard({
       className={`group w-full text-left rounded-2xl border border-white/5 bg-zinc-900/40 p-5 hover:bg-zinc-900/70 transition-all ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
     >
       <div className="flex items-start justify-between mb-3">
-        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{label}</p>
+        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">{label}</p>
         <div className={`p-1.5 rounded-lg ${color}`}>
           <Icon size={14} />
         </div>
       </div>
-      <p className="text-3xl font-black text-white tracking-tight">{value}</p>
+      <p className="text-3xl font-light text-white tracking-tight">{value}</p>
       {sub && <p className="text-xs text-zinc-500 mt-1">{sub}</p>}
     </button>
   );
@@ -205,17 +205,17 @@ export function DashboardContabilidad({ isPrivateMode, onNavigate }: Props) {
       {/* Flujo de caja */}
       <div className="grid grid-cols-2 gap-4">
         <div className="rounded-2xl border border-white/5 bg-zinc-900/40 p-5">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Entradas (últimos 50)</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Entradas (últimos 50)</p>
           <div className="flex items-center gap-2">
             <TrendingUp size={16} className="text-emerald-400" />
-            <p className="text-2xl font-black text-emerald-400">{fmt(ingresos, isPrivateMode)}</p>
+            <p className="text-2xl font-semibold text-emerald-400">{fmt(ingresos, isPrivateMode)}</p>
           </div>
         </div>
         <div className="rounded-2xl border border-white/5 bg-zinc-900/40 p-5">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Salidas (últimos 50)</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-2">Salidas (últimos 50)</p>
           <div className="flex items-center gap-2">
-            <TrendingDown size={16} className="text-red-400" />
-            <p className="text-2xl font-black text-red-400">{fmt(gastos, isPrivateMode)}</p>
+            <TrendingDown size={16} className="text-rose-400" />
+            <p className="text-2xl font-semibold text-rose-400">{fmt(gastos, isPrivateMode)}</p>
           </div>
         </div>
       </div>
@@ -223,8 +223,8 @@ export function DashboardContabilidad({ isPrivateMode, onNavigate }: Props) {
       {/* Movimientos recientes */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-black text-zinc-300 uppercase tracking-widest">Movimientos recientes</h2>
-          <button onClick={() => onNavigate('movimientos')} className="text-[11px] text-blue-400 hover:text-blue-300 font-bold transition-colors">
+          <h2 className="text-sm font-semibold text-zinc-300 uppercase tracking-widest">Movimientos recientes</h2>
+          <button onClick={() => onNavigate('movimientos')} className="text-xs text-blue-400 hover:text-blue-300 font-medium transition-colors">
             Ver todos →
           </button>
         </div>
@@ -238,7 +238,7 @@ export function DashboardContabilidad({ isPrivateMode, onNavigate }: Props) {
               <thead>
                 <tr className="border-b border-white/5 bg-zinc-900/60">
                   {['Fecha', 'Concepto', 'Categoría', 'Importe', 'Rev.'].map(h => (
-                    <th key={h} className={`text-[10px] font-black text-zinc-500 uppercase tracking-widest px-4 py-3 ${h === 'Importe' ? 'text-right' : h === 'Rev.' ? 'text-center' : 'text-left'}`}>{h}</th>
+                    <th key={h} className={`text-2xs font-semibold text-zinc-500 uppercase tracking-widest px-4 py-3 ${h === 'Importe' ? 'text-right' : h === 'Rev.' ? 'text-center' : 'text-left'}`}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -248,11 +248,11 @@ export function DashboardContabilidad({ isPrivateMode, onNavigate }: Props) {
                     <td className="px-4 py-3 text-xs text-zinc-400 font-mono whitespace-nowrap">{m.fecha}</td>
                     <td className="px-4 py-3 text-xs text-zinc-200 max-w-xs truncate">{m.concepto}</td>
                     <td className="px-4 py-3">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${categoriaColor(m.categoria)}`}>
+                      <span className={`text-2xs font-medium px-2 py-0.5 rounded-full ${categoriaColor(m.categoria)}`}>
                         {categoriaLabel(m.categoria)}
                       </span>
                     </td>
-                    <td className={`px-4 py-3 text-xs font-bold text-right font-mono whitespace-nowrap ${m.importe >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                    <td className={`px-4 py-3 text-xs font-medium text-right font-mono whitespace-nowrap ${m.importe >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       {isPrivateMode ? '****' : `${m.importe >= 0 ? '+' : ''}${m.importe.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €`}
                     </td>
                     <td className="px-4 py-3 text-center">
@@ -268,17 +268,17 @@ export function DashboardContabilidad({ isPrivateMode, onNavigate }: Props) {
 
       {/* Facturas vencidas (pendiente pago con fecha_vencimiento pasada) */}
       {facturasVencidas.length > 0 && (
-        <div className="rounded-2xl border border-red-500/20 bg-red-950/10 p-5">
+        <div className="rounded-2xl border border-rose-500/20 bg-rose-950/10 p-5">
           <div className="flex items-center gap-2 mb-3">
-            <AlertTriangle size={14} className="text-red-400" />
-            <p className="text-xs font-black text-red-400 uppercase tracking-widest">Facturas vencidas</p>
+            <AlertTriangle size={14} className="text-rose-400" />
+            <p className="text-xs font-semibold text-rose-400 uppercase tracking-widest">Facturas vencidas</p>
           </div>
           <div className="space-y-2">
             {facturasVencidas.map(f => (
               <div key={f.id} className="flex items-center justify-between text-xs">
                 <span className="text-zinc-300">{f.proveedor_nombre}</span>
-                <span className="font-bold font-mono text-red-300">{fmt(f.total_a_pagar, isPrivateMode)}</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400">VENCIDA</span>
+                <span className="font-medium font-mono text-rose-300">{fmt(f.total_a_pagar, isPrivateMode)}</span>
+                <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400">VENCIDA</span>
               </div>
             ))}
           </div>

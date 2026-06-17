@@ -33,7 +33,7 @@ export function KpisCV({ analisis, proyecto }: { analisis: AnalisisFinanciero; p
 
       {/* ── Resultado del proyecto ── */}
       <div className="space-y-2">
-        <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Resultado del proyecto</p>
+        <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest">Resultado del proyecto</p>
         <KpiGrid cols={3}>
           <KpiCard
             label="Coste total del proyecto"
@@ -76,7 +76,7 @@ export function KpisCV({ analisis, proyecto }: { analisis: AnalisisFinanciero; p
 
       {/* ── Rentabilidad sobre equity ── */}
       <div className="space-y-2">
-        <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Rentabilidad sobre equity</p>
+        <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest">Rentabilidad sobre equity</p>
         <KpiGrid cols={4}>
           <KpiCard
             label="TIR neta estimada"
@@ -112,7 +112,7 @@ export function KpisCV({ analisis, proyecto }: { analisis: AnalisisFinanciero; p
       {/* ── Financiación ── */}
       {(k.ltvDeudaBancaria != null || k.financiacionExternaTotalPct != null) && (
         <div className="space-y-2">
-          <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Financiación</p>
+          <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest">Financiación</p>
           <KpiGrid cols={4}>
             {analisis.deuda_promotora != null && analisis.deuda_promotora > 0 && (
               <KpiCard

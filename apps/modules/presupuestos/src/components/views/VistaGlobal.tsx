@@ -91,9 +91,9 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <FolderKanban size={14} className="text-blue-400" />
-            <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Proyectos</span>
+            <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Proyectos</span>
           </div>
-          <p className="text-2xl font-black text-white">{proyectos.length}</p>
+          <p className="text-2xl font-semibold text-white">{proyectos.length}</p>
           <p className="text-xs text-zinc-600 mt-0.5">
             {proyectos.filter(p => p.estado === 'activo').length} activos
           </p>
@@ -101,16 +101,16 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <Wallet size={14} className="text-violet-400" />
-            <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Total presupuestado</span>
+            <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Total presupuestado</span>
           </div>
-          <p className="text-2xl font-black text-white">{fmt(totalPresupuestado, isPrivateMode)}</p>
+          <p className="text-2xl font-semibold text-white">{fmt(totalPresupuestado, isPrivateMode)}</p>
         </div>
         <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp size={14} className="text-emerald-400" />
-            <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Ejecutado</span>
+            <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Ejecutado</span>
           </div>
-          <p className="text-2xl font-black text-emerald-300">{fmt(totalPagado, isPrivateMode)}</p>
+          <p className="text-2xl font-semibold text-emerald-300">{fmt(totalPagado, isPrivateMode)}</p>
           {totalPresupuestado > 0 && (
             <p className="text-xs text-zinc-500 mt-0.5">
               {Math.round((totalPagado / totalPresupuestado) * 100)}% del total
@@ -124,7 +124,7 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
         <div key={sociedad}>
           <div className="flex items-center gap-2 mb-3">
             <Building2 size={13} className="text-zinc-500" />
-            <h2 className="text-xs font-black text-zinc-400 uppercase tracking-widest">
+            <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
               {sociedades.get(sociedad) ?? sociedad}
             </h2>
             <span className="text-xs text-zinc-600">{prs.length} {prs.length === 1 ? 'proyecto' : 'proyectos'}</span>
@@ -146,18 +146,18 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
                   {/* Header */}
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div>
-                      <p className="text-sm font-black text-white leading-tight group-hover:text-blue-200 transition-colors">
+                      <p className="text-sm font-semibold text-white leading-tight group-hover:text-blue-200 transition-colors">
                         {p.nombre}
                       </p>
                       {p.ubicacion && (
                         <div className="flex items-center gap-1 mt-1">
                           <MapPin size={10} className="text-zinc-600" />
-                          <span className="text-[10px] text-zinc-600">{p.ubicacion}</span>
+                          <span className="text-2xs text-zinc-600">{p.ubicacion}</span>
                         </div>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border ${estadoBadge(p.estado)}`}>
+                      <span className={`text-2xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border ${estadoBadge(p.estado)}`}>
                         {p.estado ?? '—'}
                       </span>
                       <ArrowRight size={12} className="text-zinc-700 group-hover:text-blue-400 transition-colors" />
@@ -173,8 +173,8 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
                     ].map(item => (
                       <div key={item.label} className="bg-zinc-800/40 rounded-lg px-2 py-1.5 text-center">
                         <item.icon size={10} className="text-zinc-500 mx-auto mb-0.5" />
-                        <p className="text-[9px] text-zinc-600 uppercase tracking-wider">{item.label}</p>
-                        <p className="text-[10px] font-bold text-zinc-300 truncate">{item.val}</p>
+                        <p className="text-2xs text-zinc-600 uppercase tracking-wider">{item.label}</p>
+                        <p className="text-2xs font-medium text-zinc-300 truncate">{item.val}</p>
                       </div>
                     ))}
                   </div>
@@ -183,12 +183,12 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
                   {presupuestado > 0 && (
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-[9px] text-zinc-600 uppercase tracking-wider">Ejecutado</span>
-                        <span className="text-[10px] font-bold text-zinc-400">{pct}%</span>
+                        <span className="text-2xs text-zinc-600 uppercase tracking-wider">Ejecutado</span>
+                        <span className="text-2xs font-medium text-zinc-400">{pct}%</span>
                       </div>
                       <div className="h-1 bg-zinc-800 rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all ${pct > 90 ? 'bg-red-500' : pct > 70 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                          className={`h-full rounded-full transition-all ${pct > 90 ? 'bg-rose-500' : pct > 70 ? 'bg-amber-500' : 'bg-emerald-500'}`}
                           style={{ width: `${Math.min(pct, 100)}%` }}
                         />
                       </div>
@@ -196,7 +196,7 @@ export function VistaGlobal({ proyectos, isPrivateMode, onSelectProyecto }: Prop
                   )}
 
                   {p.fecha_prevista_salida && (
-                    <p className="mt-2 text-[9px] text-zinc-600">
+                    <p className="mt-2 text-2xs text-zinc-600">
                       Salida prevista: {new Date(p.fecha_prevista_salida).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' })}
                     </p>
                   )}

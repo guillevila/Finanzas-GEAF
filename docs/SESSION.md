@@ -1,80 +1,76 @@
 # SESSION — Estado actual de trabajo
-> Última actualización: 2026-06-11 (tarde) · Rama: `fix/revision-fable-jun11`
+> Última actualización: 2026-06-12 · Rama: `feat/ui-quiet-luxury-refresh` (apilada sobre `fix/revision-fable-jun11`)
 
 ## Objetivo de la rama actual
 
-Auditoría técnica completa del monorepo (revisión Fable) y corrección de los hallazgos
-aprobados por Guille: RLS en producción, implementación real de `@alsari/supabase-client`,
-reparación del type-check y quick wins de tooling. **Pendiente de PR y aprobación para merge.**
+Refresh estético completo del OS según la auditoría frontend aprobada por Guille
+(bloques 1-5 del plan + parte del 6). **Pendiente de revisión visual de Guille en
+el preview de Vercel antes de merge** — el cambio tipográfico afecta a toda la app.
 
 ## Completado en esta sesión
 
-- **Seguridad (lo más importante):** `alsari_knowledge` (documentos confidenciales del
-  sistema de conocimiento Python) estaba SIN RLS en producción — legible por cualquiera
-  con la anon key pública. RLS activado sin política anon (el pipeline Python usa
-  `service_role` y no se ve afectado). Migración `20260611131000_rls_alsari_knowledge.sql`.
-- **Drift de producción:** 5 migraciones de mayo/junio nunca aplicadas al remoto
-  (`20260531000001`–`20260601000000`): presupuesto maestro, tabla de escenarios
-  financieros, horizonte renta, plazo CV, impuesto sociedades. Esas features estaban
-  rotas en producción. Aplicadas todas + RLS de escenarios
-  (`20260611130000_rls_proyecto_escenarios_financieros.sql`).
-  Verificado: **0 tablas sin RLS** en `public`.
-- **`@alsari/supabase-client` implementado:** el paquete estaba vacío. Ahora exporta
-  `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `getJwt()`, `sbUrl()`, `sbHeaders()`. Migrados
-  15 archivos de 4 módulos que duplicaban la anon key y el auth bridge.
-- **`pnpm type-check` reparado:** `supabase-client` sin tsconfig hacía que `tsc`
-  compilara la carpeta `IGNORE/` (~70 errores ajenos). Tsconfig propio + `IGNORE`
-  excluido del raíz. Además `type-check` ya no depende de `^build` en turbo.json (~9 s).
-- Quick wins: `.claude/worktrees/` al `.gitignore`; import dinámico redundante eliminado
-  en `contabilidad/Facturas.tsx`; CLAUDE.md del financiero actualizado (tipo `'prestamo'`
-  y referencia al cliente centralizado).
-- Nueva lección registrada en lessons-learned: divergencia silenciosa repo↔remoto
-  de migraciones (3er incidente con esta causa raíz).
+- **Preset Tailwind compartido** (`packages/config/tailwind-preset.js`): paleta navy
+  custom + token `brand`, animaciones del spec (fade-up, pulse-subtle, shimmer),
+  fuentes Geist, token `text-2xs`. Los 5 tailwind.config lo consumen; eliminadas
+  las 5 copias divergentes.
+- **Rebalanceo tipográfico masivo**: 467 font-black→semibold, 364 font-bold→medium,
+  cifras hero (text-3xl+) → font-light; 604 tamaños arbitrarios (8-13px) → tokens
+  (text-2xs/xs/sm). Fuente Geist Sans/Mono vía next/font + tabular-nums global.
+- **CSS base unificado** en host + 4 módulos: glass-panel/glass-header idénticos
+  (el host tenía otra definición que competía), body zinc-950, scrollbars en paleta,
+  trazo Lucide 1.5 global.
+- **Color semántico**: red→rose en módulos (208 usos); violet = previsto/simulado;
+  hex de marca → token `brand`.
+- **`@alsari/ui` de 1 a 6 componentes**: Button, Modal, EmptyState, Skeleton/
+  SkeletonCard, Badge nuevos; KPICard realineado al spec (rounded-2xl, font-light,
+  200ms, sin hover:scale). Backdrops de modales existentes normalizados a black/60.
+- **SKILL.md de ui-quiet-luxury** actualizado a la realidad (paleta navy real,
+  escala con text-2xs, pesos máximos, 4 anti-patrones nuevos).
+- Verificado: type-check 10/10, lint 7/7, build 5/5.
 
 ## En progreso / Incompleto
 
-- Falta: commit final de docs, push de la rama y PR para aprobación de Guille.
+- Falta: commits finales, push y PR (base: `fix/revision-fable-jun11`, PR #19).
+- **Revisión visual pendiente de Guille** — sobre todo: (1) el peso fino de las
+  cifras grandes, (2) la fuente Geist, (3) el trazo 1.5 de los iconos.
 
 ## Próximos pasos recomendados
 
-1. **Tests** (pendiente de sesión dedicada): no existe ni un test en el monorepo.
-   Empezar por la lógica pura de `financiero/src/lib/` (parsers e importadores).
-2. Smoke test del pipeline Python (búsqueda MCP) tras el RLS de `alsari_knowledge` —
-   debería funcionar igual (usa service_role), pero conviene confirmarlo.
-3. Verificar en la UI de presupuestos que "presupuesto maestro" y "escenarios" funcionan
-   ahora que sus migraciones están aplicadas.
-4. Fondos pignorados Santander: siguen con `sociedad_id = NULL` en `vencimientos`
-  (pendiente de sesiones anteriores).
-5. Deuda técnica: trocear vistas gigantes (`PatrimonioView` ~60 KB) cuando se toquen.
-6. Considerar endurecer las políticas RLS permisivas (`TO anon ... USING (true)`) si
-   algún día el OS se expone fuera del círculo de socios — hoy la anon key da acceso
-   de lectura/escritura a casi todas las tablas por diseño.
+1. Guille revisa el preview de Vercel y da feedback visual (es 1 línea revertir
+   cualquiera de las 3 decisiones de arriba si no le convencen).
+2. Migrar modales y botones existentes a los componentes `Modal`/`Button` de
+   `@alsari/ui` (incremental, al tocar cada vista).
+3. Sustituir spinners por `Skeleton` en las cargas de tablas/cards principales.
+4. Unificar los 4 sidebars de módulos en un `SidebarShell` compartido (pendiente
+   del bloque 6 de la auditoría).
+5. Tests (sesión dedicada — sigue sin haber ninguno).
 
 ## Bugs conocidos / Deuda técnica detectada
 
-- Cero tests en el monorepo (crítico para un sistema que calcula cifras de inversión).
-- Vistas gigantes en financiero (PatrimonioView, PersonasView, MaestroView >1000 líneas).
-- Políticas RLS permisivas a `anon` en todas las tablas de la app (patrón de la casa;
-  la única excepción es `alsari_knowledge`, bloqueada a anon desde hoy).
-- `services/python/` con cambios sin commitear (pyproject, logos, batches).
+- El rebalanceo de pesos se hizo por reglas (hero→light, black→semibold,
+  bold→medium): puede haber algún caso puntual donde un título quede más fino
+  de lo deseado. Se corrige al verlo, no es estructural.
+- Los z-index de los modales/dropdowns de contabilidad siguen siendo un zoo
+  (z-50…z-[9998]) — normalizar al migrar a `Modal`.
+- Cero tests; vistas gigantes en financiero; resto en SESSION del 2026-06-11.
 
 ## Archivos clave modificados
 
 | Archivo | Cambio principal |
 |---------|-----------------|
-| `packages/supabase-client/src/index.ts` | Implementación real del cliente compartido (antes vacío) |
-| `packages/supabase-client/tsconfig.json` | Nuevo — evita que tsc compile el repo entero |
-| 15 archivos en `apps/modules/*/src/` | Migrados al cliente compartido, anon key eliminada |
-| `services/supabase/migrations/202606111[23]*.sql` | 2 migraciones RLS nuevas (aplicadas) |
-| `tsconfig.json`, `turbo.json`, `.gitignore` | IGNORE excluido, type-check sin ^build, worktrees ignorado |
+| `packages/config/tailwind-preset.js` | Nuevo — fuente única de tokens del design system |
+| `packages/ui/src/components/*` | KPICard realineado + 5 componentes nuevos |
+| `apps/host/src/app/{layout.tsx,globals.css}` | Geist, body zinc-950, glass spec, scrollbar, lucide 1.5 |
+| `apps/*/tailwind.config.ts` (×5) | Consumen el preset, sin theme local |
+| ~70 archivos .tsx en `apps/` | Rebalanceo tipográfico + rose + tamaños tokenizados (masivo, por reglas) |
+| `.claude/skills/ui-quiet-luxury/SKILL.md` | Documenta la realidad (paleta navy, text-2xs, pesos, anti-patrones) |
 
 ## Contexto necesario para continuar
 
-Migraciones: el comando que funciona es `npx supabase db query --linked --file <ruta>`.
-NO usar pipe de PowerShell (corrompe con BOM) ni `<` (no existe en PowerShell). Para
-auditar paridad repo↔remoto: `SELECT tablename, rowsecurity FROM pg_tables WHERE
-schemaname='public'` + probes de `information_schema.columns`.
+El design system vive en DOS sitios que deben moverse juntos: el preset
+(`@alsari/config/tailwind-preset`) para tokens y `@alsari/ui` para componentes.
+Los CSS base de host y módulos son idénticos por convención (no hay import
+compartido aún) — si se toca uno, replicar en los 5.
 
-`@alsari/supabase-client` es ahora la única fuente de URL/anon key/auth bridge. Si un
-módulo nuevo necesita Supabase: `import { sbHeaders, sbUrl, getJwt } from
-'@alsari/supabase-client'` — nunca redeclarar las constantes en local.
+Las migraciones y el cliente Supabase: ver SESSION del 2026-06-11 (rama
+`fix/revision-fable-jun11`, PR #19, pendiente de merge).

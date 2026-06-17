@@ -18,7 +18,7 @@ function fmt(n: number, priv: boolean) {
 const ESTADO_STYLE: Record<AsientoBorrador['estado'], string> = {
   borrador:    'bg-zinc-700/40 text-zinc-400',
   confirmado:  'bg-emerald-500/20 text-emerald-300',
-  rechazado:   'bg-red-500/20 text-red-400',
+  rechazado:   'bg-rose-500/20 text-rose-400',
 };
 
 const ESTADO_LABEL: Record<AsientoBorrador['estado'], string> = {
@@ -52,7 +52,7 @@ function AsientoRow({ asiento, isPrivateMode, onConfirm, onReject }: RowProps) {
         <div className="flex-1 grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 items-center min-w-0">
           <span className="text-xs font-mono text-zinc-500 whitespace-nowrap">{asiento.fecha}</span>
           <span className="text-xs text-zinc-200 truncate">{asiento.concepto}</span>
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${ESTADO_STYLE[asiento.estado]}`}>
+          <span className={`text-2xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${ESTADO_STYLE[asiento.estado]}`}>
             {ESTADO_LABEL[asiento.estado]}
           </span>
           <span className="text-xs font-mono text-zinc-400 whitespace-nowrap">
@@ -67,13 +67,13 @@ function AsientoRow({ asiento, isPrivateMode, onConfirm, onReject }: RowProps) {
           <div className="flex items-center gap-2 ml-3 shrink-0" onClick={e => e.stopPropagation()}>
             <button
               onClick={() => onConfirm(asiento.id)}
-              className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 hover:text-emerald-300 border border-emerald-500/20 hover:border-emerald-400/40 px-2 py-1 rounded-lg transition-all"
+              className="flex items-center gap-1 text-2xs font-medium text-emerald-400 hover:text-emerald-300 border border-emerald-500/20 hover:border-emerald-400/40 px-2 py-1 rounded-lg transition-all"
             >
               <CheckCircle size={10} />Confirmar
             </button>
             <button
               onClick={() => onReject(asiento.id)}
-              className="flex items-center gap-1 text-[10px] font-bold text-red-400 hover:text-red-300 border border-red-500/20 hover:border-red-400/40 px-2 py-1 rounded-lg transition-all"
+              className="flex items-center gap-1 text-2xs font-medium text-rose-400 hover:text-rose-300 border border-rose-500/20 hover:border-rose-400/40 px-2 py-1 rounded-lg transition-all"
             >
               <XCircle size={10} />Rechazar
             </button>
@@ -87,10 +87,10 @@ function AsientoRow({ asiento, isPrivateMode, onConfirm, onReject }: RowProps) {
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-white/[0.04]">
-                <th className="text-left text-[9px] font-black text-zinc-600 uppercase tracking-widest px-5 py-2">Cuenta</th>
-                <th className="text-left text-[9px] font-black text-zinc-600 uppercase tracking-widest px-3 py-2">Descripción</th>
-                <th className="text-right text-[9px] font-black text-zinc-600 uppercase tracking-widest px-3 py-2">Debe</th>
-                <th className="text-right text-[9px] font-black text-zinc-600 uppercase tracking-widest px-5 py-2">Haber</th>
+                <th className="text-left text-2xs font-semibold text-zinc-600 uppercase tracking-widest px-5 py-2">Cuenta</th>
+                <th className="text-left text-2xs font-semibold text-zinc-600 uppercase tracking-widest px-3 py-2">Descripción</th>
+                <th className="text-right text-2xs font-semibold text-zinc-600 uppercase tracking-widest px-3 py-2">Debe</th>
+                <th className="text-right text-2xs font-semibold text-zinc-600 uppercase tracking-widest px-5 py-2">Haber</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.03]">
@@ -101,7 +101,7 @@ function AsientoRow({ asiento, isPrivateMode, onConfirm, onReject }: RowProps) {
                   <td className="px-3 py-1.5 font-mono text-right text-emerald-400/80">
                     {l.debe > 0 ? fmt(l.debe, isPrivateMode) : '—'}
                   </td>
-                  <td className="px-5 py-1.5 font-mono text-right text-red-400/80">
+                  <td className="px-5 py-1.5 font-mono text-right text-rose-400/80">
                     {l.haber > 0 ? fmt(l.haber, isPrivateMode) : '—'}
                   </td>
                 </tr>
@@ -109,11 +109,11 @@ function AsientoRow({ asiento, isPrivateMode, onConfirm, onReject }: RowProps) {
             </tbody>
           </table>
           {/* Balance check */}
-          <div className="px-5 py-2 border-t border-white/[0.04] flex justify-end gap-6 text-[10px] font-mono">
+          <div className="px-5 py-2 border-t border-white/[0.04] flex justify-end gap-6 text-2xs font-mono">
             <span className="text-zinc-600">Σ Debe: <span className="text-zinc-400">{fmt(asiento.total_debe, isPrivateMode)}</span></span>
             <span className="text-zinc-600">Σ Haber: <span className="text-zinc-400">{fmt(asiento.total_haber, isPrivateMode)}</span></span>
             {Math.abs(asiento.total_debe - asiento.total_haber) > 0.01 && (
-              <span className="text-red-400 font-bold">⚠ Descuadre: {fmt(Math.abs(asiento.total_debe - asiento.total_haber), isPrivateMode)}</span>
+              <span className="text-rose-400 font-medium">⚠ Descuadre: {fmt(Math.abs(asiento.total_debe - asiento.total_haber), isPrivateMode)}</span>
             )}
           </div>
         </div>
@@ -182,8 +182,8 @@ export function DiarioBorrador({ isPrivateMode, sociedades }: Props) {
           { label: 'Total',       v: asientos.length,  c: 'text-zinc-300' },
         ].map(s => (
           <div key={s.label} className="rounded-xl border border-white/5 bg-zinc-900/40 px-4 py-3">
-            <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">{s.label}</p>
-            <p className={`text-2xl font-black ${s.c}`}>{s.v}</p>
+            <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest">{s.label}</p>
+            <p className={`text-2xl font-semibold ${s.c}`}>{s.v}</p>
           </div>
         ))}
       </div>
@@ -243,7 +243,7 @@ export function DiarioBorrador({ isPrivateMode, sociedades }: Props) {
         </div>
       )}
 
-      <p className="text-[11px] text-zinc-600 text-right">{visible.length} asientos</p>
+      <p className="text-xs text-zinc-600 text-right">{visible.length} asientos</p>
     </div>
   );
 }

@@ -90,7 +90,7 @@ export function PresupuestosSidebar({
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {SECTIONS.map(section => (
           <div key={section.label}>
-            <p className="text-[9px] font-black text-zinc-500 uppercase tracking-[0.2em] px-2 mb-1.5">
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-[0.2em] px-2 mb-1.5">
               {section.label}
             </p>
             <div className="space-y-0.5">
@@ -100,7 +100,7 @@ export function PresupuestosSidebar({
                   <button
                     key={item.id}
                     onClick={() => onViewChange(item.id)}
-                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-[13px] font-bold
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-sm font-medium
                       ${active
                         ? `${item.on} border`
                         : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'
@@ -121,7 +121,7 @@ export function PresupuestosSidebar({
       <div className="px-3 py-3 border-t border-white/[0.08] shrink-0 space-y-1">
         <button
           onClick={onTogglePrivacy}
-          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-[13px] font-bold
+          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-sm font-medium
             ${isPrivateMode
               ? 'bg-amber-500/10 border-amber-500/20 text-amber-200'
               : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'
@@ -134,7 +134,7 @@ export function PresupuestosSidebar({
         </button>
         <div className="flex items-center justify-center gap-2 py-1">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <p className="text-[8px] text-zinc-600 font-mono uppercase tracking-[0.2em]">System Online</p>
+          <p className="text-2xs text-zinc-600 font-mono uppercase tracking-[0.2em]">System Online</p>
         </div>
       </div>
     </div>

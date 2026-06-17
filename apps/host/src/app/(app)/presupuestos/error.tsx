@@ -4,7 +4,7 @@ export default function PresupuestosError({ error, reset }: { error: Error; rese
   return (
     <div className="min-h-screen flex items-center justify-center bg-zinc-950">
       <div className="text-center max-w-md px-6">
-        <p className="text-zinc-500 text-xs font-black uppercase tracking-widest mb-4">Error en Presupuestos</p>
+        <p className="text-zinc-500 text-xs font-semibold uppercase tracking-widest mb-4">Error en Presupuestos</p>
         <p className="text-zinc-400 text-sm mb-6">{error.message}</p>
         <button
           onClick={reset}

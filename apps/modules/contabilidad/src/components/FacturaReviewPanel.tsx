@@ -511,7 +511,7 @@ const ESTADO_COLOR: Record<FacturaRecibida['estado'], string> = {
   revision_javi:  'bg-blue-500/10 text-blue-400 ring-1 ring-blue-500/20',
   pendiente_pago: 'bg-violet-500/10 text-violet-400 ring-1 ring-violet-500/20',
   pagada:         'bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/20',
-  rechazada:      'bg-red-500/10 text-red-400 ring-1 ring-red-500/20',
+  rechazada:      'bg-rose-500/10 text-rose-400 ring-1 ring-rose-500/20',
 };
 
 // ── Field — lectura elegante, edición discreta ────────────────────────────────
@@ -527,8 +527,8 @@ function Field({
 
   return (
     <div className="group">
-      <p className="text-[10px] uppercase tracking-widest text-zinc-500 mb-1 leading-none">
-        {label}{required && <span className="text-red-400/70 ml-0.5">*</span>}
+      <p className="text-2xs uppercase tracking-widest text-zinc-500 mb-1 leading-none">
+        {label}{required && <span className="text-rose-400/70 ml-0.5">*</span>}
       </p>
       <div className={`
         relative rounded-md transition-all duration-150
@@ -602,8 +602,8 @@ function SelectField({
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <p className="text-[10px] uppercase tracking-widest text-zinc-500 leading-none">{label}</p>
-        {hint && <span className="text-[9px] text-blue-400/70 tracking-wide">{hint}</span>}
+        <p className="text-2xs uppercase tracking-widest text-zinc-500 leading-none">{label}</p>
+        {hint && <span className="text-2xs text-blue-400/70 tracking-wide">{hint}</span>}
       </div>
       <button
         ref={btnRef}
@@ -667,7 +667,7 @@ function SelectField({
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[10px] uppercase tracking-widest text-zinc-600 pb-3">{children}</p>
+    <p className="text-2xs uppercase tracking-widest text-zinc-600 pb-3">{children}</p>
   );
 }
 
@@ -992,7 +992,7 @@ export function FacturaReviewPanel({
 
           {/* Identidad + importe */}
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] uppercase tracking-widest text-zinc-600 mb-1 font-mono">
+            <p className="text-2xs uppercase tracking-widest text-zinc-600 mb-1 font-mono">
               {factura.proveedor_nif ?? '—'}
             </p>
             <h2 className="text-base font-semibold text-white leading-snug mb-3 truncate">
@@ -1002,25 +1002,25 @@ export function FacturaReviewPanel({
               <span className="text-2xl font-light text-white tracking-tight">
                 {isPrivateMode ? '€ ****' : fmt(factura.total)}
               </span>
-              <span className={`inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-md ${ESTADO_COLOR[factura.estado]}`}>
+              <span className={`inline-flex items-center text-2xs font-medium px-2 py-0.5 rounded-md ${ESTADO_COLOR[factura.estado]}`}>
                 {ESTADO_LABEL[factura.estado]}
               </span>
             </div>
 
             {/* Metadatos: fecha, OCR %, sociedad, contacto */}
             <div className="flex items-center gap-3 mt-2 flex-wrap">
-              <span className="text-[11px] text-zinc-600">{factura.fecha_factura}</span>
+              <span className="text-xs text-zinc-600">{factura.fecha_factura}</span>
               {ocrPct !== null && !isReadOnly && (
-                <span className="text-[10px] text-zinc-600">OCR {ocrPct}%</span>
+                <span className="text-2xs text-zinc-600">OCR {ocrPct}%</span>
               )}
               {sociedadNombre && (
-                <span className="inline-flex items-center gap-1 text-[10px] text-zinc-500">
+                <span className="inline-flex items-center gap-1 text-2xs text-zinc-500">
                   <Building2 size={10} className="shrink-0" />
                   {sociedadNombre}
                 </span>
               )}
               {factura.contacto_id && (
-                <span className="inline-flex items-center gap-1 text-[10px] text-emerald-500/70">
+                <span className="inline-flex items-center gap-1 text-2xs text-emerald-500/70">
                   <UserCheck size={10} className="shrink-0" />
                   Contacto vinculado
                 </span>
@@ -1053,10 +1053,10 @@ export function FacturaReviewPanel({
 
       {/* ── Error banner ── */}
       {error && (
-        <div className="mx-5 mt-4 flex items-start gap-2.5 bg-red-500/8 border border-red-500/15 rounded-lg px-3.5 py-2.5 shrink-0">
-          <AlertCircle size={13} className="text-red-400 mt-0.5 shrink-0" />
-          <p className="text-xs text-red-300/90 leading-relaxed flex-1">{error}</p>
-          <button onClick={() => setError(null)} className="text-red-500/60 hover:text-red-400 shrink-0 transition-colors">
+        <div className="mx-5 mt-4 flex items-start gap-2.5 bg-rose-500/8 border border-rose-500/15 rounded-lg px-3.5 py-2.5 shrink-0">
+          <AlertCircle size={13} className="text-rose-400 mt-0.5 shrink-0" />
+          <p className="text-xs text-rose-300/90 leading-relaxed flex-1">{error}</p>
+          <button onClick={() => setError(null)} className="text-rose-500/60 hover:text-rose-400 shrink-0 transition-colors">
             <X size={11} />
           </button>
         </div>
@@ -1076,7 +1076,7 @@ export function FacturaReviewPanel({
           </div>
           {/* Receptor detectado por OCR */}
           {factura.receptor_nombre_ocr && (
-            <div className="flex items-start gap-2 text-[10px] text-zinc-600">
+            <div className="flex items-start gap-2 text-2xs text-zinc-600">
               <Building2 size={11} className="mt-0.5 shrink-0" />
               <span>Facturado a: <span className="text-zinc-400">{factura.receptor_nombre_ocr}</span>
                 {factura.receptor_nif_ocr && <span className="ml-1 font-mono">({factura.receptor_nif_ocr})</span>}
@@ -1131,8 +1131,8 @@ export function FacturaReviewPanel({
             <div className="flex items-start gap-2.5 bg-amber-500/6 border border-amber-500/15 rounded-lg px-3 py-2.5">
               <Info size={12} className="text-amber-400 mt-0.5 shrink-0" />
               <div className="space-y-0.5">
-                <p className="text-[11px] font-medium text-amber-300">Inversión del sujeto pasivo</p>
-                <p className="text-[10px] text-amber-400/70 leading-relaxed">
+                <p className="text-xs font-medium text-amber-300">Inversión del sujeto pasivo</p>
+                <p className="text-2xs text-amber-400/70 leading-relaxed">
                   El proveedor no carga IVA en la factura. Tú debes auto-liquidarlo al {tivaNum}%
                   {ivaISPEfectivo !== null && ivaISPEfectivo > 0 && ` — importe: ${fmt(ivaISPEfectivo)}`}.
                   Se generan los apuntes 472 y 477 en el asiento.
@@ -1145,7 +1145,7 @@ export function FacturaReviewPanel({
           {form.tipo_operacion === 'suplido' && (
             <div className="flex items-start gap-2.5 bg-zinc-500/6 border border-white/[0.06] rounded-lg px-3 py-2.5">
               <Info size={12} className="text-zinc-500 mt-0.5 shrink-0" />
-              <p className="text-[10px] text-zinc-500 leading-relaxed">
+              <p className="text-2xs text-zinc-500 leading-relaxed">
                 Suplido: gasto pagado por cuenta del cliente, no sujeto a IVA ni deducible como gasto propio.
               </p>
             </div>
@@ -1197,7 +1197,7 @@ export function FacturaReviewPanel({
 
           {/* Total a pagar */}
           <div className="flex items-center justify-between pt-1">
-            <span className="text-[10px] uppercase tracking-widest text-zinc-500">Total a pagar</span>
+            <span className="text-2xs uppercase tracking-widest text-zinc-500">Total a pagar</span>
             <span className="text-sm font-semibold text-white tabular-nums">{fmt(totalPagar)}</span>
           </div>
         </div>
@@ -1222,16 +1222,16 @@ export function FacturaReviewPanel({
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-white/[0.06]">
-                <th className="text-left pb-2 text-[9px] uppercase tracking-widest text-zinc-600 font-normal">Cuenta</th>
-                <th className="text-right pb-2 text-[9px] uppercase tracking-widest text-zinc-600 font-normal w-20">Debe</th>
-                <th className="text-right pb-2 text-[9px] uppercase tracking-widest text-zinc-600 font-normal w-20">Haber</th>
+                <th className="text-left pb-2 text-2xs uppercase tracking-widest text-zinc-600 font-normal">Cuenta</th>
+                <th className="text-right pb-2 text-2xs uppercase tracking-widest text-zinc-600 font-normal w-20">Debe</th>
+                <th className="text-right pb-2 text-2xs uppercase tracking-widest text-zinc-600 font-normal w-20">Haber</th>
               </tr>
             </thead>
             <tbody>
               {asientoLineas.map((l, i) => (
                 <tr key={i} className="border-b border-white/[0.04] last:border-0">
                   <td className="py-2.5">
-                    <span className="font-mono text-zinc-300 text-[11px]">{l.cuenta_codigo}</span>
+                    <span className="font-mono text-zinc-300 text-xs">{l.cuenta_codigo}</span>
                     <span className="text-zinc-500 ml-2">{l.cuenta_descripcion}</span>
                   </td>
                   <td className="py-2.5 text-right font-mono text-zinc-300">
@@ -1246,7 +1246,7 @@ export function FacturaReviewPanel({
           </table>
 
           {!isReadOnly && (
-            <p className="text-[10px] text-zinc-700">Se creará en Diario Borrador al dar visto bueno.</p>
+            <p className="text-2xs text-zinc-700">Se creará en Diario Borrador al dar visto bueno.</p>
           )}
         </div>
 
@@ -1268,7 +1268,7 @@ export function FacturaReviewPanel({
                     }
                   </p>
                   {partidaVinculada && (
-                    <p className="text-[10px] text-blue-400/60">{partidaVinculada.capitulo_nombre}</p>
+                    <p className="text-2xs text-blue-400/60">{partidaVinculada.capitulo_nombre}</p>
                   )}
                 </div>
               </div>
@@ -1297,7 +1297,7 @@ export function FacturaReviewPanel({
                   <Link2 size={15} className="text-blue-400 shrink-0" />
                   <div className="flex-1">
                     <p className="text-sm font-semibold text-white">Enfrentar a partida de presupuesto</p>
-                    <p className="text-[11px] text-zinc-500 truncate">
+                    <p className="text-xs text-zinc-500 truncate">
                       {factura.proveedor_nombre} · {fmt(factura.total_a_pagar)}
                       {' · '}Se creará un pago en la partida seleccionada
                     </p>
@@ -1343,7 +1343,7 @@ export function FacturaReviewPanel({
                         />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-semibold text-zinc-200">{group.capitulo}</p>
-                          <p className="text-[10px] text-zinc-600 truncate">
+                          <p className="text-2xs text-zinc-600 truncate">
                             {group.presupuesto} · {group.partidas.length} partida{group.partidas.length !== 1 ? 's' : ''}
                           </p>
                         </div>
@@ -1361,13 +1361,13 @@ export function FacturaReviewPanel({
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium text-zinc-200 truncate">{p.descripcion}</p>
                                 {p.proveedor_esperado && (
-                                  <p className="text-[10px] text-zinc-600 truncate">{p.proveedor_esperado}</p>
+                                  <p className="text-2xs text-zinc-600 truncate">{p.proveedor_esperado}</p>
                                 )}
                               </div>
                               <div className="shrink-0 text-right">
                                 <p className="text-sm font-semibold text-white">{fmt(p.importe_presupuestado)}</p>
                                 {p.tipo_iva > 0 && (
-                                  <p className="text-[10px] text-amber-400/70">IVA {p.tipo_iva}%</p>
+                                  <p className="text-2xs text-amber-400/70">IVA {p.tipo_iva}%</p>
                                 )}
                               </div>
                               {vincularando
@@ -1407,8 +1407,8 @@ export function FacturaReviewPanel({
           <>
             <hr className="border-white/[0.06]" />
             <div className="space-y-2">
-              <p className="text-[10px] uppercase tracking-widest text-red-500/60">Motivo del rechazo</p>
-              <p className="text-sm text-red-300/80 leading-relaxed">
+              <p className="text-2xs uppercase tracking-widest text-rose-500/60">Motivo del rechazo</p>
+              <p className="text-sm text-rose-300/80 leading-relaxed">
                 {factura.notas.split('\n').find(l => l.startsWith('[RECHAZADA'))?.replace(/\[RECHAZADA en [^\]]+\]\s*/, '') ?? '—'}
               </p>
             </div>
@@ -1424,7 +1424,7 @@ export function FacturaReviewPanel({
 
           {rechazando ? (
             <div className="space-y-3">
-              <p className="text-[10px] uppercase tracking-widest text-zinc-500">
+              <p className="text-2xs uppercase tracking-widest text-zinc-500">
                 Motivo del rechazo
               </p>
               <textarea
@@ -1433,7 +1433,7 @@ export function FacturaReviewPanel({
                 autoFocus
                 rows={2}
                 placeholder="Describe el motivo…"
-                className="w-full bg-white/[0.03] border border-red-500/20 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-red-500/40 transition-colors resize-none"
+                className="w-full bg-white/[0.03] border border-rose-500/20 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-rose-500/40 transition-colors resize-none"
               />
               <div className="flex items-center gap-2">
                 <button
@@ -1446,7 +1446,7 @@ export function FacturaReviewPanel({
                 <button
                   onClick={() => { void handleConfirmarRechazo(); }}
                   disabled={saving || !motivoRechazo.trim()}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-white bg-red-600/80 hover:bg-red-600 rounded-lg transition-colors disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-white bg-rose-600/80 hover:bg-rose-600 rounded-lg transition-colors disabled:opacity-50"
                 >
                   {saving ? <Loader2 size={12} className="animate-spin" /> : <XCircle size={12} />}
                   Confirmar rechazo
@@ -1458,7 +1458,7 @@ export function FacturaReviewPanel({
               {puedeRechazar && (
                 <button
                   onClick={() => setRechazando(true)}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-500 hover:text-red-400 border border-white/[0.08] hover:border-red-500/20 rounded-lg transition-all"
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-500 hover:text-rose-400 border border-white/[0.08] hover:border-rose-500/20 rounded-lg transition-all"
                 >
                   <XCircle size={12} />
                   Rechazar

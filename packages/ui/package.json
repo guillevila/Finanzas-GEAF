@@ -5,8 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./styles": "./src/index.css",
-    "./tailwind": "./tailwind.preset.ts"
+    "./styles": "./src/index.css"
   },
   "scripts": {
     "type-check": "tsc --noEmit",

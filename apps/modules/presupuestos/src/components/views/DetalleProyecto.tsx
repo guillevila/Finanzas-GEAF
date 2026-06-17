@@ -25,7 +25,7 @@ const TIPOS_ACTIVO = [
   'Embarcación', 'Empresa', 'Otro',
 ];
 
-const lbl = 'block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1';
+const lbl = 'block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1';
 const inp = 'w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors [color-scheme:dark]';
 
 type Part = { sociedad_id_ref: string; porcentaje: string };
@@ -144,7 +144,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
 
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-xl font-black text-white">{proyecto.nombre}</h1>
+              <h1 className="text-xl font-semibold text-white">{proyecto.nombre}</h1>
               <div className="flex items-center gap-3 mt-1 flex-wrap">
                 {proyecto.sociedad_tenedora && (
                   <div className="flex items-center gap-1 text-zinc-500">
@@ -174,11 +174,11 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => void handleStartEdit()}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-500 hover:text-white border border-white/10 hover:border-white/20 rounded-lg transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-500 hover:text-white border border-white/10 hover:border-white/20 rounded-lg transition-all"
               >
                 <Pencil size={11} /> Editar
               </button>
-              <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg border ${estadoBadge(proyecto.estado)}`}>
+              <span className={`text-2xs font-semibold uppercase tracking-wider px-2 py-1 rounded-lg border ${estadoBadge(proyecto.estado)}`}>
                 {proyecto.estado ?? '—'}
               </span>
             </div>
@@ -198,7 +198,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
 
           <form onSubmit={e => void handleSave(e)} className="rounded-2xl border border-blue-500/20 bg-zinc-900/40 p-5 space-y-5">
             <div className="flex items-center justify-between">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Editar proyecto</p>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Editar proyecto</p>
               <button type="button" onClick={() => setEditing(false)} className="p-1 text-zinc-600 hover:text-zinc-300 transition-colors">
                 <X size={14} />
               </button>
@@ -249,7 +249,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
               <div className="flex items-center justify-between">
                 <p className={lbl + ' mb-0'}>Propiedad del holding</p>
                 {totalPct < 99.9 && totalPct > 0 && (
-                  <span className="text-[10px] text-zinc-600">{(100 - totalPct).toFixed(0)}% en manos de terceros</span>
+                  <span className="text-2xs text-zinc-600">{(100 - totalPct).toFixed(0)}% en manos de terceros</span>
                 )}
               </div>
 
@@ -280,7 +280,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
                       <button
                         type="button"
                         onClick={() => setParts(ps => ps.filter((_, idx) => idx !== i))}
-                        className="text-zinc-600 hover:text-red-400 transition-colors shrink-0"
+                        className="text-zinc-600 hover:text-rose-400 transition-colors shrink-0"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -290,7 +290,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
               </div>
 
               {totalPct > 100.01 && (
-                <p className="text-xs text-red-400 flex items-center gap-1.5">
+                <p className="text-xs text-rose-400 flex items-center gap-1.5">
                   <AlertTriangle size={12} /> La suma supera el 100% ({totalPct.toFixed(0)}%)
                 </p>
               )}
@@ -305,7 +305,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
             </div>
 
             {error && (
-              <p className="text-xs text-red-400 flex items-center gap-1.5">
+              <p className="text-xs text-rose-400 flex items-center gap-1.5">
                 <AlertTriangle size={12} /> {error}
               </p>
             )}
@@ -314,12 +314,12 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
               <button
                 type="submit"
                 disabled={saving}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50"
               >
                 {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
                 Guardar cambios
               </button>
-              <button type="button" onClick={() => setEditing(false)} className="px-3 py-2 text-xs font-bold text-zinc-500 hover:text-zinc-300 transition-colors">
+              <button type="button" onClick={() => setEditing(false)} className="px-3 py-2 text-xs font-medium text-zinc-500 hover:text-zinc-300 transition-colors">
                 Cancelar
               </button>
             </div>
@@ -336,7 +336,7 @@ export function DetalleProyecto({ proyecto, selectedTab, isPrivateMode, sociedad
             <button
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all -mb-px ${
+              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 transition-all -mb-px ${
                 active
                   ? 'border-blue-500 text-white'
                   : 'border-transparent text-zinc-500 hover:text-zinc-300'

@@ -60,7 +60,7 @@ export function BssSaldosSection({ societyIdRef }: Props) {
 
   if (errorMsg) {
     return (
-      <div className="flex items-center gap-2 text-xs text-red-400 px-1 py-3">
+      <div className="flex items-center gap-2 text-xs text-rose-400 px-1 py-3">
         <AlertTriangle size={13} className="shrink-0" />{errorMsg}
       </div>
     );
@@ -78,8 +78,8 @@ export function BssSaldosSection({ societyIdRef }: Props) {
     return (
       <div className="flex flex-col items-center py-10 gap-2 text-zinc-700">
         <Table2 size={28} />
-        <p className="text-xs font-bold uppercase tracking-widest">Sin datos importados</p>
-        <p className="text-[11px] text-zinc-600">Sube el BSS desde Datos Maestros → Contabilidad</p>
+        <p className="text-xs font-medium uppercase tracking-widest">Sin datos importados</p>
+        <p className="text-xs text-zinc-600">Sube el BSS desde Datos Maestros → Contabilidad</p>
       </div>
     );
   }
@@ -88,7 +88,7 @@ export function BssSaldosSection({ societyIdRef }: Props) {
     <div className="space-y-4">
       {/* Selector de período */}
       <div className="flex items-center gap-3">
-        <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest shrink-0">Período</p>
+        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest shrink-0">Período</p>
         <select
           value={selectedPeriodo}
           onChange={e => setSelectedPeriodo(e.target.value)}
@@ -106,7 +106,7 @@ export function BssSaldosSection({ societyIdRef }: Props) {
       {/* Tabla */}
       {!loadingLines && lines.length > 0 && (
         <div className="rounded-xl border border-white/5 overflow-hidden">
-          <div className="grid grid-cols-[110px_1fr_140px_140px] gap-3 px-4 py-2.5 bg-zinc-900/80 text-[9px] font-black text-zinc-500 uppercase tracking-widest border-b border-white/5">
+          <div className="grid grid-cols-[110px_1fr_140px_140px] gap-3 px-4 py-2.5 bg-zinc-900/80 text-2xs font-semibold text-zinc-500 uppercase tracking-widest border-b border-white/5">
             <span>Cuenta</span>
             <span>Descripción</span>
             <span className="text-right">Saldo Deudor</span>
@@ -119,20 +119,20 @@ export function BssSaldosSection({ societyIdRef }: Props) {
                 key={l.cuenta}
                 className={`grid grid-cols-[110px_1fr_140px_140px] gap-3 px-4 py-2 items-center text-xs ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}
               >
-                <span className="font-mono text-zinc-400 text-[11px]">{l.cuenta}</span>
+                <span className="font-mono text-zinc-400 text-xs">{l.cuenta}</span>
                 <span className="text-zinc-300 truncate" title={l.descripcion ?? ''}>{l.descripcion ?? '—'}</span>
-                <span className="text-right font-mono text-[11px] text-zinc-300">
+                <span className="text-right font-mono text-xs text-zinc-300">
                   {l.saldo_deudor > 0 ? fmtEur(l.saldo_deudor) : <span className="text-zinc-700">—</span>}
                 </span>
-                <span className="text-right font-mono text-[11px] text-zinc-300">
+                <span className="text-right font-mono text-xs text-zinc-300">
                   {l.saldo_acreedor > 0 ? fmtEur(l.saldo_acreedor) : <span className="text-zinc-700">—</span>}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-[110px_1fr_140px_140px] gap-3 px-4 py-3 bg-zinc-900/60 border-t border-white/10 text-xs font-black">
-            <span className="col-span-2 text-zinc-500 uppercase tracking-widest text-[9px] self-center">Total</span>
+          <div className="grid grid-cols-[110px_1fr_140px_140px] gap-3 px-4 py-3 bg-zinc-900/60 border-t border-white/10 text-xs font-semibold">
+            <span className="col-span-2 text-zinc-500 uppercase tracking-widest text-2xs self-center">Total</span>
             <span className="text-right font-mono text-white">{fmtEur(totalD)}</span>
             <span className="text-right font-mono text-white">{fmtEur(totalA)}</span>
           </div>

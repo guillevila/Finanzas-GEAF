@@ -211,7 +211,7 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <div>
-            <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+            <h2 className="text-xl font-semibold text-white uppercase tracking-tight flex items-center gap-3">
               <TrendingUp className="text-violet-400" size={22} />
               Cashflow
             </h2>
@@ -245,7 +245,7 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
                 <button
                   onClick={() => { setSelSocs([]); setDropOpen(false); }}
                   className={`w-full flex items-center gap-2 px-4 py-2.5 text-sm text-left transition-colors hover:bg-white/[0.04] ${
-                    selSocs.length === 0 ? 'text-blue-300 font-bold' : 'text-zinc-400'
+                    selSocs.length === 0 ? 'text-blue-300 font-medium' : 'text-zinc-400'
                   }`}
                 >
                   <span className={`w-3.5 h-3.5 rounded border shrink-0 flex items-center justify-center ${
@@ -298,7 +298,7 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
               <button
                 key={h}
                 onClick={() => setHorizonte(h)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   horizonte === h ? 'bg-zinc-700 text-white' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
@@ -319,19 +319,19 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
       {/* Posición actual (CF Worker — datos bancarios reales) */}
       {finSoc && (
         <div className="space-y-2">
-          <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Posición bancaria actual</p>
+          <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest">Posición bancaria actual</p>
           <div className="grid grid-cols-3 gap-4">
             <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Caja disponible</p>
-              <p className="text-2xl font-black text-white">{fmt(finSoc.caja, isPrivateMode)}</p>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Caja disponible</p>
+              <p className="text-2xl font-semibold text-white">{fmt(finSoc.caja, isPrivateMode)}</p>
             </div>
             <div className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.03] p-5">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Deuda bancaria</p>
-              <p className="text-2xl font-black text-rose-400">{fmt(finSoc.deuda, isPrivateMode)}</p>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Deuda bancaria</p>
+              <p className="text-2xl font-semibold text-rose-400">{fmt(finSoc.deuda, isPrivateMode)}</p>
             </div>
             <div className={`rounded-2xl border p-5 ${finSoc.caja - finSoc.deuda >= 0 ? 'border-emerald-500/15 bg-emerald-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'}`}>
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Balance neto</p>
-              <p className={`text-2xl font-black ${finSoc.caja - finSoc.deuda >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-1">Balance neto</p>
+              <p className={`text-2xl font-semibold ${finSoc.caja - finSoc.deuda >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                 {fmt(finSoc.caja - finSoc.deuda, isPrivateMode)}
               </p>
             </div>
@@ -351,28 +351,28 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
         <div className="space-y-3">
           {/* Fila 1: Reales (confirmados) */}
           <div>
-            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-2">Reales · confirmados</p>
+            <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-2">Reales · confirmados</p>
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.03] p-4">
                 <div className="flex items-center gap-2 mb-1">
                   <TrendingUp size={11} className="text-emerald-400" />
-                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Entradas cobradas</p>
+                  <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Entradas cobradas</p>
                 </div>
-                <p className="text-xl font-black text-emerald-400">{fmt(kpis.entradasReal, isPrivateMode)}</p>
+                <p className="text-xl font-semibold text-emerald-400">{fmt(kpis.entradasReal, isPrivateMode)}</p>
               </div>
               <div className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.03] p-4">
                 <div className="flex items-center gap-2 mb-1">
                   <TrendingDown size={11} className="text-rose-400" />
-                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Salidas pagadas</p>
+                  <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Salidas pagadas</p>
                 </div>
-                <p className="text-xl font-black text-rose-400">{fmt(kpis.salidasReal, isPrivateMode)}</p>
+                <p className="text-xl font-semibold text-rose-400">{fmt(kpis.salidasReal, isPrivateMode)}</p>
               </div>
               <div className={`rounded-2xl border p-4 ${kpis.netoReal >= 0 ? 'border-blue-500/15 bg-blue-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'}`}>
                 <div className="flex items-center gap-2 mb-1">
                   <Minus size={11} className={kpis.netoReal >= 0 ? 'text-blue-400' : 'text-rose-400'} />
-                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Neto real</p>
+                  <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Neto real</p>
                 </div>
-                <p className={`text-xl font-black ${kpis.netoReal >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>
+                <p className={`text-xl font-semibold ${kpis.netoReal >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>
                   {kpis.netoReal >= 0 ? '+' : ''}{fmt(kpis.netoReal, isPrivateMode)}
                 </p>
               </div>
@@ -381,31 +381,31 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
 
           {/* Fila 2: Previstos (pendientes) */}
           <div>
-            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-2">Previstos · pendientes</p>
+            <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-2">Previstos · pendientes</p>
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-2xl border border-emerald-500/10 bg-emerald-500/[0.02] p-4">
                 <div className="flex items-center gap-2 mb-1">
                   <TrendingUp size={11} className="text-emerald-600" />
-                  <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Por cobrar</p>
+                  <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest">Por cobrar</p>
                 </div>
-                <p className="text-xl font-black text-emerald-600">{fmt(kpis.entradasPrev, isPrivateMode)}</p>
+                <p className="text-xl font-semibold text-emerald-600">{fmt(kpis.entradasPrev, isPrivateMode)}</p>
               </div>
               <div className="rounded-2xl border border-rose-500/10 bg-rose-500/[0.02] p-4">
                 <div className="flex items-center gap-2 mb-1">
                   <TrendingDown size={11} className="text-rose-600" />
-                  <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Por pagar</p>
+                  <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest">Por pagar</p>
                 </div>
-                <p className="text-xl font-black text-rose-600">{fmt(kpis.salidasPrev, isPrivateMode)}</p>
+                <p className="text-xl font-semibold text-rose-600">{fmt(kpis.salidasPrev, isPrivateMode)}</p>
               </div>
               <div className={`rounded-2xl border p-4 ${kpis.netoTotal >= 0 ? 'border-violet-500/15 bg-violet-500/[0.03]' : 'border-rose-500/15 bg-rose-500/[0.03]'}`}>
                 <div className="flex items-center gap-2 mb-1">
                   <Clock size={11} className={kpis.netoTotal >= 0 ? 'text-violet-400' : 'text-rose-400'} />
-                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Saldo neto total</p>
+                  <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Saldo neto total</p>
                 </div>
-                <p className={`text-xl font-black ${kpis.netoTotal >= 0 ? 'text-violet-400' : 'text-rose-400'}`}>
+                <p className={`text-xl font-semibold ${kpis.netoTotal >= 0 ? 'text-violet-400' : 'text-rose-400'}`}>
                   {kpis.netoTotal >= 0 ? '+' : ''}{fmt(kpis.netoTotal, isPrivateMode)}
                 </p>
-                <p className="text-[9px] text-zinc-600 mt-0.5">real + previsto</p>
+                <p className="text-2xs text-zinc-600 mt-0.5">real + previsto</p>
               </div>
             </div>
           </div>
@@ -423,7 +423,7 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
             <button
               key={v}
               onClick={() => setFiltro(v)}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 filtro === v ? 'bg-zinc-700/60 text-white' : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
@@ -439,7 +439,7 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
       ) : flujosFiltrados.length === 0 ? (
         <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-12 text-center space-y-3">
           <TrendingUp size={36} className="text-zinc-700 mx-auto" />
-          <p className="text-sm font-black uppercase tracking-widest text-zinc-600">Sin flujos registrados</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-zinc-600">Sin flujos registrados</p>
           <p className="text-xs text-zinc-600">
             Los flujos aparecen automáticamente cuando se registran facturas, pagos de presupuesto o flujos manuales en la app.
           </p>
@@ -457,16 +457,16 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
                   esFuturo ? 'bg-blue-500/[0.04]' : 'bg-zinc-900/40'
                 }`}>
                   <div className="flex items-center gap-2">
-                    <p className="text-xs font-black text-white uppercase tracking-widest">{fmtMonth(mes)}</p>
-                    {esFuturo && <span className="text-[9px] font-black text-blue-400/60 uppercase tracking-widest">Previsto</span>}
+                    <p className="text-xs font-semibold text-white uppercase tracking-widest">{fmtMonth(mes)}</p>
+                    {esFuturo && <span className="text-2xs font-semibold text-blue-400/60 uppercase tracking-widest">Previsto</span>}
                   </div>
                   <div className="flex items-center gap-4">
-                    <span className={`text-xs font-black ${netoMes >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    <span className={`text-xs font-semibold ${netoMes >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       {netoMes >= 0 ? '+' : ''}{fmt(netoMes, isPrivateMode)}
                     </span>
                     <div className="text-right">
-                      <p className="text-[9px] text-zinc-600 uppercase tracking-widest">Saldo acum.</p>
-                      <span className={`text-xs font-black ${saldoAcumulado >= 0 ? 'text-zinc-300' : 'text-red-400'}`}>
+                      <p className="text-2xs text-zinc-600 uppercase tracking-widest">Saldo acum.</p>
+                      <span className={`text-xs font-semibold ${saldoAcumulado >= 0 ? 'text-zinc-300' : 'text-rose-400'}`}>
                         {fmt(saldoAcumulado, isPrivateMode)}
                       </span>
                     </div>
@@ -486,33 +486,33 @@ export function CashflowView({ data, selectedSociety, isPrivateMode }: Props) {
                     return (
                       <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-white/[0.01] transition-colors">
                         {/* Estado (capa) */}
-                        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-black whitespace-nowrap ${capaCfg.bg} ${capaCfg.color}`}>
+                        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-2xs font-semibold whitespace-nowrap ${capaCfg.bg} ${capaCfg.color}`}>
                           <CapaIcon size={9} />
                           {capaCfg.label}
                         </div>
 
                         {/* Fuente */}
-                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-black whitespace-nowrap ${fuenteColor}`}>
+                        <span className={`px-2 py-0.5 rounded-full border text-2xs font-semibold whitespace-nowrap ${fuenteColor}`}>
                           {fuenteLabel}
                         </span>
 
                         {/* Concepto y proyecto */}
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-zinc-300 truncate">
+                          <p className="text-sm font-medium text-zinc-300 truncate">
                             {f.concepto ?? `Flujo ${f.proyecto_id_ref}`}
                           </p>
                           {f.sociedad_id_ref && (
-                            <p className="text-[10px] text-zinc-600">{socNombre(f.sociedad_id_ref)}</p>
+                            <p className="text-2xs text-zinc-600">{socNombre(f.sociedad_id_ref)}</p>
                           )}
                         </div>
 
                         {/* Fecha */}
-                        <p className="text-[10px] text-zinc-600 whitespace-nowrap hidden md:block">
+                        <p className="text-2xs text-zinc-600 whitespace-nowrap hidden md:block">
                           {new Date(f.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
                         </p>
 
                         {/* Importe */}
-                        <p className={`text-sm font-black whitespace-nowrap tabular-nums ${isPrivateMode ? 'blur-sm' : ''} ${esEntrada ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        <p className={`text-sm font-semibold whitespace-nowrap tabular-nums ${isPrivateMode ? 'blur-sm' : ''} ${esEntrada ? 'text-emerald-400' : 'text-rose-400'}`}>
                           {esEntrada ? '+' : ''}{formatCurrency(f.importe)}
                         </p>
                       </div>

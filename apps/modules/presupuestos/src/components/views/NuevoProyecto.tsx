@@ -11,7 +11,7 @@ const TIPOS_ACTIVO = [
   'Otro',
 ];
 
-const lbl = 'block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1';
+const lbl = 'block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1';
 const inp = 'w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors [color-scheme:dark]';
 
 type Participacion = { sociedad_id_ref: string; porcentaje: string };
@@ -99,7 +99,7 @@ export function NuevoProyecto({ sociedades, onCreated, onCancel }: Props) {
 
         {/* Básicos */}
         <div className="rounded-2xl border border-white/[0.06] bg-zinc-900/40 p-6 space-y-4">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Información básica</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Información básica</p>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
@@ -162,9 +162,9 @@ export function NuevoProyecto({ sociedades, onCreated, onCancel }: Props) {
         {/* Propiedad */}
         <div className="rounded-2xl border border-white/[0.06] bg-zinc-900/40 p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Propiedad del holding</p>
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Propiedad del holding</p>
             {totalPct < 100 && (
-              <span className="text-[10px] text-zinc-600">
+              <span className="text-2xs text-zinc-600">
                 {(100 - totalPct).toFixed(0)}% restante en manos de terceros
               </span>
             )}
@@ -200,7 +200,7 @@ export function NuevoProyecto({ sociedades, onCreated, onCancel }: Props) {
                   <button
                     type="button"
                     onClick={() => removePart(i)}
-                    className="text-zinc-600 hover:text-red-400 transition-colors shrink-0"
+                    className="text-zinc-600 hover:text-rose-400 transition-colors shrink-0"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -210,7 +210,7 @@ export function NuevoProyecto({ sociedades, onCreated, onCancel }: Props) {
           </div>
 
           {totalPct > 100 && (
-            <p className="text-xs text-red-400 flex items-center gap-1.5">
+            <p className="text-xs text-rose-400 flex items-center gap-1.5">
               <AlertTriangle size={12} />
               La suma supera el 100% ({totalPct.toFixed(0)}%)
             </p>
@@ -227,7 +227,7 @@ export function NuevoProyecto({ sociedades, onCreated, onCancel }: Props) {
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
+          <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
             <AlertTriangle size={13} />
             {error}
           </div>
@@ -237,7 +237,7 @@ export function NuevoProyecto({ sociedades, onCreated, onCancel }: Props) {
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 text-xs font-black uppercase tracking-widest bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2.5 text-xs font-semibold uppercase tracking-widest bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors disabled:opacity-50"
           >
             {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
             Crear proyecto
@@ -245,7 +245,7 @@ export function NuevoProyecto({ sociedades, onCreated, onCancel }: Props) {
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2.5 text-xs font-bold text-zinc-500 hover:text-zinc-300 transition-colors"
+            className="px-4 py-2.5 text-xs font-medium text-zinc-500 hover:text-zinc-300 transition-colors"
           >
             Cancelar
           </button>

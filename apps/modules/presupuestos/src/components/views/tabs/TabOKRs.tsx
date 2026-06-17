@@ -128,12 +128,12 @@ export function TabOKRs({ proyectoId }: Props) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-black text-white">Objetivos y KRs</h2>
+          <h2 className="text-sm font-semibold text-white">Objetivos y KRs</h2>
           <p className="text-xs text-zinc-500 mt-0.5">{objetivos.length} objetivos · {krs.length} key results</p>
         </div>
         <button
           onClick={() => setAddingObj(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/15 border border-blue-500/25 text-blue-300 text-xs font-bold rounded-lg hover:bg-blue-600/25 transition-all"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/15 border border-blue-500/25 text-blue-300 text-xs font-medium rounded-lg hover:bg-blue-600/25 transition-all"
         >
           <Plus size={12} /> Nuevo objetivo
         </button>
@@ -189,10 +189,10 @@ export function TabOKRs({ proyectoId }: Props) {
                   return next;
                 })}
               >
-                <span className={`text-sm font-bold flex-1 ${obj.estado === 'completado' ? 'line-through text-zinc-500' : 'text-white'}`}>
+                <span className={`text-sm font-medium flex-1 ${obj.estado === 'completado' ? 'line-through text-zinc-500' : 'text-white'}`}>
                   {obj.titulo}
                 </span>
-                <span className="text-xs font-black text-zinc-400">{pct}%</span>
+                <span className="text-xs font-semibold text-zinc-400">{pct}%</span>
                 {isExp ? <ChevronDown size={13} className="text-zinc-600" /> : <ChevronRight size={13} className="text-zinc-600" />}
               </button>
 
@@ -204,7 +204,7 @@ export function TabOKRs({ proyectoId }: Props) {
                 />
               </div>
 
-              <button onClick={() => handleDeleteObjetivo(obj.id)} className="shrink-0 text-zinc-700 hover:text-red-400 transition-colors">
+              <button onClick={() => handleDeleteObjetivo(obj.id)} className="shrink-0 text-zinc-700 hover:text-rose-400 transition-colors">
                 <Trash2 size={13} />
               </button>
             </div>
@@ -243,7 +243,7 @@ export function TabOKRs({ proyectoId }: Props) {
                       ) : (
                         <button
                           onClick={() => { setEditingKR(kr.id); setEditKRVal(String(kr.valor_actual)); }}
-                          className="text-[10px] text-zinc-500 hover:text-zinc-300 font-mono"
+                          className="text-2xs text-zinc-500 hover:text-zinc-300 font-mono"
                         >
                           {fmtKRValue(kr)}
                         </button>
@@ -256,7 +256,7 @@ export function TabOKRs({ proyectoId }: Props) {
 
                       <button
                         onClick={() => void handleDeleteKR(kr.id)}
-                        className="shrink-0 text-zinc-800 group-hover:text-zinc-600 hover:!text-red-400 transition-colors"
+                        className="shrink-0 text-zinc-800 group-hover:text-zinc-600 hover:!text-rose-400 transition-colors"
                       >
                         <Trash2 size={11} />
                       </button>
@@ -298,7 +298,7 @@ export function TabOKRs({ proyectoId }: Props) {
                 ) : (
                   <button
                     onClick={() => setAddingKR(obj.id)}
-                    className="flex items-center gap-1.5 mt-1 text-[10px] text-zinc-600 hover:text-zinc-400 transition-colors"
+                    className="flex items-center gap-1.5 mt-1 text-2xs text-zinc-600 hover:text-zinc-400 transition-colors"
                   >
                     <Plus size={11} /> Añadir key result
                   </button>

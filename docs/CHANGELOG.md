@@ -11,6 +11,30 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### Refresh estético "Quiet Luxury": tokens unificados, rebalanceo tipográfico y componentes UI (2026-06-12)
+
+**Tokens — preset Tailwind compartido (`@alsari/config/tailwind-preset`):**
+- Nueva fuente única de verdad para la paleta (zinc custom con tinte navy + token `brand` `#F5F0E1`), animaciones (`fade-in`, `fade-up`, `pulse-subtle`, `shimmer`), fuentes y escala. Los 5 tailwind.config (host + 4 módulos) consumen el preset; eliminadas 5 copias divergentes de la paleta.
+- `.glass-panel`/`.glass-header` unificados: el host tenía una definición distinta (`zinc-800/40`, `white/[0.08]`) que competía con la de los módulos según el orden de carga del CSS. Body del host corregido de `zinc-900` a `zinc-950`.
+- Scrollbars unificados a tokens de la paleta (3 variantes antes, 1 ahora).
+
+**Tipografía — el cambio más visible:**
+- Fuente **Geist Sans + Geist Mono** vía `next/font` (antes: fuente del sistema sin definir). `tabular-nums` global — todas las cifras alinean en columna.
+- Rebalanceo completo de pesos: la app tenía 467 `font-black` y 366 `font-bold` frente a 1 `font-light`. Ahora: cifras hero (`text-3xl+`) en `font-light tracking-tight`, `font-black`→`font-semibold`, `font-bold`→`font-medium`. El máximo del sistema es `semibold`.
+- Eliminados los 604 tamaños arbitrarios (`text-[8px]`…`text-[13px]`): nuevo token `text-2xs` (10px) como mínimo absoluto de la escala.
+
+**Color semántico:**
+- `red`→`rose` en los 4 módulos (208 usos): un solo tono para negativo/error. `violet` documentado como "previsto/simulado". Hex de marca sustituido por token `brand` en LoginForm.
+
+**Componentes — `@alsari/ui` pasa de 1 a 6 componentes:**
+- Nuevos: `Button` (primario claro estilo spec, secondary, ghost, danger), `Modal` (backdrop `bg-black/60` + z-50 canónicos, cierre con Escape), `EmptyState`, `Skeleton`/`SkeletonCard` (shimmer), `Badge` (semántica de color del OS).
+- `KPICard` realineado al spec: `rounded-2xl` (antes `rounded-[2rem]`), valor en `font-light`, labels `text-2xs font-medium`, transiciones 200ms sin `hover:scale`.
+- Iconos Lucide con trazo 1.5 global (`.lucide { stroke-width: 1.5 }`).
+- Backdrops de modal existentes normalizados a `bg-black/60` (había 5 opacidades).
+
+**Documentación:**
+- `ui-quiet-luxury/SKILL.md` actualizado con los valores reales de la paleta (era documentación aspiracional: describía zinc puro de Tailwind cuando la app usa la paleta navy custom), la escala con `text-2xs`, los pesos máximos, y 4 anti-patrones nuevos.
+
 #### Auditoría técnica: RLS en producción, cliente Supabase centralizado y type-check reparado (2026-06-11)
 
 **Seguridad — RLS (2 migraciones nuevas, aplicadas al remoto):**

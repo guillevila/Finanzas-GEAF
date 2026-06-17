@@ -63,7 +63,7 @@ function fmtDate(d: string | null) {
 function dateColor(d: string | null) {
   if (!d) return 'text-zinc-600';
   const days = Math.ceil((new Date(d + 'T00:00:00').getTime() - Date.now()) / 86400000);
-  if (days < 0)  return 'text-red-400';
+  if (days < 0)  return 'text-rose-400';
   if (days <= 7) return 'text-amber-400';
   return 'text-zinc-500';
 }
@@ -135,7 +135,7 @@ function InlineAddForm({ onAdd, onCancel }: {
         <select
           value={categoria}
           onChange={e => setCategoria(e.target.value as TareaCategoria)}
-          className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+          className="bg-zinc-800 text-2xs text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
         >
           {CATEGORIAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
@@ -143,7 +143,7 @@ function InlineAddForm({ onAdd, onCancel }: {
           type="date"
           value={fecha}
           onChange={e => setFecha(e.target.value)}
-          className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+          className="bg-zinc-800 text-2xs text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
         />
         <button
           onClick={() => void submit()}
@@ -216,13 +216,13 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
           onChange={e => setEditDesc(e.target.value)}
           placeholder="Descripción / comentario (opcional)"
           rows={2}
-          className="w-full bg-zinc-800/60 text-[10px] text-zinc-400 placeholder-zinc-600 rounded px-1.5 py-1 outline-none border border-white/[0.06] resize-none"
+          className="w-full bg-zinc-800/60 text-2xs text-zinc-400 placeholder-zinc-600 rounded px-1.5 py-1 outline-none border border-white/[0.06] resize-none"
         />
         <div className="flex items-center gap-1.5 flex-wrap">
           <select
             value={editCategoria}
             onChange={e => setEditCategoria(e.target.value as TareaCategoria)}
-            className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+            className="bg-zinc-800 text-2xs text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
           >
             {CATEGORIAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
@@ -230,12 +230,12 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
             type="date"
             value={editFecha}
             onChange={e => setEditFecha(e.target.value)}
-            className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+            className="bg-zinc-800 text-2xs text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
           />
           <select
             value={editRecurr}
             onChange={e => setEditRecurr(e.target.value as TareaRecurrencia | '')}
-            className="bg-zinc-800 text-[10px] text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
+            className="bg-zinc-800 text-2xs text-zinc-400 rounded px-1.5 py-0.5 outline-none border border-white/[0.06]"
           >
             <option value="">Sin recurrencia</option>
             {RECURRENCIAS.map(r => <option key={r.id} value={r.id}>↻ {r.label}</option>)}
@@ -256,22 +256,22 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
       className={`group relative bg-zinc-900/80 border rounded-lg p-2.5 transition-colors select-none ${
         ghost      ? 'shadow-2xl ring-1 ring-blue-500/40 opacity-95' :
         isDragging ? 'opacity-0' :
-        overdue    ? 'border-red-500/30 bg-red-500/5' :
+        overdue    ? 'border-rose-500/30 bg-rose-500/5' :
         'border-white/[0.06] hover:border-white/[0.12]'
       }`}
     >
       {/* Tooltip descripción */}
       {hasDesc && (
-        <div className="absolute bottom-full left-0 mb-1.5 w-56 bg-zinc-800 border border-white/[0.1] rounded-lg px-3 py-2 text-[10px] text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+        <div className="absolute bottom-full left-0 mb-1.5 w-56 bg-zinc-800 border border-white/[0.1] rounded-lg px-3 py-2 text-2xs text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
           {tarea.descripcion}
           <div className="absolute top-full left-3 w-2 h-2 bg-zinc-800 border-r border-b border-white/[0.1] rotate-45 -mt-1" />
         </div>
       )}
       {mode === 'delete' ? (
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] text-zinc-500 flex-1">¿Eliminar?</span>
-          <button onClick={() => onDelete(tarea.id)} className="text-red-400 text-[10px] font-bold">Sí</button>
-          <button onClick={() => setMode('view')} className="text-zinc-600 text-[10px]">No</button>
+          <span className="text-2xs text-zinc-500 flex-1">¿Eliminar?</span>
+          <button onClick={() => onDelete(tarea.id)} className="text-rose-400 text-2xs font-medium">Sí</button>
+          <button onClick={() => setMode('view')} className="text-zinc-600 text-2xs">No</button>
         </div>
       ) : (
         <>
@@ -286,17 +286,17 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
             <p className="text-xs text-white font-medium leading-snug flex-1">{tarea.titulo}</p>
           </div>
           <div className="flex items-center gap-1 flex-wrap mt-1.5 ml-4">
-            <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${catColor(tarea.categoria)}`}>
+            <span className={`text-2xs font-medium uppercase tracking-wider px-1.5 py-0.5 rounded ${catColor(tarea.categoria)}`}>
               {tarea.categoria}
             </span>
             {dateStr && (
               <div className={`flex items-center gap-0.5 ${dateColor(tarea.fecha_limite)}`}>
                 <Calendar size={9} />
-                <span className="text-[9px]">{dateStr}</span>
+                <span className="text-2xs">{dateStr}</span>
               </div>
             )}
             {tarea.recurrencia && (
-              <span className="text-[9px] font-bold text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded">
+              <span className="text-2xs font-medium text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded">
                 ↻ {RECURRENCIAS.find(r => r.id === tarea.recurrencia)?.label}
               </span>
             )}
@@ -305,7 +305,7 @@ function DraggableTaskCard({ tarea, onDelete, onEdit, ghost = false }: {
                 <button onClick={openEdit} className="text-zinc-600 hover:text-blue-400 transition-colors">
                   <Pencil size={10} />
                 </button>
-                <button onClick={() => setMode('delete')} className="text-zinc-600 hover:text-red-400 transition-colors">
+                <button onClick={() => setMode('delete')} className="text-zinc-600 hover:text-rose-400 transition-colors">
                   <Trash2 size={10} />
                 </button>
               </div>
@@ -350,8 +350,8 @@ function KanbanColumn({ col, tareas, activeId, onDelete, onEdit, onAdd }: {
           className={`flex items-center gap-1.5 ${col.id === 'done' ? 'cursor-pointer' : 'cursor-default'}`}
         >
           <div className={`w-1.5 h-1.5 rounded-full ${col.dot}`} />
-          <span className={`text-[10px] font-black uppercase tracking-widest ${col.color}`}>{col.label}</span>
-          <span className="text-[9px] font-bold text-zinc-600 bg-zinc-800/50 rounded-full px-1.5">{tareas.length}</span>
+          <span className={`text-2xs font-semibold uppercase tracking-widest ${col.color}`}>{col.label}</span>
+          <span className="text-2xs font-medium text-zinc-600 bg-zinc-800/50 rounded-full px-1.5">{tareas.length}</span>
           {col.id === 'done' && tareas.length > 0 && (
             <ChevronDown
               size={10}
@@ -646,10 +646,10 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-black text-white tracking-tight">Cuadro de tareas</h1>
+          <h1 className="text-xl font-semibold text-white tracking-tight">Cuadro de tareas</h1>
           <p className="text-xs text-zinc-500 mt-0.5">
             {activeCount} tareas activas · {proyectos.length} proyectos
-            {overdueCount > 0 && <span className="ml-2 text-red-400 font-bold">{overdueCount} vencidas</span>}
+            {overdueCount > 0 && <span className="ml-2 text-rose-400 font-medium">{overdueCount} vencidas</span>}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -657,7 +657,7 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
           <select
             value={filterCat}
             onChange={e => setFilterCat(e.target.value as TareaCategoria | 'all')}
-            className="bg-zinc-900 border border-white/10 rounded-lg text-[10px] text-zinc-400 px-2 py-1.5 outline-none"
+            className="bg-zinc-900 border border-white/10 rounded-lg text-2xs text-zinc-400 px-2 py-1.5 outline-none"
           >
             <option value="all">Todas las categorías</option>
             {CATEGORIAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
@@ -665,7 +665,7 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
           {/* Nueva tarea */}
           <button
             onClick={() => { setShowNewForm(v => !v); setNewForm({ ...EMPTY, proyectoId: proyectos[0]?.id_ref ?? '' }); }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600/15 border border-blue-500/25 text-blue-300 text-xs font-bold hover:bg-blue-600/25 transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600/15 border border-blue-500/25 text-blue-300 text-xs font-medium hover:bg-blue-600/25 transition-all"
           >
             <Plus size={12} /> Nueva tarea
           </button>
@@ -674,9 +674,9 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
 
       {/* ── Alerta vencidas ─────────────────────────────────────────────────── */}
       {overdueCount > 0 && (
-        <div className="bg-red-500/8 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-3">
-          <AlertTriangle size={15} className="text-red-400 shrink-0" />
-          <p className="text-sm font-bold text-red-300">
+        <div className="bg-rose-500/8 border border-rose-500/20 rounded-xl px-4 py-3 flex items-center gap-3">
+          <AlertTriangle size={15} className="text-rose-400 shrink-0" />
+          <p className="text-sm font-medium text-rose-300">
             {overdueCount} {overdueCount === 1 ? 'tarea vencida' : 'tareas vencidas'} — revisar inmediatamente
           </p>
         </div>
@@ -686,12 +686,12 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
       {showNewForm && (
         <div className="bg-zinc-900/60 border border-blue-500/20 rounded-2xl p-5 space-y-4 animate-fade-in">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-black text-blue-300 uppercase tracking-widest">Nueva tarea</p>
+            <p className="text-sm font-semibold text-blue-300 uppercase tracking-widest">Nueva tarea</p>
             <button onClick={() => setShowNewForm(false)} className="text-zinc-600 hover:text-zinc-400"><X size={15} /></button>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Título *</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Título *</label>
               <input
                 autoFocus
                 value={newForm.titulo}
@@ -702,7 +702,7 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
               />
             </div>
             <div>
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Proyecto *</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Proyecto *</label>
               <select
                 value={newForm.proyectoId}
                 onChange={e => setNewForm(f => ({ ...f, proyectoId: e.target.value }))}
@@ -713,7 +713,7 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
               </select>
             </div>
             <div>
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Columna</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Columna</label>
               <select
                 value={newForm.columna}
                 onChange={e => setNewForm(f => ({ ...f, columna: e.target.value as TareaColumna }))}
@@ -723,7 +723,7 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
               </select>
             </div>
             <div>
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Categoría</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Categoría</label>
               <select
                 value={newForm.categoria}
                 onChange={e => setNewForm(f => ({ ...f, categoria: e.target.value as TareaCategoria }))}
@@ -733,7 +733,7 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
               </select>
             </div>
             <div>
-              <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Fecha límite (opcional)</label>
+              <label className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Fecha límite (opcional)</label>
               <input
                 type="date"
                 value={newForm.fecha_limite}
@@ -743,13 +743,13 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <button onClick={() => setShowNewForm(false)} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 text-sm font-bold hover:border-white/20 transition-all">
+            <button onClick={() => setShowNewForm(false)} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 text-sm font-medium hover:border-white/20 transition-all">
               Cancelar
             </button>
             <button
               onClick={() => void handleNewFormSave()}
               disabled={saving || !newForm.titulo.trim() || !newForm.proyectoId}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 text-sm font-bold hover:bg-blue-600/30 transition-all disabled:opacity-40"
+              className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 text-sm font-medium hover:bg-blue-600/30 transition-all disabled:opacity-40"
             >
               {saving ? 'Creando...' : <><Plus size={13} /> Crear tarea</>}
             </button>
@@ -799,23 +799,23 @@ export function PanelTareas({ proyectos, onGoToProject }: Props) {
                               ? <ChevronDown size={13} className="text-zinc-500 shrink-0" />
                               : <ChevronRight size={13} className="text-zinc-500 shrink-0" />
                             }
-                            <span className="flex-1 text-sm font-black text-white truncate">{nombre}</span>
+                            <span className="flex-1 text-sm font-semibold text-white truncate">{nombre}</span>
                           </button>
                           <div className="flex items-center gap-2 shrink-0">
                             {overdues > 0 && (
-                              <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/20 text-red-400">
+                              <span className="text-2xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-rose-500/10 border border-rose-500/20 text-rose-400">
                                 {overdues} vencida{overdues > 1 ? 's' : ''}
                               </span>
                             )}
                             {doing > 0 && (
-                              <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                              <span className="text-2xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400">
                                 {doing} en curso
                               </span>
                             )}
-                            <span className="text-[10px] text-zinc-500 font-semibold">{doneCount}/{total}</span>
+                            <span className="text-2xs text-zinc-500 font-semibold">{doneCount}/{total}</span>
                             <button
                               onClick={e => { e.stopPropagation(); onGoToProject(proyectoId); }}
-                              className="flex items-center gap-0.5 text-[9px] text-zinc-600 hover:text-blue-400 transition-colors uppercase tracking-wider font-bold"
+                              className="flex items-center gap-0.5 text-2xs text-zinc-600 hover:text-blue-400 transition-colors uppercase tracking-wider font-medium"
                             >
                               Ver <ArrowRight size={9} />
                             </button>

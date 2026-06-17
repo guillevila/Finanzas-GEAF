@@ -187,7 +187,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
         <div className="p-6 border-b border-white/5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className={`p-2 rounded-xl border ${cat?.color ?? ''}`}>{cat?.icon}</div>
-            <h2 className="text-lg font-black text-white">{form.nombre || 'Nuevo Activo'}</h2>
+            <h2 className="text-lg font-semibold text-white">{form.nombre || 'Nuevo Activo'}</h2>
           </div>
           <button onClick={onCancel} className="text-zinc-500 hover:text-zinc-300 transition-colors"><X size={20} /></button>
         </div>
@@ -196,7 +196,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
           {/* Titular */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Titular</label>
+              <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">Titular</label>
               <select value={form.titular_tipo} onChange={e => {
                 const tipo = e.target.value as 'persona' | 'sociedad';
                 setForm(p => ({
@@ -210,7 +210,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">
+              <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">
                 {form.titular_tipo === 'persona' ? 'Persona' : 'Sociedad'}
               </label>
               {form.titular_tipo === 'persona' ? (
@@ -230,14 +230,14 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
           {/* Categoría y subcategoría */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Categoría</label>
+              <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">Categoría</label>
               <select value={form.categoria} onChange={e => setForm(p => ({ ...p, categoria: e.target.value as CategoriaActivo, subcategoria: null }))}
                 className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors">
                 {CATEGORIAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Tipo</label>
+              <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">Tipo</label>
               <select value={form.subcategoria ?? ''} onChange={e => f('subcategoria', e.target.value || null)}
                 className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors">
                 <option value="">— sin especificar —</option>
@@ -256,7 +256,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
                 placeholder="BBVA, Vanguard, IBKR..."
               />
               <div>
-                <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Nombre del producto *</label>
+                <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">Nombre del producto *</label>
                 <input value={form.nombre} onChange={e => f('nombre', e.target.value)}
                   placeholder='Ej: "Fondo Indexado Global Amundi", "Apple Inc."'
                   className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors placeholder:text-zinc-600" />
@@ -264,7 +264,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
             </div>
           ) : (
             <div>
-              <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Nombre / Descripción *</label>
+              <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">Nombre / Descripción *</label>
               <input value={form.nombre} onChange={e => f('nombre', e.target.value)} placeholder='Ej: "Piso Barcelona calle Mayor", "Lancha Sunseeker"'
                 className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors placeholder:text-zinc-600" />
             </div>
@@ -281,7 +281,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
           {/* Fecha de valoración */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Fecha valoración</label>
+              <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">Fecha valoración</label>
               <input type="date" value={form.fecha_valoracion ?? ''} onChange={e => f('fecha_valoracion', e.target.value || null)}
                 className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors" />
             </div>
@@ -290,7 +290,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
           {/* Campos específicos por categoría */}
           {form.categoria === 'inmobiliario' && (
             <div className="space-y-3 border-t border-white/5 pt-4">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Datos Inmobiliario</p>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Datos Inmobiliario</p>
               <div className="grid grid-cols-2 gap-4">
                 <Num label="Cuota mensual hipoteca (€)" value={form.cuota_mensual} onChange={v => fNum('cuota_mensual', v)} />
                 <Num label="Renta mensual (si alquilado €)" value={form.renta_mensual} onChange={v => fNum('renta_mensual', v)} />
@@ -300,7 +300,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
 
           {(form.categoria === 'fondo' || form.categoria === 'cotizado') && (
             <div className="space-y-3 border-t border-white/5 pt-4">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">
                 {form.categoria === 'fondo' ? 'Datos Fondo' : 'Datos Instrumento Cotizado'}
               </p>
               <div className="grid grid-cols-2 gap-4">
@@ -310,22 +310,22 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
                 <Num label="Coste medio por unidad (€)" value={form.precio_coste_medio} onChange={v => fNum('precio_coste_medio', v)} />
                 {form.categoria === 'cotizado' && <Num label="Dividendo anual por título (€)" value={form.dividendo_anual_por_unidad} onChange={v => fNum('dividendo_anual_por_unidad', v)} />}
                 <div>
-                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">
+                  <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">
                     TAE declarada (%)
                   </label>
                   <input type="number" step="0.01" placeholder="Ej: 3.25"
                     value={form.tae_declarada ?? ''}
                     onChange={e => fNum('tae_declarada', e.target.value)}
                     className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors" />
-                  <p className="text-[9px] text-zinc-600 mt-1">TAE publicada por el fondo. Permite calcular rendimiento mensual.</p>
+                  <p className="text-2xs text-zinc-600 mt-1">TAE publicada por el fondo. Permite calcular rendimiento mensual.</p>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">
+                  <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">
                     Fecha inicio inversión
                   </label>
                   <input type="date" value={form.fecha_inicio_inversion ?? ''} onChange={e => f('fecha_inicio_inversion', e.target.value || null)}
                     className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors" />
-                  <p className="text-[9px] text-zinc-600 mt-1">Para calcular CAGR (fondos de renta variable).</p>
+                  <p className="text-2xs text-zinc-600 mt-1">Para calcular CAGR (fondos de renta variable).</p>
                 </div>
               </div>
             </div>
@@ -333,7 +333,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
 
           {form.categoria === 'bien_valor' && (
             <div className="space-y-3 border-t border-white/5 pt-4">
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Datos Bien de Valor</p>
+              <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Datos Bien de Valor</p>
               <div className="grid grid-cols-2 gap-4">
                 <Num label="Coste mantenimiento anual (€)" value={form.coste_mantenimiento_anual} onChange={v => fNum('coste_mantenimiento_anual', v)} />
               </div>
@@ -342,7 +342,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
 
           {/* Notas */}
           <div>
-            <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Notas</label>
+            <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">Notas</label>
             <textarea value={form.notas ?? ''} onChange={e => f('notas', e.target.value || null)} rows={2}
               placeholder="Referencia catastral, CNMV, matrícula, ubicación..."
               className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors resize-none placeholder:text-zinc-600" />
@@ -350,11 +350,11 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
         </div>
 
         <div className="p-6 border-t border-white/5 flex justify-end gap-3">
-          <button onClick={onCancel} className="px-5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-300 text-sm font-bold hover:border-white/20 transition-all">
+          <button onClick={onCancel} className="px-5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-300 text-sm font-medium hover:border-white/20 transition-all">
             Cancelar
           </button>
           <button onClick={() => { void onSave(form); }} disabled={saving || !form.nombre.trim()}
-            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-bold transition-all flex items-center gap-2">
+            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-medium transition-all flex items-center gap-2">
             {saving ? <RefreshCw size={14} className="animate-spin" /> : <Check size={14} />}
             Guardar
           </button>
@@ -367,7 +367,7 @@ function ActivoForm({ initial, personas, sociedadOptions, onSave, onCancel, savi
 function Num({ label, value, onChange }: { label: string; value: number | null; onChange: (v: string) => void }) {
   return (
     <div>
-      <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">{label}</label>
+      <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">{label}</label>
       <input type="number" value={value ?? ''} onChange={e => onChange(e.target.value)}
         className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors" />
     </div>
@@ -377,7 +377,7 @@ function Num({ label, value, onChange }: { label: string; value: number | null; 
 function Str({ label, value, onChange, placeholder }: { label: string; value: string | null; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <div>
-      <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">{label}</label>
+      <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1">{label}</label>
       <input value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={placeholder}
         className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors placeholder:text-zinc-600" />
     </div>
@@ -555,7 +555,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
     <div className="flex flex-col items-center justify-center py-32 gap-4">
       <AlertTriangle size={40} className="text-rose-500" />
       <p className="text-sm text-zinc-400">{error}</p>
-      <button onClick={() => { void load(); }} className="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-sm font-bold hover:bg-zinc-700 transition-all">
+      <button onClick={() => { void load(); }} className="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-sm font-medium hover:bg-zinc-700 transition-all">
         Reintentar
       </button>
     </div>
@@ -570,7 +570,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
       {/* Cabecera */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight">Patrimonio</h1>
+          <h1 className="text-2xl font-semibold text-white tracking-tight">Patrimonio</h1>
           <p className="text-xs text-zinc-500 mt-1">Activos personales y societarios consolidados</p>
         </div>
         <div className="flex items-center gap-3">
@@ -578,7 +578,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
             <RefreshCw size={16} />
           </button>
           <button onClick={() => { setEditTarget(null); setFormOpen(true); }}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-all">
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-all">
             <Plus size={16} /> Nuevo Activo
           </button>
         </div>
@@ -592,7 +592,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
           { id: 'sociedades', label: 'Sociedades' },
         ].map(tab => (
           <button key={tab.id} onClick={() => setFiltro(tab.id)}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all border ${
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all border ${
               filtro === tab.id
                 ? 'bg-blue-600/20 border-blue-500/40 text-blue-300'
                 : 'bg-white/[0.02] border-white/10 text-zinc-400 hover:border-white/20 hover:text-zinc-200'
@@ -682,9 +682,9 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
       {activosFiltrados.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3 text-zinc-600">
           <Building2 size={40} className="text-zinc-700" />
-          <p className="text-sm font-black uppercase tracking-widest">Sin activos registrados</p>
+          <p className="text-sm font-semibold uppercase tracking-widest">Sin activos registrados</p>
           <button onClick={() => { setEditTarget(null); setFormOpen(true); }}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-sm font-bold hover:bg-zinc-700 transition-all">
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-sm font-medium hover:bg-zinc-700 transition-all">
             <Plus size={14} /> Añadir primer activo
           </button>
         </div>
@@ -699,7 +699,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                 className="w-full flex items-center justify-between group">
                 <div className="flex items-center gap-3">
                   <div className={`p-2 rounded-xl border ${cat.color}`}>{cat.icon}</div>
-                  <span className="text-sm font-black text-white uppercase tracking-wide">{cat.label}</span>
+                  <span className="text-sm font-semibold text-white uppercase tracking-wide">{cat.label}</span>
                   <span className="text-xs text-zinc-600 font-mono">{items.length} activo{items.length !== 1 ? 's' : ''}</span>
                 </div>
                 <div className="text-zinc-600 group-hover:text-zinc-400 transition-colors">
@@ -729,30 +729,30 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                         {/* Fila cabecera */}
                         <div className="flex items-center gap-2 px-4 py-3 hover:bg-white/[0.02] transition-all">
                           <button onClick={() => toggleExpand(activo.id)} className="flex-1 flex items-center gap-2 flex-wrap min-w-0 text-left">
-                            <span className="text-sm font-bold text-white truncate">{activo.nombre}</span>
+                            <span className="text-sm font-medium text-white truncate">{activo.nombre}</span>
                             {activo.subcategoria && (
-                              <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-white/5 text-zinc-500 shrink-0">
+                              <span className="text-2xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded-md bg-white/5 text-zinc-500 shrink-0">
                                 {SUBCATEGORIA_LABELS[activo.subcategoria] ?? activo.subcategoria}
                               </span>
                             )}
                             {filtro === 'todos' && (
-                              <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 shrink-0">
+                              <span className="text-2xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 shrink-0">
                                 {activo.titular_nombre}
                               </span>
                             )}
                             {stale && (
-                              <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 shrink-0">
+                              <span className="text-2xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 shrink-0">
                                 Val. &gt;6m
                               </span>
                             )}
                             {activo.deuda_viva > 0 && !isOpen && (
-                              <span className="text-[9px] font-black text-rose-400/70 shrink-0">· Deuda {v(deudaAjustada(activo))}</span>
+                              <span className="text-2xs font-semibold text-rose-400/70 shrink-0">· Deuda {v(deudaAjustada(activo))}</span>
                             )}
                           </button>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <div className="text-right mr-1">
-                              <p className="text-sm font-black text-emerald-400">{v(neto)}</p>
-                              <p className="text-[9px] text-zinc-600">neto</p>
+                              <p className="text-sm font-semibold text-emerald-400">{v(neto)}</p>
+                              <p className="text-2xs text-zinc-600">neto</p>
                             </div>
                             <button onClick={() => { setEditTarget(activo); setFormOpen(true); }}
                               className="p-1.5 rounded-lg text-zinc-600 hover:text-zinc-300 hover:bg-white/5 transition-all">
@@ -859,7 +859,7 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                               )}
                               {(activo.categoria === 'fondo' || activo.categoria === 'cotizado') && !activo.fecha_inicio_inversion && (
                                 <div className="col-span-2 rounded-xl bg-amber-500/5 border border-amber-500/15 p-3">
-                                  <p className="text-[9px] text-amber-500/80 font-bold">
+                                  <p className="text-2xs text-amber-500/80 font-medium">
                                     Añade la fecha de inicio de inversión para calcular el ROI% anual
                                   </p>
                                 </div>
@@ -878,11 +878,11 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                             {/* CAPEX / Reformas */}
                             <div className="mt-3 pt-3 border-t border-white/[0.04]">
                               <div className="flex items-center justify-between mb-2">
-                                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-1.5">
+                                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest flex items-center gap-1.5">
                                   <Hammer size={10} />
                                   CAPEX / Reformas
                                   {(capexByActivo[activo.id]?.length ?? 0) > 0 && (
-                                    <span className="normal-case tracking-normal font-bold text-amber-400/70">
+                                    <span className="normal-case tracking-normal font-medium text-amber-400/70">
                                       · {v(capexByActivo[activo.id]!.reduce((s, c) => s + c.importe, 0))}
                                     </span>
                                   )}
@@ -890,14 +890,14 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                                 {capexForm?.activoId !== activo.id && (
                                   <button
                                     onClick={() => setCapexForm({ activoId: activo.id, descripcion: '', importe: '', fecha: new Date().toISOString().split('T')[0] ?? '' })}
-                                    className="flex items-center gap-1 text-[9px] font-black text-blue-400 hover:text-blue-300 uppercase tracking-widest transition-colors"
+                                    className="flex items-center gap-1 text-2xs font-semibold text-blue-400 hover:text-blue-300 uppercase tracking-widest transition-colors"
                                   >
                                     <Plus size={9} /> Añadir
                                   </button>
                                 )}
                               </div>
 
-                              {capexLoading.has(activo.id) && <p className="text-[10px] text-zinc-600 py-1">Cargando...</p>}
+                              {capexLoading.has(activo.id) && <p className="text-2xs text-zinc-600 py-1">Cargando...</p>}
 
                               {(capexByActivo[activo.id]?.length ?? 0) > 0 && (
                                 <div className="space-y-1 mb-2">
@@ -905,10 +905,10 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                                     <div key={cx.id} className="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                                       <div className="flex items-center gap-2 min-w-0">
                                         <span className="text-xs text-zinc-300 truncate">{cx.descripcion}</span>
-                                        <span className="text-[9px] text-zinc-600 shrink-0">{new Date(cx.fecha + 'T00:00:00').toLocaleDateString('es-ES')}</span>
+                                        <span className="text-2xs text-zinc-600 shrink-0">{new Date(cx.fecha + 'T00:00:00').toLocaleDateString('es-ES')}</span>
                                       </div>
                                       <div className="flex items-center gap-2 shrink-0">
-                                        <span className="text-xs font-black text-amber-400">{v(cx.importe)}</span>
+                                        <span className="text-xs font-semibold text-amber-400">{v(cx.importe)}</span>
                                         <button
                                           onClick={() => void handleDeleteCapex(cx.id, activo.id)}
                                           className="p-1 text-zinc-600 hover:text-rose-400 transition-colors rounded-md hover:bg-rose-500/10"
@@ -951,13 +951,13 @@ export function PatrimonioView({ isPrivateMode, sociedadOptions }: PatrimonioVie
                                     <button
                                       onClick={() => void handleAddCapex(activo.id)}
                                       disabled={!capexForm.descripcion.trim() || !capexForm.importe}
-                                      className="flex-1 py-2 rounded-lg bg-blue-600/30 border border-blue-500/30 text-blue-300 text-[10px] font-black uppercase tracking-widest hover:bg-blue-600/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                                      className="flex-1 py-2 rounded-lg bg-blue-600/30 border border-blue-500/30 text-blue-300 text-2xs font-semibold uppercase tracking-widest hover:bg-blue-600/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                                     >
                                       Guardar
                                     </button>
                                     <button
                                       onClick={() => setCapexForm(null)}
-                                      className="px-4 py-2 rounded-lg bg-zinc-900 border border-white/10 text-zinc-500 text-[10px] font-black hover:text-zinc-300 transition-all"
+                                      className="px-4 py-2 rounded-lg bg-zinc-900 border border-white/10 text-zinc-500 text-2xs font-semibold hover:text-zinc-300 transition-all"
                                     >
                                       Cancelar
                                     </button>
@@ -997,10 +997,10 @@ function Stat({ label, value, highlight, negative, tooltip }: {
 }) {
   return (
     <div className="group relative rounded-xl bg-white/[0.03] border border-white/[0.05] p-3 cursor-default">
-      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">{label}</p>
-      <p className={`text-sm font-black mt-0.5 ${negative ? 'text-rose-400' : highlight ? 'text-emerald-400' : 'text-zinc-200'}`}>{value}</p>
+      <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">{label}</p>
+      <p className={`text-sm font-semibold mt-0.5 ${negative ? 'text-rose-400' : highlight ? 'text-emerald-400' : 'text-zinc-200'}`}>{value}</p>
       {tooltip && (
-        <div className="absolute bottom-full left-0 mb-1.5 w-56 bg-zinc-800 border border-white/[0.1] rounded-xl px-3 py-2 text-[10px] text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+        <div className="absolute bottom-full left-0 mb-1.5 w-56 bg-zinc-800 border border-white/[0.1] rounded-xl px-3 py-2 text-2xs text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
           {tooltip}
           <div className="absolute top-full left-4 w-2 h-2 bg-zinc-800 border-r border-b border-white/[0.1] rotate-45 -mt-1" />
         </div>
@@ -1019,11 +1019,11 @@ function KpiCard({ label, value, sub, tooltip, colorClass = 'text-white', border
 }) {
   return (
     <div className={`group relative rounded-2xl border p-4 cursor-default ${borderClass}`}>
-      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest leading-tight">{label}</p>
-      <p className={`text-lg font-black mt-1.5 leading-tight break-all ${colorClass}`}>{value}</p>
-      {sub && <p className="text-[9px] text-zinc-600 font-bold mt-1.5 leading-tight">{sub}</p>}
+      <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest leading-tight">{label}</p>
+      <p className={`text-lg font-semibold mt-1.5 leading-tight break-all ${colorClass}`}>{value}</p>
+      {sub && <p className="text-2xs text-zinc-600 font-medium mt-1.5 leading-tight">{sub}</p>}
       {tooltip && (
-        <div className="absolute bottom-full left-0 mb-2 w-64 bg-zinc-800 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[11px] text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+        <div className="absolute bottom-full left-0 mb-2 w-64 bg-zinc-800 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-zinc-300 leading-relaxed z-50 pointer-events-none shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
           {tooltip}
           <div className="absolute top-full left-5 w-2 h-2 bg-zinc-800 border-r border-b border-white/[0.1] rotate-45 -mt-1" />
         </div>

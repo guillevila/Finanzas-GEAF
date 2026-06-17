@@ -58,7 +58,7 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
   return (
     // Overlay full-screen
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="relative w-full h-full bg-zinc-950 rounded-2xl border border-white/10 overflow-hidden flex flex-col shadow-2xl">
@@ -67,13 +67,13 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
         <div className="flex items-center gap-3 px-5 py-3 border-b border-white/[0.06] bg-zinc-900/80 shrink-0">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <FileText size={14} className="text-zinc-500 shrink-0" />
-            <span className="text-xs font-bold text-zinc-300 truncate">
+            <span className="text-xs font-medium text-zinc-300 truncate">
               {factura.numero_factura
                 ? `Factura ${factura.numero_factura}`
                 : `Factura ${factura.id.slice(0, 8).toUpperCase()}`}
             </span>
-            <span className="text-[10px] text-zinc-600">·</span>
-            <span className="text-[10px] text-zinc-500 truncate">{factura.proveedor_nombre}</span>
+            <span className="text-2xs text-zinc-600">·</span>
+            <span className="text-2xs text-zinc-500 truncate">{factura.proveedor_nombre}</span>
           </div>
           <button
             onClick={onClose}
@@ -121,18 +121,18 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
                 </div>
 
                 <div className="text-center space-y-2 max-w-xs px-4">
-                  <p className="text-sm font-bold text-zinc-300">
+                  <p className="text-sm font-medium text-zinc-300">
                     Arrastra aquí el PDF para verlo
                   </p>
                   <p className="text-xs text-zinc-500 leading-relaxed">
                     Muestra el documento original junto al extracto del OCR para validar los datos.
                   </p>
-                  <p className="text-[10px] text-zinc-700">
+                  <p className="text-2xs text-zinc-700">
                     El archivo no se sube — solo se visualiza localmente.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 px-5 py-2.5 border border-white/10 hover:border-white/20 rounded-xl text-xs font-bold text-zinc-400 hover:text-zinc-200 transition-colors bg-white/[0.02]">
+                <div className="flex items-center gap-2 px-5 py-2.5 border border-white/10 hover:border-white/20 rounded-xl text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors bg-white/[0.02]">
                   <Upload size={12} />
                   Cargar PDF
                 </div>
@@ -142,12 +142,12 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
             {/* Barra inferior — solo cuando el PDF no está en BD */}
             {!factura.archivo_url && pdfUrl && (
               <div className="flex items-center gap-2 px-4 py-2 border-t border-white/[0.06] bg-zinc-900/60 shrink-0">
-                <span className="text-[10px] text-zinc-600 flex-1">
+                <span className="text-2xs text-zinc-600 flex-1">
                   {sessionPdfUrl && !localPdfUrl ? 'PDF de la sesión actual' : 'Vista local — no persistida'}
                 </span>
                 <button
                   onClick={() => fileRef.current?.click()}
-                  className="text-[10px] font-bold text-zinc-500 hover:text-zinc-300 transition-colors"
+                  className="text-2xs font-medium text-zinc-500 hover:text-zinc-300 transition-colors"
                 >
                   Cambiar PDF
                 </button>

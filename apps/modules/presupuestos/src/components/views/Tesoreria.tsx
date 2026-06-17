@@ -128,9 +128,9 @@ function KpiCard({ label, value, sub, color, icon: Icon }: {
     <div className="bg-zinc-900/60 border border-white/[0.06] rounded-xl p-4">
       <div className="flex items-center gap-2 mb-2">
         <Icon size={13} className={color} />
-        <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{label}</span>
+        <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">{label}</span>
       </div>
-      <p className={`text-xl font-black ${color}`}>{value}</p>
+      <p className={`text-xl font-semibold ${color}`}>{value}</p>
       {sub && <p className="text-xs text-zinc-600 mt-0.5">{sub}</p>}
     </div>
   );
@@ -293,7 +293,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-black text-white tracking-tight">Tesorería forward</h1>
+          <h1 className="text-xl font-semibold text-white tracking-tight">Tesorería forward</h1>
           <p className="text-xs text-zinc-500 mt-0.5">
             Posición neta proyectada · {lastUpdate ? `Último mov.: ${fmtDate(lastUpdate)}` : 'Sin movimientos importados'}
           </p>
@@ -302,7 +302,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
           {/* Contingente toggle */}
           <button
             onClick={() => setShowContingente(v => !v)}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-all ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-2xs font-medium uppercase tracking-wider border transition-all ${
               showContingente
                 ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
                 : 'border-zinc-700/30 text-zinc-600 hover:text-zinc-400'
@@ -318,11 +318,11 @@ export function Tesoreria({ isPrivateMode }: Props) {
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Building2 size={13} className="text-zinc-500" />
-            <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Sociedades</span>
+            <span className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Sociedades</span>
           </div>
           <button
             onClick={() => setShowSociedadPanel(v => !v)}
-            className="text-[10px] text-zinc-500 hover:text-zinc-300 flex items-center gap-1 transition-colors"
+            className="text-2xs text-zinc-500 hover:text-zinc-300 flex items-center gap-1 transition-colors"
           >
             {showSociedadPanel ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
             {allSelected ? 'Consolidado' : `${selectedIds.length} seleccionadas`}
@@ -332,7 +332,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
         <div className="flex flex-wrap gap-1.5">
           <button
             onClick={selectAll}
-            className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all ${
+            className={`px-3 py-1 rounded-full text-2xs font-semibold uppercase tracking-widest border transition-all ${
               allSelected
                 ? 'bg-white/10 border-white/20 text-white'
                 : 'border-zinc-700/30 text-zinc-600 hover:text-zinc-400'
@@ -346,7 +346,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
               <button
                 key={s.id_ref}
                 onClick={() => toggleSociedad(s.id_ref)}
-                className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all ${
+                className={`px-3 py-1 rounded-full text-2xs font-semibold uppercase tracking-widest border transition-all ${
                   active
                     ? 'bg-blue-500/15 border-blue-500/30 text-blue-300'
                     : 'border-zinc-700/30 text-zinc-600 hover:text-zinc-400 hover:border-zinc-600/30'
@@ -356,7 +356,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
               </button>
             );
           })}
-          {refetching && <span className="text-[10px] text-zinc-600 self-center">Actualizando...</span>}
+          {refetching && <span className="text-2xs text-zinc-600 self-center">Actualizando...</span>}
         </div>
       </div>
 
@@ -366,7 +366,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
           <button
             key={h.value}
             onClick={() => setHorizonte(h.value)}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               horizonte === h.value
                 ? 'bg-zinc-700 text-white'
                 : 'text-zinc-500 hover:text-zinc-300'
@@ -379,22 +379,22 @@ export function Tesoreria({ isPrivateMode }: Props) {
 
       {/* ── Alertas ─────────────────────────────────────────────────────────── */}
       {vencidos.length > 0 && (
-        <div className="bg-red-500/8 border border-red-500/20 rounded-xl p-4 space-y-2">
+        <div className="bg-rose-500/8 border border-rose-500/20 rounded-xl p-4 space-y-2">
           <div className="flex items-start gap-3">
-            <AlertTriangle size={16} className="text-red-400 shrink-0 mt-0.5" />
+            <AlertTriangle size={16} className="text-rose-400 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-red-300">
+              <p className="text-sm font-medium text-rose-300">
                 {vencidos.length} vencimiento{vencidos.length > 1 ? 's' : ''} sin pagar
               </p>
               <div className="mt-2 space-y-1">
                 {vencidos.slice(0, 5).map((v, i) => (
-                  <div key={`${v.origen_id}-${i}`} className="flex items-center justify-between gap-3 text-xs text-red-400/80">
+                  <div key={`${v.origen_id}-${i}`} className="flex items-center justify-between gap-3 text-xs text-rose-400/80">
                     <span className="truncate">{v.concepto}</span>
-                    <span className="shrink-0 font-bold">{fmt(Math.abs(Number(v.importe)), isPrivateMode)}</span>
+                    <span className="shrink-0 font-medium">{fmt(Math.abs(Number(v.importe)), isPrivateMode)}</span>
                   </div>
                 ))}
                 {vencidos.length > 5 && (
-                  <p className="text-xs text-red-500/60">+{vencidos.length - 5} más</p>
+                  <p className="text-xs text-rose-500/60">+{vencidos.length - 5} más</p>
                 )}
               </div>
             </div>
@@ -403,13 +403,13 @@ export function Tesoreria({ isPrivateMode }: Props) {
       )}
 
       {alertWeek && (
-        <div className="bg-red-500/8 border border-red-500/20 rounded-xl p-4 flex items-start gap-3">
-          <AlertTriangle size={16} className="text-red-400 shrink-0 mt-0.5" />
+        <div className="bg-rose-500/8 border border-rose-500/20 rounded-xl p-4 flex items-start gap-3">
+          <AlertTriangle size={16} className="text-rose-400 shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-bold text-red-300">
+            <p className="text-sm font-medium text-rose-300">
               Posición negativa prevista en la semana del {alertWeek.label}
             </p>
-            <p className="text-xs text-red-500/80 mt-0.5">
+            <p className="text-xs text-rose-500/80 mt-0.5">
               Saldo proyectado: {fmt(alertWeek.runningBalance, isPrivateMode)} — revisar financiación o aplazar compromisos
             </p>
           </div>
@@ -438,7 +438,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
           label={`Salidas ${horizonteLabel}`}
           value={fmt(-salidas, isPrivateMode)}
           sub="Confirmadas"
-          color={salidas > 0 ? 'text-red-400' : 'text-zinc-400'}
+          color={salidas > 0 ? 'text-rose-400' : 'text-zinc-400'}
           icon={TrendingDown}
         />
         <KpiCard
@@ -452,7 +452,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
           label={`Posición neta ${horizonteLabel}`}
           value={fmt(neto, isPrivateMode)}
           sub={neto < 0 ? 'DÉFICIT' : 'Superávit'}
-          color={neto < 0 ? 'text-red-400' : 'text-emerald-400'}
+          color={neto < 0 ? 'text-rose-400' : 'text-emerald-400'}
           icon={BarChart3}
         />
       </div>
@@ -460,16 +460,16 @@ export function Tesoreria({ isPrivateMode }: Props) {
       {/* ── Saldo por sociedad (modo consolidado) ───────────────────────────── */}
       {allSelected && saldos.length > 1 && (
         <div className="bg-zinc-900/40 border border-white/[0.06] rounded-xl p-4">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">Caja por sociedad</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">Caja por sociedad</p>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
             {saldos.map(b => (
               <div key={b.sociedad_id_ref} className="bg-zinc-800/40 rounded-lg p-3">
-                <p className="text-[10px] text-zinc-500 font-semibold truncate">{sociedadName(b.sociedad_id_ref)}</p>
-                <p className={`text-sm font-black mt-1 ${Number(b.saldo_actual) < 0 ? 'text-red-400' : 'text-white'}`}>
+                <p className="text-2xs text-zinc-500 font-semibold truncate">{sociedadName(b.sociedad_id_ref)}</p>
+                <p className={`text-sm font-semibold mt-1 ${Number(b.saldo_actual) < 0 ? 'text-rose-400' : 'text-white'}`}>
                   {fmt(Number(b.saldo_actual), isPrivateMode)}
                 </p>
                 {b.ultimo_movimiento && (
-                  <p className="text-[9px] text-zinc-600 mt-0.5">{fmtDate(b.ultimo_movimiento)}</p>
+                  <p className="text-2xs text-zinc-600 mt-0.5">{fmtDate(b.ultimo_movimiento)}</p>
                 )}
               </div>
             ))}
@@ -480,7 +480,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
       {/* ── Desglose por sociedad dentro del horizonte ──────────────────────── */}
       {desgloseSociedad.length > 1 && (
         <div className="bg-zinc-900/40 border border-white/[0.06] rounded-xl p-4">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">
             Necesidad por sociedad — próximos {horizonteLabel}
           </p>
           <div className="space-y-2">
@@ -489,7 +489,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
                 <span className="text-xs text-zinc-400 w-40 truncate">{row.nombre}</span>
                 <div className="flex-1 flex items-center gap-3">
                   {row.salidas > 0 && (
-                    <span className="flex items-center gap-1 text-xs text-red-400">
+                    <span className="flex items-center gap-1 text-xs text-rose-400">
                       <ArrowDown size={10} />{fmt(-row.salidas, isPrivateMode)}
                     </span>
                   )}
@@ -499,7 +499,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
                     </span>
                   )}
                 </div>
-                <span className={`text-xs font-bold ${row.neto < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                <span className={`text-xs font-medium ${row.neto < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                   {fmt(row.neto, isPrivateMode)}
                 </span>
               </div>
@@ -525,7 +525,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
         if (total === 0) return null;
         return (
           <div className="bg-zinc-900/40 border border-white/[0.06] rounded-xl p-4">
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">
               Salidas por fuente — próximos {horizonteLabel}
             </p>
             <div className="flex flex-wrap gap-4">
@@ -534,9 +534,9 @@ export function Tesoreria({ isPrivateMode }: Props) {
                 const pct = total > 0 ? Math.round((val / total) * 100) : 0;
                 return (
                   <div key={fuente} className={`rounded-xl border px-4 py-3 ${meta.color}`}>
-                    <p className="text-[9px] font-black uppercase tracking-widest mb-1">{meta.label}</p>
-                    <p className="text-sm font-black">{fmt(-val, isPrivateMode)}</p>
-                    <p className="text-[9px] opacity-60">{pct}% del total</p>
+                    <p className="text-2xs font-semibold uppercase tracking-widest mb-1">{meta.label}</p>
+                    <p className="text-sm font-semibold">{fmt(-val, isPrivateMode)}</p>
+                    <p className="text-2xs opacity-60">{pct}% del total</p>
                   </div>
                 );
               })}
@@ -547,7 +547,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
 
       {/* ── Timeline ────────────────────────────────────────────────────────── */}
       <div>
-        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">
+        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">
           Compromisos — próximos {horizonteLabel}
         </p>
 
@@ -572,20 +572,20 @@ export function Tesoreria({ isPrivateMode }: Props) {
                       : <ChevronRight size={12} className="text-zinc-600 shrink-0" />
                     }
                     <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <span className={`text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border ${
+                      <span className={`text-2xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border ${
                         group.isWeek ? 'text-blue-400 border-blue-500/20 bg-blue-500/8' : 'text-zinc-500 border-zinc-700/30 bg-zinc-800/20'
                       }`}>
                         {group.isWeek ? 'Semana' : 'Mes'}
                       </span>
-                      <span className="text-xs font-bold text-zinc-300">{group.label}</span>
+                      <span className="text-xs font-medium text-zinc-300">{group.label}</span>
                     </div>
                     <div className="flex items-center gap-4 shrink-0">
-                      <span className={`text-sm font-black ${group.total < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                      <span className={`text-sm font-semibold ${group.total < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                         {fmt(group.total, isPrivateMode)}
                       </span>
                       <div className="text-right">
-                        <span className="text-[9px] text-zinc-600 block">Saldo</span>
-                        <span className={`text-xs font-black ${group.runningBalance < 0 ? 'text-red-400' : 'text-zinc-300'}`}>
+                        <span className="text-2xs text-zinc-600 block">Saldo</span>
+                        <span className={`text-xs font-semibold ${group.runningBalance < 0 ? 'text-rose-400' : 'text-zinc-300'}`}>
                           {fmt(group.runningBalance, isPrivateMode)}
                         </span>
                       </div>
@@ -598,26 +598,26 @@ export function Tesoreria({ isPrivateMode }: Props) {
                         const ometa = ORIGEN_META[item.origen];
                         return (
                           <div key={`${item.origen_id}-${idx}`} className="flex items-center gap-3 px-5 py-2.5">
-                            <span className="text-[10px] text-zinc-500 font-medium w-24 shrink-0">
+                            <span className="text-2xs text-zinc-500 font-medium w-24 shrink-0">
                               {fmtDate(item.fecha)}
                             </span>
                             <div className="flex-1 min-w-0">
                               <p className="text-xs text-zinc-200 font-medium truncate">{item.concepto}</p>
                               {item.proyecto_nombre && (
-                                <p className="text-[9px] text-zinc-600 truncate">{item.proyecto_nombre}</p>
+                                <p className="text-2xs text-zinc-600 truncate">{item.proyecto_nombre}</p>
                               )}
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               {(allSelected || selectedIds.length > 1) && item.sociedad_id_ref && (
-                                <span className="text-[9px] text-zinc-600 font-medium">
+                                <span className="text-2xs text-zinc-600 font-medium">
                                   {sociedadName(item.sociedad_id_ref)}
                                 </span>
                               )}
-                              <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border ${ometa.color}`}>
+                              <span className={`text-2xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border ${ometa.color}`}>
                                 {ometa.label}
                               </span>
                               {item.contingente && (
-                                <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                                <span className="text-2xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400">
                                   Contingente
                                 </span>
                               )}
@@ -625,7 +625,7 @@ export function Tesoreria({ isPrivateMode }: Props) {
                                 <ArrowUp size={10} className="text-emerald-500" />
                               )}
                             </div>
-                            <span className={`text-sm font-black w-24 text-right shrink-0 ${Number(item.importe) < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                            <span className={`text-sm font-semibold w-24 text-right shrink-0 ${Number(item.importe) < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                               {fmt(Number(item.importe), isPrivateMode)}
                             </span>
                           </div>

@@ -376,14 +376,14 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
     <div className="w-full h-full min-h-[700px] relative">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-3xl font-black text-white uppercase tracking-tight">Estructura Societaria</h2>
+          <h2 className="text-3xl font-light text-white uppercase tracking-tight">Estructura Societaria</h2>
           <p className="text-sm text-zinc-500 mt-1 font-medium">
             Mapa dinámico del holding · Click en un nodo para navegar
           </p>
         </div>
         <button
           onClick={onClose}
-          className="px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-white font-bold transition-all flex items-center gap-2"
+          className="px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-white font-medium transition-all flex items-center gap-2"
         >
           <X size={18} /> Cerrar
         </button>
@@ -391,7 +391,7 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
 
       {isEmpty ? (
         <div className="flex flex-col items-center justify-center py-32 text-zinc-600 space-y-3">
-          <p className="text-sm font-bold uppercase tracking-widest">Sin estructura societaria configurada</p>
+          <p className="text-sm font-medium uppercase tracking-widest">Sin estructura societaria configurada</p>
           <p className="text-xs text-zinc-700">Configura las sociedades y sus % de participación en Datos Maestros</p>
         </div>
       ) : (

@@ -48,7 +48,7 @@ export function ProyectosSidebar({
         </button>
         <div className="flex items-center gap-2 min-w-0">
           <FolderKanban size={14} className="text-blue-400 shrink-0" />
-          <span className="text-xs font-black text-white uppercase tracking-widest truncate">Proyectos</span>
+          <span className="text-xs font-semibold text-white uppercase tracking-widest truncate">Proyectos</span>
         </div>
       </div>
 
@@ -56,7 +56,7 @@ export function ProyectosSidebar({
 
         {/* Vistas principales */}
         <div>
-          <p className="px-2 mb-1 text-[9px] font-black text-zinc-600 uppercase tracking-widest">Vista</p>
+          <p className="px-2 mb-1 text-2xs font-semibold text-zinc-600 uppercase tracking-widest">Vista</p>
           <div className="space-y-0.5">
             {([
               { id: 'global' as ProyectosView,       label: 'Proyectos',    icon: LayoutGrid   },
@@ -99,9 +99,9 @@ export function ProyectosSidebar({
         {selectedView === 'detalle' && proyectoActivo && (
           <div>
             <div className="px-2 mb-2">
-              <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-1">Proyecto</p>
-              <p className="text-xs font-bold text-white truncate leading-tight">{proyectoActivo.nombre}</p>
-              <span className={`inline-block mt-1 text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded ${estadoColor(proyectoActivo.estado)}`}>
+              <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-1">Proyecto</p>
+              <p className="text-xs font-medium text-white truncate leading-tight">{proyectoActivo.nombre}</p>
+              <span className={`inline-block mt-1 text-2xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${estadoColor(proyectoActivo.estado)}`}>
                 {proyectoActivo.estado ?? 'sin estado'}
               </span>
             </div>
@@ -129,7 +129,7 @@ export function ProyectosSidebar({
 
         {/* Lista de proyectos */}
         <div>
-          <p className="px-2 mb-1 text-[9px] font-black text-zinc-600 uppercase tracking-widest">Acceso rápido</p>
+          <p className="px-2 mb-1 text-2xs font-semibold text-zinc-600 uppercase tracking-widest">Acceso rápido</p>
           <div className="space-y-0.5">
             {proyectos.slice(0, 10).map(p => (
               <button

@@ -4,22 +4,23 @@
 
 @layer base {
   body {
-    @apply bg-zinc-900 text-zinc-100 antialiased selection:bg-blue-500/30;
+    @apply bg-zinc-950 text-zinc-100 antialiased selection:bg-blue-500/30;
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer components {
   .glass-panel {
-    @apply bg-zinc-800/40 backdrop-blur-md border border-white/[0.08] shadow-xl;
+    @apply bg-zinc-900/40 backdrop-blur-md border border-white/5 shadow-xl;
   }
 
   .glass-header {
-    @apply bg-zinc-900/80 backdrop-blur-xl border-b border-white/[0.08];
+    @apply bg-zinc-950/80 backdrop-blur-xl border-b border-white/5;
   }
 
   /* Shared form utilities — used by embedded modules (contabilidad, etc.) */
   .field-label {
-    @apply block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1;
+    @apply block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1;
   }
   .field-input {
     @apply w-full bg-zinc-800 border border-white/[0.12] rounded-lg px-3 py-2 text-sm text-white
@@ -42,7 +43,7 @@ textarea {
 }
 
 ::-webkit-scrollbar-track {
-  background: #1e1f2a;
+  background: #14141e;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -52,4 +53,9 @@ textarea {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #3f3f46;
+}
+
+/* Iconos Lucide: trazo fino 1.5 en todo el OS (el atributo SVG por defecto es 2). */
+.lucide {
+  stroke-width: 1.5;
 }

@@ -112,7 +112,7 @@ export function FinancialSidebar({
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {SECTIONS.map(section => (
           <div key={section.label}>
-            <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-2 mb-1.5">{section.label}</p>
+            <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-[0.2em] px-2 mb-1.5">{section.label}</p>
             <div className="space-y-0.5">
               {section.items.map(item => {
                 const active = selectedView === item.id
@@ -121,7 +121,7 @@ export function FinancialSidebar({
                   <button
                     key={item.id}
                     onClick={() => onViewChange(item.id)}
-                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-[13px] font-bold
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-sm font-medium
                       ${active
                         ? `${item.on} border`
                         : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'
@@ -141,7 +141,7 @@ export function FinancialSidebar({
         {/* Entity context: shown when inside a society's overview or project */}
         {isEntityContext && (
           <div className="border-t border-white/[0.06] pt-4 space-y-2">
-            <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-2">Entidad activa</p>
+            <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-[0.2em] px-2">Entidad activa</p>
 
             {/* Current entity */}
             <button
@@ -154,17 +154,17 @@ export function FinancialSidebar({
             >
               <div className={`p-1.5 rounded-md shrink-0 ${variantColor()}`}>{variantIcon()}</div>
               <div className="min-w-0 text-left">
-                <p className="text-[12px] font-black truncate">{selectedSociety.nombre}</p>
-                {selectedSociety.badge && <p className="text-[8px] text-zinc-600 uppercase tracking-tight font-black">{selectedSociety.badge}</p>}
+                <p className="text-xs font-semibold truncate">{selectedSociety.nombre}</p>
+                {selectedSociety.badge && <p className="text-2xs text-zinc-600 uppercase tracking-tight font-semibold">{selectedSociety.badge}</p>}
               </div>
             </button>
 
             {/* Projects */}
             {projects.length > 0 && (
               <div className="space-y-0.5 pt-1">
-                <p className="text-[9px] font-black text-zinc-700 uppercase tracking-[0.2em] px-2 flex items-center gap-1.5">
+                <p className="text-2xs font-semibold text-zinc-700 uppercase tracking-[0.2em] px-2 flex items-center gap-1.5">
                   <Briefcase size={9} /> Proyectos
-                  <span className="ml-auto bg-zinc-800 text-zinc-600 text-[8px] font-black px-1.5 py-0.5 rounded-full">{projects.length}</span>
+                  <span className="ml-auto bg-zinc-800 text-zinc-600 text-2xs font-semibold px-1.5 py-0.5 rounded-full">{projects.length}</span>
                 </p>
                 {projects.map(p => {
                   const active = selectedView === p.id;
@@ -172,7 +172,7 @@ export function FinancialSidebar({
                     <button
                       key={p.id}
                       onClick={() => onViewChange(p.id)}
-                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition-all text-[11px] font-bold
+                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition-all text-xs font-medium
                         ${active
                           ? 'bg-blue-600/10 border-blue-500/20 text-blue-200'
                           : 'border-transparent text-zinc-600 hover:text-zinc-300 hover:bg-white/[0.03]'
@@ -193,7 +193,7 @@ export function FinancialSidebar({
       <div className="px-3 py-3 border-t border-white/5 shrink-0 space-y-1">
         <button
           onClick={onTogglePrivacy}
-          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-[13px] font-bold
+          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-all text-sm font-medium
             ${isPrivateMode
               ? 'bg-amber-500/10 border-amber-500/20 text-amber-200'
               : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'
@@ -206,7 +206,7 @@ export function FinancialSidebar({
         </button>
         <div className="flex items-center justify-center gap-2 py-1">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <p className="text-[8px] text-zinc-700 font-mono uppercase tracking-[0.2em]">System Online</p>
+          <p className="text-2xs text-zinc-700 font-mono uppercase tracking-[0.2em]">System Online</p>
         </div>
       </div>
     </div>

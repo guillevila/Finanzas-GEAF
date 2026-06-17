@@ -59,7 +59,7 @@ export function Contabilidad({ fichas, selectedEntityName, isPrivateMode = false
             <AlertCircle size={48} className="text-amber-500" />
           </div>
           <div>
-            <h3 className="text-2xl font-black text-white mb-2">Sin datos contables</h3>
+            <h3 className="text-2xl font-semibold text-white mb-2">Sin datos contables</h3>
             <p className="text-sm text-zinc-400 leading-relaxed max-w-md">
               No se ha encontrado el archivo <span className="font-mono text-amber-400">{expectedFileName}</span> para esta sociedad.
             </p>
@@ -76,7 +76,7 @@ export function Contabilidad({ fichas, selectedEntityName, isPrivateMode = false
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
         <div>
-          <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+          <h3 className="text-xl font-semibold text-white uppercase tracking-tight flex items-center gap-3">
             <Calculator className="text-blue-500" size={20} />
             Libro Mayor: <span className="text-blue-400">{selectedEntityName.toUpperCase()}</span>
           </h3>
@@ -105,17 +105,17 @@ export function Contabilidad({ fichas, selectedEntityName, isPrivateMode = false
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-white/[0.02] border-b border-white/5">
-                <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Subcuenta</th>
-                <th className="px-8 py-5 text-[10px] font-black text-zinc-500 uppercase tracking-widest">Nombre de la Subcuenta</th>
-                <th className="px-8 py-5 text-[10px] font-black text-emerald-500 uppercase tracking-widest text-right">Debe</th>
-                <th className="px-8 py-5 text-[10px] font-black text-rose-500 uppercase tracking-widest text-right">Haber</th>
-                <th className="px-8 py-5 text-[10px] font-black text-blue-400 uppercase tracking-widest text-right">Saldo</th>
+                <th className="px-8 py-5 text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Subcuenta</th>
+                <th className="px-8 py-5 text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Nombre de la Subcuenta</th>
+                <th className="px-8 py-5 text-2xs font-semibold text-emerald-500 uppercase tracking-widest text-right">Debe</th>
+                <th className="px-8 py-5 text-2xs font-semibold text-rose-500 uppercase tracking-widest text-right">Haber</th>
+                <th className="px-8 py-5 text-2xs font-semibold text-blue-400 uppercase tracking-widest text-right">Saldo</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.02]">
               {filteredData.map((row, idx) => (
                 <tr key={idx} className="group hover:bg-white/[0.01] transition-colors">
-                  <td className="px-8 py-5 font-mono text-sm text-white/80 font-bold group-hover:text-purple-400 transition-colors">
+                  <td className="px-8 py-5 font-mono text-sm text-white/80 font-medium group-hover:text-purple-400 transition-colors">
                     {row.Subcuenta}
                   </td>
                   <td className="px-8 py-5 text-sm text-zinc-400 font-medium group-hover:text-zinc-200 transition-colors">
@@ -137,7 +137,7 @@ export function Contabilidad({ fichas, selectedEntityName, isPrivateMode = false
                       </div>
                     ) : '-'}
                   </td>
-                  <td className={`px-8 py-5 text-right font-mono text-sm font-black ${row.Saldo >= 0 ? 'text-white' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
+                  <td className={`px-8 py-5 text-right font-mono text-sm font-semibold ${row.Saldo >= 0 ? 'text-white' : 'text-rose-400'} ${isPrivateMode ? 'blur-sm select-none' : ''}`}>
                     {formatCurrency(row.Saldo)}
                   </td>
                 </tr>
@@ -148,10 +148,10 @@ export function Contabilidad({ fichas, selectedEntityName, isPrivateMode = false
       </div>
 
       <div className="flex justify-between items-center px-10 py-6 bg-white/[0.01] rounded-3xl border border-white/5 opacity-60">
-        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.2em]">
+        <span className="text-2xs font-medium text-zinc-500 uppercase tracking-[0.2em]">
           Total registros: {filteredData.length}
         </span>
-        <span className="text-[10px] font-mono text-zinc-600">
+        <span className="text-2xs font-mono text-zinc-600">
           Ficha: {fichaKey ?? 'N/A'}
         </span>
       </div>

@@ -40,7 +40,7 @@ function FlujosChart({ flujos }: { flujos: FlujoProyectoConsolidado[] }) {
 
   return (
     <div className="rounded-2xl border border-white/[0.06] bg-zinc-900/30 p-5">
-      <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-4">Flujos y acumulado</p>
+      <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest mb-4">Flujos y acumulado</p>
       <ResponsiveContainer width="100%" height={200}>
         <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
@@ -74,7 +74,7 @@ function TrazabilidadTable({ flujos }: { flujos: FlujoProyectoConsolidado[] }) {
   return (
     <div className="rounded-2xl border border-white/[0.06] bg-zinc-900/30 overflow-hidden">
       <div className="px-5 py-4 flex items-center justify-between border-b border-white/[0.05]">
-        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Trazabilidad de flujos</p>
+        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Trazabilidad de flujos</p>
         <span className="text-xs text-zinc-600">{flujos.length} movimientos</span>
       </div>
       <div className="overflow-x-auto">
@@ -82,7 +82,7 @@ function TrazabilidadTable({ flujos }: { flujos: FlujoProyectoConsolidado[] }) {
           <thead>
             <tr className="border-b border-white/[0.05]">
               {['Fecha','Concepto','Importe','Fuente','Estado','Tipo','Sociedad'].map(h => (
-                <th key={h} className="px-4 py-2.5 text-left text-[10px] font-black text-zinc-600 uppercase tracking-widest whitespace-nowrap">{h}</th>
+                <th key={h} className="px-4 py-2.5 text-left text-2xs font-semibold text-zinc-600 uppercase tracking-widest whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
@@ -91,11 +91,11 @@ function TrazabilidadTable({ flujos }: { flujos: FlujoProyectoConsolidado[] }) {
               <tr key={i} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors">
                 <td className="px-4 py-2.5 text-zinc-400 whitespace-nowrap">{fmtDate(f.fecha)}</td>
                 <td className="px-4 py-2.5 text-zinc-300 max-w-[180px] truncate">{f.concepto ?? '—'}</td>
-                <td className={`px-4 py-2.5 font-bold tabular-nums whitespace-nowrap ${f.importe < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                <td className={`px-4 py-2.5 font-medium tabular-nums whitespace-nowrap ${f.importe < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                   {f.importe.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}
                 </td>
                 <td className="px-4 py-2.5">
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${FUENTE_COLOR[f.fuente] ?? 'bg-zinc-800 text-zinc-400 border-white/10'}`}>
+                  <span className={`px-2 py-0.5 rounded-full text-2xs font-medium border ${FUENTE_COLOR[f.fuente] ?? 'bg-zinc-800 text-zinc-400 border-white/10'}`}>
                     {FUENTE_LABEL[f.fuente] ?? f.fuente}
                   </span>
                 </td>
@@ -167,7 +167,7 @@ export function MetricasReales({ proyectoId }: { proyectoId: string }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Métricas reales del proyecto</p>
+        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Métricas reales del proyecto</p>
       </div>
 
       {noHayMetricas && noHayFlujos ? (
@@ -240,7 +240,7 @@ export function MetricasReales({ proyectoId }: { proyectoId: string }) {
               {/* Desviación presupuesto vs real */}
               {metricas.desviacion_presupuesto_importe != null ? (
                 <div className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4 space-y-3">
-                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Desviación presupuesto vs real</p>
+                  <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Desviación presupuesto vs real</p>
                   <KpiGrid cols={3}>
                     <KpiCard
                       label="Presupuesto maestro"

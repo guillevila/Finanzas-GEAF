@@ -18,7 +18,7 @@ function Field({
 }) {
   return (
     <div>
-      <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-1">{label}</p>
+      <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-1">{label}</p>
       <input
         value={value}
         onChange={e => onChange(e.target.value)}
@@ -51,16 +51,16 @@ function CuentaRow({
         <CreditCard size={12} className="text-zinc-400" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-bold text-zinc-200 truncate">{cuenta.alias}</p>
-        <p className="text-[10px] text-zinc-500 font-mono truncate">{cuenta.iban.replace(/(.{4})/g, '$1 ').trim()}</p>
-        {cuenta.banco && <p className="text-[10px] text-zinc-600">{cuenta.banco}{cuenta.swift ? ` · ${cuenta.swift}` : ''}</p>}
+        <p className="text-xs font-medium text-zinc-200 truncate">{cuenta.alias}</p>
+        <p className="text-2xs text-zinc-500 font-mono truncate">{cuenta.iban.replace(/(.{4})/g, '$1 ').trim()}</p>
+        {cuenta.banco && <p className="text-2xs text-zinc-600">{cuenta.banco}{cuenta.swift ? ` · ${cuenta.swift}` : ''}</p>}
       </div>
-      <p className="text-[10px] text-zinc-600 truncate max-w-[120px] hidden sm:block">{cuenta.titular}</p>
+      <p className="text-2xs text-zinc-600 truncate max-w-[120px] hidden sm:block">{cuenta.titular}</p>
       <button
         type="button"
         onClick={() => { void handleDelete(); }}
         disabled={deleting}
-        className="text-zinc-700 hover:text-red-400 transition-colors shrink-0 disabled:opacity-40"
+        className="text-zinc-700 hover:text-rose-400 transition-colors shrink-0 disabled:opacity-40"
         title="Eliminar cuenta"
       >
         {deleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
@@ -104,7 +104,7 @@ function AddCuentaForm({
 
   return (
     <div className="bg-zinc-800/60 rounded-xl border border-white/[0.08] p-3 space-y-2.5">
-      <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Nueva cuenta bancaria</p>
+      <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Nueva cuenta bancaria</p>
       <div className="grid grid-cols-2 gap-2">
         <Field label="Alias" value={alias} onChange={setAlias} placeholder="ej. BBVA Principal" />
         <Field label="Titular" value={titular} onChange={setTitular} />
@@ -114,13 +114,13 @@ function AddCuentaForm({
         <Field label="Banco" value={banco} onChange={setBanco} placeholder="Opcional" />
         <Field label="SWIFT / BIC" value={swift} onChange={setSwift} mono placeholder="Opcional" />
       </div>
-      {err && <p className="text-[10px] text-red-400">{err}</p>}
+      {err && <p className="text-2xs text-rose-400">{err}</p>}
       <div className="flex gap-2 pt-1">
         <button
           type="button"
           onClick={() => { void handleSave(); }}
           disabled={saving}
-          className="flex-1 h-8 flex items-center justify-center gap-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-40"
+          className="flex-1 h-8 flex items-center justify-center gap-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-40"
         >
           {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
           Guardar
@@ -215,14 +215,14 @@ function SociedadCard({
           <Building2 size={15} className="text-zinc-400" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold text-white truncate">{sociedad.nombre}</p>
-          {sociedad.cif && <p className="text-[10px] text-zinc-500 font-mono">CIF: {sociedad.cif}</p>}
+          <p className="text-sm font-medium text-white truncate">{sociedad.nombre}</p>
+          {sociedad.cif && <p className="text-2xs text-zinc-500 font-mono">CIF: {sociedad.cif}</p>}
         </div>
         {!editing && (
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-200 border border-white/[0.08] hover:border-white/15 rounded-lg transition-all"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-2xs font-medium text-zinc-500 hover:text-zinc-200 border border-white/[0.08] hover:border-white/15 rounded-lg transition-all"
           >
             <Pencil size={10} />Editar
           </button>
@@ -247,13 +247,13 @@ function SociedadCard({
               <Field label="Email" value={email} onChange={setEmail} placeholder="facturacion@empresa.com" />
               <Field label="Teléfono" value={telefono} onChange={setTelefono} mono />
             </div>
-            {err && <p className="text-[10px] text-red-400">{err}</p>}
+            {err && <p className="text-2xs text-rose-400">{err}</p>}
             <div className="flex gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => { void handleSave(); }}
                 disabled={saving}
-                className="flex items-center gap-1.5 px-4 h-8 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-40"
+                className="flex items-center gap-1.5 px-4 h-8 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-40"
               >
                 {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
                 Guardar cambios
@@ -277,7 +277,7 @@ function SociedadCard({
               ['Teléfono', sociedad.telefono],
             ].map(([label, val]) => val ? (
               <div key={label as string}>
-                <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">{label}</p>
+                <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest">{label}</p>
                 <p className="text-xs text-zinc-300 mt-0.5">{val}</p>
               </div>
             ) : null)}
@@ -291,7 +291,7 @@ function SociedadCard({
       {/* Bank accounts section */}
       <div className="border-t border-white/[0.05] px-5 pb-5 pt-4 space-y-3">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Cuentas bancarias</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Cuentas bancarias</p>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => { void loadCuentas(); }} className="text-zinc-700 hover:text-zinc-400 transition-colors">
               <RefreshCw size={11} />
@@ -366,7 +366,7 @@ export function MisEmpresas({ sociedades, onSociedadesChange }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-black text-white">Mis Empresas</h2>
+        <h2 className="text-lg font-semibold text-white">Mis Empresas</h2>
         <p className="text-xs text-zinc-500 mt-0.5">Ficha legal y cuentas bancarias de cada sociedad emisora de facturas.</p>
       </div>
 

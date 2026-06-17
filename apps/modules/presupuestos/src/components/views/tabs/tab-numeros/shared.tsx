@@ -3,7 +3,7 @@ import { HelpCircle } from 'lucide-react';
 import type { Semaforo } from '../../../../lib/analisisFinanciero';
 import { SEMAFORO_COLORS, SEMAFORO_BG } from '../../../../lib/analisisFinanciero';
 
-export const lbl = 'block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1';
+export const lbl = 'block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1';
 export const inp = 'w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors [color-scheme:dark]';
 
 export const fmt    = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -31,12 +31,12 @@ export function KpiCard({ label, value, sub, semaforo = 'neutro', tooltip }: {
     >
       <div className={`rounded-xl border p-4 ${SEMAFORO_BG[semaforo]}`}>
         <div className="flex items-start gap-1 mb-1">
-          <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest leading-tight flex-1">{label}</p>
+          <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest leading-tight flex-1">{label}</p>
           {tooltip && (
             <HelpCircle size={11} className="text-zinc-700 shrink-0 mt-px" aria-hidden="true" />
           )}
         </div>
-        <p className={`text-xl font-black ${SEMAFORO_COLORS[semaforo]}`}>{value}</p>
+        <p className={`text-xl font-semibold ${SEMAFORO_COLORS[semaforo]}`}>{value}</p>
         {sub && <p className="text-xs text-zinc-600 mt-0.5">{sub}</p>}
       </div>
 
@@ -71,7 +71,7 @@ export function NumInput({ label, value, onChange, placeholder, hint, suffix = '
         />
         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">{suffix}</span>
       </div>
-      {hint && <p className="text-[10px] text-zinc-600 mt-0.5">{hint}</p>}
+      {hint && <p className="text-2xs text-zinc-600 mt-0.5">{hint}</p>}
     </div>
   );
 }
@@ -87,7 +87,7 @@ export function PctInput({ label, value, onChange, hint }: {
           value={value} placeholder="0" onChange={e => onChange(e.target.value)} />
         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">%</span>
       </div>
-      {hint && <p className="text-[10px] text-zinc-600 mt-0.5">{hint}</p>}
+      {hint && <p className="text-2xs text-zinc-600 mt-0.5">{hint}</p>}
     </div>
   );
 }
@@ -118,7 +118,7 @@ export function TextAreaInput({ label, value, onChange, placeholder, hint }: {
         value={value} placeholder={placeholder}
         onChange={e => onChange(e.target.value)}
       />
-      {hint && <p className="text-[10px] text-zinc-600 mt-0.5">{hint}</p>}
+      {hint && <p className="text-2xs text-zinc-600 mt-0.5">{hint}</p>}
     </div>
   );
 }
@@ -134,7 +134,7 @@ export function KpiGrid({ children, cols = 4 }: { children: React.ReactNode; col
 
 export function SectionHint({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] text-zinc-600 bg-zinc-900/60 border border-white/[0.05] rounded-lg px-3 py-2">
+    <p className="text-xs text-zinc-600 bg-zinc-900/60 border border-white/[0.05] rounded-lg px-3 py-2">
       {children}
     </p>
   );

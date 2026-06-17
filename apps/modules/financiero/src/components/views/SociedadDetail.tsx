@@ -85,7 +85,7 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
             <Building2 size={22} />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-white tracking-tight">{sociedad.nombre}</h1>
+            <h1 className="text-2xl font-semibold text-white tracking-tight">{sociedad.nombre}</h1>
             <p className="text-xs text-zinc-500 font-mono mt-0.5">{sociedad.id_ref}{sociedad.cif ? ` · ${sociedad.cif}` : ''}</p>
           </div>
         </div>
@@ -98,7 +98,7 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
           <Field label="CIF" value={info.cif ?? ''} onChange={v => setInfo(f => ({ ...f, cif: v || null }))} placeholder="B-00000000" />
           <Field label="Holding Principal" value={info.holding_principal ?? ''} onChange={v => setInfo(f => ({ ...f, holding_principal: v || null }))} />
           <div>
-            <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Estado</label>
+            <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">Estado</label>
             <select value={info.estado ?? 'Activo'} onChange={e => setInfo(f => ({ ...f, estado: e.target.value }))}
               className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-colors">
               <option>Activo</option><option>Inactivo</option><option>Liquidada</option>
@@ -107,7 +107,7 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
           <Field label="% Pavier (0–1)" value={String(info.pct_pavier ?? '')} onChange={v => setInfo(f => ({ ...f, pct_pavier: v ? parseFloat(v) : null }))} type="number" placeholder="0.5" />
           <Field label="% Armia (0–1)"  value={String(info.pct_armia  ?? '')} onChange={v => setInfo(f => ({ ...f, pct_armia:  v ? parseFloat(v) : null }))} type="number" placeholder="0.5" />
           <div className="col-span-2 border-t border-white/5 pt-4 mt-1">
-            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-3">Participación intermedia (si no es filial directa del holding)</p>
+            <p className="text-2xs font-semibold text-zinc-600 uppercase tracking-widest mb-3">Participación intermedia (si no es filial directa del holding)</p>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Sociedad Matriz (ID-Ref)" value={info.parent_sociedad_id ?? ''} onChange={v => setInfo(f => ({ ...f, parent_sociedad_id: v || null }))} placeholder="ej: S-PERISUR" />
               <Field label="% Propiedad de la Matriz (0–1)" value={String(info.pct_en_sociedad_padre ?? '')} onChange={v => setInfo(f => ({ ...f, pct_en_sociedad_padre: v ? parseFloat(v) : null }))} type="number" placeholder="0.5" />
@@ -122,7 +122,7 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
       <Card icon={<BarChart3 size={15} />} title="KPIs Financieros">
         {loadingKpis ? <Spinner /> : (
           <>
-            <p className="text-[10px] text-zinc-600 mb-4 uppercase tracking-widest font-bold">Posición de liquidez y deuda</p>
+            <p className="text-2xs text-zinc-600 mb-4 uppercase tracking-widest font-medium">Posición de liquidez y deuda</p>
             <div className="grid grid-cols-2 gap-4">
               <NumField label="Caja Disponible (€)"    value={kpis.caja_disponible}    onChange={v => setKpis(k => ({ ...k, caja_disponible: v }))} />
               <NumField label="Deuda de Socios (€)"    value={kpis.deuda_socios}        onChange={v => setKpis(k => ({ ...k, deuda_socios: v }))} />
@@ -130,8 +130,8 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
               <NumField label="Deuda Bancaria L/P (€)" value={kpis.deuda_bancaria_lp}   onChange={v => setKpis(k => ({ ...k, deuda_bancaria_lp: v }))} />
             </div>
             <div className="flex items-center gap-2 mt-5 mb-4">
-              <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Balance simplificado</p>
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-800 border border-white/5 text-[9px] text-zinc-500 font-bold uppercase tracking-wider">
+              <p className="text-2xs text-zinc-600 uppercase tracking-widest font-medium">Balance simplificado</p>
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-800 border border-white/5 text-2xs text-zinc-500 font-medium uppercase tracking-wider">
                 <BookOpen size={9} />Desde libro mayor
               </span>
             </div>
@@ -154,10 +154,10 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
         {loadingActivos ? <Spinner /> : activos.length === 0 ? (
           <div className="flex flex-col items-center py-8 gap-3 text-zinc-600">
             <Wallet size={32} className="text-zinc-700" />
-            <p className="text-xs font-bold uppercase tracking-widest">Sin activos registrados</p>
+            <p className="text-xs font-medium uppercase tracking-widest">Sin activos registrados</p>
             {onNavigateToPatrimonio && (
               <button onClick={onNavigateToPatrimonio}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold hover:bg-emerald-500/20 transition-all">
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium hover:bg-emerald-500/20 transition-all">
                 <ExternalLink size={12} /> Añadir en Patrimonio
               </button>
             )}
@@ -166,20 +166,20 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-4 pb-3 border-b border-white/5">
               <div className="rounded-xl bg-white/[0.02] border border-white/5 p-3 text-center">
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Activos totales</p>
-                <p className="text-lg font-black text-white mt-1">
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Activos totales</p>
+                <p className="text-lg font-semibold text-white mt-1">
                   {formatCurrency(activos.reduce((s, a) => s + (a.valor_actual * a.porcentaje_propiedad / 100), 0))}
                 </p>
               </div>
               <div className="rounded-xl bg-white/[0.02] border border-white/5 p-3 text-center">
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Deuda viva</p>
-                <p className="text-lg font-black text-rose-400 mt-1">
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Deuda viva</p>
+                <p className="text-lg font-semibold text-rose-400 mt-1">
                   {formatCurrency(activos.reduce((s, a) => s + (a.deuda_viva ?? 0), 0))}
                 </p>
               </div>
               <div className="rounded-xl bg-white/[0.02] border border-white/5 p-3 text-center">
-                <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Valor neto</p>
-                <p className="text-lg font-black text-emerald-400 mt-1">
+                <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Valor neto</p>
+                <p className="text-lg font-semibold text-emerald-400 mt-1">
                   {formatCurrency(activos.reduce((s, a) => s + (a.valor_actual * a.porcentaje_propiedad / 100) - (a.deuda_viva ?? 0), 0))}
                 </p>
               </div>
@@ -188,16 +188,16 @@ export function SociedadDetail({ sociedad, onBack, onRefresh, onNavigateToPatrim
               {activos.map(a => (
                 <div key={a.id} className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.02] border border-white/[0.04] hover:border-white/10 transition-all">
                   <div>
-                    <span className="text-sm font-bold text-white">{a.nombre}</span>
-                    {a.subcategoria && <span className="ml-2 text-[9px] font-black uppercase tracking-widest text-zinc-500">{a.subcategoria}</span>}
+                    <span className="text-sm font-medium text-white">{a.nombre}</span>
+                    {a.subcategoria && <span className="ml-2 text-2xs font-semibold uppercase tracking-widest text-zinc-500">{a.subcategoria}</span>}
                   </div>
-                  <span className="text-sm font-black text-zinc-300">{formatCurrency(a.valor_actual)}</span>
+                  <span className="text-sm font-semibold text-zinc-300">{formatCurrency(a.valor_actual)}</span>
                 </div>
               ))}
             </div>
             {onNavigateToPatrimonio && (
               <button onClick={onNavigateToPatrimonio}
-                className="flex items-center gap-2 mt-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold hover:bg-emerald-500/20 transition-all">
+                className="flex items-center gap-2 mt-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium hover:bg-emerald-500/20 transition-all">
                 <ExternalLink size={12} /> Gestionar en Patrimonio
               </button>
             )}
@@ -230,7 +230,7 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
     <div className="rounded-2xl border border-white/5 bg-white/[0.02] overflow-hidden">
       <div className="flex items-center gap-2.5 px-6 py-4 border-b border-white/5 bg-zinc-900/50">
         <span className="text-blue-400">{icon}</span>
-        <h2 className="text-sm font-black text-white uppercase tracking-wider">{title}</h2>
+        <h2 className="text-sm font-semibold text-white uppercase tracking-wider">{title}</h2>
       </div>
       <div className="p-6">{children}</div>
     </div>
@@ -240,7 +240,7 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
 function Field({ label, value, onChange, type = 'text', placeholder }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string }) {
   return (
     <div>
-      <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</label>
+      <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">{label}</label>
       <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
         className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors" />
     </div>
@@ -250,7 +250,7 @@ function Field({ label, value, onChange, type = 'text', placeholder }: { label: 
 function NumField({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number | null) => void }) {
   return (
     <div>
-      <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</label>
+      <label className="block text-2xs font-medium text-zinc-500 uppercase tracking-widest">{label}</label>
       <input type="number" value={value ?? ''} onChange={e => onChange(e.target.value ? parseFloat(e.target.value) : null)}
         className="mt-1 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50 transition-colors" />
     </div>
@@ -261,7 +261,7 @@ function SaveBtn({ onClick, saving, saved }: { onClick: () => void; saving: bool
   return (
     <div className="flex justify-end mt-5">
       <button onClick={onClick} disabled={saving}
-        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all disabled:opacity-50 ${saved ? 'bg-emerald-500/20 border border-emerald-500/30 text-emerald-300' : 'bg-blue-500/20 border border-blue-500/30 text-blue-200 hover:bg-blue-500/30'}`}>
+        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all disabled:opacity-50 ${saved ? 'bg-emerald-500/20 border border-emerald-500/30 text-emerald-300' : 'bg-blue-500/20 border border-blue-500/30 text-blue-200 hover:bg-blue-500/30'}`}>
         {saving ? <RefreshCw size={14} className="animate-spin" /> : saved ? <Check size={14} /> : null}
         {saved ? 'Guardado' : saving ? 'Guardando...' : 'Guardar cambios'}
       </button>
@@ -275,7 +275,7 @@ function ReadField({ label, value, dateValue }: { label: string; value: number |
     : (value != null ? value.toLocaleString('es-ES', { maximumFractionDigits: 0 }) : '—');
   return (
     <div>
-      <label className="block text-[10px] font-bold text-zinc-600 uppercase tracking-widest">{label}</label>
+      <label className="block text-2xs font-medium text-zinc-600 uppercase tracking-widest">{label}</label>
       <div className="mt-1 w-full bg-zinc-900/40 border border-white/[0.04] rounded-lg px-3 py-2 text-sm text-zinc-500 select-none">
         {display}
       </div>
@@ -284,4 +284,4 @@ function ReadField({ label, value, dateValue }: { label: string; value: number |
 }
 
 function Spinner() { return <div className="flex items-center gap-2 text-zinc-500 text-xs py-4"><RefreshCw size={13} className="animate-spin" />Cargando...</div>; }
-function Err({ msg }: { msg: string }) { return <div className="flex items-center gap-2 text-red-400 text-xs mt-3"><AlertTriangle size={12} />{msg}</div>; }
+function Err({ msg }: { msg: string }) { return <div className="flex items-center gap-2 text-rose-400 text-xs mt-3"><AlertTriangle size={12} />{msg}</div>; }

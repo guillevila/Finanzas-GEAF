@@ -45,49 +45,49 @@ export function KPICard({
   return (
     <div
       className={`
-        relative group overflow-hidden rounded-[2rem] p-8
+        relative group overflow-hidden rounded-2xl p-6
         bg-zinc-900/40 backdrop-blur-md border border-white/5
-        transition-all duration-500 hover:scale-[1.01] hover:bg-zinc-900/60
+        transition-colors duration-200 hover:bg-zinc-900/60
         ${colorBorder[color]}
       `}
     >
-      <div className="flex justify-between items-start mb-8">
-        <h3 className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.2em]">
+      <div className="flex justify-between items-start mb-6">
+        <h3 className="text-2xs font-medium text-zinc-500 uppercase tracking-widest">
           {title}
         </h3>
-        <div className={`p-3 rounded-2xl transition-all duration-500 ${colorGlow[color]}`}>
+        <div className={`p-2.5 rounded-xl transition-colors duration-200 ${colorGlow[color]}`}>
           <Icon size={20} />
         </div>
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="text-3xl lg:text-4xl font-black text-white tracking-tighter transition-all group-hover:tracking-tight">
+        <span className="text-3xl lg:text-4xl font-light text-zinc-100 tracking-tight">
           {value}
         </span>
         {secondaryValue && (
-          <div className="flex items-center gap-2 opacity-60">
-            <span className="text-[9px] font-mono uppercase tracking-widest font-bold text-zinc-400">
+          <div className="flex items-center gap-2 opacity-70">
+            <span className="text-2xs font-medium uppercase tracking-widest text-zinc-500">
               {secondaryTitle ?? 'Total'}
             </span>
-            <span className="text-sm font-mono font-bold text-white">{secondaryValue}</span>
+            <span className="text-sm font-mono text-zinc-300">{secondaryValue}</span>
           </div>
         )}
       </div>
 
       {trend && (
         <div
-          className={`mt-4 flex items-center gap-2 text-xs font-bold ${trendUp ? 'text-emerald-500' : 'text-rose-500'}`}
+          className={`mt-4 flex items-center gap-2 text-xs font-medium ${trendUp ? 'text-emerald-500' : 'text-rose-500'}`}
         >
           <div
-            className={`w-1.5 h-1.5 rounded-full ${trendUp ? 'bg-emerald-500' : 'bg-rose-500'} animate-pulse`}
+            className={`w-1.5 h-1.5 rounded-full ${trendUp ? 'bg-emerald-500' : 'bg-rose-500'} animate-pulse-subtle`}
           />
           {trend}
         </div>
       )}
 
       {tooltip && (
-        <div className="absolute inset-0 bg-zinc-950/90 backdrop-blur-2xl opacity-0 translate-y-4 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto transition-all duration-500 flex items-center justify-center p-8 border-t border-blue-500/20 rounded-[2rem]">
-          <div className="text-[11px] text-zinc-400 font-bold leading-relaxed w-full">
+        <div className="absolute inset-0 bg-zinc-950/90 backdrop-blur-2xl opacity-0 translate-y-2 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto transition-all duration-200 flex items-center justify-center p-6 border-t border-white/10 rounded-2xl">
+          <div className="text-xs text-zinc-400 leading-relaxed w-full">
             {typeof tooltip === 'string' ? (
               <p className="text-center">{tooltip}</p>
             ) : (

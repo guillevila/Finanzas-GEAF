@@ -23,22 +23,43 @@ description: Sistema de diseño "Quiet Luxury" de Alsari Capital OS. Cárgalo an
 
 ## 🎨 Paleta (tokens)
 
-| Token | Valor | Uso |
-|-------|-------|-----|
-| `bg-zinc-950` | `#09090b` | Fondo principal |
-| `bg-zinc-900` | `#18181b` | Cards y paneles |
-| `bg-zinc-800` | `#27272a` | Hovers |
+> ⚙️ **Fuente única de verdad: `packages/config/tailwind-preset.js`.**
+> Todos los tailwind.config del host y módulos consumen ese preset vía
+> `presets: [alsariPreset]`. Nunca redefinir tokens en un config local.
+
+La escala "zinc" del OS es **custom con tinte azul marino sutil** (decisión de
+marca, más cálida que el zinc puro de Tailwind):
+
+| Token | Valor real | Uso |
+|-------|-----------|-----|
+| `bg-zinc-950` | `#14141e` | Fondo principal |
+| `bg-zinc-900` | `#1e1f2a` | Cards y paneles |
+| `bg-zinc-800` | `#2a2b38` | Hovers |
 | `text-zinc-100` | `#f4f4f5` | Texto principal |
 | `text-zinc-400` | `#a1a1aa` | Texto secundario |
-| `text-zinc-500` | `#71717a` | Hints, placeholders |
+| `text-zinc-500` | `#71717a` | Hints, placeholders (mínimo para texto legible) |
 | `border-white/5` | rgba blanco | Bordes glass-panel |
-| **`#F5F0E1`** | crema marfil | Color de marca (logo, premium) |
-| `bg-blue-500/30` | azul tenue | Selección de texto, info |
+| `text-brand` / `bg-brand` | `#F5F0E1` | Crema marfil de marca (logo, CTA primario). Nunca hardcodear el hex |
+| `bg-blue-500/30` | azul tenue | Selección de texto, info, acción |
 | `text-emerald-500` | verde | Métricas positivas |
-| `text-red-500` | rojo | Métricas negativas / errores |
+| `text-rose-500` | rosa/rojo | Métricas negativas / errores (en módulos se usa `rose`, no `red`) |
 | `text-amber-500` | ámbar | Warnings |
+| `text-violet-400` | violeta | Previsto / simulado / escenarios (único uso permitido) |
 
-**Regla:** verde y rojo SOLO con significado numérico/estado. Nunca decorativos.
+**Reglas:**
+- Verde y rosa SOLO con significado numérico/estado. Nunca decorativos.
+- `zinc-600` y más oscuros NUNCA como color de texto (contraste < 3:1) — solo decorativo.
+- Máximo 2 acentos de color por componente.
+
+---
+
+## 📦 Componentes en `@alsari/ui`
+
+Antes de escribir un panel/botón/modal a mano, comprobar si ya existe:
+`KPICard`, `Button` (primary/secondary/ghost/danger), `Modal` (backdrop
+`bg-black/60` + z-50 canónicos), `EmptyState`, `Skeleton`/`SkeletonCard`
+(shimmer — preferirlos a spinners en cards y tablas), `Badge` (semántica de
+color del OS).
 
 ---
 
@@ -108,17 +129,22 @@ description: Sistema de diseño "Quiet Luxury" de Alsari Capital OS. Cárgalo an
 
 ## ✍️ Tipografía
 
+**Fuente:** Geist Sans + Geist Mono (inyectadas por el host vía `next/font`,
+variables `--font-geist-sans`/`--font-geist-mono` en el preset). El body lleva
+`font-variant-numeric: tabular-nums` — todas las cifras alinean en columna.
+
 **Escala:**
+- `text-2xs` (10px) → micro-labels de sidebar/badges. **Mínimo absoluto** — prohibido `text-[8px]`/`text-[9px]` y cualquier tamaño arbitrario
 - `text-xs` (12px) → labels, captions
 - `text-sm` (14px) → texto secundario
 - `text-base` (16px) → texto principal
 - `text-xl` / `text-2xl` → títulos
 - `text-3xl` / `text-4xl` → KPIs principales
 
-**Pesos:**
-- `font-light` (300) → números hero
+**Pesos** (máximo `semibold` — `font-bold` y `font-black` están PROHIBIDOS):
+- `font-light` (300) → números hero (la firma visual del OS: cifra grande y fina)
 - `font-normal` (400) → texto base
-- `font-medium` (500) → labels destacadas
+- `font-medium` (500) → labels destacadas, botones, micro-caps
 - `font-semibold` (600) → títulos
 
 **Tracking:**
@@ -176,6 +202,9 @@ Sistema de 4px (Tailwind). Nunca valores custom.
 import { Wallet, FileText, Briefcase } from 'lucide-react';
 ```
 
+El trazo es **1.5 global** (regla `.lucide { stroke-width: 1.5; }` en los CSS
+base) — no pasar `strokeWidth` por icono salvo excepción justificada.
+
 **Tamaños:**
 - `w-4 h-4` → inline en texto
 - `w-5 h-5` → botones
@@ -216,8 +245,12 @@ Ya en `index.css` (Webkit):
 ## 🚫 Anti-patrones
 
 1. ❌ `bg-[#hex]` salvo casos justificados y documentados.
-2. ❌ Tamaños de texto custom (`text-[17px]`).
+2. ❌ Tamaños de texto custom (`text-[17px]`, `text-[10px]`…) — usar la escala (`text-2xs` es el mínimo).
 3. ❌ Animaciones > 500ms.
 4. ❌ Box shadows pesadas (los `shadow-xl` ya están en glass-panel).
 5. ❌ Más de 2 acentos de color en el mismo componente.
 6. ❌ Iconos de otra librería que no sea Lucide.
+7. ❌ `font-bold` / `font-black` — el máximo es `font-semibold`.
+8. ❌ Redefinir tokens (colores, animaciones, fuentes) en un tailwind.config local — todo vive en `@alsari/config/tailwind-preset`.
+9. ❌ `text-red-*` en módulos — el negativo/error es `rose`.
+10. ❌ Backdrops de modal distintos de `bg-black/60 backdrop-blur-sm` — usar `Modal` de `@alsari/ui`.
