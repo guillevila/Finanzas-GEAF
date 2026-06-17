@@ -19,6 +19,7 @@
     "@alsari/ui": "workspace:*",
     "@alsari/utils": "workspace:*",
     "@alsari/types": "workspace:*",
+    "@alsari/supabase-client": "workspace:*",
     "lucide-react": "^0.563.0"
   },
   "devDependencies": {

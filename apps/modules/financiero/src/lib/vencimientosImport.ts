@@ -1,12 +1,4 @@
-const SB_URL  = 'https://swtyxysvnfcfxziclteq.supabase.co';
-const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
-
-function getJwt(): string {
-  const winToken = (typeof window !== 'undefined')
-    && (window as Window & { alsariToken?: string }).alsariToken;
-  if (winToken) return winToken;
-  return SB_ANON;
-}
+import { sbHeaders, sbUrl } from '@alsari/supabase-client';
 
 export type TipoVencimiento = 'seguro' | 'deuda' | 'prestamo' | 'contrato' | 'impuesto' | 'compromiso' | 'otro' | 'pignorado';
 export type EstadoVencimiento = 'pendiente' | 'gestionado' | 'vencido';
@@ -29,16 +21,11 @@ export type Vencimiento = {
 export type VencimientoInput = Omit<Vencimiento, 'id' | 'created_at'>;
 
 function h(): HeadersInit {
-  return {
-    apikey: SB_ANON,
-    Authorization: `Bearer ${getJwt()}`,
-    'Content-Type': 'application/json',
-    Prefer: 'return=representation',
-  };
+  return sbHeaders({ Prefer: 'return=representation' });
 }
 
 async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: h(), ...opts });
+  const res = await fetch(sbUrl(path), { headers: h(), ...opts });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new Error(`Supabase ${path}: HTTP ${res.status} — ${body}`);

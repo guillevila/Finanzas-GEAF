@@ -11,6 +11,7 @@ import type {
   ViewOption,
 } from '@alsari/types';
 import { AlertTriangle, RefreshCw, Layers } from 'lucide-react';
+import { sbHeaders, sbUrl } from '@alsari/supabase-client';
 import { BalanceView } from './components/views/BalanceView';
 
 const CACHE_KEY = 'alsari_dashboard_cache_v2';
@@ -24,28 +25,8 @@ function loadCache(): DashboardData | null {
 
 // ── Supabase helpers ──────────────────────────────────────────────────────────
 
-// anon key pública por diseño — la protección real es el RLS en Supabase
-const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
-const SB_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
-
-// Permite sobreescribir vía env vars en dev o en el host Next.js
-function sbEnv(viteKey: string, nextKey: string, fallback: string): string {
-  return (
-    (import.meta.env?.[viteKey] as string | undefined) ||
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (typeof process !== 'undefined' ? (process.env as any)[nextKey] as string | undefined : undefined) ||
-    fallback
-  );
-}
-
-function sbHeaders(): HeadersInit {
-  const key = sbEnv('VITE_SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', SB_ANON_KEY);
-  return { apikey: key, Authorization: `Bearer ${key}` };
-}
-
 async function sbGet<T>(table: string, params = ''): Promise<T[]> {
-  const base = sbEnv('VITE_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL', SB_URL);
-  const res = await fetch(`${base}/rest/v1/${table}?select=*${params ? '&' + params : ''}`, {
+  const res = await fetch(sbUrl(`${table}?select=*${params ? '&' + params : ''}`), {
     headers: sbHeaders(),
   });
   if (!res.ok) throw new Error(`Supabase ${table}: HTTP ${res.status}`);

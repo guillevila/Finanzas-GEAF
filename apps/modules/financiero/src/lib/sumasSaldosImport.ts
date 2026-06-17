@@ -1,21 +1,11 @@
 import type { BalanceLine, DerivedKpis } from './sumasSaldosParser';
 
-const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
-
-function h(extra?: Record<string, string>): HeadersInit {
-  return {
-    apikey: SB_KEY,
-    Authorization: `Bearer ${SB_KEY}`,
-    'Content-Type': 'application/json',
-    ...extra,
-  };
-}
+import { sbHeaders as h, sbUrl } from '@alsari/supabase-client';
 
 async function req(method: string, path: string, body?: unknown): Promise<Response> {
   const init: RequestInit = { method, headers: h() };
   if (body !== undefined) init.body = JSON.stringify(body);
-  const res = await fetch(`${SB_URL}/rest/v1/${path}`, init);
+  const res = await fetch(sbUrl(path), init);
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
     throw new Error(`${method} ${path}: HTTP ${res.status} — ${txt.slice(0, 300)}`);
@@ -90,7 +80,7 @@ export async function uploadSumasSaldos(
     patrimonio_neto:      kpis.patrimonio_neto,
   };
 
-  await fetch(`${SB_URL}/rest/v1/kpis_sociedades`, {
+  await fetch(sbUrl('kpis_sociedades'), {
     method: 'POST',
     headers: h({ Prefer: 'resolution=merge-duplicates' }),
     body: JSON.stringify(kpisRow),

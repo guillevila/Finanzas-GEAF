@@ -65,6 +65,7 @@ $RECYCLE.BIN/
 # Solo ignoramos caches locales si las hay.
 .claude/cache/
 .claude/.tmp/
+.claude/worktrees/
 
 # ─── Carpetas legacy (migradas al monorepo) ───────────────────────────────────
 IGNORE/

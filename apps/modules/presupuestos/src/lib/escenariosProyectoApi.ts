@@ -11,30 +11,7 @@ import {
 
 // ── Auth / Supabase client ─────────────────────────────────────────────────────
 
-const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
-
-function getJwt(): string {
-  const key = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
-  const w = typeof window !== 'undefined' ? (window as Window & { alsariToken?: string }) : null;
-  if (w?.alsariToken) return w.alsariToken;
-  try {
-    const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
-    const ref  = new URL(base).hostname.split('.')[0] ?? '';
-    const s = localStorage.getItem(`sb-${ref}-auth-token`);
-    if (s) { const p = JSON.parse(s) as { access_token?: string }; if (p.access_token) return p.access_token; }
-  } catch { /* ignore */ }
-  return key;
-}
-
-function sbUrl(path: string): string {
-  return `${(import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL}/rest/v1/${path}`;
-}
-
-function hdrs(extra?: Record<string, string>): HeadersInit {
-  const key = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
-  return { apikey: key, Authorization: `Bearer ${getJwt()}`, 'Content-Type': 'application/json', ...extra };
-}
+import { sbHeaders as hdrs, sbUrl } from '@alsari/supabase-client';
 
 async function req<T>(url: string, opts: RequestInit = {}): Promise<T> {
   const res = await fetch(url, { ...opts, headers: hdrs(opts.headers as Record<string, string> | undefined) });

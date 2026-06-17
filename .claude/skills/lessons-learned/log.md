@@ -8,8 +8,8 @@
 
 ## 📊 Estadísticas rápidas
 
-- **Total de lecciones:** 9
-- **Última actualización:** 2026-05-22
+- **Total de lecciones:** 10
+- **Última actualización:** 2026-06-11
 - **Lecciones promovidas a ways-of-working:** 0
 
 ---
@@ -228,6 +228,31 @@ Colocar `<div class="page-spacer"></div>` entre el contenido central y el footer
 - [x] Sección "CONFIGURACIÓN" añadida al sidebar de Contabilidad con `Mis Empresas` como primer item
 
 **Tags:** #ux #sidebar #navigation #design-patterns #contabilidad
+
+---
+
+## 2026-06-11 — El repo de migraciones y la BD remota divergen en silencio: auditar paridad antes de asumir que una feature funciona en producción
+
+**Contexto:** Auditoría técnica del proyecto. Al intentar aplicar una migración de RLS sobre `proyecto_escenarios_financieros`, la tabla no existía en el remoto. Investigando, 5 migraciones de mayo/junio (`20260531000001`–`20260601000000`) nunca se habían aplicado: presupuesto maestro y escenarios financieros estaban rotos en producción sin que nadie lo notara. Además, `alsari_knowledge` (creada fuera del flujo de migraciones por el servicio Python) estaba sin RLS, exponiendo documentos confidenciales a la anon key pública.
+
+**Error:** Asumir que un archivo en `services/supabase/migrations/` implica que el schema remoto lo refleja. Como las migraciones se aplican a mano (sin tracking de CLI), no hay nada que garantice la paridad ni avise del desfase.
+
+**Corrección de Guille:** (Detectada internamente durante la auditoría aprobada por Guille.)
+
+**Causa raíz:** El flujo manual de migraciones no tiene verificación. Un archivo commiteado y olvidado produce features que funcionan en dev contra suposiciones falsas y fallan en producción con errores opacos (42P01, 42703, PGRST204). Las tablas creadas por servicios externos (Python) ni siquiera pasan por el directorio de migraciones.
+
+**Lección:**
+1. Ante cualquier error 42P01/42703/PGRST204/23514 en producción, lo primero es comparar el schema remoto contra `services/supabase/migrations/` — ya van 3 incidentes con esta causa (préstamo 06-10, campos fondo 06-11, lote escenarios 06-11).
+2. Auditoría rápida de paridad: `npx supabase db query "SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname='public'" --linked` y probes de `information_schema.columns` para columnas críticas.
+3. El comando que funciona en este entorno es `npx supabase db query --linked --file <ruta>` (el pipe de PowerShell corrompe el SQL con BOM; el redirect `<` no existe en PowerShell).
+4. Toda tabla creada fuera del flujo (servicios Python, dashboard) necesita su migración de RLS retroactiva en el repo como documentación + aplicación.
+
+**Acciones tomadas:**
+- [x] Aplicadas las 5 migraciones pendientes + 2 de RLS al remoto
+- [x] Verificado: 0 tablas sin RLS en `public`
+- [x] Documentado en `docs/CHANGELOG.md`
+
+**Tags:** #supabase #migrations #rls #produccion #drift #workflow
 
 <!--
 

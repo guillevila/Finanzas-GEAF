@@ -9,42 +9,10 @@ import type {
 
 // ── Supabase client ───────────────────────────────────────────────────────────
 
-const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
-
-function getJwt(): string {
-  const key = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
-  // 1. Token expuesto por el host (AppShell) — fuente más fiable
-  const winToken = (typeof window !== 'undefined')
-    && (window as Window & { alsariToken?: string }).alsariToken;
-  if (winToken) return winToken;
-  // 2. Fallback: localStorage (Supabase JS SDK clásico)
-  try {
-    const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
-    const ref  = new URL(base).hostname.split('.')[0] ?? '';
-    const stored = localStorage.getItem(`sb-${ref}-auth-token`);
-    if (stored) {
-      const parsed = JSON.parse(stored) as { access_token?: string };
-      if (parsed.access_token) return parsed.access_token;
-    }
-  } catch { /* ignore */ }
-  return key;
-}
-
-function url(path: string): string {
-  const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
-  return `${base}/rest/v1/${path}`;
-}
-
-function headers(extra?: Record<string, string>): HeadersInit {
-  const key = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
-  return {
-    apikey: key,
-    Authorization: `Bearer ${getJwt()}`,
-    'Content-Type': 'application/json',
-    ...extra,
-  };
-}
+import {
+  getJwt, SUPABASE_ANON_KEY, SUPABASE_URL,
+  sbHeaders as headers, sbUrl as url,
+} from '@alsari/supabase-client';
 
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, headers: headers() };
@@ -309,16 +277,13 @@ export async function procesarFacturaPdf(
   file: File,
   sociedadId: string,
 ): Promise<FacturaRecibida> {
-  const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
-  const key  = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
-
   const form = new FormData();
   form.append('file', file);
   form.append('sociedad_id', sociedadId);
 
-  const res = await fetch(`${base}/functions/v1/procesar-factura`, {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/procesar-factura`, {
     method: 'POST',
-    headers: { apikey: key, Authorization: `Bearer ${key}` },
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${getJwt()}` },
     body: form,
   });
   if (!res.ok) {
@@ -514,11 +479,9 @@ export async function desvincularFacturaDePresupuesto(facturaId: string, pagoId:
 // ── Auth: usuario actual ──────────────────────────────────────────────────────
 
 export async function getCurrentUserEmail(): Promise<string | null> {
-  const base = (import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined) ?? SB_URL;
-  const key  = (import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined) ?? SB_KEY;
   try {
-    const res = await fetch(`${base}/auth/v1/user`, {
-      headers: { apikey: key, Authorization: `Bearer ${getJwt()}` },
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${getJwt()}` },
     });
     if (!res.ok) return null;
     const user = await res.json() as { email?: string };

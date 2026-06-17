@@ -1,30 +1,12 @@
 import type { ParsedMayor, ParsedEntry } from './mayorParser'
 import type { BalanceKPIs } from './pgcEngine'
 
-const SB_URL = 'https://swtyxysvnfcfxziclteq.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3dHl4eXN2bmZjZnh6aWNsdGVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzA4NzMsImV4cCI6MjA5MjAwNjg3M30.aSHBdsXyT-TAdA7rv79qZFbLyMjVd25kX1E0GwBZTQ8';
-
-function base(): string {
-  const vite = import.meta.env?.['VITE_SUPABASE_URL'] as string | undefined;
-  const next = typeof process !== 'undefined' ? (process.env['NEXT_PUBLIC_SUPABASE_URL'] ?? '') : '';
-  return vite || next || SB_URL;
-}
-
-function key(): string {
-  const vite = import.meta.env?.['VITE_SUPABASE_ANON_KEY'] as string | undefined;
-  const next = typeof process !== 'undefined' ? (process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] ?? '') : '';
-  return vite || next || SB_KEY;
-}
-
-function headers(extra?: Record<string, string>): HeadersInit {
-  const k = key();
-  return { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', ...extra };
-}
+import { sbHeaders, sbUrl } from '@alsari/supabase-client';
 
 async function sbFetch(method: string, path: string, body?: unknown, extra?: Record<string, string>): Promise<Response> {
-  const init: RequestInit = { method, headers: headers(extra) };
+  const init: RequestInit = { method, headers: sbHeaders(extra) };
   if (body !== undefined) init.body = JSON.stringify(body);
-  return fetch(`${base()}/rest/v1/${path}`, init);
+  return fetch(sbUrl(path), init);
 }
 
 export interface SaveResult {
