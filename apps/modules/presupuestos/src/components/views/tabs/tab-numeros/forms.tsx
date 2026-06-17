@@ -208,23 +208,22 @@ export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
               onChange={e => set('fecha_inicio_explotacion', e.target.value)} />
             <p className="text-2xs text-zinc-600 mt-0.5">Si es distinta a la del proyecto</p>
           </div>
-          <SelectInput label="Método valor residual" value={metodo}
+          <SelectInput label="Método valor residual" value={metodo === 'crecimiento_anual' ? 'valor_actual' : metodo}
             onChange={v => set('metodo_valor_residual', v)}
             options={[
-              { value: 'valor_actual',      label: 'Valor actual estimado' },
-              { value: 'cap_rate_salida',   label: 'Cap rate de salida sobre NOI' },
-              { value: 'crecimiento_anual', label: 'Crecimiento anual del activo' },
-              { value: 'manual',            label: 'Manual (introducir directamente)' },
+              { value: 'valor_actual',    label: 'Valor actual estimado + revalorización' },
+              { value: 'cap_rate_salida', label: 'Cap rate de salida sobre NOI' },
+              { value: 'manual',          label: 'Manual (valor del año final)' },
             ]}
           />
+          {(metodo === 'valor_actual' || metodo === 'crecimiento_anual') && (
+            <PctInput label="Revalorización anual estimada del activo %" value={form['tasa_crecimiento_anual_pct'] ?? ''} onChange={v => set('tasa_crecimiento_anual_pct', v)} hint="Vacío = 0% (supuesto conservador: mantiene el valor de hoy)" />
+          )}
           {metodo === 'manual' && (
-            <NumInput label="Valor residual estimado" value={form['valor_residual_estimado'] ?? ''} onChange={v => set('valor_residual_estimado', v)} hint="Valor teórico del activo al corte" />
+            <NumInput label="Valor residual estimado (año final)" value={form['valor_residual_estimado'] ?? ''} onChange={v => set('valor_residual_estimado', v)} hint="Valor esperado del activo en el año final; no se revaloriza, solo se descuenta" />
           )}
           {metodo === 'cap_rate_salida' && (
-            <PctInput label="Cap rate de salida %" value={form['cap_rate_salida_pct'] ?? ''} onChange={v => set('cap_rate_salida_pct', v)} hint="NOI / cap_rate = valor residual" />
-          )}
-          {metodo === 'crecimiento_anual' && (
-            <PctInput label="Crecimiento anual del activo %" value={form['tasa_crecimiento_anual_pct'] ?? ''} onChange={v => set('tasa_crecimiento_anual_pct', v)} hint="Apreciación anual estimada del inmueble" />
+            <PctInput label="Cap rate de salida %" value={form['cap_rate_salida_pct'] ?? ''} onChange={v => set('cap_rate_salida_pct', v)} hint="NOI / cap_rate = valor residual futuro" />
           )}
           <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (TIR y VAN)" />
         </div>

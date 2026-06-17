@@ -773,7 +773,10 @@ export type KpisRentaExtended = {
   // Fiscalidad
   fiscalidadAplicada: boolean;
   // Horizonte y valor residual
-  valorResidualUsado: number | null;
+  valorResidualUsado: number | null;       // valor residual FUTURO (año horizonte)
+  valorResidualPresente: number | null;    // descontado a hoy: futuro / (1+tasa)^h
+  revalorizacionResidualPct: number | null; // % revalorización usada (solo valor_actual); null si no aplica
+  revalorizacionPorDefecto: boolean;        // true = se usa 0% por estar vacío (supuesto conservador)
   horizonteUsado: number | null;
   metodoResidualLabel: string | null;
   tirSinDatos: boolean; // true = faltan datos para calcular TIR
@@ -786,24 +789,34 @@ const METODO_LABEL: Record<string, string> = {
   cap_rate_salida:   'Cap rate de salida',
 };
 
+// Revalorización anual del activo usada para el método "valor actual".
+// Vacía → 0% (supuesto conservador: el activo mantiene su valor de hoy).
+export function revalorizacionResidual(a: AnalisisFinanciero): number {
+  return (a.tasa_crecimiento_anual_pct ?? 0) / 100;
+}
+
+// Devuelve el VALOR RESIDUAL FUTURO (en el año `horizonte`). El descuento a valor
+// presente lo aplica el motor de VAN/TIR (divide por (1+tasa)^horizonte).
 function calcValorResidualRenta(
   a: AnalisisFinanciero,
   noi: number,
   horizonte: number
 ): number | null {
   const metodo = a.metodo_valor_residual ?? 'valor_actual';
+  // Manual: el usuario introduce directamente el valor esperado en el año final.
   if (metodo === 'manual') return a.valor_residual_estimado ?? null;
-  if (metodo === 'valor_actual') return a.valoracion_actual ?? null;
-  if (metodo === 'crecimiento_anual') {
-    if (a.valoracion_actual == null) return null;
-    const g = (a.tasa_crecimiento_anual_pct ?? 2) / 100;
-    return a.valoracion_actual * Math.pow(1 + g, horizonte);
-  }
+  // Cap rate de salida: NOI / cap rate → valor futuro del activo a la salida.
   if (metodo === 'cap_rate_salida') {
     if (!a.cap_rate_salida_pct || a.cap_rate_salida_pct <= 0 || noi <= 0) return null;
     return noi / (a.cap_rate_salida_pct / 100);
   }
-  return a.valoracion_actual ?? null;
+  // Valor actual estimado (y alias 'crecimiento_anual'): valor de mercado HOY
+  // capitalizado por la revalorización anual hasta el año `horizonte`. Con
+  // revalorización 0% se mantiene el valor de hoy (no es el residual del año 10
+  // por arte de magia: es el supuesto explícito de revalorización nula).
+  if (a.valoracion_actual == null) return null;
+  const g = revalorizacionResidual(a);
+  return a.valoracion_actual * Math.pow(1 + g, horizonte);
 }
 
 // ── Financiación de renta: servicio de deuda, deuda a salida, LTV ──────────────
@@ -1010,7 +1023,9 @@ export function calcKpisRentaExtended(
     van: null, tasaDescuentoUsada: null, diferencialTirTasa: null,
     servicioDeudaAnual: null, deudaSalidaEstimada: null, financiacionEstimada: false,
     fiscalidadAplicada: false,
-    valorResidualUsado: null, horizonteUsado: null, metodoResidualLabel, tirSinDatos: false,
+    valorResidualUsado: null, valorResidualPresente: null,
+    revalorizacionResidualPct: null, revalorizacionPorDefecto: false,
+    horizonteUsado: null, metodoResidualLabel, tirSinDatos: false,
   };
 
   if (!compra && !rentaMes) return null_result;
@@ -1049,8 +1064,15 @@ export function calcKpisRentaExtended(
   const valorReversion     = noIAnual > 0 && capRata && capRata > 0
     ? calcularValorReversion(noIAnual, capRata) : null;
 
-  // Valor residual según método elegido + horizonte
+  // Valor residual FUTURO según método elegido + horizonte
   const valorResidualUsado = calcValorResidualRenta(a, noIAnual, hAnios);
+  // Valor presente del residual (descontado a hoy a la tasa exigida)
+  const valorResidualPresente = valorResidualUsado != null
+    ? valorResidualUsado / Math.pow(1 + tasa, hAnios) : null;
+  // Revalorización solo aplica al método "valor actual" (y alias crecimiento_anual)
+  const usaRevalorizacion   = metodo === 'valor_actual' || metodo === 'crecimiento_anual';
+  const revalorizacionResidualPct = usaRevalorizacion ? (a.tasa_crecimiento_anual_pct ?? 0) : null;
+  const revalorizacionPorDefecto  = usaRevalorizacion && a.tasa_crecimiento_anual_pct == null;
 
   // ── Fiscalidad y flujo neto para TIR/VAN ────────────────────────────────────
   const flujo              = calcFlujoAnualRenta(a, fechaInicio, fechaSalida);
@@ -1082,7 +1104,8 @@ export function calcKpisRentaExtended(
     van, tasaDescuentoUsada: tasa, diferencialTirTasa,
     servicioDeudaAnual: fin.servicioDeudaAnual, deudaSalidaEstimada: deudaSalida, financiacionEstimada: fin.estimado,
     fiscalidadAplicada,
-    valorResidualUsado, horizonteUsado, metodoResidualLabel, tirSinDatos,
+    valorResidualUsado, valorResidualPresente, revalorizacionResidualPct, revalorizacionPorDefecto,
+    horizonteUsado, metodoResidualLabel, tirSinDatos,
   };
 }
 
