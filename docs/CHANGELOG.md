@@ -11,6 +11,11 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Eliminar proyecto (2026-06-15)
+
+- Nuevo botón **Eliminar** en la ficha de proyecto (módulo Proyectos), con modal de confirmación informada: muestra cuántos presupuestos, objetivos y tareas se borrarán y avisa de las facturas que se conservarán pero perderán el vínculo. Requiere escribir el nombre del proyecto para confirmar (acción irreversible).
+- Borrado limpio en `deleteProyectoCompleto`: elimina primero los presupuestos del proyecto (su FK es `SET NULL`, no cascada — sin esto quedarían huérfanos; al borrarlos cascadean capítulos/partidas/pagos y las facturas se desvinculan solas) y después el proyecto (cascada a objetivos, KRs, tareas, escenarios, análisis financiero y flujos de caja). Antes la función `deleteProyecto` existía en el API pero no estaba conectada a ninguna UI en este módulo.
+
 #### `@alsari/facturas` — Detección de facturas duplicadas (2026-06-12)
 
 - Detector con dos criterios (de fuerte a débil): mismo proveedor + mismo nº de factura, o mismo proveedor + misma fecha + mismo importe. El proveedor se compara por NIF cuando existe; el nº de factura se normaliza (mayúsculas, sin espacios/guiones). Las rechazadas no cuentan — rechazar un duplicado lo resuelve.

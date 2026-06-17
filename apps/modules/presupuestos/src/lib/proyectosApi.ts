@@ -94,6 +94,46 @@ export async function deleteProyecto(idRef: string): Promise<void> {
   await req(sbUrl(`proyectos?id_ref=eq.${encodeURIComponent(idRef)}`), { method: 'DELETE' });
 }
 
+// Resumen de lo que se borrará/desvinculará al eliminar un proyecto.
+// Sirve para que la confirmación sea informada: el borrado es irreversible.
+export type ResumenEliminacion = {
+  presupuestos: number;
+  objetivos: number;
+  tareas: number;
+  facturasVinculadas: number;
+};
+
+export async function getResumenEliminacion(idRef: string): Promise<ResumenEliminacion> {
+  const enc = encodeURIComponent(idRef);
+  const [pres, objs, tareas, facturas] = await Promise.all([
+    req<{ id: string }[]>(sbUrl(`presupuestos?proyecto_id_ref=eq.${enc}&select=id`)),
+    req<{ id: string }[]>(sbUrl(`proyecto_objetivos?proyecto_id=eq.${enc}&select=id`)),
+    req<{ id: string }[]>(sbUrl(`proyecto_tareas?proyecto_id=eq.${enc}&select=id`)),
+    req<{ id: string }[]>(sbUrl(`facturas_recibidas?proyecto_id_ref=eq.${enc}&select=id`)),
+  ]);
+  return {
+    presupuestos: pres.length,
+    objetivos: objs.length,
+    tareas: tareas.length,
+    facturasVinculadas: facturas.length,
+  };
+}
+
+/**
+ * Elimina un proyecto y todo lo que cuelga de él de forma limpia.
+ * 1. Borra sus presupuestos explícitamente (la FK es SET NULL, no cascada:
+ *    sin esto quedarían huérfanos). Cada presupuesto cascada a sus capítulos,
+ *    partidas y pagos; las facturas vinculadas se desvinculan solas (SET NULL).
+ * 2. Borra el proyecto: cascada a objetivos, KRs, tareas, escenarios, análisis
+ *    financiero y flujos de caja. Las facturas conservan sus datos pero pierden
+ *    el vínculo al proyecto (SET NULL).
+ */
+export async function deleteProyectoCompleto(idRef: string): Promise<void> {
+  const enc = encodeURIComponent(idRef);
+  await req(sbUrl(`presupuestos?proyecto_id_ref=eq.${enc}`), { method: 'DELETE' });
+  await req(sbUrl(`proyectos?id_ref=eq.${enc}`), { method: 'DELETE' });
+}
+
 // ── Totales presupuestarios por proyecto ──────────────────────────────────────
 
 export type TotalesProyecto = {
