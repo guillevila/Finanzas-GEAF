@@ -11,6 +11,11 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — "Rentabilidad bruta sobre coste" usa el coste inicial total (2026-06-17)
+
+- La rentabilidad bruta sobre coste (yield bruto) de los análisis de renta dividía la renta anual bruta entre **solo el precio de adquisición**, pese a la etiqueta "sobre coste". Ahora divide entre la **inversión total** (precio + gastos de adquisición + capex inicial), la misma base que la rentabilidad neta sobre coste — así ambas son comparables. Corregido en `calcKpisRentaExtended` y `calcKpisRenta`.
+- Subtítulo y tooltip de la tarjeta actualizados ("Renta anual bruta / inversión total").
+
 #### `@alsari/financiero` — Soporte de sumas y saldos formato Navision/Dynamics NAV (2026-06-16)
 
 - El importador de sumas y saldos no leía el export de **Microsoft Dynamics NAV** (Rialsa): usa celdas combinadas que descolocan las columnas respecto a los rótulos (el código de cuenta cae en la columna 0 aunque la etiqueta "Cuenta" esté en otra, y el desfase difiere por columna), así que el parser no encontraba ni una línea.

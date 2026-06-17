@@ -636,7 +636,8 @@ export function calcKpisRenta(a: AnalisisFinanciero, ingresoRealAnual?: number):
   const equity         = inversionTotal * pctEquity;
   const rentaAnual     = rentaMes * 12;
   const noIAnual       = rentaAnual - gastosAnual;
-  const yieldBruto     = compra > 0 ? rentaAnual / compra : null;
+  // Bruta sobre el coste inicial total (precio + gastos + capex), igual que la neta
+  const yieldBruto     = inversionTotal > 0 ? rentaAnual / inversionTotal : null;
   const yieldNeto      = inversionTotal > 0 ? noIAnual / inversionTotal : null;
   const servDeudaAnual = hipotecaMes * 12;
   const cashOnCash     = equity > 0 ? (noIAnual - servDeudaAnual) / equity : null;
@@ -827,7 +828,9 @@ export function calcKpisRentaExtended(
   const gastosAnualesTotal = gastosOp + ibi + seguro + capexMant;
   const noIAnual           = rentaEfectiva - gastosAnualesTotal;
   const rentaAnualBruta    = rentaMes * 12;
-  const yieldBruto         = compra > 0 ? rentaAnualBruta / compra : null;
+  // Rentabilidad bruta sobre el coste inicial total (precio + gastos adquisición
+  // + capex), misma base que la neta sobre coste para que sean comparables.
+  const yieldBruto         = inversionTotal > 0 ? rentaAnualBruta / inversionTotal : null;
   const yieldNetoCoste     = inversionTotal > 0 ? noIAnual / inversionTotal : null;
   const yieldNetoValorActual = valoracion && valoracion > 0 ? noIAnual / valoracion : null;
   const servDeudaAnual     = hipotecaMes * 12;
