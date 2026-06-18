@@ -65,7 +65,11 @@ function calcResultado(a: AnalisisFinanciero, fechaInicio: string | null, fechaS
   }
   if (tipo === 'prestamo') {
     const k = calcKpisPrestamo(a);
-    return { cuotaMensual: k.cuotaMensual, interesTotales: k.interesTotales, perdidaEsperada: k.perdidaEsperada, tirInstrumento: k.tirInstrumento };
+    return {
+      cuotaMensual: k.cuotaMensual, interesTotales: k.interesTotales, cobroAnual: k.cobroAnual,
+      perdidaEsperada: k.perdidaEsperada, tirInstrumento: k.tirInstrumento,
+      van: k.van, vanAjustado: k.vanAjustado, coberturaGarantia: k.coberturaGarantia,
+    };
   }
   if (tipo === 'capex_interno') {
     const k = calcKpisCapexInterno(a);

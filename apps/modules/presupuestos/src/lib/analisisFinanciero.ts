@@ -109,6 +109,7 @@ export type AnalisisFinanciero = {
   sistema_amortizacion?: string | null;
   fecha_vencimiento_instrumento?: string | null;
   colateral?: string | null;
+  valor_garantia?: number | null;        // valor de la garantía → cobertura = valor / nominal
   rating_interno?: string | null;
   probabilidad_impago_pct?: number | null;
   lgd_pct?: number | null;
@@ -1277,34 +1278,113 @@ export function calcKpisExplotacion(a: AnalisisFinanciero): KpisExplotacion {
 
 export type KpisPrestamo = {
   cuotaMensual: number | null;
-  interesTotales: number | null;
-  perdidaEsperada: number | null;
-  tirInstrumento: number | null;
+  interesTotales: number | null;          // ingreso financiero esperado (suma de intereses)
+  cobroAnual: number | null;              // cuota × 12
+  perdidaEsperada: number | null;         // nominal × PD × LGD (null si falta PD o LGD)
+  perdidaIncompleta: boolean;             // hay riesgo pero falta PD o LGD
+  tirInstrumento: number | null;          // TIR anual (IRR mensual anualizada)
+  tirNoConverge: boolean;                 // los flujos no recuperan el capital → TIR no calculable
+  van: number | null;                     // VAN base (contractual): −nominal + Σ cuota/(1+tasa/12)^m
+  vanAjustado: number | null;             // VAN base − VP(pérdida esperada)
+  coberturaGarantia: number | null;       // valor_garantia / nominal
+  garantiaSinValor: boolean;              // hay colateral pero sin valor cuantificado
+  plazoMeses: number | null;
+  tasaDescuentoUsada: number | null;
+  sistema: string;
   capitalPendienteActual: number | null;
 };
+
+// IRR mensual de una serie -nominal (t0) + cuotas mensuales. Devuelve null si no
+// converge (los cobros no superan el capital prestado).
+function irrMensualPrestamo(nominal: number, cuotas: number[]): number | null {
+  if (nominal <= 0 || cuotas.length === 0) return null;
+  const suma = cuotas.reduce((s, c) => s + c, 0);
+  if (suma <= nominal) return null; // no recupera el principal → TIR no existe (positiva)
+  let lo = -0.99, hi = 1.0;
+  const npv = (r: number) => {
+    let v = -nominal;
+    for (let m = 0; m < cuotas.length; m++) v += cuotas[m]! / Math.pow(1 + r, m + 1);
+    return v;
+  };
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2;
+    const v = npv(mid);
+    if (Math.abs(v) < 1e-6) return mid;
+    if (v > 0) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
 
 export function calcKpisPrestamo(a: AnalisisFinanciero): KpisPrestamo {
   const nominal    = a.nominal_prestamo ?? 0;
   const tipoInt    = (a.tipo_interes_pct ?? 0) / 100;
   const plazoMeses = a.plazo_meses ?? 0;
-  const probImpago = (a.probabilidad_impago_pct ?? 0) / 100;
-  const lgd        = (a.lgd_pct ?? 0) / 100;
+  const tasa       = a.tasa_descuento ?? 0.08;
+  const sistema    = ((a.sistema_amortizacion ?? 'frances') as 'frances' | 'aleman' | 'bullet');
+  const valorGar   = a.valor_garantia ?? null;
 
-  if (!nominal) return {
-    cuotaMensual: null, interesTotales: null, perdidaEsperada: null,
-    tirInstrumento: null, capitalPendienteActual: null,
+  const NULO: KpisPrestamo = {
+    cuotaMensual: null, interesTotales: null, cobroAnual: null,
+    perdidaEsperada: null, perdidaIncompleta: false,
+    tirInstrumento: null, tirNoConverge: false, van: null, vanAjustado: null,
+    coberturaGarantia: null, garantiaSinValor: false,
+    plazoMeses: null, tasaDescuentoUsada: null, sistema, capitalPendienteActual: null,
   };
+  if (!nominal) return NULO;
 
-  const sistema = ((a.sistema_amortizacion ?? 'frances') as 'frances' | 'aleman' | 'bullet');
-  const cuadro  = plazoMeses > 0 && tipoInt >= 0
+  const cuadro = plazoMeses > 0 && tipoInt >= 0
     ? calcularCuadroAmortizacion(nominal, tipoInt, plazoMeses, sistema)
     : [];
+  const cuotas = cuadro.map(c => c.cuota);
+
+  // ── VAN base (contractual): descuenta los cobros a la tasa exigida ──────────
+  const tasaMes = tasa / 12;
+  let van: number | null = null;
+  if (cuadro.length > 0 && nominal > 0) {
+    van = -nominal;
+    for (let m = 0; m < cuotas.length; m++) van += cuotas[m]! / Math.pow(1 + tasaMes, m + 1);
+  }
+
+  // ── TIR: IRR mensual de los flujos, anualizada ──────────────────────────────
+  let tirInstrumento: number | null = null;
+  let tirNoConverge = false;
+  if (cuadro.length > 0 && nominal > 0) {
+    const rMes = irrMensualPrestamo(nominal, cuotas);
+    if (rMes != null) tirInstrumento = Math.pow(1 + rMes, 12) - 1;
+    else tirNoConverge = true;
+  }
+
+  // ── Garantía: cobertura = valor / nominal (no se suma al VAN) ────────────────
+  const coberturaGarantia = valorGar != null && valorGar > 0 && nominal > 0 ? valorGar / nominal : null;
+  const garantiaSinValor  = !!a.colateral && (valorGar == null || valorGar <= 0);
+
+  // ── Riesgo: pérdida esperada solo si PD y LGD están informados ──────────────
+  const tienePD  = a.probabilidad_impago_pct != null;
+  const tieneLGD = a.lgd_pct != null;
+  const perdidaEsperada = tienePD && tieneLGD
+    ? calcularPerdidaEsperada(nominal, (a.probabilidad_impago_pct ?? 0) / 100, (a.lgd_pct ?? 0) / 100)
+    : null;
+  const perdidaIncompleta = (tienePD || tieneLGD) && !(tienePD && tieneLGD);
+
+  // ── VAN ajustado por riesgo = VAN base − VP(pérdida esperada) ────────────────
+  // La pérdida esperada se materializa con el impago; se descuenta al vencimiento.
+  let vanAjustado: number | null = null;
+  if (van != null && perdidaEsperada != null) {
+    const plazoAnos = plazoMeses / 12;
+    const vpPerdida = plazoAnos > 0 ? perdidaEsperada / Math.pow(1 + tasa, plazoAnos) : perdidaEsperada;
+    vanAjustado = van - vpPerdida;
+  }
 
   return {
-    cuotaMensual:           cuadro[0]?.cuota ?? null,
-    interesTotales:         cuadro.length > 0 ? cuadro.reduce((s, c) => s + c.interes, 0) : null,
-    perdidaEsperada:        probImpago > 0 && lgd > 0 ? calcularPerdidaEsperada(nominal, probImpago, lgd) : null,
-    tirInstrumento:         cuadro.length > 0 ? calcularTirInstrumento(nominal, cuadro) : null,
+    cuotaMensual:   cuadro[0]?.cuota ?? null,
+    interesTotales: cuadro.length > 0 ? cuadro.reduce((s, c) => s + c.interes, 0) : null,
+    cobroAnual:     cuadro[0]?.cuota != null ? cuadro[0].cuota * 12 : null,
+    perdidaEsperada, perdidaIncompleta,
+    tirInstrumento, tirNoConverge, van, vanAjustado,
+    coberturaGarantia, garantiaSinValor,
+    plazoMeses: plazoMeses > 0 ? plazoMeses : null,
+    tasaDescuentoUsada: tasa,
+    sistema,
     capitalPendienteActual: nominal,
   };
 }

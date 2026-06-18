@@ -2,9 +2,9 @@
 import {
   type AnalisisFinanciero,
   calcKpisAlternativo,
-  calcKpisPrestamo, calcKpisCapexInterno,
+  calcKpisCapexInterno,
   semaforoTir,
-  semaforoPayback, semaforoProbImpago,
+  semaforoPayback,
   duracionAnos,
 } from '../../../../lib/analisisFinanciero';
 import type { ProyectoRow } from '../../../../lib/proyectosApi';
@@ -24,81 +24,8 @@ export { RentaAnalisisView as KpisRentaView } from './RentaView';
 export { ExplotacionView as KpisExplotacionView } from './ExplotacionView';
 
 // ── Préstamo / Inversión financiera ──────────────────────────────────────────
-
-export function KpisPrestamoView({ analisis }: { analisis: AnalisisFinanciero }) {
-  const k = calcKpisPrestamo(analisis);
-  const nominal = analisis.nominal_prestamo;
-
-  return (
-    <div className="space-y-4">
-      <KpiGrid cols={4}>
-        {nominal != null && (
-          <KpiCard
-            label="Capital prestado"
-            value={fmt(nominal)}
-            sub={analisis.tipo_instrumento ?? 'préstamo'}
-            tooltip="Importe nominal invertido o prestado."
-          />
-        )}
-        {k.cuotaMensual != null && (
-          <KpiCard
-            label="Cuota estimada"
-            value={fmt(k.cuotaMensual)}
-            sub={`${analisis.sistema_amortizacion ?? 'francés'} · ${analisis.plazo_meses ?? '—'} meses`}
-            tooltip="Pago periódico estimado según el sistema de amortización seleccionado."
-          />
-        )}
-        {k.interesTotales != null && (
-          <KpiCard
-            label="Intereses esperados"
-            value={fmt(k.interesTotales)}
-            sub="Suma de todos los intereses del préstamo"
-            tooltip="Intereses totales previstos durante la vida del préstamo."
-          />
-        )}
-        {k.tirInstrumento != null && (
-          <KpiCard
-            label="TIR del instrumento"
-            value={fmtPct(k.tirInstrumento)}
-            sub="Tipo efectivo anual aproximado"
-            semaforo={semaforoTir(k.tirInstrumento)}
-            tooltip="Rentabilidad anualizada teniendo en cuenta desembolso inicial y calendario de cobros."
-          />
-        )}
-      </KpiGrid>
-      <KpiGrid cols={3}>
-        {k.perdidaEsperada != null && (
-          <KpiCard
-            label="Pérdida esperada"
-            value={fmt(k.perdidaEsperada)}
-            sub="Probabilidad de impago × pérdida × exposición"
-            semaforo={k.perdidaEsperada > (nominal ?? 0) * 0.1 ? 'rojo' : k.perdidaEsperada > (nominal ?? 0) * 0.03 ? 'ambar' : 'verde'}
-            tooltip="Estimación de pérdida por riesgo de impago. Se calcula como: probabilidad de impago × pérdida dado el impago × exposición."
-          />
-        )}
-        {analisis.probabilidad_impago_pct != null && (
-          <KpiCard
-            label="Probabilidad de impago"
-            value={`${analisis.probabilidad_impago_pct}%`}
-            semaforo={semaforoProbImpago(analisis.probabilidad_impago_pct / 100)}
-            tooltip="Evaluación cuantitativa del riesgo de que el deudor no pague."
-          />
-        )}
-        {analisis.colateral && (
-          <KpiCard
-            label="Garantía"
-            value={analisis.colateral}
-            semaforo="neutro"
-            tooltip="Activos o derechos que respaldan el pago del préstamo."
-          />
-        )}
-      </KpiGrid>
-      {analisis.fecha_vencimiento_instrumento && (
-        <SectionHint>Vencimiento: {new Date(analisis.fecha_vencimiento_instrumento).toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })}</SectionHint>
-      )}
-    </div>
-  );
-}
+// Vista ejecutiva (veredicto, calidad, KPIs, VAN/TIR, garantías, riesgo). Vive en PrestamoView.
+export { PrestamoView as KpisPrestamoView } from './PrestamoView';
 
 // ── CAPEX interno ─────────────────────────────────────────────────────────────
 
