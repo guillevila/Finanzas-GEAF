@@ -68,6 +68,7 @@ const STR_FIELDS: (keyof AnalisisFinanciero)[] = [
   'metodo_valor_residual','fecha_inicio_explotacion',
   'fecha_inicio_operacion','fecha_salida_prevista',
   'sistema_amortizacion_deuda','metodo_valor_terminal',
+  'nivel_riesgo','nivel_liquidez',
 ];
 
 const BOOL_FIELDS: (keyof AnalisisFinanciero)[] = [

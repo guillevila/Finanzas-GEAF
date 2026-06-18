@@ -85,6 +85,8 @@ export type AnalisisFinanciero = {
   // ── Alternativo ─────────────────────────────────────────────────────────────
   descripcion_operacion?: string | null;
   retorno_previsto_total?: number | null;
+  nivel_riesgo?: string | null;          // 'bajo' | 'medio' | 'alto'
+  nivel_liquidez?: string | null;        // 'alta' | 'media' | 'baja'
 
   // ── Explotación ─────────────────────────────────────────────────────────────
   ingresos_anuales_previstos?: number | null;
@@ -691,10 +693,15 @@ export function calcKpisRenta(a: AnalisisFinanciero, ingresoRealAnual?: number):
 }
 
 export type KpisAlternativo = {
+  capitalRequerido: number | null;       // equity aportado / capital invertido
+  retornoTotal: number | null;           // importe total esperado a la salida (capital + plusvalía)
+  beneficioEsperado: number | null;      // retorno total − capital
   moic: number | null;
   tirEquity: number | null;
   van: number | null;
-  margenLatente: number | null;
+  margenLatente: number | null;          // plusvalía latente = valoración actual − capital
+  anosUsados: number | null;
+  tasaUsada: number | null;
 };
 
 export function calcKpisAlternativo(a: AnalisisFinanciero, fechaInicio: string | null, fechaSalida: string | null, cobrosRealesAcumulados?: number): KpisAlternativo {
@@ -704,14 +711,30 @@ export function calcKpisAlternativo(a: AnalisisFinanciero, fechaInicio: string |
   const anos       = duracionAnos(fechaInicio, fechaSalida);
   const valoracion = a.valoracion_actual;
 
-  if (!equity) return { moic: null, tirEquity: null, van: null, margenLatente: null };
+  const NULO: KpisAlternativo = {
+    capitalRequerido: null, retornoTotal: null, beneficioEsperado: null,
+    moic: null, tirEquity: null, van: null, margenLatente: null,
+    anosUsados: null, tasaUsada: null,
+  };
+  if (!equity && !retorno) return NULO;
 
-  const moic          = retorno > 0 ? retorno / equity : null;
-  const tirEquity     = anos ? tirDosFlujosAnual(equity, retorno, anos) : null;
-  const van           = anos && retorno > 0 ? (retorno / (1 + tasa) ** anos) - equity : null;
-  const margenLatente = valoracion != null ? valoracion - equity : null;
+  // Retorno total = importe total esperado a la salida (recuperación de capital +
+  // plusvalía), NO solo el beneficio. El beneficio es retorno − capital.
+  const moic          = equity > 0 && retorno > 0 ? retorno / equity : null;
+  const beneficioEsperado = equity > 0 && retorno > 0 ? retorno - equity : null;
+  const tirEquity     = equity > 0 && anos && retorno > 0 ? tirDosFlujosAnual(equity, retorno, anos) : null;
+  // VAN: el retorno (a la salida) descontado, menos el capital. La valoración
+  // actual NO se suma al VAN (es referencia de mercado hoy, no un cobro).
+  const van           = equity > 0 && anos && retorno > 0 ? (retorno / (1 + tasa) ** anos) - equity : null;
+  const margenLatente = valoracion != null && equity > 0 ? valoracion - equity : null;
 
-  return { moic, tirEquity, van, margenLatente };
+  return {
+    capitalRequerido: equity > 0 ? equity : null,
+    retornoTotal: retorno > 0 ? retorno : null,
+    beneficioEsperado,
+    moic, tirEquity, van, margenLatente,
+    anosUsados: anos, tasaUsada: tasa,
+  };
 }
 
 export { duracionAnos };

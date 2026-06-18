@@ -11,6 +11,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Vista ejecutiva de Alternativo (Fase 4.5 · cierra Fase 4) (2026-06-18)
+
+Homogeneiza el análisis "Alternativo" (inversión alternativa genérica) con el patrón ejecutivo. **Con esto los 6 tipos de análisis comparten el mismo patrón.** Sin renombrar KPIs existentes.
+
+- **Veredicto ejecutivo** modulado por **riesgo y liquidez**: riesgo alto o liquidez baja impiden el "Atractivo" (bajan a Agresivo); riesgo/liquidez sin informar → veredicto más prudente; retorno ≤ capital o VAN<0 → Revisar. **Calidad del dato** propia.
+- **KPIs principales**: Capital requerido · Retorno esperado total · Beneficio esperado · Rentabilidad estimada (TIR) · Múltiplo sobre capital (MOIC) · VAN · Plazo hasta el retorno · Plusvalía latente · Nivel de riesgo · Nivel de liquidez. **Escenarios resumidos** (Retorno · Beneficio · MOIC · VAN · TIR).
+- **Modelo de dos flujos** (el existente, ampliado): año 0 = −capital; salida = retorno esperado total. **VAN** = retorno/(1+tasa)^años − capital. **TIR** = (retorno/capital)^(1/años) − 1. **MOIC** = retorno/capital. **Beneficio** = retorno − capital. Aclaración en UI/tooltips: el "retorno esperado total" es el importe **total** a cobrar a la salida (capital + plusvalía), **no** el beneficio.
+- **Plusvalía latente** = valoración actual − capital. **No se suma al VAN** (referencia de mercado hoy, no un cobro); no se asume realización inmediata.
+- **Riesgo y liquidez cualitativos** (`nivel_riesgo` bajo/medio/alto · `nivel_liquidez` alta/media/baja). Sin informar → "No informado", baja la calidad del dato y el veredicto es más prudente. Migración aditiva `202606181200_alternativo_riesgo_liquidez.sql`.
+- **Desplegables**: Detalle de la operación · Riesgo y liquidez · Valoración / plusvalía latente · Supuestos. **Validaciones suaves**: sin capital/retorno/plazo → MOIC/VAN/TIR no definitivos; sin tasa → default + aviso; retorno ≤ capital → Revisar; sin valoración → sin plusvalía latente.
+- Nuevos `lib/alternativoInsights.ts` y `tab-numeros/AlternativoView.tsx`; `KpisAlternativoView` delega; `FormAlternativo` en bloques; `kpis.tsx` queda como barrel de re-exports. **No toca renta, compra-venta, explotación, préstamo ni CAPEX.**
+
 #### `@alsari/presupuestos` — Vista ejecutiva de CAPEX interno (Fase 4.4) (2026-06-18)
 
 Homogeneiza el análisis de CAPEX interno con el patrón ejecutivo. **Sin renombrar KPIs existentes. Sin migración** (reutiliza campos existentes).

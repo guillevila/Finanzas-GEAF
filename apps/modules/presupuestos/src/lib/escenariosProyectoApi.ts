@@ -81,7 +81,10 @@ function calcResultado(a: AnalisisFinanciero, fechaInicio: string | null, fechaS
   }
   if (tipo === 'alternativo') {
     const k = calcKpisAlternativo(a, fechaInicio, fechaSalida);
-    return { moic: k.moic, tirEquity: k.tirEquity, van: k.van, margenLatente: k.margenLatente };
+    return {
+      retornoTotal: k.retornoTotal, beneficioEsperado: k.beneficioEsperado,
+      moic: k.moic, tirEquity: k.tirEquity, van: k.van, margenLatente: k.margenLatente,
+    };
   }
   return {};
 }
