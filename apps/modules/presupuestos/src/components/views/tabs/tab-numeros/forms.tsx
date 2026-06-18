@@ -565,16 +565,69 @@ export function FormCapex({ form, set }: { form: FormData; set: SetFn }) {
 
 export function FormAlternativo({ form, set }: { form: FormData; set: SetFn }) {
   return (
-    <div className="space-y-4">
-      <TextAreaInput label="Descripción de la operación"
-        value={form['descripcion_operacion'] ?? ''} onChange={v => set('descripcion_operacion', v)}
-        placeholder="Ej: Participación 30% en empresa X, earn-out vinculado a KPIs…" />
-      <div className="grid grid-cols-2 gap-4">
-        <NumInput label="Equity aportado por Alsari *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Total desembolsado" />
-        <NumInput label="Retorno previsto total *" value={form['retorno_previsto_total'] ?? ''} onChange={v => set('retorno_previsto_total', v)} hint="Suma de todos los cobros esperados" />
-        <NumInput label="Valoración actual" value={form['valoracion_actual'] ?? ''} onChange={v => set('valoracion_actual', v)} hint="Tasación / estimación mercado" />
-        <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (VAN / TIR)" />
-      </div>
+    <div className="space-y-5">
+      {/* 1 · Capital */}
+      <Bloque titulo="Capital">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Capital requerido *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Equity aportado / capital invertido (sale en el año 0)" />
+        </div>
+      </Bloque>
+
+      {/* 2 · Retorno esperado */}
+      <Bloque titulo="Retorno esperado">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Retorno esperado total *" value={form['retorno_previsto_total'] ?? ''} onChange={v => set('retorno_previsto_total', v)} hint="Importe TOTAL a cobrar a la salida (capital + plusvalía), no solo el beneficio" />
+        </div>
+      </Bloque>
+
+      {/* 3 · Plazo / salida */}
+      <Bloque titulo="Plazo / salida">
+        <p className="text-2xs text-zinc-600">El plazo se toma de las fechas de inicio y salida prevista del proyecto. La TIR/VAN las necesitan.</p>
+      </Bloque>
+
+      {/* 4 · Valoración actual */}
+      <Bloque titulo="Valoración actual">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Valoración actual" value={form['valoracion_actual'] ?? ''} onChange={v => set('valoracion_actual', v)} hint="Valor de mercado hoy. Para la plusvalía latente; no se suma al VAN" />
+        </div>
+      </Bloque>
+
+      {/* 5 · Riesgo y liquidez (cerrada por defecto) */}
+      <Collapsible title="Riesgo y liquidez" subtitle="Perfil cualitativo de la operación">
+        <div className="grid grid-cols-2 gap-4">
+          <SelectInput label="Nivel de riesgo" value={form['nivel_riesgo'] ?? ''} onChange={v => set('nivel_riesgo', v)}
+            options={[
+              { value: '',      label: '— No informado —' },
+              { value: 'bajo',  label: 'Bajo (defensiva)' },
+              { value: 'medio', label: 'Medio (normal)' },
+              { value: 'alto',  label: 'Alto (incertidumbre elevada)' },
+            ]}
+          />
+          <SelectInput label="Nivel de liquidez" value={form['nivel_liquidez'] ?? ''} onChange={v => set('nivel_liquidez', v)}
+            options={[
+              { value: '',      label: '— No informado —' },
+              { value: 'alta',  label: 'Alta (salida sencilla)' },
+              { value: 'media', label: 'Media (salida no inmediata)' },
+              { value: 'baja',  label: 'Baja (capital bloqueado / salida incierta)' },
+            ]}
+          />
+        </div>
+        <p className="text-2xs text-zinc-600">Sin informar baja la calidad del dato y el veredicto se vuelve más prudente.</p>
+      </Collapsible>
+
+      {/* 6 · Descripción de la operación */}
+      <Bloque titulo="Descripción de la operación">
+        <TextAreaInput label="Descripción"
+          value={form['descripcion_operacion'] ?? ''} onChange={v => set('descripcion_operacion', v)}
+          placeholder="Ej: Participación 30% en empresa X, earn-out vinculado a KPIs…" />
+      </Bloque>
+
+      {/* 7 · Supuestos avanzados (cerrada por defecto) */}
+      <Collapsible title="Supuestos avanzados" subtitle="Tasa de descuento">
+        <div className="grid grid-cols-2 gap-4">
+          <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar el retorno (VAN / TIR). Por defecto 8%" />
+        </div>
+      </Collapsible>
     </div>
   );
 }
