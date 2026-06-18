@@ -148,3 +148,48 @@ export function evaluarCalidadRenta(a: AnalisisFinanciero): CalidadDato {
 
   return evaluarCalidad(a, defs);
 }
+
+// ── Explotar vs liquidar ──────────────────────────────────────────────────────
+// Compara la rentabilidad neta sobre el VALOR ACTUAL (NOI / valor actual) con la
+// tasa exigida, para ayudar a decidir si conviene seguir explotando el activo o
+// estudiar su venta/liquidación. No es una recomendación definitiva.
+
+export type ExplotarLiquidarNivel = 'explotar' | 'neutral' | 'revisar' | 'na';
+
+export type ExplotarLiquidar = {
+  nivel: ExplotarLiquidarNivel;
+  titulo: string;
+  mensaje: string;
+  nota: string;
+};
+
+export function lecturaExplotarLiquidar(yieldNetoValorActual: number | null, tasa: number): ExplotarLiquidar {
+  const nota = 'No es una recomendación de venta: hay que considerar impuestos, costes de venta, deuda, liquidez, revalorización esperada y alternativas disponibles.';
+  if (yieldNetoValorActual == null) {
+    return { nivel: 'na', titulo: 'Sin valor actual', mensaje: 'Falta el valor actual estimado para comparar explotación vs liquidación.', nota };
+  }
+  const yp = (yieldNetoValorActual * 100).toFixed(1);
+  const tp = (tasa * 100).toFixed(1);
+  if (yieldNetoValorActual >= tasa) {
+    return {
+      nivel: 'explotar',
+      titulo: 'Explotación atractiva',
+      mensaje: `La rentabilidad neta sobre el valor actual (${yp}%) iguala o supera la tasa exigida (${tp}%): la explotación sigue siendo atractiva frente al valor actual estimado.`,
+      nota,
+    };
+  }
+  if (yieldNetoValorActual >= tasa - 0.01) {
+    return {
+      nivel: 'neutral',
+      titulo: 'Cerca de la tasa exigida',
+      mensaje: `La rentabilidad neta sobre el valor actual (${yp}%) está cerca de la tasa exigida (${tp}%): conviene comparar con alternativas y coste de oportunidad.`,
+      nota,
+    };
+  }
+  return {
+    nivel: 'revisar',
+    titulo: 'Estudiar rotación de capital',
+    mensaje: `La rentabilidad neta sobre el valor actual (${yp}%) es inferior a la tasa exigida (${tp}%): podría tener sentido estudiar venta, refinanciación o rotación de capital.`,
+    nota,
+  };
+}
