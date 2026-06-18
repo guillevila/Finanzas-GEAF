@@ -11,6 +11,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Vista ejecutiva de compra/reforma/venta (Fase 4.1) (2026-06-18)
+
+Homogeneiza el análisis de compra/reforma/venta con el patrón ejecutivo de renta. **Sin renombrar KPIs existentes.**
+
+- **Veredicto ejecutivo** (Atractivo/Defensivo/Agresivo/Revisar) según margen, beneficio neto, TIR vs tasa, VAN, plazo, apalancamiento y **sensibilidad a precio de venta pesimista** (−10%). **Calidad del dato** con campos propios de CV.
+- **KPIs principales** reorganizados (nombres existentes): Coste total del proyecto · Precio de venta estimado · Beneficio antes de impuestos · Beneficio neto esperado · Margen sobre venta · TIR neta estimada · VAN · Plazo. **Escenarios resumidos** (Pesimista/Base/Optimista × precio venta, coste, beneficio, margen, VAN, TIR).
+- **Desplegables:** Desglose del resultado · Financiación (solo si hay deuda) · Sensibilidad a precio de venta · Coste/m² (si hay superficie). **Validaciones suaves:** sin precio de venta o sin plazo → TIR/VAN no definitivos; €/m² oculto sin superficie.
+- **Corrección de cálculo en `calcKpisCV` (imprescindible):** se separa el **coste económico** (para el margen, incluye todo) del **timing de caja** (para VAN/TIR). Antes los gastos de venta y la comisión se metían en la inversión del año 0; ahora van en el **flujo de salida** (se pagan con la venta), junto al impuesto de sociedades. La contingencia de obra ahora entra en el coste. La deuda se devuelve **una sola vez** a la venta (sin doble penalización), y el capital propio = costes iniciales − deuda.
+  - Equity (año 0) = compra + gastos adq + obra + contingencia + IVA + coste financiero − deuda.
+  - Flujo salida = venta − deuda − gastos venta − comisión − IS. **VAN** = flujo salida/(1+tasa)^años − equity. **TIR** = (flujo salida/equity)^(1/años) − 1.
+- Nuevos `lib/cvInsights.ts` y `tab-numeros/CompraVentaView.tsx`; `KpisCV` delega; `FormCV` reorganizado en bloques (Compra · Reforma/CAPEX · Venta · Financiación · Fiscalidad · Horizonte y salida · Supuestos avanzados); `escenariosProyectoApi` añade `beneficioNeto`/`precioVenta` al resultado CV. **Renta no se toca.**
+
 #### `@alsari/presupuestos` — Andamiaje compartido del patrón ejecutivo (Fase 4.0, refactor) (2026-06-18)
 
 - **Refactor sin cambio funcional** (preparación para homogeneizar el patrón ejecutivo al resto de tipos). Renta queda **visual y numéricamente idéntica**.

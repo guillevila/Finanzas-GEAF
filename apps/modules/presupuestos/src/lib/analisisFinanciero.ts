@@ -528,6 +528,12 @@ export type KpisCompraVenta = {
   costeM2: number | null;
   anosUsados: number | null;
   usaFallbackObra: boolean;
+  // Desglose para la vista (timing de caja)
+  equity: number | null;                       // capital propio aportado (costes iniciales − deuda)
+  contingencia: number | null;                 // obra × % contingencia
+  comisionAgente: number | null;               // comisión sobre venta
+  costesSalida: number | null;                 // gastos venta + comisión (se pagan a la salida)
+  flujoSalidaNeto: number | null;              // venta − deuda − costes salida − IS
 };
 
 export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fechaSalida: string | null, superficieM2: number | null, gastoRealAcumulado?: number): KpisCompraVenta {
@@ -545,6 +551,7 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
     moic: null, moicPreTax: null, tirEquity: null, tirPreTax: null, van: null,
     ltvDeudaBancaria: null, financiacionExternaTotalPct: null, ltv: null,
     costeM2: null, anosUsados: null, usaFallbackObra: false,
+    equity: null, contingencia: null, comisionAgente: null, costesSalida: null, flujoSalidaNeto: null,
   };
   if (!compra && !obra && !venta) return NULL_RESULT;
 
@@ -570,13 +577,20 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
 
   const comisionAgente = venta > 0 && a.comision_agente_pct ? venta * (a.comision_agente_pct / 100) : 0;
   const ivaNoRecup     = a.iva_soportado_obra ?? 0;
-  const inversionTotal = compra + gastosAdq + obra + gastosVta + costeFin + comisionAgente + ivaNoRecup;
-  // Capital propio aportado = coste total − deuda promotora (no un % de la inversión).
-  // La TIR/MOIC sobre equity ya quedan apalancadas porque el beneficio se reparte
-  // sobre el capital realmente aportado y la deuda se devuelve a la venta.
-  const equity         = Math.max(inversionTotal - (a.deuda_promotora ?? 0), 0);
-  const margenBruto    = venta > 0 ? venta - inversionTotal : null;
-  const margenPct      = venta > 0 && margenBruto !== null ? margenBruto / venta : null;
+  const contingencia   = obra * ((a.contingencia_obra_pct ?? 0) / 100);
+  const deudaPromotora = a.deuda_promotora ?? 0;
+
+  // ── Coste económico TOTAL vs. timing de caja ────────────────────────────────
+  // Para el MARGEN económico se suman todos los costes. Para VAN/TIR se respeta
+  // CUÁNDO ocurre cada flujo: los costes de venta, comisión e impuestos van en el
+  // flujo de SALIDA (se pagan con la venta), no como inversión del año 0.
+  const costesIniciales = compra + gastosAdq + obra + contingencia + ivaNoRecup + costeFin; // desembolsos durante la operación
+  const costesSalida    = gastosVta + comisionAgente;                                       // se pagan con la venta
+  const inversionTotal  = costesIniciales + costesSalida;                                    // coste económico total
+  // Capital propio realmente aportado durante la operación = costes iniciales − deuda.
+  const equity          = Math.max(costesIniciales - deudaPromotora, 0);
+  const margenBruto     = venta > 0 ? venta - inversionTotal : null;
+  const margenPct       = venta > 0 && margenBruto !== null ? margenBruto / venta : null;
 
   // ── Fiscalidad ──────────────────────────────────────────────────────────────
   const isPct              = (a.impuesto_sociedades_pct ?? 26) / 100;
@@ -584,26 +598,26 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
   const beneficioNeto      = margenBruto != null && impuestoSociedades != null
     ? margenBruto - impuestoSociedades : null;
 
-  // ── Rentabilidad sobre equity ───────────────────────────────────────────────
-  // Retorno pre-tax = equity + margenBruto (matemáticamente = venta - deuda_implícita)
-  // Retorno neto    = equity + beneficioNeto
-  const retornoPreTax  = margenBruto  != null ? equity + margenBruto  : 0;
-  const retornoNeto    = beneficioNeto != null ? equity + beneficioNeto : 0;
+  // ── Rentabilidad sobre equity (flujos con timing correcto) ──────────────────
+  // Flujo de SALIDA a equity = venta − deuda pendiente − costes de salida − IS.
+  // La deuda se devuelve UNA sola vez a la venta (sin doble penalización).
+  const flujoSalidaPreTax = venta > 0 ? venta - deudaPromotora - costesSalida : null;
+  const flujoSalidaNeto   = flujoSalidaPreTax != null && impuestoSociedades != null
+    ? flujoSalidaPreTax - impuestoSociedades : null;
 
-  const moicPreTax = equity > 0 && margenBruto  != null ? (equity + margenBruto)  / equity : null;
-  const moic       = equity > 0 && beneficioNeto != null ? (equity + beneficioNeto) / equity : null;
+  const moicPreTax = equity > 0 && flujoSalidaPreTax != null ? flujoSalidaPreTax / equity : null;
+  const moic       = equity > 0 && flujoSalidaNeto   != null ? flujoSalidaNeto   / equity : null;
 
-  const tirPreTax = equity > 0 && anosUsados && retornoPreTax > 0
-    ? tirDosFlujosAnual(equity, retornoPreTax, anosUsados) : null;
-  const tirEquity = equity > 0 && anosUsados && retornoNeto > 0
-    ? tirDosFlujosAnual(equity, retornoNeto, anosUsados) : null;
+  const tirPreTax = equity > 0 && anosUsados && flujoSalidaPreTax != null && flujoSalidaPreTax > 0
+    ? tirDosFlujosAnual(equity, flujoSalidaPreTax, anosUsados) : null;
+  const tirEquity = equity > 0 && anosUsados && flujoSalidaNeto != null && flujoSalidaNeto > 0
+    ? tirDosFlujosAnual(equity, flujoSalidaNeto, anosUsados) : null;
 
-  const van = equity > 0 && anosUsados && retornoNeto > 0
-    ? (retornoNeto / (1 + tasa) ** anosUsados) - equity : null;
+  const van = equity > 0 && anosUsados && flujoSalidaNeto != null
+    ? (flujoSalidaNeto / (1 + tasa) ** anosUsados) - equity : null;
 
   // ── Financiación ────────────────────────────────────────────────────────────
   // LTV sobre coste total con deuda real, no con deuda implícita por % equity
-  const deudaPromotora    = a.deuda_promotora    ?? 0;
   const anticipoComprador = a.anticipo_comprador ?? 0;
   const ltvDeudaBancaria  = deudaPromotora > 0 && inversionTotal > 0
     ? deudaPromotora / inversionTotal : null;
@@ -618,6 +632,7 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
     moic, moicPreTax, tirEquity, tirPreTax, van,
     ltvDeudaBancaria, financiacionExternaTotalPct, ltv,
     costeM2, anosUsados, usaFallbackObra,
+    equity, contingencia, comisionAgente, costesSalida, flujoSalidaNeto,
   };
 }
 
