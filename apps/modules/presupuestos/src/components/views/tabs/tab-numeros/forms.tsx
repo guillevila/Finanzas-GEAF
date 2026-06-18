@@ -408,52 +408,86 @@ export function FormExplotacion({ form, set }: { form: FormData; set: SetFn }) {
 
 export function FormPrestamo({ form, set }: { form: FormData; set: SetFn }) {
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <SelectInput label="Tipo de instrumento" value={form['tipo_instrumento'] ?? 'prestamo'} onChange={v => set('tipo_instrumento', v)}
-          options={[
-            { value: 'prestamo', label: 'Préstamo' },
-            { value: 'bono', label: 'Bono / Pagaré' },
-            { value: 'participativo', label: 'Préstamo participativo' },
-            { value: 'linea_credito', label: 'Línea de crédito' },
-            { value: 'otro', label: 'Otro' },
-          ]}
-        />
-        <NumInput label="Nominal *" value={form['nominal_prestamo'] ?? ''} onChange={v => set('nominal_prestamo', v)} hint="Capital prestado o invertido" />
-        <PctInput label="Tipo interés anual %" value={form['tipo_interes_pct'] ?? ''} onChange={v => set('tipo_interes_pct', v)} hint="TIN anual" />
-        <div>
-          <label className={lbl}>Plazo (meses)</label>
-          <input type="number" min="1" max="600" step="1" className={inp}
-            value={form['plazo_meses'] ?? ''} placeholder="0"
-            onChange={e => set('plazo_meses', e.target.value)} />
+    <div className="space-y-5">
+      {/* 1 · Capital */}
+      <Bloque titulo="Capital">
+        <div className="grid grid-cols-2 gap-4">
+          <SelectInput label="Tipo de instrumento" value={form['tipo_instrumento'] ?? 'prestamo'} onChange={v => set('tipo_instrumento', v)}
+            options={[
+              { value: 'prestamo', label: 'Préstamo' },
+              { value: 'bono', label: 'Bono / Pagaré' },
+              { value: 'participativo', label: 'Préstamo participativo' },
+              { value: 'linea_credito', label: 'Línea de crédito' },
+              { value: 'otro', label: 'Otro' },
+            ]}
+          />
+          <NumInput label="Capital prestado *" value={form['nominal_prestamo'] ?? ''} onChange={v => set('nominal_prestamo', v)} hint="Capital prestado o invertido (sale en el año 0)" />
         </div>
-        <SelectInput label="Sistema de amortización" value={form['sistema_amortizacion'] ?? 'frances'} onChange={v => set('sistema_amortizacion', v)}
-          options={[
-            { value: 'frances', label: 'Francés (cuota constante)' },
-            { value: 'aleman', label: 'Alemán (amortización constante)' },
-            { value: 'bullet', label: 'Bullet (solo intereses)' },
-          ]}
-        />
-        <div>
-          <label className={lbl}>Fecha vencimiento</label>
-          <input type="date" className={inp}
-            value={form['fecha_vencimiento_instrumento'] ?? ''}
-            onChange={e => set('fecha_vencimiento_instrumento', e.target.value)} />
+      </Bloque>
+
+      {/* 2 · Tipo y plazo */}
+      <Bloque titulo="Tipo y plazo">
+        <div className="grid grid-cols-2 gap-4">
+          <PctInput label="Tipo interés anual %" value={form['tipo_interes_pct'] ?? ''} onChange={v => set('tipo_interes_pct', v)} hint="TIN anual" />
+          <div>
+            <label className={lbl}>Plazo (meses) *</label>
+            <input type="number" min="1" max="600" step="1" className={inp}
+              value={form['plazo_meses'] ?? ''} placeholder="0"
+              onChange={e => set('plazo_meses', e.target.value)} />
+          </div>
+          <div>
+            <label className={lbl}>Fecha vencimiento</label>
+            <input type="date" className={inp}
+              value={form['fecha_vencimiento_instrumento'] ?? ''}
+              onChange={e => set('fecha_vencimiento_instrumento', e.target.value)} />
+          </div>
         </div>
-        <div>
-          <label className={lbl}>Colateral / garantía</label>
-          <input type="text" className={inp} placeholder="Ej: hipoteca sobre inmueble X"
-            value={form['colateral'] ?? ''} onChange={e => set('colateral', e.target.value)} />
+      </Bloque>
+
+      {/* 3 · Pagos / amortización */}
+      <Bloque titulo="Pagos / amortización">
+        <div className="grid grid-cols-2 gap-4">
+          <SelectInput label="Sistema de amortización" value={form['sistema_amortizacion'] ?? 'frances'} onChange={v => set('sistema_amortizacion', v)}
+            options={[
+              { value: 'frances', label: 'Francés (cuota constante)' },
+              { value: 'aleman', label: 'Alemán (amortización constante)' },
+              { value: 'bullet', label: 'Bullet / interest-only (principal al vencimiento)' },
+            ]}
+          />
         </div>
-        <div>
-          <label className={lbl}>Rating interno</label>
-          <input type="text" className={inp} placeholder="Ej: A, BBB, especulativo..."
-            value={form['rating_interno'] ?? ''} onChange={e => set('rating_interno', e.target.value)} />
+      </Bloque>
+
+      {/* 4 · Garantías (cerrada por defecto) */}
+      <Collapsible title="Garantías" subtitle="Colateral y cobertura">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={lbl}>Colateral / garantía</label>
+            <input type="text" className={inp} placeholder="Ej: hipoteca sobre inmueble X"
+              value={form['colateral'] ?? ''} onChange={e => set('colateral', e.target.value)} />
+          </div>
+          <NumInput label="Valor de garantía" value={form['valor_garantia'] ?? ''} onChange={v => set('valor_garantia', v)} hint="Para calcular la cobertura (valor / capital)" />
         </div>
-        <PctInput label="Probabilidad impago %" value={form['probabilidad_impago_pct'] ?? ''} onChange={v => set('probabilidad_impago_pct', v)} hint="PD para cálculo de pérdida esperada" />
-        <PctInput label="LGD % (pérdida en caso de impago)" value={form['lgd_pct'] ?? ''} onChange={v => set('lgd_pct', v)} hint="Loss Given Default — estima recuperación" />
-        <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (VAN / pricing)" />
-      </div>
+      </Collapsible>
+
+      {/* 5 · Riesgo (cerrada por defecto) */}
+      <Collapsible title="Riesgo" subtitle="Probabilidad de impago, LGD y rating">
+        <div className="grid grid-cols-2 gap-4">
+          <PctInput label="Probabilidad impago %" value={form['probabilidad_impago_pct'] ?? ''} onChange={v => set('probabilidad_impago_pct', v)} hint="PD — necesaria para la pérdida esperada" />
+          <PctInput label="LGD % (pérdida en caso de impago)" value={form['lgd_pct'] ?? ''} onChange={v => set('lgd_pct', v)} hint="Loss Given Default — necesaria para la pérdida esperada" />
+          <div>
+            <label className={lbl}>Rating interno</label>
+            <input type="text" className={inp} placeholder="Ej: A, BBB, especulativo..."
+              value={form['rating_interno'] ?? ''} onChange={e => set('rating_interno', e.target.value)} />
+          </div>
+        </div>
+      </Collapsible>
+
+      {/* 6 · Supuestos */}
+      <Bloque titulo="Supuestos">
+        <div className="grid grid-cols-2 gap-4">
+          <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar los cobros (VAN)" />
+        </div>
+      </Bloque>
     </div>
   );
 }

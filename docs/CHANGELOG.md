@@ -11,6 +11,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Vista ejecutiva de préstamo / inversión financiera (Fase 4.3) (2026-06-18)
+
+Homogeneiza el análisis de préstamo (Alsari prestamista) con el patrón ejecutivo. **Sin renombrar KPIs existentes.**
+
+- **Veredicto ejecutivo** (Atractivo/Defensivo/Agresivo/Revisar) según tipo, plazo, TIR vs tasa, VAN, **VAN ajustado por riesgo**, cobertura de garantía, PD/LGD, riesgo de contraparte y claridad del calendario. **Calidad del dato** con campos propios del instrumento (capital/tipo/plazo/tasa críticos).
+- **KPIs principales**: Capital prestado · Tipo de interés anual · Ingreso financiero esperado · Cuota estimada · **VAN** · **VAN ajustado por riesgo** · TIR del instrumento · Plazo · Cobertura de garantía · Pérdida esperada · Probabilidad de impago. **Escenarios resumidos** (Cobro anual · Pérdida esperada · VAN · VAN ajustado · TIR · Cobertura).
+- **VAN/TIR sobre el calendario real del cuadro de amortización** (`calcKpisPrestamo` reescrito): año 0 sale el capital; cobros mensuales según sistema (francés / bullet). **VAN base** = −capital + Σ cuotaₘ/(1+tasa/12)^m. **TIR** = IRR mensual de los flujos anualizada ((1+r)^12−1), reemplaza la aproximación anterior; si los cobros no recuperan el capital → "No calculable".
+- **Garantía**: cobertura = valor garantía / capital (semáforo ≥1,30 holgada · 1-1,30 razonable · <1 insuficiente). **No se suma al VAN** ni se asume ejecución al 100%: solo mide cobertura. Nueva columna `valor_garantia` (migración aditiva).
+- **Riesgo separado del VAN base**: pérdida esperada = capital × PD × LGD (solo si PD y LGD informados). **VAN ajustado por riesgo** = VAN base − VP(pérdida esperada) — se muestra **aparte**, sin mezclar rentabilidad contractual y riesgo, sin doble penalización.
+- **Desplegables**: Cuadro de amortización · Garantías y cobertura · Riesgo e impago · Supuestos. **Validaciones suaves**: sin capital/tipo/plazo → VAN/TIR no definitivos; sin tasa → default + aviso; sin valor garantía → sin cobertura + aviso; PD/LGD incompletos → pérdida/VAN ajustado no definitivos + aviso; TIR no convergente → "No calculable" sin romper.
+- Migración `202606181100_prestamo_valor_garantia.sql` (aplicada al remoto). Nuevos `lib/prestamoInsights.ts` y `tab-numeros/PrestamoView.tsx`; `KpisPrestamoView` delega; `FormPrestamo` en bloques. **No toca renta, compra-venta ni explotación.**
+
 #### `@alsari/presupuestos` — Vista ejecutiva de negocio operativo / explotación (Fase 4.2) (2026-06-18)
 
 Homogeneiza el análisis de negocio operativo con el patrón ejecutivo. **Sin renombrar KPIs existentes.**

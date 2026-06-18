@@ -50,7 +50,7 @@ const NUM_FIELDS: (keyof AnalisisFinanciero)[] = [
   'ebitda_objetivo_anual','inversion_circulante','tasa_crecimiento_anual_pct',
   'anio_break_even_previsto',
   'nominal_prestamo','tipo_interes_pct','plazo_meses',
-  'probabilidad_impago_pct','lgd_pct',
+  'probabilidad_impago_pct','lgd_pct','valor_garantia',
   'beneficio_esperado_anual','vida_util_activo_anios','valor_residual_pct',
   'tasa_descuento_interna','equity_aportado',
   'horizonte_analisis_anios','valor_residual_estimado',
@@ -255,7 +255,7 @@ export function TabNumeros({ proyecto }: Props) {
               {analisis.tipo_analisis === 'compra_venta'  && <KpisCV analisis={analisis} proyecto={proyecto} />}
               {analisis.tipo_analisis === 'renta'         && <KpisRentaView analisis={analisis} proyecto={proyecto} />}
               {analisis.tipo_analisis === 'explotacion'   && <KpisExplotacionView analisis={analisis} proyecto={proyecto} />}
-              {analisis.tipo_analisis === 'prestamo'      && <KpisPrestamoView analisis={analisis} />}
+              {analisis.tipo_analisis === 'prestamo'      && <KpisPrestamoView analisis={analisis} proyecto={proyecto} />}
               {analisis.tipo_analisis === 'capex_interno' && <KpisCapexView analisis={analisis} />}
               {analisis.tipo_analisis === 'alternativo'   && <KpisAlternativoView analisis={analisis} proyecto={proyecto} />}
               {/* compra_venta: aviso solo cuando no hay ninguna fuente de duración */}
