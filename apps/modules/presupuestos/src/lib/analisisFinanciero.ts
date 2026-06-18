@@ -813,6 +813,7 @@ export type KpisRentaExtended = {
   tirConResidual: number | null;
   // VAN (convive con la TIR; descuenta los flujos de caja al tipo exigido)
   van: number | null;
+  vanSinResidual: number | null;       // VAN solo con las rentas (sin valor residual): mide si la operación crea valor por renta
   tasaDescuentoUsada: number | null;
   diferencialTirTasa: number | null;   // TIR − tasa de descuento (puntos)
   // Financiación a salida (para TIR/VAN con deuda)
@@ -1069,7 +1070,7 @@ export function calcKpisRentaExtended(
     noIAnual: null, yieldBruto: null, yieldNetoCoste: null, yieldNetoValorActual: null,
     cashOnCash: null, dscr: null, paybackAnos: null, margenLatente: null, ltv: null,
     valorReversion: null, tirConResidual: null,
-    van: null, tasaDescuentoUsada: null, diferencialTirTasa: null,
+    van: null, vanSinResidual: null, tasaDescuentoUsada: null, diferencialTirTasa: null,
     servicioDeudaAnual: null, deudaSalidaEstimada: null, financiacionEstimada: false,
     fiscalidadAplicada: false,
     valorResidualUsado: null, valorResidualPresente: null,
@@ -1143,6 +1144,10 @@ export function calcKpisRentaExtended(
   // VAN — mismo modelo de flujos, descontado a la tasa exigida
   const van = tirSinDatos || ventaNeta === null ? null
     : vanRentaFlujos(equity, cajaAnualDescuento, ventaNeta, hAnios, tasa);
+  // VAN solo con las rentas (sin valor residual): mide si la operación crea valor
+  // por la renta, al margen del componente patrimonial (plusvalía a la salida).
+  const vanSinResidual = equity > 0 && horizonteUsado !== null
+    ? vanRentaFlujos(equity, cajaAnualDescuento, 0, hAnios, tasa) : null;
   const diferencialTirTasa = tirConResidual != null ? tirConResidual - tasa : null;
 
   return {
@@ -1150,7 +1155,7 @@ export function calcKpisRentaExtended(
     yieldBruto, yieldNetoCoste, yieldNetoValorActual,
     cashOnCash, dscr, paybackAnos, margenLatente, ltv,
     valorReversion, tirConResidual,
-    van, tasaDescuentoUsada: tasa, diferencialTirTasa,
+    van, vanSinResidual, tasaDescuentoUsada: tasa, diferencialTirTasa,
     servicioDeudaAnual: fin.servicioDeudaAnual, deudaSalidaEstimada: deudaSalida, financiacionEstimada: fin.estimado,
     fiscalidadAplicada,
     valorResidualUsado, valorResidualPresente, revalorizacionResidualPct, revalorizacionPorDefecto,

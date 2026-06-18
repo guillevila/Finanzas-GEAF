@@ -50,8 +50,9 @@ const NIVELES: { id: NivelFinanciacion; label: string; ltv: number }[] = [
 export type OpcionFinanciacion = {
   id: NivelFinanciacion;
   label: string;
-  ltv: number;                         // 0-1
+  ltv: number;                         // 0-1 — % de la INVERSIÓN/coste financiado
   deuda: number;                       // importe financiado
+  ltvValorActual: number | null;       // deuda / valor actual estimado (lectura sobre tasación)
   equity: number;                      // capital propio necesario
   equityLiberado: number;              // equity ahorrado vs. "sin financiación"
   cuotaMensual: number | null;         // servicio de deuda mensual
@@ -171,20 +172,21 @@ function construirVeredicto(
     return {
       nivel: 'positivo',
       titulo: 'Apalancamiento positivo',
-      mensaje: `Con deuda al ${(r.ltv * 100).toFixed(0)}% la TIR mejora respecto a comprar sin deuda (${fmtPctTxt(tirBase)} → ${fmtPctTxt(r.tir)})${detalle}.`,
+      mensaje: `Con deuda al ${(r.ltv * 100).toFixed(0)}% la TIR sobre tu capital mejora respecto a comprar sin deuda (${fmtPctTxt(tirBase)} → ${fmtPctTxt(r.tir)})${detalle}. Libera capital, aunque reduce la caja libre anual y añade riesgo financiero.`,
       riesgoAlto,
       recomendada: r.id,
     };
   }
 
-  // No es claramente positivo. Distinguir los matices.
-  const empeoraTir = mejoraTir == null || mejoraTir <= 0;
+  // No es claramente positivo. Distinguir TIR del activo vs TIR del equity.
+  const empeoraTirReal = mejoraTir != null && mejoraTir <= 0;   // se puede comparar y NO mejora
+  const noComparable   = mejoraTir == null;                     // no hay TIR de equity comparable
 
   if (tipo === 'renta' && riesgoAlto) {
     return {
       nivel: 'reduce',
       titulo: 'Libera capital, pero la renta no cubre la cuota',
-      mensaje: `La financiación libera capital, pero la renta no cubre cómodamente la cuota (DSCR mínimo ${fmtXtxt(minDscr)}, por debajo de 1)${empeoraTir ? ' y la TIR baja respecto a comprar sin deuda' : ''}.`,
+      mensaje: `La financiación libera capital, pero la renta no cubre cómodamente la cuota (DSCR mínimo ${fmtXtxt(minDscr)}, por debajo de 1)${empeoraTirReal ? ' y la TIR sobre equity no mejora' : ''}.`,
       riesgoAlto,
       recomendada: null,
     };
@@ -194,28 +196,40 @@ function construirVeredicto(
     return {
       nivel: 'ajustado',
       titulo: 'Financiación muy ajustada',
-      mensaje: `La renta apenas cubre la cuota (DSCR ${fmtXtxt(minDscr)}). Hay poco margen ante imprevistos${empeoraTir ? ' y la TIR no mejora respecto a comprar sin deuda' : ''}.`,
+      mensaje: `La renta apenas cubre la cuota (DSCR ${fmtXtxt(minDscr)}). Hay poco margen ante imprevistos${empeoraTirReal ? ' y la TIR sobre equity no mejora' : ''}.`,
       riesgoAlto,
       recomendada: null,
     };
   }
 
-  if (empeoraTir) {
+  if (noComparable) {
+    // No se puede comparar la TIR sobre equity (faltan datos o equity ≈ 0): no se
+    // afirma que reduzca; se invita a analizar las palancas.
+    return {
+      nivel: 'ajustado',
+      titulo: 'Analizar financiación',
+      mensaje: 'Compara capital liberado, DSCR, caja libre y TIR sobre equity para decidir. No hay datos suficientes para concluir si mejora la rentabilidad sobre tu capital.',
+      riesgoAlto,
+      recomendada: null,
+    };
+  }
+
+  if (empeoraTirReal) {
     const peorCoc = cocBase != null && financiadas.some(o => num(o.rentabilidadEquity) != null && (o.rentabilidadEquity as number) < cocBase);
     return {
       nivel: 'reduce',
-      titulo: 'Libera capital, pero reduce rentabilidad y caja',
-      mensaje: `Financiar libera capital para otras inversiones, pero reduce la TIR respecto a comprar sin deuda${peorCoc ? ' y empeora la rentabilidad sobre tu capital' : ''}.`,
+      titulo: 'Libera capital, pero no mejora la rentabilidad sobre equity',
+      mensaje: `Financiar libera capital para otras inversiones, pero a este tipo y plazo no mejora la TIR sobre tu capital respecto a comprar sin deuda${peorCoc ? ' y reduce la caja libre' : ''}.`,
       riesgoAlto,
       recomendada: null,
     };
   }
 
-  // Mejora algo la TIR pero la cobertura no es holgada (DSCR < 1,25 en renta).
+  // Mejora algo la TIR de equity pero la cobertura no es holgada (DSCR < 1,25 en renta).
   return {
     nivel: 'ajustado',
     titulo: 'Financiación con cautela',
-    mensaje: `La TIR mejora algo, pero la cobertura de la cuota no es holgada${minDscr != null ? ` (DSCR ${fmtXtxt(minDscr)})` : ''}. Revisa el margen antes de decidir.`,
+    mensaje: `La TIR sobre equity mejora algo, pero la cobertura de la cuota no es holgada${minDscr != null ? ` (DSCR ${fmtXtxt(minDscr)})` : ''}. Revisa el margen antes de decidir.`,
     riesgoAlto,
     recomendada: null,
   };
@@ -247,13 +261,17 @@ function simularRenta(
   const horizonte      = k.horizonteUsado ?? 10;
   const tasa           = a.tasa_descuento ?? 0.08;
   const valorResidual  = k.valorResidualUsado;
-  const baseRef        = a.valoracion_actual && a.valoracion_actual > 0 ? a.valoracion_actual : inversionTotal;
+  // Los escenarios (50/60/70%) se calculan sobre la INVERSIÓN/coste, no sobre el
+  // valor actual: así no se capan ni quedan idénticos. El LTV sobre valor actual
+  // se muestra aparte como lectura adicional.
+  const valorActual    = a.valoracion_actual && a.valoracion_actual > 0 ? a.valoracion_actual : null;
   const yieldNetoCoste = noi / inversionTotal;
   const yaFinanciado   = (a.deuda_hipotecaria ?? 0) > 0 || (a.cuota_hipoteca_mensual ?? 0) > 0;
 
   const opciones: OpcionFinanciacion[] = NIVELES.map(n => {
-    const deuda  = Math.min(baseRef * n.ltv, inversionTotal);
+    const deuda  = inversionTotal * n.ltv;
     const equity = Math.max(inversionTotal - deuda, 0);
+    const ltvValorActual = valorActual != null && deuda > 0 ? deuda / valorActual : null;
 
     if (n.id === 'sin') {
       // Base sin deuda: mismo modelo de flujos (equity = inversión total, sin cuota).
@@ -262,7 +280,7 @@ function simularRenta(
         ? tirVanRenta(inversionTotal, noi, ventaNeta, horizonte, tasa)
         : { tir: null, van: null };
       return {
-        id: n.id, label: n.label, ltv: 0, deuda: 0, equity: inversionTotal,
+        id: n.id, label: n.label, ltv: 0, deuda: 0, ltvValorActual: null, equity: inversionTotal,
         equityLiberado: 0, cuotaMensual: null, servicioDeudaAnual: null,
         costeFinancieroTotal: null, cashflowAnual: noi, dscr: null,
         rentabilidadEquity: inversionTotal > 0 ? noi / inversionTotal : null,
@@ -286,7 +304,7 @@ function simularRenta(
       : { tir: null, van: null };
 
     return {
-      id: n.id, label: n.label, ltv: n.ltv, deuda, equity,
+      id: n.id, label: n.label, ltv: n.ltv, deuda, ltvValorActual, equity,
       equityLiberado: inversionTotal - equity,
       cuotaMensual, servicioDeudaAnual: servicio, costeFinancieroTotal,
       cashflowAnual, dscr, rentabilidadEquity: cashOnCash, moic: null, tir, van,
@@ -300,7 +318,7 @@ function simularRenta(
 
   return {
     aplica: true, tipo: 'renta', yaFinanciado, inversionTotal,
-    baseReferenciaLtv: baseRef, rentabilidadActivo: yieldNetoCoste,
+    baseReferenciaLtv: inversionTotal, rentabilidadActivo: yieldNetoCoste,
     tipoInteres: interes, opciones, veredicto, motivoNoAplica: null,
   };
 }
@@ -351,7 +369,7 @@ function simularCompraVenta(
     const van = equity > 0 && retornoNeto > 0 ? retornoNeto / Math.pow(1 + tasa, anos) - equity : null;
 
     return {
-      id: n.id, label: n.label, ltv: n.ltv, deuda, equity,
+      id: n.id, label: n.label, ltv: n.ltv, deuda, ltvValorActual: null, equity,
       equityLiberado: inversionTotal - equity,
       cuotaMensual: null, servicioDeudaAnual: null,
       costeFinancieroTotal: n.id === 'sin' ? null : costeFinanciero,

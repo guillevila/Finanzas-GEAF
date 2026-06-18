@@ -59,7 +59,7 @@ function OpcionCard({ opcion, tipo, mejora }: { opcion: OpcionFinanciacion; tipo
         <div className="min-w-0">
           <p className={`text-sm font-semibold ${style!.color}`}>{opcion.label}</p>
           <p className="text-2xs text-zinc-600 leading-tight mt-0.5">
-            {esSin ? 'Compra 100% con capital propio' : `Deuda ${(opcion.ltv * 100).toFixed(0)}% sobre referencia`}
+            {esSin ? 'Compra 100% con capital propio' : `Deuda ${(opcion.ltv * 100).toFixed(0)}% de la inversión`}
           </p>
         </div>
         {!esSin && mejora != null && (
@@ -84,6 +84,7 @@ function OpcionCard({ opcion, tipo, mejora }: { opcion: OpcionFinanciacion; tipo
 
       <div className="space-y-2 pt-1">
         <MetricRow label="Deuda" value={esSin ? '—' : fmt(opcion.deuda)} />
+        {!esSin && opcion.ltvValorActual != null && <MetricRow label="LTV s/ valor actual" value={fmtPct(opcion.ltvValorActual)} />}
         <MetricRow label="Capital propio necesario" value={fmt(opcion.equity)} />
         {!esSin && <MetricRow label="Capital liberado" value={fmt(opcion.equityLiberado)} />}
 
@@ -230,7 +231,7 @@ export function Financiacion({ analisis, proyecto }: Props) {
 
       <p className="text-xs text-zinc-600 bg-zinc-900/60 border border-white/[0.05] rounded-lg px-3 py-2">
         {tipo === 'renta'
-          ? 'Hipoteca a tipo y plazo indicados (sistema francés). El DSCR mide si la renta neta cubre la cuota: por debajo de 1 la renta no llega a pagarla. La TIR/VAN financiados usan flujos = NOI − cuota cada año y, a la salida, el valor residual menos la deuda PENDIENTE (ya amortizada por las cuotas).'
+          ? 'Los escenarios financian un % de la INVERSIÓN/coste (50/60/70%); el "LTV s/ valor actual" es la lectura sobre la tasación. Hipoteca a tipo y plazo indicados (sistema francés). El DSCR mide si la renta neta cubre la cuota: por debajo de 1 la renta no llega a pagarla. La TIR/VAN financiados usan flujos = NOI − cuota cada año y, a la salida, el valor residual menos la deuda PENDIENTE (ya amortizada por las cuotas).'
           : 'Préstamo promotor tipo bullet: los intereses se acumulan y el principal se devuelve a la venta. El coste financiero reduce el beneficio, pero al necesitar menos capital propio la TIR del equity se amplifica si el retorno supera el coste de la deuda.'}
         {' '}Las medallas comparan siempre TIR financiada vs TIR sin deuda. Simulación orientativa; no se guarda.
       </p>

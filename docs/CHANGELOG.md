@@ -11,6 +11,15 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Corrección veredicto de renta y simulador de financiación (2026-06-18)
+
+Corrige tres problemas detectados en un caso real (Villa el Chorro: inversión 491.000 €, valor actual 1.000.000 €, NOI 79.380 €, sin deuda).
+
+- **Veredicto de renta — separa renta operativa de componente patrimonial.** Antes marcaba "Agresivo" solo por tener un valor residual alto, aunque no hubiera deuda. Ahora: nuevo `vanSinResidual` (VAN solo con las rentas) distingue si la operación funciona por la renta. Solo es "Agresivo" si depende casi en exclusiva del residual (VAN sin residual < 0 y la renta no supera tasa+3pp) o hay tensión real de apalancamiento (deuda informada con LTV alto / DSCR ajustado). **No se menciona apalancamiento si no hay deuda.** Cuando la renta funciona y el residual aporta mucho → "Atractivo — alta rentabilidad operativa y fuerte componente patrimonial; conviene validar el valor actual estimado".
+- **Simulador de financiación — escenarios sobre la inversión, no sobre el valor actual.** Antes el 50/60/70% se calculaba sobre el valor actual y se capaba a la inversión, dando **tres tarjetas idénticas** (deuda = inversión, equity 0). Ahora los escenarios financian un % de la **inversión/coste** (Conservadora 50% · Moderada 60% · Agresiva 70%) → deudas, cuotas y equity distintos; y se muestra además el **LTV sobre valor actual** como lectura separada.
+- **Banner de financiación — diferencia TIR del activo vs TIR del equity.** No afirma que financiar "reduce la TIR" de forma universal: con equity ≈ 0 o sin TIR comparable muestra "Analizar financiación" en vez de "reduce"; con apalancamiento positivo aclara que mejora la rentabilidad sobre el capital aunque reduce la caja libre.
+- **PDF** hereda el veredicto corregido automáticamente (usa la misma `evaluarVeredictoRenta`): no menciona apalancamiento sin deuda y explica el componente residual. **No toca otros tipos, nombres de KPIs, rutas ni Prettier.**
+
 #### `@alsari/presupuestos` — Exportar informe financiero en PDF (Fase 5.1) (2026-06-18)
 
 - Botón **"Exportar PDF"** en la pestaña Números: descarga un **informe financiero estructurado** del proyecto. Funciona para los **6 tipos** (renta, compra-venta, explotación, préstamo, CAPEX, alternativo).
