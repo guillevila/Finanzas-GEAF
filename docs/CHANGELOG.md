@@ -11,6 +11,17 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Vista ejecutiva de CAPEX interno (Fase 4.4) (2026-06-18)
+
+Homogeneiza el análisis de CAPEX interno con el patrón ejecutivo. **Sin renombrar KPIs existentes. Sin migración** (reutiliza campos existentes).
+
+- **Veredicto ejecutivo** (Atractivo/Defensivo/Agresivo/Revisar) según payback, VAN, TIR, impacto en caja, vida útil, dependencia del valor residual y calidad del dato. **Calidad del dato** propia del CAPEX.
+- **KPIs principales**: Inversión CAPEX · Beneficio o ahorro anual esperado · **Impacto en caja anual** (nuevo) · Recuperación del CAPEX · Valor actual neto del CAPEX (VAN) · TIR del CAPEX · Vida útil · Valor residual del activo · Depreciación anual. **Escenarios resumidos** (Ahorro anual · Caja neta anual · Payback · VAN · TIR).
+- **Corrección financiera en `calcKpisCapexInterno`**: VAN, TIR y payback pasan a usar la **caja neta anual = ahorro/beneficio bruto − CAPEX de mantenimiento** (antes usaban el ahorro bruto). El ahorro bruto se conserva como dato informativo. Es una corrección, no un cambio arbitrario: proyectos CAPEX con mantenimiento informado verán VAN/TIR/payback ligeramente distintos (más correctos).
+- **VAN/TIR**: año 0 = −inversión; caja neta anual durante la vida útil; **valor residual** (% del coste, **vacío = 0% conservador**) sumado **solo al último año** y descontado (no se duplica). TIR por bisección; si los flujos no recuperan la inversión → "No calculable". La **depreciación** se muestra como dato contable y **no entra en la caja** (sin fiscalidad).
+- **Desplegables**: Desglose del CAPEX (inversión → ahorro bruto → mantenimiento → caja neta → vida útil → valor residual) · Depreciación (contable) · Supuestos. **Validaciones suaves**: sin inversión/ahorro/vida → VAN/TIR no definitivos; sin tasa → default + aviso; caja neta ≤ 0 → payback no definitivo + aviso (y veredicto Revisar); inversión ≤ 0 → sin TIR; TIR no convergente → "No calculable".
+- Nuevos `lib/capexInsights.ts` y `tab-numeros/CapexView.tsx`; `KpisCapexView` delega; `FormCapex` en bloques (Inversión · Beneficio/ahorro · Mantenimiento · Vida útil · Valor residual · Depreciación · Supuestos avanzados). **No toca renta, compra-venta, explotación ni préstamo.**
+
 #### `@alsari/presupuestos` — Vista ejecutiva de préstamo / inversión financiera (Fase 4.3) (2026-06-18)
 
 Homogeneiza el análisis de préstamo (Alsari prestamista) con el patrón ejecutivo. **Sin renombrar KPIs existentes.**

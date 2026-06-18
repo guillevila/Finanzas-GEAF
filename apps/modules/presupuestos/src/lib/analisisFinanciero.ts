@@ -1394,31 +1394,88 @@ export function calcKpisPrestamo(a: AnalisisFinanciero): KpisPrestamo {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type KpisCapexInterno = {
+  inversionCapex: number | null;
+  ahorroBruto: number | null;           // beneficio/ahorro anual esperado (informativo)
+  capexMantenimiento: number | null;
+  cajaNetaAnual: number | null;         // ahorro bruto − CAPEX mantenimiento (base de VAN/TIR/payback)
+  cajaNetaNegativa: boolean;
   paybackCapex: number | null;
   vanCapex: number | null;
   tirCapex: number | null;
-  depreciacionAnual: number | null;
+  tirNoConverge: boolean;
+  depreciacionAnual: number | null;     // dato contable, no afecta a caja
   valorResidual: number | null;
+  residualPct: number | null;
+  residualPorDefecto: boolean;          // vr% vacío → 0% (supuesto conservador)
+  vidaUtilUsada: number | null;
+  tasaUsada: number | null;
 };
+
+// VAN/TIR de CAPEX: −inversión en t0; caja neta anual durante la vida útil; valor
+// residual sumado SOLO al último año. La depreciación NO entra (es contable).
+function vanTirCapex(inversion: number, cajaNeta: number, vida: number, tasa: number, valorResidual: number): { van: number | null; tir: number | null; noConverge: boolean } {
+  if (inversion <= 0 || vida <= 0) return { van: null, tir: null, noConverge: false };
+
+  const flujo = (t: number) => cajaNeta + (t === vida ? valorResidual : 0);
+  let van = -inversion;
+  for (let t = 1; t <= vida; t++) van += flujo(t) / Math.pow(1 + tasa, t);
+
+  const sumaFlujos = cajaNeta * vida + valorResidual;
+  if (sumaFlujos <= inversion) return { van, tir: null, noConverge: true };
+
+  let lo = -0.9, hi = 5.0, tir: number | null = null;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    let v = -inversion;
+    for (let t = 1; t <= vida; t++) v += flujo(t) / Math.pow(1 + mid, t);
+    if (Math.abs(v) < 1e-6) { tir = mid; break; }
+    if (v > 0) lo = mid; else hi = mid;
+  }
+  if (tir === null) tir = (lo + hi) / 2;
+  return { van, tir, noConverge: false };
+}
 
 export function calcKpisCapexInterno(a: AnalisisFinanciero): KpisCapexInterno {
   const inversion      = a.precio_adquisicion ?? 0;
-  const beneficioAnual = a.beneficio_esperado_anual ?? 0;
+  const ahorroBruto    = a.beneficio_esperado_anual ?? 0;
+  const capexMant      = a.capex_mantenimiento_anual ?? 0;
   const vidaUtil       = a.vida_util_activo_anios ?? 0;
   const vrPct          = a.valor_residual_pct ?? 0;
   const tasa           = a.tasa_descuento_interna ?? (a.tasa_descuento ?? 0.08);
   const tipoD          = ((a.depreciacion_tipo ?? 'lineal') as 'lineal' | 'acelerada');
 
-  if (!inversion && !beneficioAnual) return {
-    paybackCapex: null, vanCapex: null, tirCapex: null,
-    depreciacionAnual: null, valorResidual: null,
+  const NULO: KpisCapexInterno = {
+    inversionCapex: null, ahorroBruto: null, capexMantenimiento: null,
+    cajaNetaAnual: null, cajaNetaNegativa: false,
+    paybackCapex: null, vanCapex: null, tirCapex: null, tirNoConverge: false,
+    depreciacionAnual: null, valorResidual: null, residualPct: null, residualPorDefecto: false,
+    vidaUtilUsada: null, tasaUsada: null,
   };
+  if (!inversion && !ahorroBruto) return NULO;
+
+  // Caja neta anual = ahorro bruto − CAPEX de mantenimiento (base de VAN/TIR/payback).
+  const cajaNeta = ahorroBruto - capexMant;
+  const valorResidual = inversion > 0 ? calcularValorResidualCapex(inversion, vrPct) : 0;
+
+  const { van, tir, noConverge } = inversion > 0 && vidaUtil > 0
+    ? vanTirCapex(inversion, cajaNeta, vidaUtil, tasa, valorResidual)
+    : { van: null, tir: null, noConverge: false };
 
   return {
-    paybackCapex:     inversion > 0 && beneficioAnual > 0 ? calcularPaybackCapex(inversion, beneficioAnual) : null,
-    vanCapex:         inversion > 0 && vidaUtil > 0 ? calcularVanCapex(inversion, beneficioAnual, vidaUtil, vrPct, tasa) : null,
-    tirCapex:         inversion > 0 && vidaUtil > 0 ? calcularTirCapex(inversion, beneficioAnual, vidaUtil, vrPct) : null,
+    inversionCapex: inversion > 0 ? inversion : null,
+    ahorroBruto:    ahorroBruto > 0 ? ahorroBruto : null,
+    capexMantenimiento: capexMant > 0 ? capexMant : null,
+    cajaNetaAnual:  (inversion > 0 || ahorroBruto > 0) ? cajaNeta : null,
+    cajaNetaNegativa: (inversion > 0 || ahorroBruto > 0) && cajaNeta <= 0,
+    paybackCapex:   inversion > 0 && cajaNeta > 0 ? calcularPaybackCapex(inversion, cajaNeta) : null,
+    vanCapex:       van,
+    tirCapex:       tir,
+    tirNoConverge:  noConverge,
     depreciacionAnual: inversion > 0 && vidaUtil > 0 ? calcularDepreciacionAnual(inversion, vidaUtil, vrPct, tipoD) : null,
-    valorResidual:    inversion > 0 ? calcularValorResidualCapex(inversion, vrPct) : null,
+    valorResidual:  inversion > 0 ? valorResidual : null,
+    residualPct:    inversion > 0 ? vrPct : null,
+    residualPorDefecto: inversion > 0 && a.valor_residual_pct == null,
+    vidaUtilUsada:  vidaUtil > 0 ? vidaUtil : null,
+    tasaUsada:      tasa,
   };
 }

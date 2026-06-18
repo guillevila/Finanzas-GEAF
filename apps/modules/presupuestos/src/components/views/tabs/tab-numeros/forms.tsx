@@ -496,24 +496,67 @@ export function FormPrestamo({ form, set }: { form: FormData; set: SetFn }) {
 
 export function FormCapex({ form, set }: { form: FormData; set: SetFn }) {
   return (
-    <div className="grid grid-cols-2 gap-4">
-      <NumInput label="Inversión inicial *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Coste total del activo o proyecto" />
-      <NumInput label="Beneficio / ahorro anual esperado *" value={form['beneficio_esperado_anual'] ?? ''} onChange={v => set('beneficio_esperado_anual', v)} hint="Ingreso adicional o coste evitado" />
-      <div>
-        <label className={lbl}>Vida útil (años)</label>
-        <input type="number" min="1" max="50" step="1" className={inp}
-          value={form['vida_util_activo_anios'] ?? ''} placeholder="0"
-          onChange={e => set('vida_util_activo_anios', e.target.value)} />
-      </div>
-      <PctInput label="Valor residual %" value={form['valor_residual_pct'] ?? ''} onChange={v => set('valor_residual_pct', v)} hint="% del coste al final de vida útil" />
-      <SelectInput label="Método de depreciación" value={form['depreciacion_tipo'] ?? 'lineal'} onChange={v => set('depreciacion_tipo', v)}
-        options={[
-          { value: 'lineal', label: 'Lineal (cuotas iguales)' },
-          { value: 'acelerada', label: 'Acelerada (doble saldo decreciente)' },
-        ]}
-      />
-      <PctInput label="Tasa descuento interna %" value={form['tasa_descuento_interna'] ? String(parseFloat(form['tasa_descuento_interna'] ?? '0') * 100) : ''} onChange={v => set('tasa_descuento_interna', String(parseFloat(v) / 100))} hint="WACC o tasa mínima de retorno" />
-      <NumInput label="CAPEX mantenimiento anual" value={form['capex_mantenimiento_anual'] ?? ''} onChange={v => set('capex_mantenimiento_anual', v)} hint="Coste recurrente de mantenimiento" />
+    <div className="space-y-5">
+      {/* 1 · Inversión */}
+      <Bloque titulo="Inversión">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Inversión CAPEX *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Coste total del activo, mejora o sistema (año 0)" />
+        </div>
+      </Bloque>
+
+      {/* 2 · Beneficio / ahorro */}
+      <Bloque titulo="Beneficio / ahorro">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Beneficio / ahorro anual esperado *" value={form['beneficio_esperado_anual'] ?? ''} onChange={v => set('beneficio_esperado_anual', v)} hint="Ahorro de coste o ingreso adicional, bruto" />
+        </div>
+      </Bloque>
+
+      {/* 3 · Mantenimiento */}
+      <Bloque titulo="Mantenimiento">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="CAPEX mantenimiento anual" value={form['capex_mantenimiento_anual'] ?? ''} onChange={v => set('capex_mantenimiento_anual', v)} hint="Coste anual para sostener el ahorro. La caja neta = ahorro − mantenimiento" />
+        </div>
+      </Bloque>
+
+      {/* 4 · Vida útil */}
+      <Bloque titulo="Vida útil">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={lbl}>Vida útil (años) *</label>
+            <input type="number" min="1" max="50" step="1" className={inp}
+              value={form['vida_util_activo_anios'] ?? ''} placeholder="0"
+              onChange={e => set('vida_util_activo_anios', e.target.value)} />
+            <p className="text-2xs text-zinc-600 mt-0.5">Horizonte del análisis (VAN/TIR)</p>
+          </div>
+        </div>
+      </Bloque>
+
+      {/* 5 · Valor residual */}
+      <Bloque titulo="Valor residual">
+        <div className="grid grid-cols-2 gap-4">
+          <PctInput label="Valor residual %" value={form['valor_residual_pct'] ?? ''} onChange={v => set('valor_residual_pct', v)} hint="% del coste al final de la vida útil. Vacío = 0% (conservador)" />
+        </div>
+      </Bloque>
+
+      {/* 6 · Depreciación */}
+      <Bloque titulo="Depreciación">
+        <div className="grid grid-cols-2 gap-4">
+          <SelectInput label="Método de depreciación" value={form['depreciacion_tipo'] ?? 'lineal'} onChange={v => set('depreciacion_tipo', v)}
+            options={[
+              { value: 'lineal', label: 'Lineal (cuotas iguales)' },
+              { value: 'acelerada', label: 'Acelerada (doble saldo decreciente)' },
+            ]}
+          />
+        </div>
+        <p className="text-2xs text-zinc-600">Dato contable: no afecta a la caja ni al VAN/TIR (sin fiscalidad).</p>
+      </Bloque>
+
+      {/* 7 · Supuestos avanzados (cerrada por defecto) */}
+      <Collapsible title="Supuestos avanzados" subtitle="Tasa de descuento interna">
+        <div className="grid grid-cols-2 gap-4">
+          <PctInput label="Tasa descuento interna %" value={form['tasa_descuento_interna'] ? String(parseFloat(form['tasa_descuento_interna'] ?? '0') * 100) : ''} onChange={v => set('tasa_descuento_interna', String(parseFloat(v) / 100))} hint="WACC o tasa mínima de retorno. Por defecto 8%" />
+        </div>
+      </Collapsible>
     </div>
   );
 }
