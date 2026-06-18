@@ -45,31 +45,64 @@ export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
     .reduce((s, k) => s + (parseFloat(form[k] ?? '0') || 0), 0);
   const deudaProm = parseFloat(form['deuda_promotora'] ?? '0') || 0;
   const equityC   = Math.max(total - deudaProm, 0);
+  const fiscalidadDefault = form['impuesto_sociedades_pct'] ?? '26';
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <NumInput label="Precio adquisición *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Precio escritura / oferta firmada" />
-        <NumInput label="Gastos adquisición" value={form['gastos_adquisicion'] ?? ''} onChange={v => set('gastos_adquisicion', v)} hint="ITP/AJD, notaría, registro (~8-12%)" />
-        <NumInput label="Gastos financiación / notaría" value={form['gastos_financiacion_notarial'] ?? ''} onChange={v => set('gastos_financiacion_notarial', v)} />
-        <NumInput label="Presupuesto obra / reforma *" value={form['presupuesto_obra'] ?? ''} onChange={v => set('presupuesto_obra', v)} />
-        <NumInput label="IVA soportado obra" value={form['iva_soportado_obra'] ?? ''} onChange={v => set('iva_soportado_obra', v)} hint="Si no recuperable (no promotor)" />
-        <PctInput label="Contingencia obra %" value={form['contingencia_obra_pct'] ?? ''} onChange={v => set('contingencia_obra_pct', v)} hint="% sobre presupuesto obra" />
-        <NumInput label="Gastos venta" value={form['gastos_venta'] ?? ''} onChange={v => set('gastos_venta', v)} hint="Plusvalía, comunidad, notaría venta — sin comisión agente" />
-        <PctInput label="Comisión agente %" value={form['comision_agente_pct'] ?? ''} onChange={v => set('comision_agente_pct', v)} hint="Se calcula sobre precio de venta previsto y suma al coste" />
-        <NumInput label="Precio venta previsto *" value={form['precio_venta_previsto'] ?? ''} onChange={v => set('precio_venta_previsto', v)} />
-        <NumInput label="Precio venta reservado" value={form['precio_venta_reservado'] ?? ''} onChange={v => set('precio_venta_reservado', v)} hint="Si hay contrato de arras firmado" />
-        <NumInput label="Anticipo comprador" value={form['anticipo_comprador'] ?? ''} onChange={v => set('anticipo_comprador', v)} hint="Señal recibida" />
-        <NumInput label="Deuda promotora" value={form['deuda_promotora'] ?? ''} onChange={v => set('deuda_promotora', v)} hint="Préstamo promotor si aplica" />
-        <NumInput label="Coste financiero deuda" value={form['coste_financiero_deuda'] ?? ''} onChange={v => set('coste_financiero_deuda', v)} hint="Intereses totales del préstamo" />
-        <NumInput label="Superficie m²" value={form['superficie_arrendable_m2'] ?? ''} onChange={v => set('superficie_arrendable_m2', v)} suffix="m²" step="1" hint="Para coste/m² y precio/m²" />
-        <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (VAN / TIR)" />
-        <PctInput label="Impuesto de sociedades %" value={form['impuesto_sociedades_pct'] ?? '26'} onChange={v => set('impuesto_sociedades_pct', v)} hint="Sobre beneficio bruto. Por defecto 26%" />
-      </div>
+    <div className="space-y-5">
+      {/* 1 · Compra */}
+      <Bloque titulo="Compra">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Precio adquisición *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Precio escritura / oferta firmada" />
+          <NumInput label="Gastos adquisición" value={form['gastos_adquisicion'] ?? ''} onChange={v => set('gastos_adquisicion', v)} hint="ITP/AJD, notaría, registro (~8-12%)" />
+          <NumInput label="Gastos financiación / notaría" value={form['gastos_financiacion_notarial'] ?? ''} onChange={v => set('gastos_financiacion_notarial', v)} />
+        </div>
+      </Bloque>
 
-      {/* Duración de la operación */}
-      <div className="border-t border-white/[0.05] pt-4 space-y-3">
-        <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Duración de la operación</p>
-        <p className="text-xs text-zinc-600">Para calcular la TIR se usa la duración total desde entrada hasta venta, no solo la obra. Introduce las fechas o el plazo total.</p>
+      {/* 2 · Reforma / CAPEX */}
+      <Bloque titulo="Reforma / CAPEX">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Presupuesto obra / reforma *" value={form['presupuesto_obra'] ?? ''} onChange={v => set('presupuesto_obra', v)} />
+          <NumInput label="IVA soportado obra" value={form['iva_soportado_obra'] ?? ''} onChange={v => set('iva_soportado_obra', v)} hint="Si no recuperable (no promotor)" />
+          <PctInput label="Contingencia obra %" value={form['contingencia_obra_pct'] ?? ''} onChange={v => set('contingencia_obra_pct', v)} hint="% sobre presupuesto obra (colchón de desviación)" />
+        </div>
+      </Bloque>
+
+      {/* 3 · Venta */}
+      <Bloque titulo="Venta">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Precio venta previsto *" value={form['precio_venta_previsto'] ?? ''} onChange={v => set('precio_venta_previsto', v)} />
+          <NumInput label="Precio venta reservado" value={form['precio_venta_reservado'] ?? ''} onChange={v => set('precio_venta_reservado', v)} hint="Si hay contrato de arras firmado" />
+          <NumInput label="Anticipo comprador" value={form['anticipo_comprador'] ?? ''} onChange={v => set('anticipo_comprador', v)} hint="Señal recibida" />
+          <NumInput label="Gastos venta" value={form['gastos_venta'] ?? ''} onChange={v => set('gastos_venta', v)} hint="Plusvalía, comunidad, notaría venta — se pagan a la salida" />
+          <PctInput label="Comisión agente %" value={form['comision_agente_pct'] ?? ''} onChange={v => set('comision_agente_pct', v)} hint="Sobre precio de venta; se paga a la salida" />
+        </div>
+      </Bloque>
+
+      {/* 4 · Financiación */}
+      <Bloque titulo="Financiación">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Deuda promotora" value={form['deuda_promotora'] ?? ''} onChange={v => set('deuda_promotora', v)} hint="Préstamo promotor si aplica. Se devuelve a la venta." />
+          <NumInput label="Coste financiero deuda" value={form['coste_financiero_deuda'] ?? ''} onChange={v => set('coste_financiero_deuda', v)} hint="Intereses totales del préstamo" />
+        </div>
+        {total > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-lg bg-zinc-800/40 border border-white/[0.06] text-xs text-zinc-400">
+            <span>Capital propio aportado: <strong className="text-white">{equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong></span>
+            <span className="text-zinc-700">·</span>
+            <span>Deuda promotora: <strong className="text-zinc-300">{deudaProm.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong></span>
+            <span className="text-2xs text-zinc-600 w-full">Capital aportado = costes iniciales − deuda. La deuda se devuelve a la venta (una sola vez).</span>
+          </div>
+        )}
+      </Bloque>
+
+      {/* 5 · Fiscalidad (cerrada por defecto) */}
+      <Collapsible title="Fiscalidad" subtitle="Impuesto de sociedades sobre el beneficio">
+        <div className="grid grid-cols-2 gap-4">
+          <PctInput label="Impuesto de sociedades %" value={fiscalidadDefault} onChange={v => set('impuesto_sociedades_pct', v)} hint="Sobre beneficio bruto positivo. Por defecto 26%. Se paga a la salida." />
+        </div>
+      </Collapsible>
+
+      {/* 6 · Horizonte y salida */}
+      <Bloque titulo="Horizonte y salida">
+        <p className="text-xs text-zinc-600">La TIR/VAN usan la duración total desde la entrada hasta la venta, no solo la obra. Introduce las fechas o el plazo total.</p>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className={lbl}>Fecha inicio operación</label>
@@ -99,17 +132,16 @@ export function FormCV({ form, set }: { form: FormData; set: SetFn }) {
               onChange={e => set('plazo_ejecucion_obra_meses', e.target.value)} />
             <p className="text-2xs text-zinc-600 mt-0.5">Solo fase constructiva — no equivale al plazo total</p>
           </div>
+          <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (VAN / TIR)" />
         </div>
-      </div>
+      </Bloque>
 
-      {total > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-lg bg-zinc-800/40 border border-white/[0.06] text-xs text-zinc-400">
-          <span>Capital propio aportado: <strong className="text-white">{equityC.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong></span>
-          <span className="text-zinc-700">·</span>
-          <span>Deuda promotora: <strong className="text-zinc-300">{deudaProm.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</strong></span>
-          <span className="text-2xs text-zinc-600 w-full">Coste total − deuda promotora. La TIR/MOIC sobre equity se calculan sobre este capital.</span>
+      {/* 7 · Supuestos avanzados (cerrada por defecto) */}
+      <Collapsible title="Supuestos avanzados" subtitle="Superficie y métricas por m²">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Superficie m²" value={form['superficie_arrendable_m2'] ?? ''} onChange={v => set('superficie_arrendable_m2', v)} suffix="m²" step="1" hint="Para coste/m² y precio/m²" />
         </div>
-      )}
+      </Collapsible>
     </div>
   );
 }

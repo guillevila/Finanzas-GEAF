@@ -40,7 +40,11 @@ function calcResultado(a: AnalisisFinanciero, fechaInicio: string | null, fechaS
   const tipo = a.tipo_analisis;
   if (tipo === 'compra_venta') {
     const k = calcKpisCV(a, fechaInicio, fechaSalida, a.superficie_arrendable_m2 ?? null);
-    return { inversionTotal: k.inversionTotal, margenBruto: k.margenBruto, margenPct: k.margenPct, moic: k.moic, tirEquity: k.tirEquity, van: k.van };
+    return {
+      inversionTotal: k.inversionTotal, margenBruto: k.margenBruto, margenPct: k.margenPct,
+      beneficioNeto: k.beneficioNeto, precioVenta: a.precio_venta_previsto ?? null,
+      moic: k.moic, tirEquity: k.tirEquity, van: k.van,
+    };
   }
   if (tipo === 'renta') {
     const k = calcKpisRentaExtended(a, fechaInicio, fechaSalida);
