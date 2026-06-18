@@ -95,6 +95,12 @@ export type AnalisisFinanciero = {
   tasa_crecimiento_anual_pct?: number | null;
   anio_break_even_previsto?: number | null;
 
+  // ── Explotación — valor de continuidad / terminal (opcional, off por defecto) ─
+  aplicar_valor_terminal?: boolean | null;
+  metodo_valor_terminal?: string | null;        // 'manual' | 'multiplo_ebitda'
+  valor_terminal_manual?: number | null;        // valor esperado del negocio al final del horizonte
+  multiplo_ebitda_salida?: number | null;       // EBITDA año H × múltiplo
+
   // ── Préstamo / Inversión financiera ─────────────────────────────────────────
   tipo_instrumento?: string | null;
   nominal_prestamo?: number | null;
@@ -1140,7 +1146,58 @@ export type KpisExplotacion = {
   breakEvenIngresos: number | null;
   fcfAnual: number | null;
   paybackOperativo: number | null;
+  // Inversión y descuento de flujos
+  inversionInicial: number | null;
+  impuestosAnual: number | null;          // IS estimado sobre EBITDA (si fiscalidad)
+  fiscalidadAplicada: boolean;
+  van: number | null;
+  tir: number | null;
+  tasaDescuentoUsada: number | null;
+  horizonteUsado: number | null;
+  crecimientoPct: number | null;          // % aplicado al FCF
+  // Valor de continuidad / terminal (off por defecto)
+  valorTerminalAplicado: boolean;
+  valorTerminalFuturo: number | null;
+  valorTerminalPresente: number | null;
+  metodoTerminalLabel: string | null;
+  valorTerminalIncompleto: boolean;       // activado pero faltan datos → no se incluye
 };
+
+const METODO_TERMINAL_LABEL: Record<string, string> = {
+  manual:         'Valor terminal manual',
+  multiplo_ebitda: 'Múltiplo de EBITDA',
+};
+
+// VAN/TIR de explotación: −inversión en t0; FCF creciente al g% en años 1..H;
+// valor terminal (futuro) sumado al flujo del último año. Sin valor terminal por
+// defecto (conservador). El crecimiento se aplica al FCF (simplificación).
+function vanTirExplotacion(
+  inversion: number, fcf: number, g: number, horizonte: number, tasa: number, valorTerminalFuturo: number,
+): { van: number | null; tir: number | null } {
+  if (inversion <= 0 || horizonte <= 0) return { van: null, tir: null };
+
+  const flujoAno = (t: number) => fcf * Math.pow(1 + g, t - 1) + (t === horizonte ? valorTerminalFuturo : 0);
+
+  let van = -inversion;
+  for (let t = 1; t <= horizonte; t++) van += flujoAno(t) / Math.pow(1 + tasa, t);
+
+  // TIR por bisección; solo si la suma de flujos supera la inversión.
+  let tir: number | null = null;
+  let sumaFlujos = 0;
+  for (let t = 1; t <= horizonte; t++) sumaFlujos += flujoAno(t);
+  if (sumaFlujos > inversion) {
+    let lo = -0.9, hi = 5.0;
+    for (let i = 0; i < 100; i++) {
+      const mid = (lo + hi) / 2;
+      let v = -inversion;
+      for (let t = 1; t <= horizonte; t++) v += flujoAno(t) / Math.pow(1 + mid, t);
+      if (Math.abs(v) < 1e-6) { tir = mid; break; }
+      if (v > 0) lo = mid; else hi = mid;
+    }
+    if (tir === null) tir = (lo + hi) / 2;
+  }
+  return { van, tir };
+}
 
 export function calcKpisExplotacion(a: AnalisisFinanciero): KpisExplotacion {
   const ingresos     = a.ingresos_anuales_previstos ?? 0;
@@ -1148,27 +1205,69 @@ export function calcKpisExplotacion(a: AnalisisFinanciero): KpisExplotacion {
   const costosFijos  = a.costes_fijos_anuales ?? 0;
   const capex        = a.capex_mantenimiento_anual ?? 0;
   const inversion    = (a.precio_adquisicion ?? 0) + (a.inversion_circulante ?? 0);
+  const tasa         = a.tasa_descuento ?? 0.08;
+  const horizonte    = a.horizonte_analisis_anios ?? 10;
+  const g            = (a.tasa_crecimiento_anual_pct ?? 0) / 100;
+  const fiscalidadAplicada = a.aplicar_fiscalidad === true;
+  const isPct        = (a.impuesto_sociedades_pct ?? 25) / 100;
 
-  if (!ingresos && !costosFijos) return {
+  const NULO: KpisExplotacion = {
     ingresosAnuales: null, rentaMensualMedia: null, ebitdaAnual: null,
     margenEbitda: null, breakEvenIngresos: null, fcfAnual: null, paybackOperativo: null,
+    inversionInicial: null, impuestosAnual: null, fiscalidadAplicada: false,
+    van: null, tir: null, tasaDescuentoUsada: null, horizonteUsado: null, crecimientoPct: null,
+    valorTerminalAplicado: false, valorTerminalFuturo: null, valorTerminalPresente: null,
+    metodoTerminalLabel: null, valorTerminalIncompleto: false,
   };
+  if (!ingresos && !costosFijos) return NULO;
 
   const ebitdaAnual       = calcularEBITDA(ingresos, costesVarPct, costosFijos);
   const margenEbitda      = calcularMargenEbitda(ebitdaAnual, ingresos);
   const pctMC             = 100 - costesVarPct;
   const breakEvenIngresos = pctMC > 0 ? calcularBreakEven(costosFijos, pctMC) : null;
-  const fcfAnual          = calcularFCF(ebitdaAnual, capex);
+  const impuestosAnual    = fiscalidadAplicada ? Math.max(ebitdaAnual, 0) * isPct : 0;
+  // FCF = EBITDA − CAPEX mantenimiento − impuestos estimados (si fiscalidad)
+  const fcfAnual          = ebitdaAnual - capex - impuestosAnual;
   const paybackOperativo  = inversion > 0 && fcfAnual > 0 ? calcularPaybackOperativo(inversion, fcfAnual) : null;
+
+  // ── Valor de continuidad / terminal (off por defecto) ───────────────────────
+  const metodo = a.metodo_valor_terminal ?? 'manual';
+  let valorTerminalAplicado = a.aplicar_valor_terminal === true;
+  let valorTerminalIncompleto = false;
+  let valorTerminalFuturo = 0;
+  if (valorTerminalAplicado) {
+    if (metodo === 'multiplo_ebitda') {
+      const mult = a.multiplo_ebitda_salida ?? 0;
+      if (mult > 0) {
+        const ebitdaSalida = ebitdaAnual * Math.pow(1 + g, horizonte - 1); // EBITDA del último año
+        valorTerminalFuturo = ebitdaSalida * mult;
+      } else { valorTerminalIncompleto = true; valorTerminalAplicado = false; }
+    } else { // manual
+      const vt = a.valor_terminal_manual ?? 0;
+      if (vt > 0) valorTerminalFuturo = vt;
+      else { valorTerminalIncompleto = true; valorTerminalAplicado = false; }
+    }
+  }
+  const valorTerminalPresente = valorTerminalAplicado
+    ? valorTerminalFuturo / Math.pow(1 + tasa, horizonte) : null;
+
+  const { van, tir } = inversion > 0
+    ? vanTirExplotacion(inversion, fcfAnual, g, horizonte, tasa, valorTerminalFuturo)
+    : { van: null, tir: null };
 
   return {
     ingresosAnuales: ingresos > 0 ? ingresos : null,
     rentaMensualMedia: ingresos > 0 ? ingresos / 12 : null,
-    ebitdaAnual,
-    margenEbitda,
-    breakEvenIngresos,
-    fcfAnual,
-    paybackOperativo,
+    ebitdaAnual, margenEbitda, breakEvenIngresos, fcfAnual, paybackOperativo,
+    inversionInicial: inversion > 0 ? inversion : null,
+    impuestosAnual: fiscalidadAplicada ? impuestosAnual : null,
+    fiscalidadAplicada,
+    van, tir, tasaDescuentoUsada: tasa, horizonteUsado: horizonte, crecimientoPct: a.tasa_crecimiento_anual_pct ?? 0,
+    valorTerminalAplicado,
+    valorTerminalFuturo: valorTerminalAplicado ? valorTerminalFuturo : null,
+    valorTerminalPresente,
+    metodoTerminalLabel: valorTerminalAplicado ? (METODO_TERMINAL_LABEL[metodo] ?? metodo) : null,
+    valorTerminalIncompleto,
   };
 }
 

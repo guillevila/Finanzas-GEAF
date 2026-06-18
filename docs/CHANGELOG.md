@@ -11,6 +11,17 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Vista ejecutiva de negocio operativo / explotación (Fase 4.2) (2026-06-18)
+
+Homogeneiza el análisis de negocio operativo con el patrón ejecutivo. **Sin renombrar KPIs existentes.**
+
+- **Veredicto ejecutivo** (Atractivo/Defensivo/Agresivo/Revisar) según EBITDA, margen, payback, VAN/TIR, punto muerto, estabilidad de ingresos y **dependencia de supuestos** (valor de continuidad / crecimiento). **Calidad del dato** con campos propios de explotación.
+- **KPIs principales**: Inversión inicial · Ingresos anuales previstos · EBITDA anual · Margen EBITDA · Punto de equilibrio de ingresos · Flujo de caja libre anual (FCF) · Recuperación de la inversión · **VAN** · **TIR** (nuevos). **Escenarios resumidos** (Ingresos · EBITDA · Caja anual · Payback · VAN · TIR).
+- **VAN/TIR nuevos en `calcKpisExplotacion`** (inversión completa con flujos completos, sin mezclar capital parcial): inversión inicial = precio adquisición + capital circulante; FCF = EBITDA − CAPEX − impuestos (si fiscalidad); VAN = −inversión + Σ FCF·(1+g)^(t−1)/(1+tasa)^t; TIR = tasa que anula el VAN. Horizonte (`horizonte_analisis_anios`, def. 10), crecimiento sobre FCF (`tasa_crecimiento_anual_pct`, simplificación).
+- **Valor de continuidad / terminal opcional** (cerrado y desactivado por defecto): por defecto **sin** valor terminal (conservador, con aviso). Si se activa: **manual** o **múltiplo de EBITDA** (EBITDA del último año × múltiplo); se suma al flujo del último año y se descuenta a hoy (no duplica el último FCF). Muestra método, valor terminal futuro, valor presente e impacto en VAN.
+- **Desplegables**: Desglose operativo (ingresos → costes var → costes fijos → EBITDA → impuestos → caja libre) · Valor de continuidad · Supuestos e horizonte. **Validaciones suaves**: sin ingresos/inversión → VAN/TIR no definitivos; sin tasa/horizonte → defaults + aviso; FCF≤0 → payback no definitivo; margen contribución≤0 → sin punto muerto; valor terminal activado sin dato → no se incluye + aviso.
+- Migración `202606181000_explotacion_valor_terminal.sql` (aplicada al remoto): 4 columnas aditivas. Nuevos `lib/explotacionInsights.ts` y `tab-numeros/ExplotacionView.tsx`; `KpisExplotacionView` delega; `FormExplotacion` en bloques. **No toca renta ni compra-venta.**
+
 #### `@alsari/presupuestos` — Vista ejecutiva de compra/reforma/venta (Fase 4.1) (2026-06-18)
 
 Homogeneiza el análisis de compra/reforma/venta con el patrón ejecutivo de renta. **Sin renombrar KPIs existentes.**
