@@ -24,6 +24,7 @@ export function evaluarVeredictoRenta(
   const tieneDeuda = (a.deuda_hipotecaria ?? 0) > 0;
   const tir       = k.tirConResidual;
   const van       = k.van;
+  const vanSinResidual = k.vanSinResidual;
   const dscr      = k.dscr;
   const cashflow  = k.noIAnual != null ? k.noIAnual - (k.servicioDeudaAnual ?? 0) : null;
   const ltv       = k.ltv;
@@ -38,9 +39,6 @@ export function evaluarVeredictoRenta(
   if (tieneDeuda && dscr != null && dscr < 1.1) motivosRevisar.push('El DSCR es bajo: la renta apenas cubre la cuota de deuda.');
   if (faltantesCriticos.length > 0) motivosRevisar.push(`Faltan datos clave: ${faltantesCriticos.slice(0, 3).join(', ')}.`);
   if (k.tirSinDatos) motivosRevisar.push('No hay datos suficientes (horizonte o valor residual) para una TIR fiable.');
-  // Valor residual demasiado determinante: el residual pesa > 60% del valor de la TIR
-  const residualDeterminante = k.valorResidualUsado != null && k.inversionTotal != null
-    && k.valorResidualUsado > k.inversionTotal * 1.6;
 
   if (motivosRevisar.length > 0 || calidadScore < 45) {
     return {
@@ -53,35 +51,53 @@ export function evaluarVeredictoRenta(
     };
   }
 
-  // ── Clasificación entre Atractivo / Defensivo / Agresivo ────────────────────
+  // ── Renta operativa vs componente patrimonial ───────────────────────────────
   const tirSuperaTasa = tir != null && tir > tasa;
   const vanPositivo   = van != null && van > 0;
   const cashflowOk    = cashflow != null && cashflow >= 0;
   const dscrHolgado   = !tieneDeuda || (dscr != null && dscr >= 1.3);
-  const ltvAlto       = ltv != null && ltv > 0.7;
+  const ltvAlto       = tieneDeuda && ltv != null && ltv > 0.7;
   const dscrAjustado  = tieneDeuda && dscr != null && dscr >= 1.1 && dscr < 1.3;
+  // ¿La operación funciona por la renta, al margen del valor residual?
+  const operativaFuerte    = yieldNeto != null && yieldNeto > tasa + 0.03; // NOI/coste supera la tasa + 3 puntos
+  const funcionaPorRenta   = (vanSinResidual != null && vanSinResidual >= 0) || operativaFuerte;
+  const dependeDelResidual = vanSinResidual != null && vanSinResidual < 0; // sin el residual no crea valor
+  // Peso del residual en el VAN total (aporte del residual / VAN)
+  const aporteResidual = van != null && vanSinResidual != null ? van - vanSinResidual : null;
+  const residualPesoAlto = aporteResidual != null && van != null && van > 0 && aporteResidual > van * 0.5;
 
-  // Agresivo: retorno bueno pero apoyado en deuda alta / DSCR ajustado / residual determinante
-  if (tirSuperaTasa && (ltvAlto || dscrAjustado || residualDeterminante)) {
-    if (ltvAlto) bullets.push(`Apalancamiento alto (LTV ${(ltv! * 100).toFixed(0)}%): amplifica retorno y riesgo.`);
-    if (dscrAjustado) bullets.push(`DSCR ajustado (${dscr!.toFixed(2)}x): poco margen ante imprevistos.`);
-    if (residualDeterminante) bullets.push('La rentabilidad depende mucho del valor residual estimado.');
+  // ── Agresivo ────────────────────────────────────────────────────────────────
+  // Solo si el retorno descansa casi exclusivamente en el valor residual (la renta
+  // no carga la operación) o hay tensión real de apalancamiento (deuda informada).
+  if (tirSuperaTasa && ((dependeDelResidual && !operativaFuerte) || ltvAlto || dscrAjustado)) {
+    if (dependeDelResidual && !operativaFuerte) bullets.push('La rentabilidad depende casi por completo del valor residual estimado: conviene validarlo.');
+    if (ltvAlto && ltv != null) bullets.push(`Apalancamiento alto (LTV ${(ltv * 100).toFixed(0)}%): amplifica retorno y riesgo.`);
+    if (dscrAjustado && dscr != null) bullets.push(`DSCR ajustado (${dscr.toFixed(2)}x): poco margen ante imprevistos.`);
     if (tir != null) bullets.push(`TIR ${(tir * 100).toFixed(1)}% por encima de la tasa exigida (${(tasa * 100).toFixed(1)}%).`);
     if (cashflowOk) bullets.push('La caja anual es positiva.');
-    return { tipo: 'Agresivo', motivo: 'Buen retorno, pero depende de apalancamiento o de supuestos exigentes.', bullets: bullets.slice(0, 5) };
+    return { tipo: 'Agresivo', motivo: 'Buen retorno, pero apoyado sobre todo en el valor residual o en el apalancamiento.', bullets: bullets.slice(0, 5) };
   }
 
-  // Atractivo: TIR > tasa, VAN > 0, caja positiva y DSCR holgado
-  if (tirSuperaTasa && vanPositivo && cashflowOk && dscrHolgado) {
-    if (tir != null) bullets.push(`TIR ${(tir * 100).toFixed(1)}% supera la tasa exigida (${(tasa * 100).toFixed(1)}%).`);
-    if (van != null) bullets.push(`VAN positivo (${Math.round(van).toLocaleString('es-ES')} €): crea valor.`);
+  // ── Atractivo ───────────────────────────────────────────────────────────────
+  // TIR > tasa, VAN > 0, caja positiva, DSCR holgado (o sin deuda) y la operación
+  // funciona por la renta. Si además el residual aporta mucho, se matiza.
+  if (tirSuperaTasa && vanPositivo && cashflowOk && dscrHolgado && funcionaPorRenta) {
+    if (yieldNeto != null) bullets.push(`Rentabilidad neta sobre coste del ${(yieldNeto * 100).toFixed(1)}% (por encima de la tasa exigida del ${(tasa * 100).toFixed(1)}%).`);
     bullets.push('La caja anual es positiva: el activo se autofinancia.');
+    if (van != null) bullets.push(`VAN positivo (${Math.round(van).toLocaleString('es-ES')} €)${residualPesoAlto ? ', con parte relevante aportada por el valor residual' : ''}.`);
     if (tieneDeuda && dscr != null) bullets.push(`DSCR holgado (${dscr.toFixed(2)}x): la renta cubre la deuda con margen.`);
-    if (yieldNeto != null) bullets.push(`Rentabilidad neta sobre coste del ${(yieldNeto * 100).toFixed(1)}%.`);
-    return { tipo: 'Atractivo', motivo: 'Rentabilidad por encima del umbral exigido, con caja sana.', bullets: bullets.slice(0, 5) };
+    if (residualPesoAlto) bullets.push('Conviene validar el valor actual estimado, porque aporta una parte relevante del retorno total.');
+    else if (tir != null) bullets.push(`TIR ${(tir * 100).toFixed(1)}% con valor residual.`);
+    return {
+      tipo: 'Atractivo',
+      motivo: residualPesoAlto
+        ? 'Alta rentabilidad operativa y fuerte componente patrimonial. La renta por sí sola ofrece una rentabilidad neta elevada; conviene validar el valor actual estimado, que aporta una parte relevante del retorno.'
+        : 'Rentabilidad por encima del umbral exigido, con caja sana.',
+      bullets: bullets.slice(0, 5),
+    };
   }
 
-  // Defensivo: rentabilidad moderada, bajo riesgo, poca o ninguna deuda, caja estable
+  // ── Defensivo ───────────────────────────────────────────────────────────────
   bullets.push(yieldNeto != null ? `Rentabilidad neta moderada (${(yieldNeto * 100).toFixed(1)}% sobre coste).` : 'Rentabilidad moderada.');
   bullets.push(tieneDeuda ? (ltv != null ? `Apalancamiento contenido (LTV ${(ltv * 100).toFixed(0)}%).` : 'Apalancamiento contenido.') : 'Sin deuda: riesgo financiero bajo.');
   if (cashflowOk) bullets.push('Caja anual estable y positiva.');
