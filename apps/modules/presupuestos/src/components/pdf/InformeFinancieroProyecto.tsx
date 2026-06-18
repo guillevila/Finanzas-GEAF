@@ -1,103 +1,202 @@
-// Documento PDF del informe financiero del proyecto (@react-pdf/renderer).
-// Diseño sobrio y profesional (estilo informe de inversión), A4 vertical.
-// Solo pinta el modelo `InformeFinanciero` (no calcula nada). Evita glifos
-// Unicode que rendericen mal: estados como texto, viñetas como puntos dibujados.
-import { Document, Page, View, Text, Image, StyleSheet } from '@react-pdf/renderer';
+// Documento PDF del informe financiero (@react-pdf/renderer).
+// Estética "dossier de inversión": portada oscura a página completa con el logo
+// de Alsari como protagonista, interiores editoriales claros con cabecera/pie
+// discretos. Solo pinta el modelo `InformeFinanciero` (no calcula nada). Sin
+// glifos Unicode problemáticos: estados como texto, viñetas como puntos dibujados.
+import { Document, Page, View, Text, Image, StyleSheet, Font } from '@react-pdf/renderer';
 import type { InformeFinanciero, Fila, Seccion, EscenarioCol } from '../../lib/exportProyectoFinanciero';
 import { LOGO_ALSARI } from '../../lib/logoAlsari';
 
+// Sin partición de palabras a mitad ("AC-TUAL"): un documento financiero no
+// debe hifenar. Las palabras saltan de línea completas.
+Font.registerHyphenationCallback((word) => [word]);
+
+// Paleta: portada antracita + marfil; interiores cálidos claros; acentos sobrios.
 const C = {
-  ink: '#18181b', soft: '#52525b', faint: '#a1a1aa', line: '#e4e4e7', band: '#f4f4f5',
-  brand: '#27272a', accent: '#3f3f46',
-  verde: '#15803d', ambar: '#b45309', rojo: '#b91c1c', azul: '#1d4ed8',
+  dark: '#0d0d10',        // antracita portada/cabeceras
+  darkBand: '#15151a',    // banda de cabecera interior
+  ivory: '#F5F0E1',       // marfil de marca
+  ivoryDim: '#b9b3a3',    // marfil atenuado
+  ink: '#1b1b1f',         // texto principal interior
+  soft: '#55555f',        // texto secundario
+  faint: '#9a978f',       // hints
+  line: '#e7e3da',        // líneas finas cálidas
+  card: '#f7f5f0',        // fondo de tarjetas/bloques
+  cardLine: '#e6e1d6',
+  paper: '#ffffff',
+  verde: '#1f7a4d', verdeBg: '#eef6f0',
+  ambar: '#9a6512', ambarBg: '#f8f1e6',
+  rojo: '#9f3a3a', rojoBg: '#f8eeee',
+  azul: '#2b4a6f',
 };
 
 const s = StyleSheet.create({
-  page: { paddingTop: 70, paddingBottom: 52, paddingHorizontal: 46, fontSize: 9, color: C.ink, fontFamily: 'Helvetica' },
-  pageCover: { padding: 0, fontSize: 9, color: C.ink, fontFamily: 'Helvetica' },
+  // Páginas
+  cover: { backgroundColor: C.dark, color: C.ivory, fontFamily: 'Helvetica' },
+  page: { paddingTop: 50, paddingBottom: 46, paddingHorizontal: 54, fontSize: 9, color: C.ink, fontFamily: 'Helvetica', backgroundColor: C.paper },
 
-  // Portada
-  coverTop: { backgroundColor: C.brand, paddingTop: 56, paddingBottom: 40, paddingHorizontal: 46, alignItems: 'center' },
-  coverLogo: { width: 130, height: 130, objectFit: 'contain', marginBottom: 14 },
-  coverBrand: { color: '#fafafa', fontSize: 12, letterSpacing: 3, fontFamily: 'Helvetica-Bold' },
-  coverBody: { paddingHorizontal: 46, paddingTop: 48 },
-  coverKicker: { fontSize: 9, letterSpacing: 2, color: C.faint, fontFamily: 'Helvetica-Bold', marginBottom: 10 },
-  coverTitle: { fontSize: 28, fontFamily: 'Helvetica-Bold', color: C.ink, marginBottom: 6, lineHeight: 1.1 },
-  coverType: { fontSize: 13, color: C.azul, marginBottom: 28 },
-  metaRow: { flexDirection: 'row', borderTopWidth: 0.6, borderTopColor: C.line, paddingVertical: 6 },
-  metaLabel: { width: 150, color: C.faint, fontSize: 9 },
-  metaValue: { flex: 1, color: C.ink, fontSize: 9, fontFamily: 'Helvetica-Bold' },
-  coverNote: { marginTop: 30, fontSize: 8, color: C.faint, lineHeight: 1.4 },
+  // ── Portada ──────────────────────────────────────────────
+  coverFrame: { flex: 1, paddingHorizontal: 64, paddingTop: 150, paddingBottom: 52 },
+  coverHair: { width: 46, height: 2, backgroundColor: C.ivory, opacity: 0.55, marginBottom: 26, alignSelf: 'center' },
+  coverLogo: { width: 250, height: 64, objectFit: 'contain', alignSelf: 'center', marginBottom: 64 },
+  coverTitle: { fontSize: 34, fontFamily: 'Helvetica-Bold', color: C.ivory, textAlign: 'center', letterSpacing: 0.3 },
+  coverSubtitle: { fontSize: 12, color: C.ivoryDim, textAlign: 'center', letterSpacing: 3, marginTop: 12, textTransform: 'uppercase' },
+  coverMetaWrap: { marginTop: 30, alignItems: 'center' },
+  coverMeta: { fontSize: 11, color: C.ivory, textAlign: 'center', marginBottom: 3 },
+  coverSpacer: { flex: 1 },
+  coverFootWrap: { borderTopWidth: 0.7, borderTopColor: 'rgba(245,240,225,0.18)', paddingTop: 14, alignItems: 'center' },
+  coverSociedad: { fontSize: 10, color: C.ivory, marginBottom: 6, letterSpacing: 0.5 },
+  coverNote: { fontSize: 8.5, color: C.ivoryDim, textAlign: 'center' },
+  coverBrandTiny: { fontSize: 7, color: 'rgba(245,240,225,0.45)', letterSpacing: 1.5, marginTop: 10, textTransform: 'uppercase' },
 
-  // Cabecera / pie fijos
-  header: { position: 'absolute', top: 26, left: 46, right: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 0.6, borderBottomColor: C.line, paddingBottom: 8 },
-  headerLeft: { flexDirection: 'row', alignItems: 'center' },
-  headerLogo: { width: 16, height: 16, objectFit: 'contain', marginRight: 6 },
-  headerBrand: { fontSize: 8, letterSpacing: 1.5, color: C.soft, fontFamily: 'Helvetica-Bold' },
-  headerProj: { fontSize: 8, color: C.faint },
-  footer: { position: 'absolute', bottom: 24, left: 46, right: 46, flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 0.6, borderTopColor: C.line, paddingTop: 6, fontSize: 7.5, color: C.faint },
+  // ── Cabecera / pie interiores ────────────────────────────
+  hdrBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 30, backgroundColor: C.darkBand, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 54 },
+  hdrLogo: { width: 74, height: 19, objectFit: 'contain' },
+  hdrProj: { fontSize: 8, color: C.ivoryDim, letterSpacing: 0.5 },
+  ftr: { position: 'absolute', bottom: 22, left: 54, right: 54, flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 0.6, borderTopColor: C.line, paddingTop: 6, fontSize: 7.5, color: C.faint },
 
-  // Secciones
-  h2: { fontSize: 12.5, fontFamily: 'Helvetica-Bold', color: C.ink, marginTop: 18, marginBottom: 7, paddingLeft: 7, borderLeftWidth: 2.5, borderLeftColor: C.accent },
-  h3: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: C.soft, marginTop: 9, marginBottom: 3, textTransform: 'uppercase', letterSpacing: 0.5 },
-  p: { fontSize: 9.5, color: C.ink, marginBottom: 3, lineHeight: 1.45 },
+  // ── Secciones ────────────────────────────────────────────
+  secWrap: { marginTop: 17, marginBottom: 3 },
+  secKicker: { fontSize: 7.5, color: C.faint, letterSpacing: 2, textTransform: 'uppercase' },
+  secTitle: { fontSize: 15, fontFamily: 'Helvetica-Bold', color: C.ink, marginTop: 2 },
+  secRule: { height: 1.4, backgroundColor: C.ink, width: 30, marginTop: 6 },
+  lead: { fontSize: 8.5, color: C.soft, marginTop: 6, marginBottom: 2, lineHeight: 1.45 },
 
-  // Tablas
-  row: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: C.line, paddingVertical: 3.5 },
-  rowAlt: { backgroundColor: '#fafafa' },
-  rowLabel: { flex: 1, color: C.soft, paddingRight: 8, paddingLeft: 3 },
-  rowValue: { width: 150, textAlign: 'right', fontFamily: 'Helvetica-Bold', color: C.ink, paddingRight: 3 },
+  // ── Veredicto ────────────────────────────────────────────
+  verCard: { borderWidth: 1, borderLeftWidth: 4, borderRadius: 5, padding: 13, marginTop: 9 },
+  verLabel: { fontSize: 7.5, color: C.faint, letterSpacing: 1.5, textTransform: 'uppercase' },
+  verTipo: { fontSize: 17, fontFamily: 'Helvetica-Bold', marginTop: 2, marginBottom: 5 },
+  verMotivo: { fontSize: 9.5, color: C.ink, lineHeight: 1.5, marginBottom: 6 },
+  bulletLine: { flexDirection: 'row', marginBottom: 2.5, alignItems: 'flex-start' },
+  bulletDot: { width: 2.6, height: 2.6, borderRadius: 1.3, marginTop: 4, marginRight: 6 },
+  bulletTxt: { flex: 1, color: C.soft, fontSize: 9, lineHeight: 1.4 },
+  verNota: { fontSize: 7.5, color: C.faint, marginTop: 6, fontStyle: 'italic' },
 
-  // Escenarios
-  escHead: { flexDirection: 'row', backgroundColor: C.band, paddingVertical: 4.5, paddingHorizontal: 4 },
-  escRow: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: C.line, paddingVertical: 3.5, paddingHorizontal: 4 },
-  escMetric: { flex: 1.4, color: C.soft },
-  escCell: { flex: 1, textAlign: 'right' },
-  escHeadCell: { flex: 1, textAlign: 'right', fontFamily: 'Helvetica-Bold', fontSize: 8.5 },
+  // ── Grid de KPIs (tarjetas) ──────────────────────────────
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10, marginHorizontal: -4 },
+  kpiCard: { width: '33.33%', paddingHorizontal: 4, marginBottom: 8 },
+  kpiInner: { backgroundColor: C.card, borderWidth: 0.8, borderColor: C.cardLine, borderRadius: 4, paddingVertical: 9, paddingHorizontal: 10, height: 50, justifyContent: 'center' },
+  kpiLabel: { fontSize: 7, color: C.faint, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 3 },
+  kpiValue: { fontSize: 14, fontFamily: 'Helvetica-Bold', color: C.ink },
 
-  // Cajas (veredicto / explotar-liquidar)
-  box: { borderWidth: 1, borderRadius: 4, padding: 11, marginBottom: 9 },
-  boxTag: { fontSize: 12, fontFamily: 'Helvetica-Bold', marginBottom: 3 },
-  bulletLine: { flexDirection: 'row', marginBottom: 2, alignItems: 'flex-start' },
-  bulletDot: { width: 3, height: 3, borderRadius: 1.5, marginTop: 4, marginRight: 6 },
+  // ── Bloques de datos (cards) ─────────────────────────────
+  block: { backgroundColor: C.card, borderWidth: 0.8, borderColor: C.cardLine, borderRadius: 4, paddingHorizontal: 11, paddingTop: 8, paddingBottom: 4, marginBottom: 8 },
+  blockTitle: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: C.azul, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 5 },
+  dRow: { flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 0.5, borderBottomColor: C.cardLine, paddingVertical: 2.8 },
+  dRowLast: { borderBottomWidth: 0 },
+  dLabel: { fontSize: 8.5, color: C.soft, flex: 1, paddingRight: 10 },
+  dValue: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: C.ink, textAlign: 'right' },
 
-  // Calidad
-  calChip: { fontSize: 11, fontFamily: 'Helvetica-Bold', marginBottom: 5 },
-  calItem: { flexDirection: 'row', width: '50%', paddingVertical: 1.8, alignItems: 'center' },
-  calEstado: { width: 58, fontSize: 8, fontFamily: 'Helvetica-Bold' },
+  // ── Tabla limpia (KPIs calculados / supuestos / desglose) ─
+  tRow: { flexDirection: 'row', paddingVertical: 3.2, paddingHorizontal: 6, borderBottomWidth: 0.5, borderBottomColor: C.line },
+  tRowAlt: { backgroundColor: '#faf9f5' },
+  tLabel: { flex: 1, color: C.soft, fontSize: 9, paddingRight: 10 },
+  tValue: { width: 160, textAlign: 'right', fontFamily: 'Helvetica-Bold', color: C.ink, fontSize: 9 },
 
-  alerta: { flexDirection: 'row', marginBottom: 2.5, alignItems: 'flex-start' },
-  formula: { marginBottom: 4 },
+  // ── Explotar vs liquidar ─────────────────────────────────
+  elBox: { borderWidth: 1, borderRadius: 5, padding: 13, marginTop: 9 },
+  elTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 7 },
+  elEstado: { fontSize: 13, fontFamily: 'Helvetica-Bold' },
+  elMetrics: { flexDirection: 'row' },
+  elMetric: { marginLeft: 18, alignItems: 'flex-end' },
+  elMetricLabel: { fontSize: 6.5, color: C.faint, letterSpacing: 0.5, textTransform: 'uppercase' },
+  elMetricValue: { fontSize: 13, fontFamily: 'Helvetica-Bold', color: C.ink },
+  elMsg: { fontSize: 9, color: C.ink, lineHeight: 1.45 },
+  elNota: { fontSize: 7.5, color: C.faint, marginTop: 6, fontStyle: 'italic' },
+
+  // ── Escenarios ───────────────────────────────────────────
+  escHead: { flexDirection: 'row', backgroundColor: C.dark, paddingVertical: 6, paddingHorizontal: 7, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  escHM: { flex: 1.5, color: C.ivoryDim, fontSize: 8, letterSpacing: 0.5, textTransform: 'uppercase' },
+  escHC: { flex: 1, textAlign: 'right', color: C.ivory, fontSize: 8.5, fontFamily: 'Helvetica-Bold' },
+  escHCbase: { flex: 1, textAlign: 'right', color: C.ivory, fontSize: 8.5, fontFamily: 'Helvetica-Bold' },
+  escRow: { flexDirection: 'row', paddingVertical: 4, paddingHorizontal: 7, borderBottomWidth: 0.5, borderBottomColor: C.line },
+  escM: { flex: 1.5, color: C.soft, fontSize: 8.5 },
+  escC: { flex: 1, textAlign: 'right', fontSize: 8.5, color: C.ink },
+  escCbase: { flex: 1, textAlign: 'right', fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: C.ink },
+  escBaseCol: { backgroundColor: '#f4f2ec' },
+
+  // ── Calidad del dato ─────────────────────────────────────
+  calBadge: { alignSelf: 'flex-start', borderRadius: 4, paddingVertical: 5, paddingHorizontal: 11, marginTop: 8, marginBottom: 4 },
+  calBadgeTxt: { fontSize: 11, fontFamily: 'Helvetica-Bold' },
+  calGroup: { marginTop: 7 },
+  calGroupTitle: { fontSize: 8, fontFamily: 'Helvetica-Bold', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 2 },
+  calGroupItems: { fontSize: 8.5, color: C.soft, lineHeight: 1.5 },
+
+  // ── Alertas ──────────────────────────────────────────────
+  alGroup: { marginTop: 8 },
+  alTitle: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: C.ink, marginBottom: 3 },
+
+  // ── Anexo ────────────────────────────────────────────────
+  fxRow: { marginBottom: 7 },
+  fxName: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: C.ink },
+  fxBody: { fontSize: 8.5, color: C.soft, marginTop: 1, lineHeight: 1.4 },
 });
 
-const verColor = (t: string) => t === 'Atractivo' ? C.verde : t === 'Defensivo' ? C.azul : t === 'Agresivo' ? C.ambar : C.rojo;
-const ESTADO = {
-  completo: { texto: 'Completo',  color: C.verde },
-  estimado: { texto: 'Estimado',  color: C.ambar },
-  faltante: { texto: 'Falta',     color: C.rojo },
-} as const;
-const nivelColor = (n: string) => n === 'Alta' ? C.verde : n === 'Media' ? C.ambar : C.rojo;
+const verColor = (t: string) => (t === 'Atractivo' ? C.verde : t === 'Defensivo' ? C.azul : t === 'Agresivo' ? C.ambar : C.rojo);
+const verBg = (t: string) => (t === 'Atractivo' ? C.verdeBg : t === 'Defensivo' ? '#eef1f5' : t === 'Agresivo' ? C.ambarBg : C.rojoBg);
+const nivelColor = (n: string) => (n === 'Alta' ? C.verde : n === 'Media' ? C.ambar : C.rojo);
+const nivelBg = (n: string) => (n === 'Alta' ? C.verdeBg : n === 'Media' ? C.ambarBg : C.rojoBg);
+const elColor = (n: string) => (n === 'explotar' ? C.verde : n === 'neutral' ? C.ambar : C.rojo);
+const elBg = (n: string) => (n === 'explotar' ? C.verdeBg : n === 'neutral' ? C.ambarBg : C.rojoBg);
 
-function Tabla({ filas }: { filas: Fila[] }) {
+// Reparte alertas en "supuestos por defecto" vs "limitaciones" (presentacional).
+const RE_SUPUESTO = /no informad|se asume|se usan|se usa|no aplicada|antes de impuestos|por defecto|como estimación/i;
+
+function SectionTitle({ kicker, titulo }: { kicker?: string; titulo: string }) {
   return (
-    <View>
+    <View style={s.secWrap}>
+      {kicker ? <Text style={s.secKicker}>{kicker}</Text> : null}
+      <Text style={s.secTitle}>{titulo}</Text>
+      <View style={s.secRule} />
+    </View>
+  );
+}
+
+function Bullet({ texto, color }: { texto: string; color: string }) {
+  return (
+    <View style={s.bulletLine}>
+      <View style={[s.bulletDot, { backgroundColor: color }]} />
+      <Text style={s.bulletTxt}>{texto}</Text>
+    </View>
+  );
+}
+
+function KpiGrid({ filas }: { filas: Fila[] }) {
+  return (
+    <View style={s.kpiGrid}>
       {filas.map((f, i) => (
-        <View key={i} style={i % 2 === 1 ? [s.row, s.rowAlt] : s.row} wrap={false}>
-          <Text style={s.rowLabel}>{f.label}</Text>
-          <Text style={s.rowValue}>{f.valor}</Text>
+        <View key={i} style={s.kpiCard} wrap={false}>
+          <View style={s.kpiInner}>
+            <Text style={s.kpiLabel}>{f.label}</Text>
+            <Text style={s.kpiValue}>{f.valor}</Text>
+          </View>
         </View>
       ))}
     </View>
   );
 }
 
-function Bloques({ secciones }: { secciones: Seccion[] }) {
+function DataBlock({ sec }: { sec: Seccion }) {
+  return (
+    <View style={s.block} wrap={false}>
+      <Text style={s.blockTitle}>{sec.titulo}</Text>
+      {sec.filas.map((f, i) => (
+        <View key={i} style={i === sec.filas.length - 1 ? [s.dRow, s.dRowLast] : s.dRow}>
+          <Text style={s.dLabel}>{f.label}</Text>
+          <Text style={s.dValue}>{f.valor}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function CleanTable({ filas }: { filas: Fila[] }) {
   return (
     <View>
-      {secciones.map((sec, i) => (
-        <View key={i} wrap={false}>
-          <Text style={s.h3}>{sec.titulo}</Text>
-          <Tabla filas={sec.filas} />
+      {filas.map((f, i) => (
+        <View key={i} style={i % 2 === 1 ? [s.tRow, s.tRowAlt] : s.tRow} wrap={false}>
+          <Text style={s.tLabel}>{f.label}</Text>
+          <Text style={s.tValue}>{f.valor}</Text>
         </View>
       ))}
     </View>
@@ -107,49 +206,37 @@ function Bloques({ secciones }: { secciones: Seccion[] }) {
 function Escenarios({ cols }: { cols: EscenarioCol[] }) {
   if (cols.length === 0) return null;
   return (
-    <View>
+    <View wrap={false}>
       <View style={s.escHead}>
-        <Text style={s.escMetric}>Métrica</Text>
-        <Text style={[s.escHeadCell, { color: C.ambar }]}>Pesimista</Text>
-        <Text style={s.escHeadCell}>Base</Text>
-        <Text style={[s.escHeadCell, { color: C.verde }]}>Optimista</Text>
+        <Text style={s.escHM}>Métrica</Text>
+        <Text style={s.escHC}>Pesimista</Text>
+        <Text style={s.escHCbase}>Base</Text>
+        <Text style={s.escHC}>Optimista</Text>
       </View>
       {cols.map((c, i) => (
-        <View key={i} style={s.escRow} wrap={false}>
-          <Text style={s.escMetric}>{c.metrica}</Text>
-          <Text style={s.escCell}>{c.pesimista}</Text>
-          <Text style={s.escCell}>{c.base}</Text>
-          <Text style={s.escCell}>{c.optimista}</Text>
+        <View key={i} style={s.escRow}>
+          <Text style={s.escM}>{c.metrica}</Text>
+          <Text style={s.escC}>{c.pesimista}</Text>
+          <Text style={[s.escCbase, s.escBaseCol]}>{c.base}</Text>
+          <Text style={s.escC}>{c.optimista}</Text>
         </View>
       ))}
     </View>
   );
 }
 
-function Bullet({ texto, color }: { texto: string; color: string }) {
+function Header({ r }: { r: InformeFinanciero }) {
   return (
-    <View style={s.bulletLine}>
-      <View style={[s.bulletDot, { backgroundColor: color }]} />
-      <Text style={{ flex: 1, color: C.soft }}>{texto}</Text>
-    </View>
-  );
-}
-
-function RunningHeader({ r }: { r: InformeFinanciero }) {
-  return (
-    <View style={s.header} fixed>
-      <View style={s.headerLeft}>
-        <Image style={s.headerLogo} src={LOGO_ALSARI} />
-        <Text style={s.headerBrand}>ALSARI CAPITAL OS</Text>
-      </View>
-      <Text style={s.headerProj}>{r.nombreProyecto} · {r.tipoLabel}</Text>
+    <View style={s.hdrBand} fixed>
+      <Image style={s.hdrLogo} src={LOGO_ALSARI} />
+      <Text style={s.hdrProj}>{r.nombreProyecto} · {r.tipoLabel}</Text>
     </View>
   );
 }
 
 function Footer({ r }: { r: InformeFinanciero }) {
   return (
-    <View style={s.footer} fixed>
+    <View style={s.ftr} fixed>
       <Text>Informe financiero · {r.fechaGeneracion}</Text>
       <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
     </View>
@@ -158,107 +245,152 @@ function Footer({ r }: { r: InformeFinanciero }) {
 
 export function InformeFinancieroProyecto({ informe: r }: { informe: InformeFinanciero }) {
   const vc = verColor(r.veredictoTipo);
+  const supuestos = r.alertas.filter((a) => RE_SUPUESTO.test(a));
+  const limitaciones = r.alertas.filter((a) => !RE_SUPUESTO.test(a));
+
+  const completos = r.calidadCampos.filter((c) => c.estado === 'completo');
+  const estimados = r.calidadCampos.filter((c) => c.estado === 'estimado');
+  const faltantes = r.calidadCampos.filter((c) => c.estado === 'faltante');
 
   return (
-    <Document title={`Informe financiero — ${r.nombreProyecto}`} author="Alsari Capital OS">
-      {/* Portada */}
-      <Page size="A4" style={s.pageCover}>
-        <View style={s.coverTop}>
+    <Document title={`Informe financiero — ${r.nombreProyecto}`} author="Alsari Capital">
+      {/* ── Portada (página completa, oscura) ── */}
+      <Page size="A4" style={s.cover}>
+        <View style={s.coverFrame}>
+          <View style={s.coverHair} />
           <Image style={s.coverLogo} src={LOGO_ALSARI} />
-          <Text style={s.coverBrand}>ALSARI CAPITAL OS</Text>
-        </View>
-        <View style={s.coverBody}>
-          <Text style={s.coverKicker}>INFORME FINANCIERO</Text>
           <Text style={s.coverTitle}>{r.nombreProyecto}</Text>
-          <Text style={s.coverType}>{r.tipoLabel}</Text>
-          {r.sociedad ? (
-            <View style={s.metaRow}><Text style={s.metaLabel}>Sociedad tenedora</Text><Text style={s.metaValue}>{r.sociedad}</Text></View>
-          ) : null}
-          <View style={s.metaRow}><Text style={s.metaLabel}>Fecha de generación</Text><Text style={s.metaValue}>{r.fechaGeneracion}</Text></View>
-          <View style={s.metaRow}><Text style={s.metaLabel}>Veredicto</Text><Text style={[s.metaValue, { color: vc }]}>{r.veredictoTipo}</Text></View>
-          <Text style={s.coverNote}>
-            Informe financiero estructurado. Estimaciones basadas en los datos introducidos por el usuario; no constituye asesoramiento financiero, fiscal ni legal.
-          </Text>
+          <Text style={s.coverSubtitle}>Informe financiero</Text>
+          <View style={s.coverMetaWrap}>
+            <Text style={s.coverMeta}>{r.tipoLabel}</Text>
+            <Text style={s.coverMeta}>{r.fechaGeneracion}</Text>
+          </View>
+
+          <View style={s.coverSpacer} />
+
+          <View style={s.coverFootWrap}>
+            {r.sociedad ? <Text style={s.coverSociedad}>Sociedad tenedora · {r.sociedad}</Text> : null}
+            <Text style={s.coverNote}>Informe interno basado en datos introducidos por el usuario.</Text>
+            <Text style={s.coverBrandTiny}>Generado desde Alsari Capital OS</Text>
+          </View>
         </View>
-        <Footer r={r} />
       </Page>
 
-      {/* Contenido */}
+      {/* ── Interior ── */}
       <Page size="A4" style={s.page}>
-        <RunningHeader r={r} />
+        <Header r={r} />
 
         {/* Resumen ejecutivo */}
-        <Text style={s.h2}>Resumen ejecutivo</Text>
-        <View style={[s.box, { borderColor: vc }]} wrap={false}>
-          <Text style={[s.boxTag, { color: vc }]}>Veredicto: {r.veredictoTipo}</Text>
-          <Text style={s.p}>{r.veredictoMotivo}</Text>
+        <SectionTitle kicker="01" titulo="Resumen ejecutivo" />
+        <View style={[s.verCard, { borderColor: vc, borderLeftColor: vc, backgroundColor: verBg(r.veredictoTipo) }]} wrap={false}>
+          <Text style={s.verLabel}>Veredicto</Text>
+          <Text style={[s.verTipo, { color: vc }]}>{r.veredictoTipo}</Text>
+          <Text style={s.verMotivo}>{r.veredictoMotivo}</Text>
           {r.veredictoBullets.map((b, i) => <Bullet key={i} texto={b} color={vc} />)}
-          <Text style={{ fontSize: 7.5, color: C.faint, marginTop: 5 }}>
-            Ayuda interna de análisis — no es una recomendación de inversión definitiva.
-          </Text>
+          <Text style={s.verNota}>Ayuda interna de análisis; no es una recomendación de inversión definitiva.</Text>
         </View>
-        <Text style={s.h3}>Principales indicadores</Text>
-        <Tabla filas={r.kpisResumen} />
+
+        <Text style={s.lead}>Indicadores principales</Text>
+        <KpiGrid filas={r.kpisResumen} />
 
         {/* Explotar vs liquidar (renta) */}
         {r.explotarLiquidar ? (
-          <>
-            <Text style={s.h2}>Explotar vs liquidar</Text>
-            <View style={[s.box, { borderColor: C.line }]} wrap={false}>
-              <Text style={[s.boxTag, { fontSize: 11, color: C.azul }]}>{r.explotarLiquidar.titulo}</Text>
-              <Text style={s.p}>{r.explotarLiquidar.mensaje}</Text>
-              <Text style={{ fontSize: 7.5, color: C.faint, marginTop: 4 }}>{r.explotarLiquidar.nota}</Text>
+          <View wrap={false}>
+            <SectionTitle kicker="02" titulo="Explotar vs liquidar" />
+            <View style={[s.elBox, { borderColor: elColor(r.explotarLiquidar.nivel), backgroundColor: elBg(r.explotarLiquidar.nivel) }]}>
+              <View style={s.elTop}>
+                <Text style={[s.elEstado, { color: elColor(r.explotarLiquidar.nivel) }]}>{r.explotarLiquidar.titulo}</Text>
+                <View style={s.elMetrics}>
+                  <View style={s.elMetric}>
+                    <Text style={s.elMetricLabel}>Rentab. neta s/ valor actual</Text>
+                    <Text style={s.elMetricValue}>{r.explotarLiquidar.rentaValor}</Text>
+                  </View>
+                  <View style={s.elMetric}>
+                    <Text style={s.elMetricLabel}>Tasa exigida</Text>
+                    <Text style={s.elMetricValue}>{r.explotarLiquidar.tasaValor}</Text>
+                  </View>
+                </View>
+              </View>
+              <Text style={s.elMsg}>{r.explotarLiquidar.mensaje}</Text>
+              <Text style={s.elNota}>{r.explotarLiquidar.nota}</Text>
             </View>
-          </>
+          </View>
         ) : null}
 
         {/* Datos introducidos */}
-        <Text style={s.h2}>Datos introducidos</Text>
-        <Bloques secciones={r.datosIntroducidos} />
+        <SectionTitle kicker={r.explotarLiquidar ? '03' : '02'} titulo="Datos introducidos" />
+        <Text style={s.lead}>Inputs facilitados por el usuario. Los campos sin informar aparecen como "No informado".</Text>
+        {r.datosIntroducidos.map((sec, i) => <DataBlock key={i} sec={sec} />)}
 
         {/* KPIs calculados */}
-        <Text style={s.h2}>KPIs calculados</Text>
-        <Tabla filas={r.kpisCalculados} />
+        <SectionTitle kicker={r.explotarLiquidar ? '04' : '03'} titulo="KPIs calculados" />
+        <Text style={s.lead}>Resultados estimados por la aplicación a partir de los datos anteriores.</Text>
+        <CleanTable filas={r.kpisCalculados} />
 
         {/* Escenarios */}
-        <Text style={s.h2}>Escenarios</Text>
+        <SectionTitle kicker={r.explotarLiquidar ? '05' : '04'} titulo="Escenarios" />
         <Escenarios cols={r.escenarios} />
 
         {/* Desglose */}
-        <Text style={s.h2}>Desglose financiero</Text>
-        <Bloques secciones={r.desglose} />
+        {r.desglose.length > 0 ? (
+          <>
+            <SectionTitle kicker={r.explotarLiquidar ? '06' : '05'} titulo="Desglose financiero" />
+            {r.desglose.map((sec, i) => (
+              <View key={i} wrap={false}>
+                {sec.titulo ? <Text style={s.lead}>{sec.titulo}</Text> : null}
+                <CleanTable filas={sec.filas} />
+              </View>
+            ))}
+          </>
+        ) : null}
 
         {/* Supuestos */}
-        <Text style={s.h2}>Supuestos</Text>
-        <Tabla filas={r.supuestos} />
+        <SectionTitle titulo="Supuestos" />
+        <CleanTable filas={r.supuestos} />
 
         {/* Calidad del dato */}
-        <Text style={s.h2}>Calidad del dato</Text>
-        <Text style={[s.calChip, { color: nivelColor(r.calidadNivel) }]}>{r.calidadScore}% · Calidad {r.calidadNivel}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {r.calidadCampos.map((c, i) => {
-            const e = ESTADO[c.estado];
-            return (
-              <View key={i} style={s.calItem} wrap={false}>
-                <Text style={[s.calEstado, { color: e.color }]}>{e.texto}</Text>
-                <Text style={{ flex: 1, color: c.estado === 'faltante' ? C.faint : C.soft }}>
-                  {c.label}{c.critico && c.estado === 'faltante' ? ' (clave)' : ''}
-                </Text>
-              </View>
-            );
-          })}
+        <SectionTitle titulo="Calidad del dato" />
+        <View style={[s.calBadge, { backgroundColor: nivelBg(r.calidadNivel) }]}>
+          <Text style={[s.calBadgeTxt, { color: nivelColor(r.calidadNivel) }]}>{r.calidadScore}% · Calidad {r.calidadNivel}</Text>
+        </View>
+        {completos.length > 0 ? (
+          <View style={s.calGroup} wrap={false}>
+            <Text style={[s.calGroupTitle, { color: C.verde }]}>Completos</Text>
+            <Text style={s.calGroupItems}>{completos.map((c) => c.label).join('  ·  ')}</Text>
+          </View>
+        ) : null}
+        {estimados.length > 0 ? (
+          <View style={s.calGroup} wrap={false}>
+            <Text style={[s.calGroupTitle, { color: C.ambar }]}>Estimados</Text>
+            <Text style={s.calGroupItems}>{estimados.map((c) => c.label).join('  ·  ')}</Text>
+          </View>
+        ) : null}
+        {faltantes.length > 0 ? (
+          <View style={s.calGroup} wrap={false}>
+            <Text style={[s.calGroupTitle, { color: C.rojo }]}>Faltantes</Text>
+            <Text style={s.calGroupItems}>{faltantes.map((c) => c.label + (c.critico ? ' (clave)' : '')).join('  ·  ')}</Text>
+          </View>
+        ) : null}
+
+        {/* Alertas y limitaciones */}
+        <SectionTitle titulo="Alertas y limitaciones" />
+        {supuestos.length > 0 ? (
+          <View style={s.alGroup} wrap={false}>
+            <Text style={s.alTitle}>Supuestos por defecto</Text>
+            {supuestos.map((a, i) => <Bullet key={i} texto={a} color={C.ambar} />)}
+          </View>
+        ) : null}
+        <View style={s.alGroup} wrap={false}>
+          <Text style={s.alTitle}>Limitaciones</Text>
+          {limitaciones.map((a, i) => <Bullet key={i} texto={a} color={C.faint} />)}
         </View>
 
-        {/* Alertas */}
-        <Text style={s.h2}>Alertas y limitaciones</Text>
-        {r.alertas.map((al, i) => <Bullet key={i} texto={al} color={C.faint} />)}
-
         {/* Anexo */}
-        <Text style={s.h2}>Anexo de cálculo</Text>
+        <SectionTitle titulo="Anexo de cálculo" />
         {r.formulas.map((fm, i) => (
-          <View key={i} style={s.formula} wrap={false}>
-            <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 9 }}>{fm.nombre}</Text>
-            <Text style={{ color: C.soft, fontSize: 8.5 }}>{fm.formula}</Text>
+          <View key={i} style={s.fxRow} wrap={false}>
+            <Text style={s.fxName}>{fm.nombre}</Text>
+            <Text style={s.fxBody}>{fm.formula}</Text>
           </View>
         ))}
 

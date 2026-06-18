@@ -11,6 +11,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Rediseño premium del PDF (dossier de inversión) (2026-06-18)
+
+Rediseño visual del informe PDF para que parezca un **dossier financiero corporativo** (presentable a socios, bancos o comité), no un export técnico. **Sin tocar cálculos, estructura funcional, rutas, Storage ni migraciones**; solo el componente PDF y la capa export.
+
+- **Portada a página completa, oscura** (antracita) con el **logo de Alsari como protagonista** (grande, centrado), título del proyecto en grande, subtítulo "Informe financiero", tipo de análisis y fecha; al pie, sociedad tenedora + nota "Informe interno basado en datos introducidos por el usuario" y un discreto "Generado desde Alsari Capital OS". **Se elimina "Alsari Capital OS" como marca/título visible**: en interiores la cabecera usa el logo (no texto) y el nombre del proyecto.
+- **Interiores editoriales**: cabecera fina oscura (logo + proyecto), pie discreto con paginación, más margen lateral, títulos con numeración (01, 02…) y secciones mejor separadas.
+- **Resumen ejecutivo** como página ejecutiva: card de veredicto (color sobrio según tipo) + **grid de KPIs en tarjetas** (Inversión total, Rentab. neta sobre coste, Rentab. neta sobre valor actual, TIR, VAN).
+- **"Explotar vs liquidar"** como **caja de decisión patrimonial**: estado coloreado, rentab. neta sobre valor actual y tasa exigida destacadas, lectura corta y nota de "no es recomendación de venta".
+- **Datos introducidos** en bloques (cards) compactos con valores a la derecha; **KPIs calculados** separados visualmente en tabla limpia. **Escenarios** con cabecera oscura y columna base destacada. **Calidad del dato** como badge "X% · Calidad N" + campos **agrupados** en Completos / Estimados / Faltantes. **Alertas** separadas en "Supuestos por defecto" y "Limitaciones". **Anexo** de fórmulas en lenguaje natural, mejor maquetado.
+- **Sin hifenación** (`registerHyphenationCallback`) para evitar cortes de palabra ("AC-TUAL"). El modelo `explotarLiquidar` se enriquece con `nivel`, `rentaValor` y `tasaValor` (capa export).
+- **Tests**: nuevo smoke test de render real a PDF (`renderToBuffer`) para Villa el Chorro y Ciudad Rialsa (con `PDF_PREVIEW_DIR` opcional para volcar los PDF a disco). Utilidad `scripts/dump-pdf-text.cjs` para verificar el texto del PDF. **12 tests** verdes. **No añade dependencias** (usa `@react-pdf/renderer` y `react` ya presentes).
+
 #### `@alsari/presupuestos` — Renta: "Explotar vs liquidar" + rediseño del PDF + tests (2026-06-18)
 
 Mejora acotada (sin funcionalidad nueva grande) sobre el análisis de renta y el informe PDF.
