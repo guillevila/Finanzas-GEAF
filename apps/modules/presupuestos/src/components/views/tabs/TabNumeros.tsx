@@ -13,6 +13,7 @@ import { KpisCV, KpisRentaView, KpisExplotacionView, KpisPrestamoView, KpisCapex
 import { Escenarios } from './tab-numeros/Escenarios';
 import { Sensibilidad } from './tab-numeros/Sensibilidad';
 import { Financiacion } from './tab-numeros/Financiacion';
+import { ExportarPDFButton } from './tab-numeros/ExportarPDFButton';
 
 // Lazy-load Recharts heavy section — se carga solo al abrir "Métricas reales"
 const MetricasReales = lazy(() =>
@@ -208,22 +209,25 @@ export function TabNumeros({ proyecto }: Props) {
   return (
     <div className="space-y-6">
 
-      {/* Sub-navegación */}
-      <div className="flex gap-1 p-1 bg-zinc-900/60 border border-white/[0.06] rounded-xl w-fit flex-wrap">
-        {([
-          ['analisis',    'Análisis financiero'],
-          ['escenarios',  'Escenarios'],
-          ['financiacion','Financiación'],
-          ['metricas',    'Métricas reales'],
-        ] as [Section, string][]).map(([s, label]) => (
-          <button key={s} onClick={() => setSection(s)}
-            className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              section === s ? 'bg-zinc-700/60 text-white' : 'text-zinc-500 hover:text-zinc-300'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      {/* Sub-navegación + exportar */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex gap-1 p-1 bg-zinc-900/60 border border-white/[0.06] rounded-xl w-fit flex-wrap">
+          {([
+            ['analisis',    'Análisis financiero'],
+            ['escenarios',  'Escenarios'],
+            ['financiacion','Financiación'],
+            ['metricas',    'Métricas reales'],
+          ] as [Section, string][]).map(([s, label]) => (
+            <button key={s} onClick={() => setSection(s)}
+              className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                section === s ? 'bg-zinc-700/60 text-white' : 'text-zinc-500 hover:text-zinc-300'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {analisis && !editing && <ExportarPDFButton analisis={analisis} proyecto={proyecto} />}
       </div>
 
       {/* ── Sección: Análisis financiero ── */}
