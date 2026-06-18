@@ -57,7 +57,11 @@ function calcResultado(a: AnalisisFinanciero, fechaInicio: string | null, fechaS
   }
   if (tipo === 'explotacion') {
     const k = calcKpisExplotacion(a);
-    return { ebitdaAnual: k.ebitdaAnual, margenEbitda: k.margenEbitda, fcfAnual: k.fcfAnual, paybackOperativo: k.paybackOperativo, breakEvenIngresos: k.breakEvenIngresos };
+    return {
+      ingresosAnuales: k.ingresosAnuales, ebitdaAnual: k.ebitdaAnual, margenEbitda: k.margenEbitda,
+      fcfAnual: k.fcfAnual, paybackOperativo: k.paybackOperativo, breakEvenIngresos: k.breakEvenIngresos,
+      van: k.van, tir: k.tir,
+    };
   }
   if (tipo === 'prestamo') {
     const k = calcKpisPrestamo(a);

@@ -58,6 +58,8 @@ const NUM_FIELDS: (keyof AnalisisFinanciero)[] = [
   // Renta — financiación detallada y fiscalidad opcional
   'tipo_interes_deuda_pct','plazo_restante_anios',
   'amortizacion_fiscal_anual','costes_venta_pct','impuesto_plusvalia_pct',
+  // Explotación — valor de continuidad / terminal
+  'valor_terminal_manual','multiplo_ebitda_salida',
 ];
 
 const STR_FIELDS: (keyof AnalisisFinanciero)[] = [
@@ -65,11 +67,11 @@ const STR_FIELDS: (keyof AnalisisFinanciero)[] = [
   'fecha_vencimiento_instrumento','colateral','rating_interno','depreciacion_tipo',
   'metodo_valor_residual','fecha_inicio_explotacion',
   'fecha_inicio_operacion','fecha_salida_prevista',
-  'sistema_amortizacion_deuda',
+  'sistema_amortizacion_deuda','metodo_valor_terminal',
 ];
 
 const BOOL_FIELDS: (keyof AnalisisFinanciero)[] = [
-  'aplicar_fiscalidad',
+  'aplicar_fiscalidad','aplicar_valor_terminal',
 ];
 
 function analisisToForm(a: AnalisisFinanciero): FormData {
@@ -252,7 +254,7 @@ export function TabNumeros({ proyecto }: Props) {
             <>
               {analisis.tipo_analisis === 'compra_venta'  && <KpisCV analisis={analisis} proyecto={proyecto} />}
               {analisis.tipo_analisis === 'renta'         && <KpisRentaView analisis={analisis} proyecto={proyecto} />}
-              {analisis.tipo_analisis === 'explotacion'   && <KpisExplotacionView analisis={analisis} />}
+              {analisis.tipo_analisis === 'explotacion'   && <KpisExplotacionView analisis={analisis} proyecto={proyecto} />}
               {analisis.tipo_analisis === 'prestamo'      && <KpisPrestamoView analisis={analisis} />}
               {analisis.tipo_analisis === 'capex_interno' && <KpisCapexView analisis={analisis} />}
               {analisis.tipo_analisis === 'alternativo'   && <KpisAlternativoView analisis={analisis} proyecto={proyecto} />}

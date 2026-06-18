@@ -299,23 +299,107 @@ export function FormRenta({ form, set }: { form: FormData; set: SetFn }) {
 // ── Negocio operativo (explotación) ──────────────────────────────────────────
 
 export function FormExplotacion({ form, set }: { form: FormData; set: SetFn }) {
+  const fiscalidadOn = form['aplicar_fiscalidad'] === 'true';
+  const terminalOn   = form['aplicar_valor_terminal'] === 'true';
+  const metodoTerminal = form['metodo_valor_terminal'] ?? 'manual';
   return (
-    <div className="grid grid-cols-2 gap-4">
-      <NumInput label="Inversión inicial" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Activo fijo o desembolso inicial" />
-      <NumInput label="Capital circulante" value={form['inversion_circulante'] ?? ''} onChange={v => set('inversion_circulante', v)} hint="Stock, tesorería operativa, etc." />
-      <NumInput label="Ingresos anuales previstos *" value={form['ingresos_anuales_previstos'] ?? ''} onChange={v => set('ingresos_anuales_previstos', v)} />
-      <PctInput label="Costes variables %" value={form['costes_variables_pct'] ?? ''} onChange={v => set('costes_variables_pct', v)} hint="% sobre ingresos" />
-      <NumInput label="Costes fijos anuales *" value={form['costes_fijos_anuales'] ?? ''} onChange={v => set('costes_fijos_anuales', v)} hint="Personal, alquiler, suministros..." />
-      <NumInput label="EBITDA objetivo anual" value={form['ebitda_objetivo_anual'] ?? ''} onChange={v => set('ebitda_objetivo_anual', v)} hint="Referencia de management" />
-      <NumInput label="CAPEX mantenimiento anual" value={form['capex_mantenimiento_anual'] ?? ''} onChange={v => set('capex_mantenimiento_anual', v)} />
-      <PctInput label="Tasa crecimiento anual %" value={form['tasa_crecimiento_anual_pct'] ?? ''} onChange={v => set('tasa_crecimiento_anual_pct', v)} hint="Crecimiento previsto de ingresos" />
-      <div>
-        <label className={lbl}>Año break-even previsto</label>
-        <input type="number" min="2020" max="2060" step="1" className={inp}
-          value={form['anio_break_even_previsto'] ?? ''} placeholder="ej. 2026"
-          onChange={e => set('anio_break_even_previsto', e.target.value)} />
-      </div>
-      <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (VAN)" />
+    <div className="space-y-5">
+      {/* 1 · Inversión inicial */}
+      <Bloque titulo="Inversión inicial">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Inversión inicial *" value={form['precio_adquisicion'] ?? ''} onChange={v => set('precio_adquisicion', v)} hint="Inversión, CAPEX inicial y puesta en marcha" />
+          <NumInput label="Capital circulante" value={form['inversion_circulante'] ?? ''} onChange={v => set('inversion_circulante', v)} hint="Stock, tesorería operativa, etc." />
+        </div>
+      </Bloque>
+
+      {/* 2 · Ingresos */}
+      <Bloque titulo="Ingresos">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="Ingresos anuales previstos *" value={form['ingresos_anuales_previstos'] ?? ''} onChange={v => set('ingresos_anuales_previstos', v)} hint="Facturación anual esperada" />
+        </div>
+      </Bloque>
+
+      {/* 3 · Costes */}
+      <Bloque titulo="Costes">
+        <div className="grid grid-cols-2 gap-4">
+          <PctInput label="Costes variables %" value={form['costes_variables_pct'] ?? ''} onChange={v => set('costes_variables_pct', v)} hint="% sobre ingresos" />
+          <NumInput label="Costes fijos anuales *" value={form['costes_fijos_anuales'] ?? ''} onChange={v => set('costes_fijos_anuales', v)} hint="Personal, alquiler, suministros..." />
+          <NumInput label="CAPEX mantenimiento anual" value={form['capex_mantenimiento_anual'] ?? ''} onChange={v => set('capex_mantenimiento_anual', v)} hint="Reposición / mantenimiento recurrente" />
+        </div>
+      </Bloque>
+
+      {/* 4 · Fiscalidad (cerrada por defecto) */}
+      <Collapsible title="Fiscalidad" subtitle="Opcional — si no la activas, el análisis es antes de impuestos">
+        <div className="space-y-4">
+          <ToggleInput label="¿Aplicar fiscalidad?" value={form['aplicar_fiscalidad'] ?? 'false'} onChange={v => set('aplicar_fiscalidad', v)}
+            hint="Al activarla, el FCF, el VAN y la TIR se calculan después de impuestos" />
+          {fiscalidadOn && (
+            <div className="grid grid-cols-2 gap-4">
+              <PctInput label="Impuesto de sociedades %" value={form['impuesto_sociedades_pct'] ?? '25'} onChange={v => set('impuesto_sociedades_pct', v)} hint="Sobre EBITDA positivo. Por defecto 25%" />
+            </div>
+          )}
+        </div>
+      </Collapsible>
+
+      {/* 5 · Crecimiento */}
+      <Bloque titulo="Crecimiento">
+        <div className="grid grid-cols-2 gap-4">
+          <PctInput label="Crecimiento anual %" value={form['tasa_crecimiento_anual_pct'] ?? ''} onChange={v => set('tasa_crecimiento_anual_pct', v)} hint="Vacío = 0%. Se aplica a la caja libre (simplificación)" />
+          <div>
+            <label className={lbl}>Año break-even previsto</label>
+            <input type="number" min="2020" max="2060" step="1" className={inp}
+              value={form['anio_break_even_previsto'] ?? ''} placeholder="ej. 2026"
+              onChange={e => set('anio_break_even_previsto', e.target.value)} />
+            <p className="text-2xs text-zinc-600 mt-0.5">Referencia de management</p>
+          </div>
+        </div>
+      </Bloque>
+
+      {/* 6 · Horizonte */}
+      <Bloque titulo="Horizonte">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={lbl}>Horizonte (años)</label>
+            <input type="number" min="1" max="50" step="1" className={inp}
+              value={form['horizonte_analisis_anios'] ?? '10'}
+              onChange={e => set('horizonte_analisis_anios', e.target.value)} />
+            <p className="text-2xs text-zinc-600 mt-0.5">Años proyectados. Por defecto: 10</p>
+          </div>
+          <TasaDescuentoInput value={form['tasa_descuento'] ?? ''} onChange={v => set('tasa_descuento', v)} hint="Para descontar flujos (VAN / TIR)" />
+        </div>
+      </Bloque>
+
+      {/* 7 · Valor de continuidad (cerrada y desactivada por defecto) */}
+      <Collapsible title="Valor de continuidad" subtitle="Opcional — por defecto sin valor terminal (conservador)">
+        <div className="space-y-4">
+          <ToggleInput label="¿Aplicar valor de continuidad?" value={form['aplicar_valor_terminal'] ?? 'false'} onChange={v => set('aplicar_valor_terminal', v)}
+            hint="Valor del negocio al final del horizonte. Se suma al último año y se descuenta a hoy." />
+          {terminalOn && (
+            <div className="grid grid-cols-2 gap-4">
+              <SelectInput label="Método" value={metodoTerminal}
+                onChange={v => set('metodo_valor_terminal', v)}
+                options={[
+                  { value: 'manual',          label: 'Valor terminal manual' },
+                  { value: 'multiplo_ebitda', label: 'Múltiplo de EBITDA' },
+                ]}
+              />
+              {metodoTerminal === 'manual' && (
+                <NumInput label="Valor terminal (año final)" value={form['valor_terminal_manual'] ?? ''} onChange={v => set('valor_terminal_manual', v)} hint="Valor esperado del negocio al final del horizonte" />
+              )}
+              {metodoTerminal === 'multiplo_ebitda' && (
+                <NumInput label="Múltiplo de EBITDA de salida" value={form['multiplo_ebitda_salida'] ?? ''} onChange={v => set('multiplo_ebitda_salida', v)} suffix="x" step="0.5" hint="EBITDA del último año × este múltiplo" />
+              )}
+            </div>
+          )}
+        </div>
+      </Collapsible>
+
+      {/* 8 · Supuestos avanzados (cerrada por defecto) */}
+      <Collapsible title="Supuestos avanzados" subtitle="Referencias de management">
+        <div className="grid grid-cols-2 gap-4">
+          <NumInput label="EBITDA objetivo anual" value={form['ebitda_objetivo_anual'] ?? ''} onChange={v => set('ebitda_objetivo_anual', v)} hint="Referencia de management (no entra en el cálculo)" />
+        </div>
+      </Collapsible>
     </div>
   );
 }

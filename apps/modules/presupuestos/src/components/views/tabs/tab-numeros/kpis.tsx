@@ -2,9 +2,9 @@
 import {
   type AnalisisFinanciero,
   calcKpisAlternativo,
-  calcKpisExplotacion, calcKpisPrestamo, calcKpisCapexInterno,
+  calcKpisPrestamo, calcKpisCapexInterno,
   semaforoTir,
-  semaforoMargenEbitda, semaforoPayback, semaforoProbImpago,
+  semaforoPayback, semaforoProbImpago,
   duracionAnos,
 } from '../../../../lib/analisisFinanciero';
 import type { ProyectoRow } from '../../../../lib/proyectosApi';
@@ -20,70 +20,8 @@ export { CompraVentaView as KpisCV } from './CompraVentaView';
 export { RentaAnalisisView as KpisRentaView } from './RentaView';
 
 // ── Negocio operativo ─────────────────────────────────────────────────────────
-
-export function KpisExplotacionView({ analisis }: { analisis: AnalisisFinanciero }) {
-  const k = calcKpisExplotacion(analisis);
-
-  return (
-    <div className="space-y-4">
-      <KpiGrid cols={4}>
-        <KpiCard
-          label="Ingresos anuales previstos"
-          value={safe(k.ingresosAnuales, fmt)}
-          sub="Facturación anual esperada"
-          tooltip="Facturación anual esperada del negocio o explotación."
-        />
-        <KpiCard
-          label="Run-rate mensual"
-          value={safe(k.rentaMensualMedia, fmt)}
-          sub="Ingresos anuales / 12"
-          tooltip="Proyección mensualizada de ingresos usando el ritmo previsto."
-        />
-        <KpiCard
-          label="EBITDA anual"
-          value={safe(k.ebitdaAnual, fmt)}
-          sub="Ingresos − costes variables − costes fijos"
-          semaforo={k.ebitdaAnual != null ? (k.ebitdaAnual > 0 ? 'verde' : 'rojo') : 'neutro'}
-          tooltip="Beneficio operativo antes de intereses, impuestos, depreciaciones y amortizaciones. Mide la capacidad operativa real del negocio."
-        />
-        <KpiCard
-          label="Margen EBITDA"
-          value={safe(k.margenEbitda, fmtPct)}
-          sub="EBITDA / ingresos"
-          semaforo={semaforoMargenEbitda(k.margenEbitda)}
-          tooltip="EBITDA dividido entre ingresos. Indica qué porcentaje de la facturación se convierte en beneficio operativo."
-        />
-      </KpiGrid>
-      <KpiGrid cols={3}>
-        <KpiCard
-          label="Punto de equilibrio de ingresos"
-          value={safe(k.breakEvenIngresos, fmt)}
-          sub="Ingresos mínimos para cubrir costes fijos"
-          tooltip="Ingresos necesarios para cubrir todos los costes operativos. Por debajo de este nivel, el negocio pierde dinero."
-        />
-        <KpiCard
-          label="Flujo de caja libre anual (FCF)"
-          value={safe(k.fcfAnual, fmt)}
-          sub="EBITDA − CAPEX de mantenimiento"
-          semaforo={k.fcfAnual != null ? (k.fcfAnual > 0 ? 'verde' : 'rojo') : 'neutro'}
-          tooltip="Caja operativa estimada después de restar CAPEX de mantenimiento y necesidades de inversión recurrente."
-        />
-        {k.paybackOperativo != null && (
-          <KpiCard
-            label="Recuperación de la inversión"
-            value={fmtAno(k.paybackOperativo)}
-            sub="Inversión / flujo de caja libre anual"
-            semaforo={semaforoPayback(k.paybackOperativo)}
-            tooltip="Años necesarios para recuperar la inversión inicial con el flujo de caja operativo generado."
-          />
-        )}
-      </KpiGrid>
-      {analisis.anio_break_even_previsto && (
-        <SectionHint>Año de equilibrio estimado por management: {analisis.anio_break_even_previsto}</SectionHint>
-      )}
-    </div>
-  );
-}
+// Vista ejecutiva (veredicto, calidad, KPIs, VAN/TIR, escenarios, desglose). Vive en ExplotacionView.
+export { ExplotacionView as KpisExplotacionView } from './ExplotacionView';
 
 // ── Préstamo / Inversión financiera ──────────────────────────────────────────
 
