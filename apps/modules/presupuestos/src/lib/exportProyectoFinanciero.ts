@@ -46,7 +46,16 @@ export type InformeFinanciero = {
   alertas: string[];
   formulas: { nombre: string; formula: string }[];
   // Lectura ejecutiva "Explotar vs liquidar" (solo renta; null en el resto)
-  explotarLiquidar: { titulo: string; mensaje: string; nota: string } | null;
+  explotarLiquidar: ExplotarLiquidarInforme | null;
+};
+
+export type ExplotarLiquidarInforme = {
+  nivel: 'explotar' | 'neutral' | 'revisar';
+  titulo: string;
+  mensaje: string;
+  nota: string;
+  rentaValor: string; // rentabilidad neta sobre valor actual, formateada
+  tasaValor: string;  // tasa exigida, formateada
 };
 
 // ── Formato (local; no depende de componentes) ────────────────────────────────
@@ -120,7 +129,8 @@ function buildRenta(a: AnalisisFinanciero, p: ProyectoRow, base: Pick<InformeFin
     veredictoTipo: ver.tipo, veredictoMotivo: ver.motivo, veredictoBullets: ver.bullets,
     kpisResumen: [
       { label: 'Inversión total', valor: fmt(k.inversionTotal, eur) },
-      { label: 'Rentabilidad neta sobre coste', valor: fmt(k.yieldNetoCoste, pct) },
+      { label: 'Rentab. neta sobre coste', valor: fmt(k.yieldNetoCoste, pct) },
+      { label: 'Rentab. neta sobre valor actual', valor: fmt(k.yieldNetoValorActual, pct) },
       { label: 'TIR con valor residual', valor: fmt(k.tirConResidual, pct) },
       { label: 'Valor actual neto (VAN)', valor: fmt(k.van, eur) },
     ],
@@ -210,8 +220,18 @@ function buildRenta(a: AnalisisFinanciero, p: ProyectoRow, base: Pick<InformeFin
       { nombre: 'DSCR', formula: 'NOI dividido entre el servicio de deuda anual' },
     ],
     explotarLiquidar: (() => {
-      const l = lecturaExplotarLiquidar(k.yieldNetoValorActual, k.tasaDescuentoUsada ?? 0.08);
-      return l.nivel === 'na' ? null : { titulo: l.titulo, mensaje: l.mensaje, nota: l.nota };
+      const tasa = k.tasaDescuentoUsada ?? 0.08;
+      const l = lecturaExplotarLiquidar(k.yieldNetoValorActual, tasa);
+      return l.nivel === 'na'
+        ? null
+        : {
+            nivel: l.nivel,
+            titulo: l.titulo,
+            mensaje: l.mensaje,
+            nota: l.nota,
+            rentaValor: fmt(k.yieldNetoValorActual, pct),
+            tasaValor: pct(tasa),
+          };
     })(),
   };
 }
