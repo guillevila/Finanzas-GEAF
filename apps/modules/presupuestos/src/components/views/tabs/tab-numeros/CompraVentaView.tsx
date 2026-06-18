@@ -230,6 +230,11 @@ export function CompraVentaView({ analisis, proyecto }: Props) {
       <EscenariosResumenTabla analisis={analisis} proyecto={proyecto} filas={CV_FILAS} />
 
       {/* Avisos de validación */}
+      {k.equityInsuficiente && (
+        <SectionHint>
+          Capital aportado insuficiente o negativo (la deuda iguala o supera los costes iniciales): revisar estructura de financiación. La TIR sobre capital propio no es fiable en este caso.
+        </SectionHint>
+      )}
       {!tieneVenta && (
         <SectionHint>
           Falta el precio de venta previsto: el beneficio, la TIR y el VAN no son definitivos. Complétalo en "Editar parámetros" → bloque "Venta".

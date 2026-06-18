@@ -530,6 +530,7 @@ export type KpisCompraVenta = {
   usaFallbackObra: boolean;
   // Desglose para la vista (timing de caja)
   equity: number | null;                       // capital propio aportado (costes iniciales − deuda)
+  equityInsuficiente: boolean;                 // deuda ≥ costes iniciales → equity ≤ 0 (TIR no fiable)
   contingencia: number | null;                 // obra × % contingencia
   comisionAgente: number | null;               // comisión sobre venta
   costesSalida: number | null;                 // gastos venta + comisión (se pagan a la salida)
@@ -551,7 +552,7 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
     moic: null, moicPreTax: null, tirEquity: null, tirPreTax: null, van: null,
     ltvDeudaBancaria: null, financiacionExternaTotalPct: null, ltv: null,
     costeM2: null, anosUsados: null, usaFallbackObra: false,
-    equity: null, contingencia: null, comisionAgente: null, costesSalida: null, flujoSalidaNeto: null,
+    equity: null, equityInsuficiente: false, contingencia: null, comisionAgente: null, costesSalida: null, flujoSalidaNeto: null,
   };
   if (!compra && !obra && !venta) return NULL_RESULT;
 
@@ -589,6 +590,9 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
   const inversionTotal  = costesIniciales + costesSalida;                                    // coste económico total
   // Capital propio realmente aportado durante la operación = costes iniciales − deuda.
   const equity          = Math.max(costesIniciales - deudaPromotora, 0);
+  // Si la deuda iguala o supera los costes iniciales, el equity es ≤ 0 y la TIR
+  // sobre equity deja de tener sentido (se marca y no se muestra como definitiva).
+  const equityInsuficiente = costesIniciales > 0 && (costesIniciales - deudaPromotora) <= 0;
   const margenBruto     = venta > 0 ? venta - inversionTotal : null;
   const margenPct       = venta > 0 && margenBruto !== null ? margenBruto / venta : null;
 
@@ -632,7 +636,7 @@ export function calcKpisCV(a: AnalisisFinanciero, fechaInicio: string | null, fe
     moic, moicPreTax, tirEquity, tirPreTax, van,
     ltvDeudaBancaria, financiacionExternaTotalPct, ltv,
     costeM2, anosUsados, usaFallbackObra,
-    equity, contingencia, comisionAgente, costesSalida, flujoSalidaNeto,
+    equity, equityInsuficiente, contingencia, comisionAgente, costesSalida, flujoSalidaNeto,
   };
 }
 
