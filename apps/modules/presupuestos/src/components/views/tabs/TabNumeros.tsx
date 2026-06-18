@@ -256,7 +256,7 @@ export function TabNumeros({ proyecto }: Props) {
               {analisis.tipo_analisis === 'renta'         && <KpisRentaView analisis={analisis} proyecto={proyecto} />}
               {analisis.tipo_analisis === 'explotacion'   && <KpisExplotacionView analisis={analisis} proyecto={proyecto} />}
               {analisis.tipo_analisis === 'prestamo'      && <KpisPrestamoView analisis={analisis} proyecto={proyecto} />}
-              {analisis.tipo_analisis === 'capex_interno' && <KpisCapexView analisis={analisis} />}
+              {analisis.tipo_analisis === 'capex_interno' && <KpisCapexView analisis={analisis} proyecto={proyecto} />}
               {analisis.tipo_analisis === 'alternativo'   && <KpisAlternativoView analisis={analisis} proyecto={proyecto} />}
               {/* compra_venta: aviso solo cuando no hay ninguna fuente de duración */}
               {analisis.tipo_analisis === 'compra_venta' && (

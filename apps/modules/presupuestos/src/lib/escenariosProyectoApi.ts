@@ -73,7 +73,11 @@ function calcResultado(a: AnalisisFinanciero, fechaInicio: string | null, fechaS
   }
   if (tipo === 'capex_interno') {
     const k = calcKpisCapexInterno(a);
-    return { paybackCapex: k.paybackCapex, vanCapex: k.vanCapex, tirCapex: k.tirCapex, depreciacionAnual: k.depreciacionAnual, valorResidual: k.valorResidual };
+    return {
+      ahorroBruto: k.ahorroBruto, cajaNetaAnual: k.cajaNetaAnual,
+      paybackCapex: k.paybackCapex, vanCapex: k.vanCapex, tirCapex: k.tirCapex,
+      depreciacionAnual: k.depreciacionAnual, valorResidual: k.valorResidual,
+    };
   }
   if (tipo === 'alternativo') {
     const k = calcKpisAlternativo(a, fechaInicio, fechaSalida);

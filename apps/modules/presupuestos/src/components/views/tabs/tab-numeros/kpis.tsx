@@ -2,13 +2,11 @@
 import {
   type AnalisisFinanciero,
   calcKpisAlternativo,
-  calcKpisCapexInterno,
   semaforoTir,
-  semaforoPayback,
   duracionAnos,
 } from '../../../../lib/analisisFinanciero';
 import type { ProyectoRow } from '../../../../lib/proyectosApi';
-import { KpiCard, KpiGrid, SectionHint, fmt, fmtPct, fmtX, fmtAno, safe } from './shared';
+import { KpiCard, KpiGrid, fmt, fmtPct, fmtX, safe } from './shared';
 
 // ── Compra / reforma / venta ──────────────────────────────────────────────────
 // Vista ejecutiva (veredicto, calidad, KPIs, VAN/TIR, escenarios, desglose). Vive en CompraVentaView.
@@ -28,81 +26,8 @@ export { ExplotacionView as KpisExplotacionView } from './ExplotacionView';
 export { PrestamoView as KpisPrestamoView } from './PrestamoView';
 
 // ── CAPEX interno ─────────────────────────────────────────────────────────────
-
-export function KpisCapexView({ analisis }: { analisis: AnalisisFinanciero }) {
-  const k = calcKpisCapexInterno(analisis);
-
-  return (
-    <div className="space-y-4">
-      <KpiGrid cols={4}>
-        {analisis.precio_adquisicion && (
-          <KpiCard
-            label="Inversión CAPEX"
-            value={fmt(analisis.precio_adquisicion)}
-            sub="Coste del activo"
-            tooltip="Inversión realizada en activo, mejora, software, maquinaria o infraestructura interna."
-          />
-        )}
-        {analisis.beneficio_esperado_anual && (
-          <KpiCard
-            label="Beneficio o ahorro anual esperado"
-            value={fmt(analisis.beneficio_esperado_anual)}
-            sub="Impacto anual estimado en resultados"
-            tooltip="Impacto económico anual estimado del CAPEX, ya sea por ahorro de costes o aumento de ingresos."
-          />
-        )}
-        {k.paybackCapex != null && (
-          <KpiCard
-            label="Recuperación del CAPEX"
-            value={fmtAno(k.paybackCapex)}
-            sub="Inversión / beneficio o ahorro anual"
-            semaforo={semaforoPayback(k.paybackCapex)}
-            tooltip="Años necesarios para recuperar la inversión mediante el ahorro o beneficio anual esperado."
-          />
-        )}
-        {k.vanCapex != null && (
-          <KpiCard
-            label="Valor actual neto del CAPEX (VAN)"
-            value={fmt(k.vanCapex)}
-            sub={`Tasa ${fmtPct(analisis.tasa_descuento_interna ?? analisis.tasa_descuento ?? 0.08)}`}
-            semaforo={k.vanCapex > 0 ? 'verde' : k.vanCapex > -10000 ? 'ambar' : 'rojo'}
-            tooltip="Valor actual neto de los beneficios futuros del CAPEX descontados a la tasa exigida."
-          />
-        )}
-      </KpiGrid>
-      <KpiGrid cols={3}>
-        {k.tirCapex != null && (
-          <KpiCard
-            label="TIR del CAPEX"
-            value={fmtPct(k.tirCapex)}
-            sub="Rentabilidad anualizada estimada"
-            semaforo={semaforoTir(k.tirCapex)}
-            tooltip="Rentabilidad anualizada estimada de la inversión interna."
-          />
-        )}
-        {k.depreciacionAnual != null && (
-          <KpiCard
-            label="Depreciación anual"
-            value={fmt(k.depreciacionAnual)}
-            sub={analisis.depreciacion_tipo ?? 'lineal'}
-            tooltip="Pérdida contable anual estimada del valor del activo según su vida útil."
-          />
-        )}
-        {k.valorResidual != null && (
-          <KpiCard
-            label="Valor residual del activo"
-            value={fmt(k.valorResidual)}
-            sub={`${analisis.valor_residual_pct ?? 0}% del coste`}
-            tooltip="Valor estimado del activo al final de su vida útil."
-          />
-        )}
-      </KpiGrid>
-      <SectionHint>
-        Este análisis mide eficiencia operativa, ahorro o impacto estratégico — no necesariamente implica venta del activo.
-      </SectionHint>
-    </div>
-  );
-}
+// Vista ejecutiva (veredicto, calidad, KPIs, VAN/TIR, desglose). Vive en CapexView.
+export { CapexView as KpisCapexView } from './CapexView';
 
 // ── Alternativo ───────────────────────────────────────────────────────────────
 
