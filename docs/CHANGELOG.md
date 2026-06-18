@@ -11,6 +11,14 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Exportar informe financiero en PDF (Fase 5.1) (2026-06-18)
+
+- Botón **"Exportar PDF"** en la pestaña Números: descarga un **informe financiero estructurado** del proyecto. Funciona para los **6 tipos** (renta, compra-venta, explotación, préstamo, CAPEX, alternativo).
+- **100% en cliente, bajo demanda, sin servidor ni Storage, sin migración.** `@react-pdf/renderer` y el documento se cargan con **import() dinámico solo al pulsar** → no engordan la carga inicial (chunk aparte de ~491 KB gzip que solo entra al exportar).
+- **Mismos números que la pantalla**: la capa `lib/exportProyectoFinanciero.ts` invoca exactamente las mismas funciones de cálculo (`calcKpis*`), insights (`evaluar{Veredicto,Calidad}*`) y escenarios (`generarEscenariosDesdeAnalisis`) que las vistas; no recalcula nada por su cuenta. Tabla de KPIs **adaptada al tipo** (solo los aplicables).
+- **Estructura del PDF** (A4 vertical, sobrio): portada · resumen ejecutivo (veredicto + KPIs) · datos introducidos por bloques (vacíos → "No informado") · KPIs calculados · escenarios · desglose financiero por tipo · supuestos · calidad del dato · alertas/limitaciones · anexo de fórmulas. Archivo `informe-financiero-{slug}-{fecha}.pdf`.
+- Nuevos `lib/exportProyectoFinanciero.ts`, `components/pdf/InformeFinancieroProyecto.tsx`, `tab-numeros/ExportarPDFButton.tsx`; `TabNumeros.tsx` añade el botón. Dependencia `@react-pdf/renderer`. **No toca cálculos, nombres de KPIs, rutas ni los 6 tipos.**
+
 #### `@alsari/presupuestos` — Vista ejecutiva de Alternativo (Fase 4.5 · cierra Fase 4) (2026-06-18)
 
 Homogeneiza el análisis "Alternativo" (inversión alternativa genérica) con el patrón ejecutivo. **Con esto los 6 tipos de análisis comparten el mismo patrón.** Sin renombrar KPIs existentes.
