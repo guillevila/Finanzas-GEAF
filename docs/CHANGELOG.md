@@ -11,6 +11,13 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Andamiaje compartido del patrón ejecutivo (Fase 4.0, refactor) (2026-06-18)
+
+- **Refactor sin cambio funcional** (preparación para homogeneizar el patrón ejecutivo al resto de tipos). Renta queda **visual y numéricamente idéntica**.
+- Nuevo `lib/insights.ts`: tipos comunes del veredicto (`VeredictoTipo`, `Veredicto`) y framework de **calidad del dato** (`DefCampo`, `evaluarCalidad`, `CalidadDato`) — cada tipo define sus campos requeridos y el framework calcula score/nivel/desglose.
+- Nuevo `tab-numeros/ejecutivo.tsx`: bloques de UI reutilizables `VeredictoBlock`, `CalidadBlock` (recibe `CalidadDato`) y `EscenariosResumenTabla` (recibe la config de filas por tipo).
+- `RentaView.tsx` y `rentaInsights.ts` pasan a usar lo compartido (−219 líneas netas); sin tocar cálculos, UX visible, nombres de KPIs, rutas, unidades ni Prettier.
+
 #### `@alsari/presupuestos` — Valor residual de renta con revalorización explícita (2026-06-18)
 
 - **Corrección:** el método "Valor actual estimado" tomaba el valor de mercado de hoy como valor residual del año final sin revalorizarlo. Ahora el valor actual es el valor **hoy** y se proyecta al horizonte con una **revalorización anual estimada** (campo nuevo en el formulario, reutiliza `tasa_crecimiento_anual_pct`). **Vacío = 0%** (supuesto conservador: mantiene el valor de hoy — el resultado numérico no cambia para proyectos existentes).
