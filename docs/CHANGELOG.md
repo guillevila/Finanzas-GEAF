@@ -11,6 +11,16 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — Renta: "Explotar vs liquidar" + rediseño del PDF + tests (2026-06-18)
+
+Mejora acotada (sin funcionalidad nueva grande) sobre el análisis de renta y el informe PDF.
+
+- **Rentabilidad neta sobre valor actual más visible + lectura "Explotar vs liquidar".** Nueva sección en `RentaView` (no plegada) que muestra en grande la rentabilidad neta sobre el valor actual frente a la tasa exigida, con una lectura: rentab. **≥ tasa → explotación atractiva**; **dentro de 1 punto por debajo → cerca de la tasa** (comparar con alternativas); **más de 1 punto por debajo → estudiar rotación de capital / venta / refinanciación**. **No es una recomendación de venta**: recuerda considerar impuestos, costes de venta, deuda, liquidez, revalorización y alternativas. Lógica en `rentaInsights.lecturaExplotarLiquidar`.
+- **Rediseño del PDF.** Logo real de Alsari en portada y cabecera (`apps/host/public/logo.png` embebido como data URI base64 en `lib/logoAlsari.ts`, sin fetch/red → robusto en Vercel). Se sustituyen los iconos Unicode de estado (●◐○) por **texto** ("Completo" / "Estimado" / "Falta") y las viñetas por puntos dibujados. Mejor jerarquía tipográfica, cabecera/pie fijos con paginación, tablas con filas alternas, fórmulas en palabras (p. ej. **VAN = −inversión inicial + suma de cajas descontadas + valor residual descontado**). El PDF de renta incluye ahora la fila "Rentabilidad neta sobre valor actual" y la sección "Explotar vs liquidar".
+- **Avisos de defaults en el PDF**: ocupación no informada → se asume 100%; horizonte no informado → 10 años; revalorización no informada → 0% (conservador); fiscalidad no aplicada → análisis antes de impuestos.
+- **Tests de regresión (Vitest).** Se añade Vitest al módulo (`test`: `vitest run`) y `src/lib/__tests__/renta.test.ts` (10 casos): rentab. neta sobre valor actual (Ciudad Rialsa ≈9,45%, Villa el Chorro ≈7,94%), ocupación nula tratada como 100%, bandas de "Explotar vs liquidar", y modelo del PDF (fila presente, aviso de default, lectura expuesta).
+- **No toca** otros tipos de análisis (salvo el común del PDF: `explotarLiquidar: null`), nombres de KPIs, rutas, migraciones, Storage ni Prettier.
+
 #### `@alsari/presupuestos` — Corrección veredicto de renta y simulador de financiación (2026-06-18)
 
 Corrige tres problemas detectados en un caso real (Villa el Chorro: inversión 491.000 €, valor actual 1.000.000 €, NOI 79.380 €, sin deuda).

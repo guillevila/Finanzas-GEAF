@@ -9,7 +9,7 @@ import {
   calcKpisRentaExtended, calcFlujoAnualRenta,
   calcKpisCV, calcKpisExplotacion, calcKpisPrestamo, calcKpisCapexInterno, calcKpisAlternativo,
 } from './analisisFinanciero';
-import { evaluarCalidadRenta, evaluarVeredictoRenta } from './rentaInsights';
+import { evaluarCalidadRenta, evaluarVeredictoRenta, lecturaExplotarLiquidar } from './rentaInsights';
 import { evaluarCalidadCV, evaluarVeredictoCV } from './cvInsights';
 import { evaluarCalidadExplotacion, evaluarVeredictoExplotacion } from './explotacionInsights';
 import { evaluarCalidadPrestamo, evaluarVeredictoPrestamo } from './prestamoInsights';
@@ -45,6 +45,8 @@ export type InformeFinanciero = {
   calidadCampos: CampoCalidadInforme[];
   alertas: string[];
   formulas: { nombre: string; formula: string }[];
+  // Lectura ejecutiva "Explotar vs liquidar" (solo renta; null en el resto)
+  explotarLiquidar: { titulo: string; mensaje: string; nota: string } | null;
 };
 
 // ── Formato (local; no depende de componentes) ────────────────────────────────
@@ -150,6 +152,7 @@ function buildRenta(a: AnalisisFinanciero, p: ProyectoRow, base: Pick<InformeFin
       { label: 'Renta neta operativa (NOI)', valor: fmt(k.noIAnual, eur) },
       { label: 'Rentabilidad bruta sobre coste', valor: fmt(k.yieldBruto, pct) },
       { label: 'Rentabilidad neta sobre coste', valor: fmt(k.yieldNetoCoste, pct) },
+      { label: 'Rentabilidad neta sobre valor actual', valor: fmt(k.yieldNetoValorActual, pct) },
       { label: 'Rentabilidad sobre capital aportado', valor: fmt(k.cashOnCash, pct) },
       { label: 'TIR con valor residual', valor: fmt(k.tirConResidual, pct) },
       { label: 'Valor actual neto (VAN)', valor: fmt(k.van, eur) },
@@ -192,16 +195,24 @@ function buildRenta(a: AnalisisFinanciero, p: ProyectoRow, base: Pick<InformeFin
     ],
     calidadScore: cal.score, calidadNivel: cal.nivel, calidadCampos: campos(cal),
     alertas: alertasDesde(cal, [
+      a.tasa_ocupacion_prevista_pct == null ? 'Ocupación no informada: se asume 100% de ocupación.' : '',
+      a.horizonte_analisis_anios == null ? 'Horizonte no informado: se usan 10 años.' : '',
+      k.revalorizacionPorDefecto ? 'Revalorización no informada: se usa 0% (supuesto conservador).' : '',
+      !k.fiscalidadAplicada ? 'Fiscalidad no aplicada: análisis antes de impuestos.' : '',
       k.tirSinDatos ? 'Faltan horizonte o valor residual: la TIR y el VAN no son definitivos.' : '',
-      k.revalorizacionPorDefecto ? 'Se usa 0% de revalorización como supuesto conservador.' : '',
     ]),
     formulas: [
-      { nombre: 'NOI', formula: 'Renta efectiva − gastos operativos − IBI − seguro − CAPEX mantenimiento' },
-      { nombre: 'Rentabilidad neta sobre coste', formula: 'NOI / inversión total' },
-      { nombre: 'VAN', formula: '−equity + Σ caja anual /(1+tasa)^t + (valor residual − deuda a salida)/(1+tasa)^horizonte' },
-      { nombre: 'TIR', formula: 'Tasa que iguala el VAN a cero (flujos anuales + valor residual)' },
-      { nombre: 'DSCR', formula: 'NOI / servicio de deuda anual' },
+      { nombre: 'NOI', formula: 'Renta efectiva menos gastos operativos, IBI, seguro y CAPEX de mantenimiento' },
+      { nombre: 'Rentabilidad neta sobre coste', formula: 'NOI dividido entre la inversión total' },
+      { nombre: 'Rentabilidad neta sobre valor actual', formula: 'NOI dividido entre el valor actual estimado' },
+      { nombre: 'VAN', formula: 'VAN = -inversión inicial + suma de cajas descontadas + valor residual descontado' },
+      { nombre: 'TIR', formula: 'Tasa que hace el VAN igual a cero (flujos anuales más valor residual)' },
+      { nombre: 'DSCR', formula: 'NOI dividido entre el servicio de deuda anual' },
     ],
+    explotarLiquidar: (() => {
+      const l = lecturaExplotarLiquidar(k.yieldNetoValorActual, k.tasaDescuentoUsada ?? 0.08);
+      return l.nivel === 'na' ? null : { titulo: l.titulo, mensaje: l.mensaje, nota: l.nota };
+    })(),
   };
 }
 
@@ -295,6 +306,7 @@ function buildCV(a: AnalisisFinanciero, p: ProyectoRow, base: Pick<InformeFinanc
       { nombre: 'VAN', formula: 'Flujo de salida /(1+tasa)^años − equity, con flujo salida = venta − deuda − gastos venta − comisión − IS' },
       { nombre: 'TIR', formula: '(flujo de salida / equity)^(1/años) − 1' },
     ],
+    explotarLiquidar: null,
   };
 }
 
@@ -372,6 +384,7 @@ function buildExplotacion(a: AnalisisFinanciero, p: ProyectoRow, base: Pick<Info
       { nombre: 'VAN', formula: '−inversión + Σ FCF × (1+g)^(t−1)/(1+tasa)^t (+ valor terminal si aplica)' },
       { nombre: 'TIR', formula: 'Tasa que iguala el VAN a cero' },
     ],
+    explotarLiquidar: null,
   };
 }
 
@@ -454,6 +467,7 @@ function buildPrestamo(a: AnalisisFinanciero, p: ProyectoRow, base: Pick<Informe
       { nombre: 'VAN ajustado', formula: 'VAN base − valor presente de la pérdida esperada' },
       { nombre: 'Cobertura de garantía', formula: 'Valor de garantía / capital prestado' },
     ],
+    explotarLiquidar: null,
   };
 }
 
@@ -525,6 +539,7 @@ function buildCapex(a: AnalisisFinanciero, p: ProyectoRow, base: Pick<InformeFin
       { nombre: 'VAN', formula: '−inversión + Σ caja neta /(1+tasa)^t + valor residual /(1+tasa)^vida' },
       { nombre: 'TIR', formula: 'Tasa que iguala el VAN a cero' },
     ],
+    explotarLiquidar: null,
   };
 }
 
@@ -596,6 +611,7 @@ function buildAlternativo(a: AnalisisFinanciero, p: ProyectoRow, base: Pick<Info
       { nombre: 'VAN', formula: 'Retorno /(1+tasa)^años − capital' },
       { nombre: 'TIR', formula: '(retorno / capital)^(1/años) − 1' },
     ],
+    explotarLiquidar: null,
   };
 }
 

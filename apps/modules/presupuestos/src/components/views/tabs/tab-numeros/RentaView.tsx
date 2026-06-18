@@ -7,7 +7,7 @@ import {
   calcKpisRentaExtended, calcFlujoAnualRenta, calcFinanciacionRenta,
   semaforoTir, semaforoYieldRenta, semaforoDSCR, semaforoLTV, semaforoPayback,
 } from '../../../../lib/analisisFinanciero';
-import { evaluarCalidadRenta, evaluarVeredictoRenta } from '../../../../lib/rentaInsights';
+import { evaluarCalidadRenta, evaluarVeredictoRenta, lecturaExplotarLiquidar, type ExplotarLiquidarNivel } from '../../../../lib/rentaInsights';
 import type { ProyectoRow } from '../../../../lib/proyectosApi';
 import { VeredictoBlock, CalidadBlock, EscenariosResumenTabla, type EscenarioFila } from './ejecutivo';
 import { KpiCard, KpiGrid, Collapsible, SectionHint, fmt, fmtPct, fmtX, fmtAno, safe } from './shared';
@@ -223,6 +223,40 @@ function ValorResidualBlock({ analisis, kpis }: { analisis: AnalisisFinanciero; 
   );
 }
 
+// ── Explotar vs liquidar ──────────────────────────────────────────────────────
+
+const EXPLOTAR_STYLE: Record<ExplotarLiquidarNivel, { color: string; border: string; bg: string }> = {
+  explotar: { color: 'text-emerald-400', border: 'border-emerald-500/20', bg: 'bg-emerald-500/[0.06]' },
+  neutral:  { color: 'text-amber-400',   border: 'border-amber-500/20',   bg: 'bg-amber-500/[0.06]' },
+  revisar:  { color: 'text-rose-400',    border: 'border-rose-500/20',    bg: 'bg-rose-500/[0.06]' },
+  na:       { color: 'text-zinc-400',    border: 'border-white/[0.08]',   bg: 'bg-zinc-900/40' },
+};
+
+function ExplotarLiquidarBlock({ kpis }: { kpis: ReturnType<typeof calcKpisRentaExtended> }) {
+  const tasa = kpis.tasaDescuentoUsada ?? 0.08;
+  const lectura = lecturaExplotarLiquidar(kpis.yieldNetoValorActual, tasa);
+  const st = EXPLOTAR_STYLE[lectura.nivel];
+  return (
+    <div className={`rounded-2xl border p-5 ${st.border} ${st.bg}`}>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Explotar vs liquidar</p>
+            <span className={`text-sm font-semibold ${st.color}`}>{lectura.titulo}</span>
+          </div>
+          <p className="text-sm text-zinc-300 mt-1">{lectura.mensaje}</p>
+          <p className="text-2xs text-zinc-600 mt-2">{lectura.nota}</p>
+        </div>
+        <div className="text-right shrink-0">
+          <p className="text-2xs text-zinc-500 uppercase tracking-widest">Rentab. neta s/ valor actual</p>
+          <p className={`text-2xl font-light ${st.color}`}>{safe(kpis.yieldNetoValorActual, fmtPct)}</p>
+          <p className="text-2xs text-zinc-600">Tasa exigida: {fmtPct(tasa)}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Vista principal ───────────────────────────────────────────────────────────
 
 export function RentaAnalisisView({ analisis, proyecto }: Props) {
@@ -340,7 +374,10 @@ export function RentaAnalisisView({ analisis, proyecto }: Props) {
         )}
       </div>
 
-      {/* 4 · Escenarios resumidos */}
+      {/* 4 · Explotar vs liquidar (lectura ejecutiva sobre valor actual) */}
+      <ExplotarLiquidarBlock kpis={k} />
+
+      {/* 5 · Escenarios resumidos */}
       <EscenariosResumenTabla analisis={analisis} proyecto={proyecto} filas={RENTA_FILAS} />
 
       {/* Avisos de validación */}
