@@ -48,13 +48,16 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 -- ── 3. RPC atómica: estado + auditoría en una sola transacción ─────────────────
--- El actor se deriva de auth.jwt() (sesión), nunca de parámetros del cliente.
+-- El actor se deriva de auth.jwt() (sesión), nunca de parámetros del cliente, y
+-- se valida AUTORIZACIÓN rol→acción aquí dentro (no basta con no falsificar el
+-- actor: un autenticado no puede ejecutar acciones que no le corresponden).
+-- La acción 'cambia_estado' NO se permite vía esta RPC (sin cambios de estado
+-- arbitrarios desde el cliente); queda reservada para el service role/admin.
 create or replace function public.avanzar_estado_factura_con_auditoria(
   p_factura_id     uuid,
   p_accion         text,
   p_comentario     text default null,
-  p_motivo_rechazo text default null,
-  p_target_estado  text default null   -- solo para 'cambia_estado'
+  p_motivo_rechazo text default null
 ) returns public.facturas_recibidas
 language plpgsql
 security definer
@@ -69,6 +72,7 @@ declare
   v_email    text;
   v_rol      text;
   v_nombre   text;
+  v_test     boolean;
 begin
   -- 1. leer + bloquear la fila
   select * into v_factura from public.facturas_recibidas where id = p_factura_id for update;
@@ -82,6 +86,10 @@ begin
     into v_umbral, v_eg, v_ej, v_ea
     from public.configuracion_contabilidad where id = 'default';
   v_umbral := coalesce(v_umbral, 1000);
+  -- Modo "single-operator": los 3 correos coinciden → un único operador real
+  -- (mismo criterio que el "test mode" de la UI). En ese caso no se aplica la
+  -- matriz rol→acción (si no, javi/alicia nunca podrían actuar).
+  v_test := (v_eg is not null and v_eg = v_ej and v_ej = v_ea);
 
   -- 3. actor derivado de la sesión (no spoofable)
   v_email := nullif(auth.jwt() ->> 'email', '');
@@ -94,7 +102,28 @@ begin
   v_nombre := case v_rol
     when 'guille' then 'Guille' when 'javi' then 'Javi' when 'alicia' then 'Alicia' else null end;
 
-  -- 4. validar transición + calcular estado nuevo
+  -- 4. AUTORIZACIÓN rol→acción (salvo modo single-operator). Mismo criterio que
+  --    los permisos de la UI: valida=Guille; aprueba=Javi o Guille;
+  --    marca_pagada=Alicia; rechaza=quien puede actuar en ese estado.
+  if not v_test then
+    if p_accion = 'valida' then
+      if v_rol <> 'guille' then
+        raise exception 'Solo Guille puede validar (rol actual: %)', v_rol using errcode = '42501'; end if;
+    elsif p_accion = 'aprueba' then
+      if v_rol not in ('guille', 'javi') then
+        raise exception 'Solo Javi o Guille pueden aprobar (rol actual: %)', v_rol using errcode = '42501'; end if;
+    elsif p_accion = 'marca_pagada' then
+      if v_rol <> 'alicia' then
+        raise exception 'Solo Alicia puede marcar como pagada (rol actual: %)', v_rol using errcode = '42501'; end if;
+    elsif p_accion = 'rechaza' then
+      if (v_anterior = 'borrador_ocr'  and v_rol <> 'guille')
+      or (v_anterior = 'revision_javi'  and v_rol not in ('guille', 'javi'))
+      or (v_anterior = 'pendiente_pago' and v_rol <> 'alicia') then
+        raise exception 'Sin permiso para rechazar en el estado % (rol actual: %)', v_anterior, v_rol using errcode = '42501'; end if;
+    end if;
+  end if;
+
+  -- 5. validar transición + calcular estado nuevo
   if p_accion = 'valida' then
     if v_anterior <> 'borrador_ocr' then
       raise exception 'No se puede validar desde el estado %', v_anterior; end if;
@@ -111,13 +140,9 @@ begin
     if v_anterior in ('pagada', 'rechazada') then
       raise exception 'No se puede rechazar desde el estado %', v_anterior; end if;
     v_nuevo := 'rechazada';
-  elsif p_accion = 'cambia_estado' then
-    if p_target_estado is null or p_target_estado not in
-       ('borrador_ocr', 'revision_javi', 'pendiente_pago', 'pagada', 'rechazada') then
-      raise exception 'Estado destino inválido: %', p_target_estado; end if;
-    v_nuevo := p_target_estado;
   else
-    raise exception 'Acción no soportada: %', p_accion;
+    -- 'cambia_estado' y 'solicita_aclaracion' NO se permiten vía RPC.
+    raise exception 'Acción no soportada por la RPC: %', p_accion using errcode = '22023';
   end if;
 
   -- 5. actualizar estado (y motivo si es rechazo)
@@ -141,5 +166,5 @@ end;
 $$;
 
 grant execute on function
-  public.avanzar_estado_factura_con_auditoria(uuid, text, text, text, text)
+  public.avanzar_estado_factura_con_auditoria(uuid, text, text, text)
   to authenticated;

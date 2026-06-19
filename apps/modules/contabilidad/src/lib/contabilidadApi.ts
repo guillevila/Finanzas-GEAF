@@ -333,7 +333,6 @@ export async function avanzarEstadoFacturaConAuditoria(args: {
   accion: AccionAprobacion;
   comentario?: string | null;
   motivoRechazo?: string | null;
-  targetEstado?: EstadoFacturaRecibida | null;
 }): Promise<FacturaRecibida> {
   const res = await fetch(url('rpc/avanzar_estado_factura_con_auditoria'), {
     method: 'POST',
@@ -343,7 +342,6 @@ export async function avanzarEstadoFacturaConAuditoria(args: {
       p_accion: args.accion,
       p_comentario: args.comentario ?? null,
       p_motivo_rechazo: args.motivoRechazo ?? null,
-      p_target_estado: args.targetEstado ?? null,
     }),
   });
   if (!res.ok) throw new Error(`avanzar_estado: ${res.status} — ${(await res.text()).slice(0, 200)}`);
