@@ -30,7 +30,7 @@ export type {
 export type { InvoiceStatus, UserRole, Invoice } from './invoices';
 
 // Valores (no-tipo) de contabilidad
-export { ESTADO_FACTURA_RECIBIDA_LABEL } from './contabilidad';
+export { ESTADO_FACTURA_RECIBIDA_LABEL, ACCION_APROBACION_LABEL } from './contabilidad';
 
 export type {
   BancoOrigen,
@@ -41,6 +41,9 @@ export type {
   TipoOperacion,
   OcrConfianza,
   RolAprobacion,
+  ActorRol,
+  AccionAprobacion,
+  FacturaAprobacion,
   ConfiguracionContabilidad,
   Contacto,
   FacturaRecibida,

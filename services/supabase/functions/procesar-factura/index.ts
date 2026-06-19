@@ -255,6 +255,20 @@ Deno.serve(async (req) => {
       });
     }
 
+    // ── 7b. Evento de auditoría: creación desde OCR (actor: sistema) ───────────
+    // No bloquea: si falla, la factura ya existe y la UI sintetiza la línea desde
+    // created_at. El service role bypasea RLS (la tabla no admite INSERT directo).
+    try {
+      await supabase.from('factura_aprobaciones').insert({
+        factura_id:      data.id,
+        actor_rol:       'sistema',
+        accion:          'crea_borrador_ocr',
+        estado_anterior: null,
+        estado_nuevo:    'borrador_ocr',
+        comentario:      'Factura creada automáticamente desde OCR.',
+      });
+    } catch { /* auditoría best-effort; no bloquea */ }
+
     // ── 8. Subir PDF a Storage y guardar URL ──────────────────────────────────
     let archivoUrl: string | null = null;
     try {

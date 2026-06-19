@@ -144,6 +144,13 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   > - **`configuracion_contabilidad.notifications_enabled` (default `false`)**: interruptor maestro de notificaciones externas. **Hoy no hay ningún envío real implementado**; el flag solo formaliza la fase futura. Mientras sea `false`, las notificaciones viven como bandejas/badges internos (sin emails a Javi/Alicia).
   > - **Storage (riesgo conocido, pendiente PR A2)**: el bucket `facturas` es **público** y los PDFs contienen datos sensibles (CIF/NIF, IBAN). En PR A se centraliza el acceso en `getFacturaArchivoUrl(factura)` (sin cambio de comportamiento) como único punto a modificar. **Pendiente PR A2**: bucket privado + columna `storage_path` + backfill + signed URLs + visor adaptado.
   > - **Fuera del PR A** (fases posteriores): Gmail, Drive, pagos parciales, justificantes, reglas de proveedor, paquete gestoría y notificaciones reales.
+
+  > **Auditoría de facturas (PR B, 2026-06-19).**
+  > - Tabla **`factura_aprobaciones`** = log **inmutable** de transiciones (quién/cuándo/acción/estado_anterior→estado_nuevo/comentario/motivo). RLS: solo `SELECT` para autenticados; **sin INSERT/UPDATE/DELETE directos** → el cliente no puede falsificar eventos.
+  > - **RPC `avanzar_estado_factura_con_auditoria` (security definer)**: cambia el estado **e** inserta el evento en la **misma transacción** (atómico, no se pierden eventos). El **actor se deriva de `auth.jwt()` en el servidor** (no spoofable); el rol se infiere comparando el email de sesión con la config. Validaciones de transición en la propia RPC.
+  > - Eventos: `crea_borrador_ocr` (sistema, desde la Edge Function `procesar-factura` — requiere redeploy) · `valida` (Guille) · `aprueba` (Javi) · `marca_pagada` (Alicia) · `rechaza` (con motivo) · `cambia_estado`/`solicita_aclaracion` (reservados).
+  > - UI: sección **"Trazabilidad"** (timeline) en el panel de factura. Para facturas antiguas sin evento de creación, se muestra una línea **sintética informativa** desde `created_at` (marcada como "informativo", no auditada).
+  > - Tests (vitest en contabilidad): máquina de estados (`calcularEstadoNuevo`/`accionDeAvance`). **PR B no incluye** pagos parciales, justificantes, Gmail, Drive, Storage privado ni notificaciones reales.
 - `presupuestos` ✅ — Módulo de presupuestación y tesorería forward (Fase 5). **5 vistas:**
   - **Dashboard** — KPIs (presupuestos activos, pagos próximos 30d, total presupuestado, vencidos), próximos 5 pagos, grid de presupuestos activos con barra de progreso.
   - **Calendario de Pagos** — Cronograma mensual de todos los pagos con filtros de horizonte (3m/6m/12m/todo), tipo (gasto/ingreso) y estado. Saldo previsto (ingresos − gastos pendientes). Acción inline marcar pagado.
