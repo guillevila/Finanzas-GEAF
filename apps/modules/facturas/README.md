@@ -1,6 +1,23 @@
 # Módulo `facturas` — @alsari/facturas
 
-> Gestión y seguimiento del ciclo de vida de facturas del holding.
+> ## 🗄️ ARCHIVADO — NO USAR
+>
+> Este módulo (Fase 1, CF Worker, lista básica) está **archivado y desconectado**.
+> Fue **absorbido por `apps/modules/contabilidad`** (`@alsari/contabilidad`), que es
+> el **módulo vivo** de facturas/contabilidad (Supabase + OCR + workflow de aprobación).
+>
+> - La ruta `/facturas` del host **redirige** a `/contabilidad`.
+> - El host ya **no depende** de `@alsari/facturas` (eliminado de `package.json` y
+>   `transpilePackages` en el PR A de saneamiento).
+> - No añadas funcionalidad aquí. Todo el trabajo de facturas va en `@alsari/contabilidad`.
+> - Se mantiene en el repo por historial; pendiente de eventual eliminación.
+
+---
+
+## (Histórico) Responsabilidades originales
+
+> El contenido siguiente es la documentación original del módulo Fase 1 y se
+> conserva solo como referencia histórica.
 
 ---
 

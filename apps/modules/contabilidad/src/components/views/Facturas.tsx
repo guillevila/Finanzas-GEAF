@@ -11,26 +11,29 @@ import { FacturaModal } from '../FacturaModal';
 import type {
   FacturaRecibida, EstadoFacturaRecibida, ConfiguracionContabilidad,
 } from '@alsari/types';
+import { ESTADO_FACTURA_RECIBIDA_LABEL } from '@alsari/types';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
+// Solo estilo/icono por estado; el label visible viene de la fuente única
+// ESTADO_FACTURA_RECIBIDA_LABEL en @alsari/types.
 const ESTADO_META: Record<EstadoFacturaRecibida, {
-  label: string; color: string; icon: React.ComponentType<{ size?: number }>;
+  color: string; icon: React.ComponentType<{ size?: number }>;
 }> = {
-  borrador_ocr:   { label: 'Validación',    color: 'text-amber-300   bg-amber-500/15   border-amber-500/20',  icon: AlertTriangle },
-  revision_javi:  { label: 'Revisión',      color: 'text-blue-300    bg-blue-500/15    border-blue-500/20',   icon: Clock },
-  pendiente_pago: { label: 'Pago',          color: 'text-violet-300  bg-violet-500/15  border-violet-500/20', icon: CreditCard },
-  pagada:         { label: 'Pagada',        color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/20',icon: CheckCircle },
-  rechazada:      { label: 'Rechazada',     color: 'text-rose-400     bg-rose-500/15     border-rose-500/20',    icon: XCircle },
+  borrador_ocr:   { color: 'text-amber-300   bg-amber-500/15   border-amber-500/20',  icon: AlertTriangle },
+  revision_javi:  { color: 'text-blue-300    bg-blue-500/15    border-blue-500/20',   icon: Clock },
+  pendiente_pago: { color: 'text-violet-300  bg-violet-500/15  border-violet-500/20', icon: CreditCard },
+  pagada:         { color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/20',icon: CheckCircle },
+  rechazada:      { color: 'text-rose-400     bg-rose-500/15     border-rose-500/20',    icon: XCircle },
 };
 
 const FILTROS: Array<{ key: EstadoFacturaRecibida | 'todas'; label: string }> = [
   { key: 'todas',         label: 'Todas' },
-  { key: 'borrador_ocr',  label: 'Validación' },
-  { key: 'revision_javi', label: 'Revisión' },
-  { key: 'pendiente_pago',label: 'Pago' },
-  { key: 'pagada',        label: 'Pagadas' },
-  { key: 'rechazada',     label: 'Rechazadas' },
+  { key: 'borrador_ocr',  label: ESTADO_FACTURA_RECIBIDA_LABEL.borrador_ocr },
+  { key: 'revision_javi', label: ESTADO_FACTURA_RECIBIDA_LABEL.revision_javi },
+  { key: 'pendiente_pago',label: ESTADO_FACTURA_RECIBIDA_LABEL.pendiente_pago },
+  { key: 'pagada',        label: ESTADO_FACTURA_RECIBIDA_LABEL.pagada },
+  { key: 'rechazada',     label: ESTADO_FACTURA_RECIBIDA_LABEL.rechazada },
 ];
 
 // ── UploadZone ────────────────────────────────────────────────────────────────
@@ -217,7 +220,7 @@ function FacturaRow({
       </td>
       <td className="px-4 py-3">
         <span className={`inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full border ${meta.color}`}>
-          <Icon size={9} />{meta.label}
+          <Icon size={9} />{ESTADO_FACTURA_RECIBIDA_LABEL[factura.estado]}
         </span>
       </td>
       <td className="px-4 py-3 text-center w-8">
@@ -279,6 +282,15 @@ function ConfigPanel({ config, onSave }: { config: ConfiguracionContabilidad; on
           <label className={lbl}>Email Alicia</label>
           <input type="email" value={form.email_alicia} onChange={e => set('email_alicia')(e.target.value)} className={inp} />
         </div>
+      </div>
+
+      {/* Notificaciones — solo informativo. No se envía ningún email todavía. */}
+      <div className="flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
+        <span className="inline-flex h-1.5 w-1.5 rounded-full bg-zinc-500" />
+        <span className="text-2xs text-zinc-400">
+          Notificaciones: <span className="text-zinc-300 font-medium">{config.notifications_enabled ? 'activadas' : 'desactivadas'}</span>
+          <span className="text-zinc-600"> · no se envían emails a Javi/Alicia (fase futura)</span>
+        </span>
       </div>
       <button
         onClick={() => { void save(); }}
@@ -444,7 +456,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
           <p className="text-sm">
             {filtro === 'todas'
               ? 'No hay facturas. Sube un PDF para empezar.'
-              : `Sin facturas en "${ESTADO_META[filtro as EstadoFacturaRecibida]?.label ?? filtro}".`}
+              : `Sin facturas en "${ESTADO_FACTURA_RECIBIDA_LABEL[filtro as EstadoFacturaRecibida] ?? filtro}".`}
           </p>
         </div>
       ) : (

@@ -51,15 +51,27 @@ export type LineaFactura = {
   subtotal: number;
 };
 
-// Workflow: borrador_ocr → revision_javi? → pendiente_pago → pagada
-//           any estado → rechazada (con motivo)
-// NOTA: pendiente migración 20260521130000 para renombrar a validacion/revision/pago
+// Workflow canónico: borrador_ocr → revision_javi? (si total > umbral) → pendiente_pago → pagada
+//                    cualquier estado → rechazada (con motivo)
+// Estos son los valores TÉCNICOS canónicos (alineados con BD viva, frontend y
+// Edge Function). La migración 20260521130000 (estados_v2) intentó renombrarlos a
+// validacion/revision/pago pero quedó HUÉRFANA: nunca se reflejó en código y la
+// migración 202606191000 la neutraliza. No usar validacion/revision/pago.
 export type EstadoFacturaRecibida =
-  | 'borrador_ocr'    // pendiente de dar visto bueno (futuro: validacion)
-  | 'revision_javi'   // en revisión (futuro: revision)
-  | 'pendiente_pago'  // aprobada, pendiente de pago (futuro: pago)
+  | 'borrador_ocr'    // validación de Guille
+  | 'revision_javi'   // revisión de Javi (si supera el umbral)
+  | 'pendiente_pago'  // aprobada, pendiente de pago de Alicia
   | 'pagada'
   | 'rechazada';
+
+// Labels visibles canónicos (fuente única; no duplicar en componentes).
+export const ESTADO_FACTURA_RECIBIDA_LABEL: Record<EstadoFacturaRecibida, string> = {
+  borrador_ocr:   'Validación Guille',
+  revision_javi:  'Revisión Javi',
+  pendiente_pago: 'Pendiente de pago',
+  pagada:         'Pagada',
+  rechazada:      'Rechazada',
+};
 
 // Tipo de operación a efectos de IVA (España)
 export type TipoOperacion =
@@ -87,6 +99,11 @@ export type ConfiguracionContabilidad = {
   email_guille: string;
   email_javi: string;
   email_alicia: string;
+  // Interruptor maestro de notificaciones externas (emails a Javi/Alicia,
+  // recordatorios). Hoy SIEMPRE false: ningún envío real está implementado.
+  // Las "notificaciones" viven como bandejas/badges internos. Se activará en una
+  // fase final, cuando el flujo esté validado.
+  notifications_enabled: boolean;
   updated_at: string;
 };
 

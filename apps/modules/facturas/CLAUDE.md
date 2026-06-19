@@ -1,5 +1,15 @@
 # CLAUDE.md — Módulo `facturas`
 
+> ## 🗄️ ARCHIVADO — NO TRABAJAR AQUÍ
+>
+> Este módulo está **archivado y desconectado del host**. El **módulo vivo** de
+> facturas/contabilidad es **`apps/modules/contabilidad`** (`@alsari/contabilidad`):
+> Supabase + Edge Function `procesar-factura` (OCR) + workflow de aprobación
+> (`borrador_ocr → revision_javi → pendiente_pago → pagada`, `rechazada`).
+>
+> Si te piden tocar facturas, ve a `apps/modules/contabilidad`. No edites este módulo
+> salvo para retirarlo. La ruta `/facturas` redirige a `/contabilidad`.
+
 > Punto de entrada para Claude Code cuando trabaja **dentro de este módulo**.
 > Las reglas globales de `../../../CLAUDE.md` y `../../../.claude/docs/ways-of-working/`
 > aplican siempre y prevalecen. Aquí van solo las especificidades locales.

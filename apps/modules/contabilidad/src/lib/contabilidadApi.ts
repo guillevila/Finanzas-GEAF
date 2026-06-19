@@ -83,6 +83,15 @@ export async function deleteMovimiento(id: string): Promise<void> {
 
 // ── Facturas recibidas ────────────────────────────────────────────────────────
 
+// Punto ÚNICO de acceso a la URL del documento de una factura.
+// Hoy devuelve el `archivo_url` público guardado por la Edge Function (sin
+// cambio de comportamiento). Cuando en PR A2 se pase el bucket `facturas` a
+// privado, este será el único sitio a cambiar (generar signed URL desde
+// `storage_path`), sin tocar los componentes que lo consumen.
+export function getFacturaArchivoUrl(factura: Pick<FacturaRecibida, 'archivo_url'>): string | null {
+  return factura.archivo_url ?? null;
+}
+
 export async function getFacturasRecibidas(sociedad?: string): Promise<FacturaRecibida[]> {
   const q = sociedad
     ? `select=*&sociedad_id_ref=eq.${encodeURIComponent(sociedad)}&order=fecha_factura.desc`

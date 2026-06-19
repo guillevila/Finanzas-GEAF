@@ -44,9 +44,6 @@ importers:
       '@alsari/contabilidad':
         specifier: workspace:*
         version: link:../modules/contabilidad
-      '@alsari/facturas':
-        specifier: workspace:*
-        version: link:../modules/facturas
       '@alsari/financiero':
         specifier: workspace:*
         version: link:../modules/financiero
