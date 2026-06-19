@@ -11,6 +11,17 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/contabilidad` — PR A2: Storage privado de facturas + persistencia real de PDFs (2026-06-19)
+
+Cierra el riesgo de Storage antes de meter justificantes (PR C). **Hallazgo al diagnosticar (verificado en remoto):** el bucket `facturas` **nunca existió** y **0/16 facturas** tenían PDF persistido (la subida de la Edge Function fallaba en silencio) → **no había fuga pública activa de facturas**; el riesgo era latente. El bucket público real con datos sensibles es **`proyecto-documentos`** (presupuestos), que se trata aparte en **PR A2-bis**.
+
+- **Migración `202606192000_facturas_storage_privado.sql`** (idempotente): columna `storage_path` en `facturas_recibidas`; **creación del bucket `facturas` privado de origen** (sin objetos previos → no expone nada); política RLS `SELECT` en `storage.objects` para `authenticated` (necesaria para firmar URLs).
+- **Persistencia real corregida**: `procesar-factura` sube el PDF al bucket privado y guarda **`storage_path`** (antes intentaba `getPublicUrl` sobre un bucket inexistente). **Requiere redeploy.**
+- **Acceso al PDF centralizado y seguro**: `resolveFacturaPdfSource` (puro, testeable: `storage_path` > `archivo_url` legado > nada) + `getFacturaPdfUrl` async que **firma una signed URL temporal (1 h)**. Visor `FacturaModal` con estados loading/error/reintento; el botón "abrir" del panel firma una URL fresca al clic (las firmadas caducan).
+- **Compatibilidad**: facturas antiguas sin PDF → zona de drop manual (sin cambio); legado con `archivo_url` → fallback directo; error al firmar → estado de error. **Sin backfill** (0 filas con `archivo_url`).
+- **Tests** (vitest contabilidad): `resolveFacturaPdfSource` (signed/legacy/none + prioridad).
+- **No incluye**: `proyecto-documentos` (→ PR A2-bis), pagos parciales, justificantes, Gmail, Drive, notificaciones reales ni cambios de workflow.
+
 #### `@alsari/contabilidad` — PR B: auditoría de transiciones de factura (`factura_aprobaciones`) (2026-06-19)
 
 Trazabilidad inmutable de quién valida/aprueba/paga/rechaza una factura, antes de meter pagos parciales y justificantes. **No cambia el flujo operativo.**

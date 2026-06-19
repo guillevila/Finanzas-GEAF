@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { X, Upload, FileText } from 'lucide-react';
+import { X, Upload, FileText, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { FacturaReviewPanel } from './FacturaReviewPanel';
-import { getFacturaArchivoUrl } from '../lib/contabilidadApi';
+import { getFacturaPdfUrl, resolveFacturaPdfSource } from '../lib/contabilidadApi';
 import type { FacturaRecibida, ConfiguracionContabilidad } from '@alsari/types';
 
 type Props = {
@@ -21,6 +21,11 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
   const [dragging, setDragging]       = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // PDF persistido en BD: bucket privado → signed URL async; o legado → directo.
+  const [persistedUrl, setPersistedUrl] = useState<string | null>(null);
+  const [loadingPdf, setLoadingPdf]     = useState(false);
+  const [pdfError, setPdfError]         = useState(false);
+
   // Cerrar con Escape
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -32,6 +37,25 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
   useEffect(() => {
     return () => { if (localPdfUrl) URL.revokeObjectURL(localPdfUrl); };
   }, [localPdfUrl]);
+
+  // Resolver el PDF persistido (firma una URL temporal si está en el bucket privado).
+  const pdfStoragePath = factura.storage_path;
+  const pdfArchivoUrl  = factura.archivo_url;
+  const loadPersistedPdf = useCallback(() => {
+    const fuente = { storage_path: pdfStoragePath, archivo_url: pdfArchivoUrl };
+    if (resolveFacturaPdfSource(fuente).kind === 'none') {
+      setPersistedUrl(null); setLoadingPdf(false); setPdfError(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingPdf(true); setPdfError(false);
+    getFacturaPdfUrl(fuente)
+      .then((u) => { if (!cancelled) { setPersistedUrl(u); setLoadingPdf(false); } })
+      .catch(() => { if (!cancelled) { setPdfError(true); setLoadingPdf(false); } });
+    return () => { cancelled = true; };
+  }, [pdfStoragePath, pdfArchivoUrl]);
+
+  useEffect(() => loadPersistedPdf(), [loadPersistedPdf]);
 
   const handleFile = useCallback((file: File) => {
     setLocalPdfUrl(prev => {
@@ -53,9 +77,9 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
     if (f) handleFile(f);
   };
 
-  // Prioridad: URL persistida en BD > PDF de esta sesión > PDF arrastrado manualmente
-  const archivoUrl = getFacturaArchivoUrl(factura);
-  const pdfUrl = archivoUrl ?? sessionPdfUrl ?? localPdfUrl;
+  // Prioridad: PDF persistido en BD (firmado) > PDF de esta sesión > arrastrado a mano
+  const hasPersistedPdf = resolveFacturaPdfSource(factura).kind !== 'none';
+  const pdfUrl = persistedUrl ?? sessionPdfUrl ?? localPdfUrl;
 
   return (
     // Overlay full-screen
@@ -91,7 +115,28 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
 
           {/* ──── Panel izquierdo: visor PDF ──── */}
           <div className="flex-1 border-r border-white/[0.06] bg-zinc-950 min-w-0 flex flex-col">
-            {pdfUrl ? (
+            {loadingPdf ? (
+              <div className="flex-1 flex flex-col items-center justify-center gap-3 text-zinc-500">
+                <Loader2 size={28} className="animate-spin text-zinc-600" />
+                <p className="text-xs">Cargando documento…</p>
+              </div>
+            ) : pdfError ? (
+              <div className="flex-1 flex flex-col items-center justify-center gap-4 px-6 text-center">
+                <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center">
+                  <AlertCircle size={28} className="text-rose-400" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-zinc-300">No se pudo cargar el documento</p>
+                  <p className="text-xs text-zinc-500">El enlace temporal no pudo generarse.</p>
+                </div>
+                <button
+                  onClick={loadPersistedPdf}
+                  className="flex items-center gap-2 px-4 py-2 border border-white/10 hover:border-white/20 rounded-lg text-xs font-medium text-zinc-300 hover:text-white transition-colors"
+                >
+                  <RefreshCw size={12} /> Reintentar
+                </button>
+              </div>
+            ) : pdfUrl ? (
               <iframe
                 src={`${pdfUrl}#navpanes=0&toolbar=0&view=FitH`}
                 title="Documento original"
@@ -142,7 +187,7 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
             )}
 
             {/* Barra inferior — solo cuando el PDF no está en BD */}
-            {!archivoUrl && pdfUrl && (
+            {!hasPersistedPdf && pdfUrl && (
               <div className="flex items-center gap-2 px-4 py-2 border-t border-white/[0.06] bg-zinc-900/60 shrink-0">
                 <span className="text-2xs text-zinc-600 flex-1">
                   {sessionPdfUrl && !localPdfUrl ? 'PDF de la sesión actual' : 'Vista local — no persistida'}

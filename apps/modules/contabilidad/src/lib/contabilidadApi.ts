@@ -14,6 +14,7 @@ import {
   getJwt, SUPABASE_ANON_KEY, SUPABASE_URL,
   sbHeaders as headers, sbUrl as url,
 } from '@alsari/supabase-client';
+import { resolveFacturaPdfSource } from './facturaPdf';
 
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, headers: headers() };
@@ -84,13 +85,48 @@ export async function deleteMovimiento(id: string): Promise<void> {
 
 // ── Facturas recibidas ────────────────────────────────────────────────────────
 
-// Punto ÚNICO de acceso a la URL del documento de una factura.
-// Hoy devuelve el `archivo_url` público guardado por la Edge Function (sin
-// cambio de comportamiento). Cuando en PR A2 se pase el bucket `facturas` a
-// privado, este será el único sitio a cambiar (generar signed URL desde
-// `storage_path`), sin tocar los componentes que lo consumen.
-export function getFacturaArchivoUrl(factura: Pick<FacturaRecibida, 'archivo_url'>): string | null {
-  return factura.archivo_url ?? null;
+// ── Acceso al PDF de una factura (bucket privado + signed URLs) ────────────────
+// El bucket `facturas` es PRIVADO. La fuente canónica del PDF es `storage_path`;
+// `archivo_url` queda solo como fallback de documentos legados (URL pública).
+
+const FACTURAS_BUCKET = 'facturas';
+const SIGNED_URL_TTL_SECONDS = 3600; // 1 h: suficiente para una sesión de visor
+
+// La decisión PURA de fuente (storage_path > archivo_url > nada) vive en
+// ./facturaPdf para poder testearse sin red; aquí se re-exporta y se reutiliza.
+export { resolveFacturaPdfSource };
+export type { FacturaPdfSource } from './facturaPdf';
+
+// Firma una URL temporal para un objeto del bucket privado `facturas`.
+async function createSignedFacturaUrl(path: string, expiresIn = SIGNED_URL_TTL_SECONDS): Promise<string> {
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${FACTURAS_BUCKET}/${encodedPath}`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${getJwt()}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ expiresIn }),
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`Firma de URL: HTTP ${res.status} — ${txt.slice(0, 200)}`);
+  }
+  const data = (await res.json()) as { signedURL?: string };
+  if (!data.signedURL) throw new Error('Firma de URL: respuesta sin signedURL');
+  return `${SUPABASE_URL}/storage/v1${data.signedURL}`;
+}
+
+// Punto ÚNICO para obtener la URL abrible del PDF de una factura.
+// Es async porque el bucket privado exige firmar la URL en el momento.
+export async function getFacturaPdfUrl(
+  factura: Pick<FacturaRecibida, 'storage_path' | 'archivo_url'>,
+): Promise<string | null> {
+  const src = resolveFacturaPdfSource(factura);
+  if (src.kind === 'signed') return createSignedFacturaUrl(src.path);
+  if (src.kind === 'legacy') return src.url;
+  return null;
 }
 
 export async function getFacturasRecibidas(sociedad?: string): Promise<FacturaRecibida[]> {

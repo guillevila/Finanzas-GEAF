@@ -13,6 +13,7 @@ import {
   avanzarEstadoFacturaConAuditoria, getAprobaciones, updateFacturaRecibida,
   registrarCorreccionOcr, insertAsientoBorrador,
   searchPartidasPresupuesto, crearPagoDesdeFactura, desvincularFacturaDePresupuesto, marcarPagoComoPagado,
+  getFacturaPdfUrl, resolveFacturaPdfSource,
   type PartidaParaVincular,
 } from '../lib/contabilidadApi';
 import { accionDeAvance } from '../lib/aprobaciones';
@@ -794,6 +795,7 @@ export function FacturaReviewPanel({
   const [partidaVinculada, setPartidaVinculada] = useState<PartidaParaVincular | null>(null);
   const [expandedGroups, setExpandedGroups]     = useState<Set<string>>(new Set());
   const [aprobaciones, setAprobaciones]         = useState<FacturaAprobacion[]>([]);
+  const [abriendoPdf, setAbriendoPdf]           = useState(false);
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
   const sociedadNombre = sociedades?.find(s => s.id === factura.sociedad_id_ref)?.nombre ?? null;
@@ -1048,6 +1050,22 @@ export function FacturaReviewPanel({
     }
   }
 
+  // Abre el PDF firmando una URL temporal al hacer clic (el bucket es privado y
+  // las URLs caducan; firmar en el momento evita enlaces muertos).
+  async function handleAbrirPdf() {
+    setAbriendoPdf(true);
+    setError(null);
+    try {
+      const u = await getFacturaPdfUrl(factura);
+      if (u) window.open(u, '_blank', 'noopener,noreferrer');
+      else setError('No hay documento disponible para esta factura.');
+    } catch {
+      setError('No se pudo generar el enlace al documento.');
+    } finally {
+      setAbriendoPdf(false);
+    }
+  }
+
   // ── Permisos ───────────────────────────────────────────────────────────────
 
   const puedeAprobar =
@@ -1112,16 +1130,15 @@ export function FacturaReviewPanel({
 
           {/* Acciones de cabecera */}
           <div className="flex items-center gap-1.5 shrink-0 -mt-0.5">
-            {factura.archivo_url && (
-              <a
-                href={factura.archivo_url}
-                target="_blank"
-                rel="noreferrer"
+            {resolveFacturaPdfSource(factura).kind !== 'none' && (
+              <button
+                onClick={handleAbrirPdf}
+                disabled={abriendoPdf}
                 title="Ver PDF original"
-                className="p-1.5 text-zinc-600 hover:text-zinc-300 transition-colors rounded-md hover:bg-white/5"
+                className="p-1.5 text-zinc-600 hover:text-zinc-300 transition-colors rounded-md hover:bg-white/5 disabled:opacity-50"
               >
-                <ExternalLink size={14} />
-              </a>
+                {abriendoPdf ? <Loader2 size={14} className="animate-spin" /> : <ExternalLink size={14} />}
+              </button>
             )}
             <button
               onClick={onClose}
