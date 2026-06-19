@@ -136,6 +136,14 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   - **CONFIGURACIÓN**
     - **Mis Empresas** — Ficha legal de cada sociedad (CIF, domicilio social, localidad, CP, email). Gestión de cuentas bancarias por sociedad (alias, titular, IBAN, banco, SWIFT). Datos usados en facturas emitidas y comunicaciones.
   Datos 100% en Supabase (12 tablas: +`cuentas_bancarias_sociedad`, +campos en `sociedades` y `facturas_emitidas`). Exporta `ContabilidadDashboard`.
+
+  > **Saneamiento de facturas (PR A, 2026-06-19).**
+  > - **Módulo vivo de facturas/contabilidad = `apps/modules/contabilidad`** (`@alsari/contabilidad`). El antiguo **`apps/modules/facturas` (`@alsari/facturas`) está ARCHIVADO y desconectado** del host (sin dependencia ni `transpilePackages`); la ruta `/facturas` redirige a `/contabilidad`.
+  > - **Estados técnicos canónicos** (BD viva + types + UI + Edge Function): `borrador_ocr` (Validación Guille) · `revision_javi` (Revisión Javi) · `pendiente_pago` (Pendiente de pago) · `pagada` · `rechazada`. Labels visibles en **fuente única** `ESTADO_FACTURA_RECIBIDA_LABEL` (`@alsari/types`).
+  > - **Drift neutralizado**: la migración huérfana `20260521130000_facturas_estados_v2` (renombraba a `validacion/revision/pago`) **nunca se reflejó en código**; `202606191000_facturas_pra_saneamiento` reafirma de forma idempotente el CHECK y el default canónicos y remapea defensivamente `validacion→borrador_ocr`, `revision→revision_javi`, `pago→pendiente_pago`. **No se renombra nada que use la app.**
+  > - **`configuracion_contabilidad.notifications_enabled` (default `false`)**: interruptor maestro de notificaciones externas. **Hoy no hay ningún envío real implementado**; el flag solo formaliza la fase futura. Mientras sea `false`, las notificaciones viven como bandejas/badges internos (sin emails a Javi/Alicia).
+  > - **Storage (riesgo conocido, pendiente PR A2)**: el bucket `facturas` es **público** y los PDFs contienen datos sensibles (CIF/NIF, IBAN). En PR A se centraliza el acceso en `getFacturaArchivoUrl(factura)` (sin cambio de comportamiento) como único punto a modificar. **Pendiente PR A2**: bucket privado + columna `storage_path` + backfill + signed URLs + visor adaptado.
+  > - **Fuera del PR A** (fases posteriores): Gmail, Drive, pagos parciales, justificantes, reglas de proveedor, paquete gestoría y notificaciones reales.
 - `presupuestos` ✅ — Módulo de presupuestación y tesorería forward (Fase 5). **5 vistas:**
   - **Dashboard** — KPIs (presupuestos activos, pagos próximos 30d, total presupuestado, vencidos), próximos 5 pagos, grid de presupuestos activos con barra de progreso.
   - **Calendario de Pagos** — Cronograma mensual de todos los pagos con filtros de horizonte (3m/6m/12m/todo), tipo (gasto/ingreso) y estado. Saldo previsto (ingresos − gastos pendientes). Acción inline marcar pagado.

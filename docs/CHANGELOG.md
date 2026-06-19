@@ -11,6 +11,17 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/contabilidad` — PR A: saneamiento de facturas (base coherente) (2026-06-19)
+
+Primer paso del rediseño en profundidad del flujo de facturas. **Solo saneamiento**, sin Gmail, Drive, pagos parciales, justificantes, reglas de proveedor, paquete gestoría, notificaciones reales ni bucket privado.
+
+- **Estados canónicos reafirmados, sin migrar.** Se mantienen los valores técnicos `borrador_ocr | revision_javi | pendiente_pago | pagada | rechazada` (alineados con BD viva, types, UI y Edge Function). Nueva migración idempotente `202606191000_facturas_pra_saneamiento.sql` que **neutraliza la migración huérfana `estados_v2`** (que renombraba a `validacion/revision/pago` y nunca se reflejó en código): remapeo defensivo `validacion→borrador_ocr`, `revision→revision_javi`, `pago→pendiente_pago`, reafirma el CHECK y el default `borrador_ocr`. Impacto cero en datos si producción ya está en nombres ocr.
+- **Labels visibles centralizados** en fuente única `ESTADO_FACTURA_RECIBIDA_LABEL` (`@alsari/types`): "Validación Guille", "Revisión Javi", "Pendiente de pago", "Pagada", "Rechazada". Se eliminan los mapas de labels duplicados en `Facturas.tsx` y `FacturaReviewPanel.tsx`.
+- **Flag `notifications_enabled` (default `false`)** en `configuracion_contabilidad`: interruptor maestro para notificaciones futuras. **No se envía ningún email** (no había envío real). Indicador solo-lectura en el panel de configuración.
+- **Módulo antiguo `@alsari/facturas` archivado y desconectado**: banner ARCHIVADO en su `README.md`/`CLAUDE.md`, eliminada la dependencia muerta del host (`package.json` + `transpilePackages`) y borrado el stub `FacturasAppClient.tsx` (no importado). Se mantiene la carpeta y el redirect `/facturas → /contabilidad`. **Módulo vivo documentado = `@alsari/contabilidad`.**
+- **Storage (riesgo documentado, sin tocar el bucket)**: helper central `getFacturaArchivoUrl(factura)` (sin cambio de comportamiento) como único punto para el futuro salto a signed URLs. **Pendiente PR A2**: bucket privado + `storage_path` + backfill + signed URLs.
+- Documentado el flujo canónico, estados, módulo vivo vs archivado y riesgo de Storage en `ARQUITECTURA.md`. **Checks**: type-check, lint, build (host sin `@alsari/facturas`) y tests (12/12) en verde.
+
 #### `@alsari/presupuestos` — Rediseño premium del PDF (dossier de inversión) (2026-06-18)
 
 Rediseño visual del informe PDF para que parezca un **dossier financiero corporativo** (presentable a socios, bancos o comité), no un export técnico. **Sin tocar cálculos, estructura funcional, rutas, Storage ni migraciones**; solo el componente PDF y la capa export.

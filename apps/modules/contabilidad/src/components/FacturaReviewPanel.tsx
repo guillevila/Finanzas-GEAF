@@ -8,6 +8,7 @@ import type {
   FacturaRecibida, ConfiguracionContabilidad, RolAprobacion, OcrConfianza,
   LineaAsiento, TipoOperacion,
 } from '@alsari/types';
+import { ESTADO_FACTURA_RECIBIDA_LABEL } from '@alsari/types';
 import {
   avanzarEstadoFactura, registrarCorreccionOcr, insertAsientoBorrador,
   searchPartidasPresupuesto, crearPagoDesdeFactura, desvincularFacturaDePresupuesto, marcarPagoComoPagado,
@@ -497,14 +498,8 @@ function calcOcrPct(c: OcrConfianza | null): number | null {
 }
 
 // ── Estado badge maps ─────────────────────────────────────────────────────────
-
-const ESTADO_LABEL: Record<FacturaRecibida['estado'], string> = {
-  borrador_ocr:   'Validación',
-  revision_javi:  'Revisión',
-  pendiente_pago: 'Pago pendiente',
-  pagada:         'Pagada',
-  rechazada:      'Rechazada',
-};
+// Label visible: fuente única ESTADO_FACTURA_RECIBIDA_LABEL en @alsari/types.
+// Aquí solo el color del badge.
 
 const ESTADO_COLOR: Record<FacturaRecibida['estado'], string> = {
   borrador_ocr:   'bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/20',
@@ -949,7 +944,7 @@ export function FacturaReviewPanel({
     setSaving(true);
     setError(null);
     try {
-      const notaRechazo = `[RECHAZADA en ${ESTADO_LABEL[factura.estado]}] ${motivoRechazo.trim()}`;
+      const notaRechazo = `[RECHAZADA en ${ESTADO_FACTURA_RECIBIDA_LABEL[factura.estado]}] ${motivoRechazo.trim()}`;
       await avanzarEstadoFactura(factura.id, 'rechazada', {
         notas: factura.notas ? `${factura.notas}\n${notaRechazo}` : notaRechazo,
       });
@@ -1003,7 +998,7 @@ export function FacturaReviewPanel({
                 {isPrivateMode ? '€ ****' : fmt(factura.total)}
               </span>
               <span className={`inline-flex items-center text-2xs font-medium px-2 py-0.5 rounded-md ${ESTADO_COLOR[factura.estado]}`}>
-                {ESTADO_LABEL[factura.estado]}
+                {ESTADO_FACTURA_RECIBIDA_LABEL[factura.estado]}
               </span>
             </div>
 

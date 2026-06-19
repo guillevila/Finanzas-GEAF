@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { X, Upload, FileText } from 'lucide-react';
 import { FacturaReviewPanel } from './FacturaReviewPanel';
+import { getFacturaArchivoUrl } from '../lib/contabilidadApi';
 import type { FacturaRecibida, ConfiguracionContabilidad } from '@alsari/types';
 
 type Props = {
@@ -53,7 +54,8 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
   };
 
   // Prioridad: URL persistida en BD > PDF de esta sesión > PDF arrastrado manualmente
-  const pdfUrl = factura.archivo_url ?? sessionPdfUrl ?? localPdfUrl;
+  const archivoUrl = getFacturaArchivoUrl(factura);
+  const pdfUrl = archivoUrl ?? sessionPdfUrl ?? localPdfUrl;
 
   return (
     // Overlay full-screen
@@ -140,7 +142,7 @@ export function FacturaModal({ factura, config, userEmail, isPrivateMode, sessio
             )}
 
             {/* Barra inferior — solo cuando el PDF no está en BD */}
-            {!factura.archivo_url && pdfUrl && (
+            {!archivoUrl && pdfUrl && (
               <div className="flex items-center gap-2 px-4 py-2 border-t border-white/[0.06] bg-zinc-900/60 shrink-0">
                 <span className="text-2xs text-zinc-600 flex-1">
                   {sessionPdfUrl && !localPdfUrl ? 'PDF de la sesión actual' : 'Vista local — no persistida'}

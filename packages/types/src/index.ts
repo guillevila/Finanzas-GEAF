@@ -29,6 +29,9 @@ export type {
 
 export type { InvoiceStatus, UserRole, Invoice } from './invoices';
 
+// Valores (no-tipo) de contabilidad
+export { ESTADO_FACTURA_RECIBIDA_LABEL } from './contabilidad';
+
 export type {
   BancoOrigen,
   CategoriaMovimiento,
