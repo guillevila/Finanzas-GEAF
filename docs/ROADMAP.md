@@ -3,16 +3,30 @@
 > Declaración priorizada de intenciones.
 > **No es un compromiso de fechas.** Es el orden actual en el que queremos avanzar.
 > Guille marca prioridades; Claude propone detalles técnicos.
+> Documento **ejecutivo**: el detalle técnico vive en `ARQUITECTURA.md` y `CHANGELOG.md`.
 
-**Última revisión:** 2026-05-21 · Fase 4 completada — Módulo Contabilidad
+**Última revisión:** 2026-06-19 · OS con 3 módulos productivos sobre Supabase (Financiero, Contabilidad, Proyectos/Presupuestos).
 
 ---
 
 ## 🎯 Visión a 12 meses
 
-Llegar a un **OS funcional con 3 módulos productivos** (financiero, facturas,
-proyectos) que cubran la operativa diaria del holding, con un sistema de aprendizaje
-maduro y deuda técnica mínima.
+Un **OS funcional con 3 módulos productivos** — **Financiero**, **Contabilidad** y **Proyectos/Presupuestos** — que cubran la operativa diaria del holding sobre Supabase, con un **flujo de facturas completo** (recepción → validación → pago → archivo → gestoría), sistema de aprendizaje maduro y deuda técnica mínima.
+
+> El plan original hablaba de "financiero, facturas, proyectos". La realidad evolucionó: **Facturas vive ahora dentro de Contabilidad** (el módulo `@alsari/facturas` está archivado) y el tab **"Proyectos" carga el módulo Presupuestos**.
+
+---
+
+## 🧭 Estado actual (de un vistazo)
+
+| Tab del OS   | Paquete técnico        | Capa de datos | Estado                                                               |
+| ------------ | ---------------------- | ------------- | -------------------------------------------------------------------- |
+| Financiero   | `@alsari/financiero`   | Supabase      | ✅ Productivo                                                        |
+| Contabilidad | `@alsari/contabilidad` | Supabase      | ✅ Productivo · flujo de facturas en ampliación                      |
+| Proyectos    | `@alsari/presupuestos` | Supabase      | ⚡ Base financiera lista · Proyectos inmobiliario dedicado pendiente |
+| (Facturas)   | `@alsari/facturas`     | —             | 🗄️ Archivado · `/facturas → /contabilidad`                           |
+
+**Supabase ya es la capa de datos** de los módulos vivos. El stack legacy (CF Worker + Google Sheets + IMAP/Drive) **no está conectado al flujo vivo** y queda para decommission.
 
 ---
 
@@ -20,172 +34,99 @@ maduro y deuda técnica mínima.
 
 ### Fase 0 — Cimientos ✅ COMPLETADA
 
-- [x] Estructura del monorepo
-- [x] Ways of Working
-- [x] Skills de Claude
-- [x] CI/CD básico
-- [x] Sistema de aprendizaje vivo
-- [x] Documentación maestra inicial
+Monorepo, Ways of Working, skills de Claude, CI/CD básico, sistema de aprendizaje vivo, documentación maestra inicial.
 
----
+### Fase 1 — Migración del código al monorepo ✅ COMPLETADA (2026-05-16)
 
-### Fase 1 — Migración del código actual ✅ COMPLETADA (2026-05-16)
+La app actual de Guille se movió al monorepo con la arquitectura correcta: `packages/utils`, `packages/types`, `packages/ui`, Host OS (Next.js) y los módulos integrados vía `transpilePackages`. Plan: `docs/decisiones/0002-plan-migracion-fase1.md`.
 
-Objetivo: mover la app actual de Guille al nuevo monorepo, ya con la arquitectura
-correcta.
+### Fase 2 — Autenticación + Host OS ✅ COMPLETADA (2026-05-17)
 
-**Plan de ejecución detallado:** `docs/decisiones/0002-plan-migracion-fase1.md`
+Supabase Auth + middleware + route group, login Quiet Luxury, home launcher, sidebar, governance docs por módulo y limpieza estructural.
 
-#### Pasos de ejecución
+> El plan preveía aplazar **todos** los datos a Supabase hasta el final. En la práctica la capa de datos Supabase llegó antes, módulo a módulo (ver Fases 3-5). Por eso la antigua "Fase N — primera migración" se reescribe abajo como **consolidación**, no como migración inicial.
 
-- [x] **Paso 1** — `packages/utils`: `cn`, `parseCurrency`, `formatCurrency`, `formatPercent` ✅ 2026-05-15
-- [x] **Paso 2** — `packages/types`: tipos del holding organizados por dominio ✅ 2026-05-15
-- [x] **Paso 3** — `packages/ui`: `.glass-panel`, `.glass-header`, scrollbar, tokens ✅ 2026-05-15
-- [x] **Paso 4** — `apps/host/`: shell Next.js (boot screen, sidebar OS, routing, Error Boundaries) ✅ 2026-05-15
-- [x] **Paso 5** — `apps/modules/financiero/`: FinancialDashboard + 5 vistas ✅ 2026-05-16
-- [x] **Paso 6** — `apps/modules/proyectos/`: dashboard + detalle por proyecto ✅ 2026-05-16
-- [x] **Paso 7** — `apps/modules/facturas/`: lista + filtros + KPIs ✅ 2026-05-16
-- [x] **Paso 8** — Verificación, type-check limpio, docs actualizados ✅ 2026-05-16
+### Fase 3 — Módulo Financiero ✅ COMPLETADA
 
-**Resultado:** la app actual vive en el monorepo con arquitectura correcta.
-Los 3 módulos (financiero, proyectos, facturas) pasan type-check estricto e integran
-en el Host OS vía `transpilePackages`. CF Worker sigue en `localhost:8787`
-(sin cambios funcionales — Fase 1 era solo estructura).
+Dashboard financiero vivo sobre Supabase: KPIs consolidados del holding, vista por entidad, mapa corporativo, patrimonio (sociedades/personas), préstamos intragrupo y workspace semanal.
 
----
+### Fase 4 — Módulo Contabilidad ✅ COMPLETADA y EN AMPLIACIÓN
 
-### Fase 2 — Autenticación + reorganización + UX del Host ⚡ PARCIAL (2026-05-17)
+> Reemplaza y supera el antiguo plan de "Módulo Facturas". `@alsari/contabilidad` absorbió las facturas.
 
-Objetivo original: backend completo en Supabase. **Pivote estratégico:** Auth y
-estructura sí; datos en Supabase se aplazan a Fase final. Los módulos siguen
-consumiendo CF Worker + Google Sheets (que ya funciona).
+**Base (2026-05-21):** facturas recibidas con OCR (Claude Vision vía Edge Function), workflow de aprobación multi-paso, conciliación bancaria, importación de extractos CSV, categorización automática con aprendizaje, asientos PGC y diario borrador. Datos en Supabase (RLS + Edge Functions).
 
-#### Completado
-- [x] Autenticación en el Host OS (Supabase Auth + middleware + route group `(app)`)
-- [x] Login page Quiet Luxury con `signInWithPassword`
-- [x] Reorganización de servicios al monorepo (`services/workers/cf-api/`,
-      `services/python/`)
-- [x] CF Worker como backend operativo (lee Google Sheets, gestiona facturas,
-      Drive, IMAP/SMTP)
-- [x] Home launcher en `/` con grid de módulos
-- [x] Sidebar expandable con logo Alsari Capital
-- [x] Governance docs por módulo (CLAUDE.md, README.md, ARQUITECTURA.md,
-      CHANGELOG.md, ways-of-working-local/)
-- [x] Limpieza estructural: `packages/config` y `supabase-client` con package.json,
-      workspaces consistentes, npm lockfile eliminado, carpetas legacy aisladas
-      en `IGNORE/`
+**Refuerzos del flujo de facturas (2026-06):**
 
-#### Aplazado a Fase final (Fase N)
-- [ ] Schema inicial en Supabase: `entidades`, `transacciones`, `proyectos`,
-      `facturas`, `usuarios`
-- [ ] RLS en todas las tablas (con tests de políticas)
-- [ ] Migraciones SQL versionadas en `services/supabase/migrations/`
-- [ ] Tipos TypeScript autogenerados desde Supabase
-- [ ] Cliente Supabase compartido en `packages/supabase-client`
-- [ ] Seed de datos (entidades reales: Pavier, Armia, Alsari Inversiones, …)
-- [ ] MFA para admins
+- ✅ **PR A** — saneamiento de estados (estados técnicos canónicos, labels en fuente única, `notifications_enabled`).
+- ✅ **PR B** — trazabilidad/auditoría inmutable (`factura_aprobaciones`) con RPC atómica y autorización rol→acción.
+- ✅ **PR A2** — Storage privado de facturas (`storage_path` + bucket privado + signed URLs).
+- ✅ Módulo antiguo `@alsari/facturas` **archivado**; `/facturas → /contabilidad`.
 
-**Razón del aplazamiento:** priorizar funcionalidad nueva sobre migración de
-infraestructura. El stack CF Worker + Sheets ya funciona; cambiar la capa de
-datos antes de construir las herramientas reales sería trabajo desechable.
+**Próximos pasos del flujo → ver "Flujo de facturas" más abajo.**
 
----
+**Pendiente (no ligado al flujo de facturas):** UI de facturas emitidas, importación de asientos oficiales (A3/Sage/CSV), matching factura ↔ movimiento bancario, export para gestoría.
 
-### Fase 3 — Módulo Financiero completo
+### Fase 5 — Proyectos / Presupuestos ⚡ PARCIAL
 
-Objetivo: dashboard financiero útil para el día a día.
+**Módulo actual** = `@alsari/presupuestos` (el tab del OS se llama **"Proyectos"**). Hoy es la **base financiera de los proyectos**:
 
-- [ ] KPIs consolidados (EBITDA, Margen, Tesorería, Deuda)
-- [ ] Vista por entidad (filtro por Pavier / Armia / Alsari Inv. / Rialsa / …)
-- [ ] Cash flow mensual (gráfico)
-- [ ] Préstamos intragrupo (tabla + alertas de vencimientos)
-- [ ] Tracking del earn-out de Evariste S.A.S.
-- [ ] Estado de fondos pignorados en Santander
-- [ ] Reporte de Semana automatizable (export PDF/email)
+- presupuesto; ingresos/gastos; cashflow; análisis financiero; escenarios; **Números**; export **PDF** (dossier de inversión); seguimiento económico; OKRs/tareas.
 
----
+**Futuro — módulo "Proyectos" inmobiliario/operativo dedicado** (fase aparte, aún sin construir):
 
-### Fase 4 — Módulo Contabilidad ✅ COMPLETADA (2026-05-21)
+- hitos; stakeholders; documentación; licencias; contratos; unidades; cronograma; riesgos.
 
-> Reemplaza y supera el antiguo plan de "Módulo Facturas".
-> El módulo `@alsari/contabilidad` cubre todo lo planeado en Fase 4 y más.
+> Decisión: **dos módulos**. El financiero (Presupuestos) ya existe; el operativo inmobiliario (Proyectos) es futuro. No se renombra el tab ni se tocan rutas por ahora (ver Deuda técnica).
 
-- [x] CRUD de facturas recibidas con OCR (Claude Vision via Edge Function)
-- [x] Workflow de aprobación multi-paso (borrador_ocr → revision_javi → pendiente_pago → pagada)
-- [x] Conciliación bancaria (Reconciliación borrador vs oficial)
-- [x] Importación de extractos bancarios CSV (Santander, BBVA, CaixaBank, Caja Rural)
-- [x] Motor de categorización automática con aprendizaje
-- [x] Asientos contables automáticos con cuentas PGC
-- [x] Diario Borrador (asientos generados vs importados desde gestoría)
-- [x] 10 tablas en Supabase con RLS + Edge Function desplegada
-- [x] Fusión de `@alsari/facturas` en `@alsari/contabilidad`
+### Fase 6 — Ecosistema MCP y automatización (pendiente)
 
-**Pendiente en iteraciones futuras:**
-- [ ] Facturas emitidas (UI completa — tablas y API ya existentes)
-- [ ] Importación de asientos oficiales desde A3/Sage/CSV (view Reconciliación preparada)
-- [ ] Vinculación factura ↔ movimiento bancario (matching automático)
-- [ ] Exportación CSV/PDF para gestoría
-- [ ] Notificaciones email cuando una factura entra en `revision_javi`
-
----
-
-### Fase 5 — Módulo Proyectos completo
-
-- [ ] Tracking de cada proyecto inmobiliario (Las Mesas, Capellanía, Campanillas, …)
-- [ ] Presupuesto vs real
-- [ ] Hitos y vencimientos
-- [ ] Documentación asociada (link a Google Drive)
-- [ ] Stakeholders (FMC Legal, Proinco, bancos, …)
-- [ ] Cálculos de TIR / VAN / ROI por proyecto
-
----
-
-### Fase 6 — Ecosistema MCP y automatización
-
-- [ ] MCP propio para consultar el OS desde Claude.ai
-- [ ] Integración con Gmail (clasificación automática de facturas adjuntas)
-- [ ] Integración con Google Drive (sincronización de documentos)
-- [ ] Reportes automáticos semanales por email
-
----
+MCP propio para consultar el OS desde Claude.ai y reportes automáticos. **Gmail y Drive ya no viven aquí**: entran como parte del flujo de facturas (PR D y PR H).
 
 ### Fase 7 — Módulos futuros (backlog priorizable)
 
-- [ ] **Tesorería** — Vista en tiempo real de saldos y previsiones.
-- [ ] **Contratos** — Repositorio y alertas de vencimientos.
-- [ ] **Socios** — Portal con Reporte de Semana y métricas clave.
-- [ ] **CENS / Antifrágil** — Si requieren herramienta dedicada.
+Tesorería en tiempo real, Contratos (repositorio + alertas), portal de Socios, CENS / Antifrágil si requieren herramienta dedicada.
+
+### Fase N — Consolidación Supabase + decommission legacy (pendiente)
+
+> **Ya no es "la primera migración"**: Financiero, Contabilidad y Presupuestos ya corren sobre Supabase. Lo que queda es endurecer y retirar lo viejo.
+
+- Hardening de RLS + tests de políticas en todas las tablas.
+- Historial de migraciones por CLI (`supabase db push`) en vez de aplicación manual vía Management API.
+- Tipos TypeScript autogenerados desde Supabase.
+- Decommission del CF Worker + Google Sheets + IMAP/Drive legacy no usados.
+- MFA para admins.
 
 ---
 
-### Fase N — Migración de datos a Supabase (al final de todo)
+## 🧾 Flujo de facturas — próximos pasos
 
-Objetivo: sustituir CF Worker + Google Sheets como capa de datos por Supabase
-nativo. Solo se aborda **cuando todos los módulos del OS están consolidados** y
-las features están construidas. La idea es no rehacer la capa de datos a
-mitad del camino.
+**Base ya en producción:** recepción OCR → validación Guille → (revisión Javi si supera umbral) → pendiente de pago → pagada/rechazada, con trazabilidad inmutable y PDF en Storage privado.
 
-- [ ] Schema completo en Supabase con todas las entidades del holding
-- [ ] RLS en todas las tablas + tests de políticas
-- [ ] Migraciones SQL versionadas
-- [ ] Tipos TypeScript autogenerados
-- [ ] `packages/supabase-client` operativo
-- [ ] Seed de datos reales
-- [ ] Adaptadores en cada módulo: dejan de consumir CF Worker, pasan a Supabase
-- [ ] MFA para admins
-- [ ] Decommission del CF Worker (o lo mantenemos solo para IMAP/Drive)
+| Orden | PR                        | Alcance                                                                                 |
+| ----- | ------------------------- | --------------------------------------------------------------------------------------- |
+| 1     | **PR C**                  | Pagos parciales + justificantes + comparación de importes + incidencias sobre/infrapago |
+| 2     | **PR D**                  | Drive documental (archivo oficial)                                                      |
+| 3     | **PR E**                  | Proveedores recurrentes / domiciliadas                                                  |
+| 4     | **PR H**                  | Gmail `administracion@alsari.net` (entrada de facturas por email)                       |
+| ∥     | **PR A2-bis**             | Privatizar el bucket `proyecto-documentos` (seguridad documental, en paralelo)          |
+| Final | **Notificaciones reales** | Emails a Javi/Alicia: `notifications_enabled` + correos distintos por persona           |
 
-**Razón:** durante el desarrollo de Fases 3-7, los módulos siguen apuntando al
-CF Worker. Esto permite iterar rápido sobre Sheets sin tener que mantener un
-schema SQL en paralelo. La migración es trabajo mecánico al final.
+> Principios: la app es el **motor de workflow**; **Drive** = archivo oficial; **Supabase** = metadatos/estados/enlaces; el OCR **propone**, no contabiliza en firme; **sin pagos bancarios reales**; las **notificaciones reales solo en la fase final**. (Letras F y G reservadas, sin asignar.)
 
 ---
 
 ## 🚧 Deuda técnica acumulada
 
-> Cuando aparezca, se lista aquí con prioridad.
-
-(Vacío todavía. Es buena señal.)
+| Deuda                                        | Nota                                                                                                                                          |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Prettier repo-wide (#37)**                 | El Quality Gate de CI falla solo en `format:check` (~211 archivos). Merges con admin override hasta saldarla.                                 |
+| **`proyecto-documentos` público**            | Único bucket público real con datos sensibles → **PR A2-bis**.                                                                                |
+| **Migraciones aplicadas a mano**             | Se aplican vía Management API; sin historial CLI / `supabase db push`.                                                                        |
+| **Modo single-operator**                     | Los 3 correos (Guille/Javi/Alicia) coinciden → la matriz rol→acción queda bypaseada hasta poner emails reales distintos.                      |
+| **Facturas antiguas sin PDF**                | 16 facturas previas sin documento persistido (solo drop manual).                                                                              |
+| **Legacy CF Worker / Sheets / IMAP / Drive** | No conectado al flujo vivo; pendiente de decommission.                                                                                        |
+| **Naming Proyectos/Presupuestos**            | El tab se llama _Proyectos_ pero el paquete técnico es `@alsari/presupuestos`; decidir más adelante si se renombra, se separa o se consolida. |
 
 ---
 
@@ -201,6 +142,5 @@ schema SQL en paralelo. La migración es trabajo mecánico al final.
 ## 🔄 Cómo se actualiza este roadmap
 
 1. **Mensualmente** Guille revisa prioridades y mueve items entre fases.
-2. **En cada fase completada**, Claude mueve los items a `CHANGELOG.md` y limpia
-   esta lista.
+2. **En cada fase completada**, Claude mueve los items a `CHANGELOG.md` y limpia esta lista.
 3. **Nuevas ideas** van al final, sección "Ideas a evaluar", hasta que se priorizan.
