@@ -11,6 +11,19 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/contabilidad` — PR C: pagos parciales + justificantes + comparación de importes (2026-06-19)
+
+Libro de pagos REALES de tesorería de la factura (parciales, anticipos, regularizaciones), justificantes en Storage privado y detección de descuadres. **Distinto de `presupuesto_pagos`** (seguimiento presupuestario con base imponible); aquí la referencia es `total_a_pagar` (= total − retención).
+
+- **Tablas (migración `202606192100`)**: `factura_pagos` (libro append-only: importe, fecha, método, tipo, justificante, actor) y `factura_incidencias` (infrapago/sobrepago/…, ciclo `resuelta`). Ambas **RLS SELECT-only**; toda escritura por RPC.
+- **Cálculo de pago DERIVADO** (no toca el enum de estados de factura): `sin_pagos | pago_parcial | pagada | sobrepagada | descuadrada`, con `TOLERANCIA_PAGO_EUR = 0,50 €` (absorbe redondeos; "pagada dentro de tolerancia" se muestra explícito). Lógica pura `calcularEstadoPago`/`evaluarIncidenciasDelPago` (espejo de la RPC).
+- **RPC `registrar_pago_factura` (security definer, atómica)**: actor derivado de `auth.jwt()`; **solo Alicia** (o single-operator); estados permitidos `pendiente_pago` (pagos normales) y `pagada` (solo `regularizacion`); inserta pago + evento `registra_pago`; crea incidencia `sobrepago`/`infrapago` (un pago parcial **no** es incidencia); si se alcanza el total dentro de tolerancia y estaba en `pendiente_pago` → `marca_pagada` + sincroniza el `presupuesto_pago` vinculado. RPC `resolver_incidencia_factura` (+ evento `resuelve_incidencia`).
+- **`accion` de `factura_aprobaciones` ampliada**: `+registra_pago`, `+crea_incidencia`, `+resuelve_incidencia`.
+- **Justificantes** en el bucket privado `facturas`, ruta `recibidas/{factura_id}/pagos/{pago_id}/{file}`; **política Storage `INSERT` acotada** a ese prefijo (sin `UPDATE`/upsert; rutas únicas por `pago_id`); apertura con signed URL (patrón A2). Subida primero, luego RPC con el `pago_id` generado en cliente (riesgo de justificante huérfano si la RPC falla, documentado).
+- **UI**: sección "Pagos" en el panel de factura (resumen total/pagado/pendiente/%/estado, lista de pagos, alta con justificante, incidencias con resolución). Sin rediseño del panel. **No toca la Edge Function.**
+- **Tests** (vitest): `calcularEstadoPago`/`evaluarIncidenciasDelPago` (13 casos).
+- **No incluye**: OCR de justificantes, conciliación bancaria, Gmail, Drive, notificaciones reales, reglas recurrentes/domiciliaciones, `proyecto-documentos` ni cambios del enum principal de estados.
+
 #### `@alsari/contabilidad` — PR A2: Storage privado de facturas + persistencia real de PDFs (2026-06-19)
 
 Cierra el riesgo de Storage antes de meter justificantes (PR C). **Hallazgo al diagnosticar (verificado en remoto):** el bucket `facturas` **nunca existió** y **0/16 facturas** tenían PDF persistido (la subida de la Edge Function fallaba en silencio) → **no había fuga pública activa de facturas**; el riesgo era latente. El bucket público real con datos sensibles es **`proyecto-documentos`** (presupuestos), que se trata aparte en **PR A2-bis**.

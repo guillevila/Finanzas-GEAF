@@ -102,6 +102,9 @@ export type AccionAprobacion =
   | 'aprueba'             // Javi aprueba (si supera el umbral)
   | 'rechaza'             // rechazo con motivo
   | 'marca_pagada'        // Alicia marca pagada
+  | 'registra_pago'       // Alicia registra un pago (parcial/total/anticipo/regularización)
+  | 'crea_incidencia'     // descuadre de pago (sobrepago/infrapago)
+  | 'resuelve_incidencia' // incidencia resuelta
   | 'solicita_aclaracion' // (reservado)
   | 'cambia_estado';      // (reservado) cambio manual de estado
 
@@ -127,8 +130,86 @@ export const ACCION_APROBACION_LABEL: Record<AccionAprobacion, string> = {
   aprueba:             'Aprobada',
   rechaza:             'Rechazada',
   marca_pagada:        'Marcada como pagada',
+  registra_pago:       'Pago registrado',
+  crea_incidencia:     'Incidencia creada',
+  resuelve_incidencia: 'Incidencia resuelta',
   solicita_aclaracion: 'Solicita aclaración',
   cambia_estado:       'Cambio de estado',
+};
+
+// ── Pagos de factura (libro de tesorería) e incidencias ───────────────────────
+export type MetodoPago = 'transferencia' | 'domiciliacion' | 'tarjeta' | 'efectivo' | 'otro';
+export type TipoPago = 'total' | 'parcial' | 'anticipo' | 'regularizacion';
+
+// Estado de pago DERIVADO (no se persiste en facturas_recibidas.estado).
+export type EstadoPago = 'sin_pagos' | 'pago_parcial' | 'pagada' | 'sobrepagada' | 'descuadrada';
+
+export type TipoIncidenciaFactura =
+  | 'infrapago' | 'sobrepago' | 'justificante_no_coincide'
+  | 'falta_justificante' | 'pago_duplicado_posible' | 'otro';
+export type SeveridadIncidencia = 'baja' | 'media' | 'alta';
+
+export type FacturaPago = {
+  id: string;
+  factura_id: string;
+  importe: number;                        // negativo solo en tipo_pago='regularizacion'
+  fecha_pago: string;                     // ISO date
+  metodo_pago: MetodoPago;
+  tipo_pago: TipoPago;
+  justificante_storage_path: string | null;   // bucket privado `facturas` → signed URL
+  justificante_nombre_archivo: string | null;
+  justificante_mime_type: string | null;
+  justificante_size: number | null;
+  comentario: string | null;
+  registrado_por_email: string | null;
+  registrado_por_rol: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type FacturaIncidencia = {
+  id: string;
+  factura_id: string;
+  pago_id: string | null;
+  tipo: TipoIncidenciaFactura;
+  severidad: SeveridadIncidencia;
+  descripcion: string | null;
+  resuelta: boolean;
+  resuelta_por_email: string | null;
+  resuelta_at: string | null;
+  created_at: string;
+};
+
+export const METODO_PAGO_LABEL: Record<MetodoPago, string> = {
+  transferencia: 'Transferencia',
+  domiciliacion: 'Domiciliación',
+  tarjeta:       'Tarjeta',
+  efectivo:      'Efectivo',
+  otro:          'Otro',
+};
+
+export const TIPO_PAGO_LABEL: Record<TipoPago, string> = {
+  total:          'Pago total',
+  parcial:        'Pago parcial',
+  anticipo:       'Anticipo',
+  regularizacion: 'Regularización',
+};
+
+export const ESTADO_PAGO_LABEL: Record<EstadoPago, string> = {
+  sin_pagos:    'Sin pagos',
+  pago_parcial: 'Pago parcial',
+  pagada:       'Pagada',
+  sobrepagada:  'Sobrepagada',
+  descuadrada:  'Descuadrada',
+};
+
+export const TIPO_INCIDENCIA_LABEL: Record<TipoIncidenciaFactura, string> = {
+  infrapago:                'Infrapago',
+  sobrepago:                'Sobrepago',
+  justificante_no_coincide: 'Justificante no coincide',
+  falta_justificante:       'Falta justificante',
+  pago_duplicado_posible:   'Posible pago duplicado',
+  otro:                     'Otro',
 };
 
 export type ConfiguracionContabilidad = {

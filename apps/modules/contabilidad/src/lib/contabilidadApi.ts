@@ -6,6 +6,7 @@ import type {
   EstadoFacturaRecibida, ConfiguracionContabilidad,
   Contacto, SociedadContabilidad, CuentaBancariaSociedad,
   FacturaAprobacion, AccionAprobacion,
+  FacturaPago, FacturaIncidencia, MetodoPago, TipoPago,
 } from '@alsari/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
@@ -382,6 +383,115 @@ export async function avanzarEstadoFacturaConAuditoria(args: {
   });
   if (!res.ok) throw new Error(`avanzar_estado: ${res.status} — ${(await res.text()).slice(0, 200)}`);
   const data = await res.json() as FacturaRecibida | FacturaRecibida[];
+  return Array.isArray(data) ? data[0]! : data;
+}
+
+// ── Pagos de factura (libro de tesorería) e incidencias ───────────────────────
+
+export async function getFacturaPagos(facturaId: string): Promise<FacturaPago[]> {
+  return req<FacturaPago[]>(
+    'GET',
+    `factura_pagos?factura_id=eq.${encodeURIComponent(facturaId)}&order=fecha_pago.asc,created_at.asc&select=*`,
+  );
+}
+
+export async function getFacturaIncidencias(facturaId: string): Promise<FacturaIncidencia[]> {
+  return req<FacturaIncidencia[]>(
+    'GET',
+    `factura_incidencias?factura_id=eq.${encodeURIComponent(facturaId)}&order=created_at.desc&select=*`,
+  );
+}
+
+export type JustificanteSubido = { storage_path: string; nombre: string; mime: string; size: number };
+
+// Sube el justificante al bucket PRIVADO `facturas` en la ruta acotada por la
+// política RLS: recibidas/{factura_id}/pagos/{pago_id}/{filename}. Sin upsert:
+// cada pago tiene id único → ruta única. Las correcciones son un pago nuevo.
+export async function uploadJustificante(
+  facturaId: string,
+  pagoId: string,
+  file: File,
+): Promise<JustificanteSubido> {
+  const safeName = file.name
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-zA-Z0-9._-]/g, '_');
+  const path = `recibidas/${facturaId}/pagos/${pagoId}/${safeName}`;
+  const encoded = path.split('/').map(encodeURIComponent).join('/');
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${FACTURAS_BUCKET}/${encoded}`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${getJwt()}`,
+      'Content-Type': file.type || 'application/octet-stream',
+    },
+    body: file,
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`Subida de justificante: HTTP ${res.status} — ${txt.slice(0, 200)}`);
+  }
+  return { storage_path: path, nombre: file.name, mime: file.type || 'application/octet-stream', size: file.size };
+}
+
+// Firma una URL temporal del justificante (bucket privado `facturas`).
+export async function getJustificanteUrl(storagePath: string): Promise<string> {
+  return createSignedFacturaUrl(storagePath);
+}
+
+export type RegistrarPagoResultado = {
+  pago_id: string;
+  estado_factura: string;
+  total_pagado: number;
+  pendiente: number;
+  transiciona: boolean;
+};
+
+// Registra un pago de forma ATÓMICA (pago + auditoría + incidencia si aplica +
+// transición a `pagada` si corresponde), con el actor derivado en el servidor.
+// El `pagoId` lo genera el cliente para casar con la ruta del justificante.
+export async function registrarPagoFactura(args: {
+  pagoId: string;
+  facturaId: string;
+  importe: number;
+  fechaPago: string;
+  metodoPago: MetodoPago;
+  tipoPago: TipoPago;
+  justificante?: JustificanteSubido | null;
+  comentario?: string | null;
+}): Promise<RegistrarPagoResultado> {
+  const j = args.justificante ?? null;
+  const res = await fetch(url('rpc/registrar_pago_factura'), {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({
+      p_pago_id: args.pagoId,
+      p_factura_id: args.facturaId,
+      p_importe: args.importe,
+      p_fecha_pago: args.fechaPago,
+      p_metodo_pago: args.metodoPago,
+      p_tipo_pago: args.tipoPago,
+      p_justificante_storage_path: j?.storage_path ?? null,
+      p_justificante_nombre: j?.nombre ?? null,
+      p_justificante_mime: j?.mime ?? null,
+      p_justificante_size: j?.size ?? null,
+      p_comentario: args.comentario ?? null,
+    }),
+  });
+  if (!res.ok) throw new Error(`registrar_pago: ${res.status} — ${(await res.text()).slice(0, 200)}`);
+  return res.json() as Promise<RegistrarPagoResultado>;
+}
+
+export async function resolverIncidenciaFactura(
+  incidenciaId: string,
+  comentario?: string | null,
+): Promise<FacturaIncidencia> {
+  const res = await fetch(url('rpc/resolver_incidencia_factura'), {
+    method: 'POST',
+    headers: headers({ Prefer: 'return=representation' }),
+    body: JSON.stringify({ p_incidencia_id: incidenciaId, p_comentario: comentario ?? null }),
+  });
+  if (!res.ok) throw new Error(`resolver_incidencia: ${res.status} — ${(await res.text()).slice(0, 200)}`);
+  const data = await res.json() as FacturaIncidencia | FacturaIncidencia[];
   return Array.isArray(data) ? data[0]! : data;
 }
 
