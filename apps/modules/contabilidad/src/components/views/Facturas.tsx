@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   Upload, Loader2, AlertTriangle, X, FileText,
-  RefreshCw, CheckCircle, Clock, XCircle, CreditCard, Plus,
+  RefreshCw, CheckCircle, Clock, XCircle, CreditCard, Plus, Bell, BellOff,
 } from 'lucide-react';
 import {
   getFacturasRecibidas, procesarFacturaPdf, getConfiguracion,
@@ -412,7 +412,26 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
         >
           Configuración
         </button>
-        <button onClick={() => { void load(); }} className="ml-auto text-zinc-600 hover:text-zinc-300 transition-colors" title="Recargar">
+
+        {/* Indicador de notificaciones (solo lectura). Sin toggle: el flag se
+            gestiona en BD. Aclara que no se envían emails a Javi/Alicia. */}
+        {config && (
+          <div
+            title={config.notifications_enabled
+              ? 'Las notificaciones externas están activas.'
+              : 'Modo silencioso: no se envían emails a Javi ni a Alicia. Las tareas solo aparecen dentro de la app. Las notificaciones reales son una fase futura.'}
+            className={`ml-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-2xs font-medium select-none
+              ${config.notifications_enabled
+                ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'
+                : 'border-amber-500/20 bg-amber-500/10 text-amber-300/90'}`}
+          >
+            {config.notifications_enabled
+              ? <><Bell size={11} className="shrink-0" />Notificaciones activas</>
+              : <><BellOff size={11} className="shrink-0" />Modo silencioso · sin emails automáticos</>}
+          </div>
+        )}
+
+        <button onClick={() => { void load(); }} className={`${config ? '' : 'ml-auto'} text-zinc-600 hover:text-zinc-300 transition-colors`} title="Recargar">
           <RefreshCw size={14} />
         </button>
       </div>
