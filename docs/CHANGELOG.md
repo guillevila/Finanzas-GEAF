@@ -11,6 +11,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/contabilidad` — PR B: auditoría de transiciones de factura (`factura_aprobaciones`) (2026-06-19)
+
+Trazabilidad inmutable de quién valida/aprueba/paga/rechaza una factura, antes de meter pagos parciales y justificantes. **No cambia el flujo operativo.**
+
+- **Tabla `factura_aprobaciones`** (migración `202606191100`): log append-only con `factura_id, actor_email, actor_nombre, actor_rol, accion, estado_anterior, estado_nuevo, comentario, motivo_rechazo, metadata, created_at`. `estado_anterior/nuevo` como `text` (resilientes a cambios futuros). Índice por `(factura_id, created_at)` y único parcial para un solo evento de creación por factura.
+- **Auditoría atómica vía RPC `avanzar_estado_factura_con_auditoria` (security definer)**: cambia el estado **e** inserta el evento en la **misma transacción** → no se pueden perder eventos aunque falle algo después. **Actor derivado de `auth.jwt()` en el servidor** (no spoofable desde el cliente); rol inferido por email vs config. Valida transición **y autorización rol→acción** dentro de la RPC (valida=Guille · aprueba=Javi/Guille · marca_pagada=Alicia · rechaza=quien puede actuar en ese estado), salvo modo single-operator. **`cambia_estado` eliminada de la RPC** (sin cambios de estado arbitrarios desde el cliente; reservada al service role/admin).
+- **RLS inmutable**: `SELECT` para autenticados; **sin políticas de INSERT/UPDATE/DELETE** → el cliente no puede escribir logs falsos. Las inserciones legítimas pasan por la RPC (acciones humanas) o el service role (evento de creación de la Edge Function).
+- **Edge Function `procesar-factura`**: registra el evento `crea_borrador_ocr` (sistema) al crear la factura (best-effort, no bloquea). **Requiere redeploy** de la función.
+- **UI "Trazabilidad"**: timeline en el panel de factura (fecha/hora · actor · acción · estado anterior→nuevo · comentario/motivo). Facturas antiguas sin historial muestran una línea **sintética informativa** desde `created_at` (marcada como tal, no auditada).
+- **Tests** (vitest en contabilidad, nuevo setup): máquina de estados (`calcularEstadoNuevo`, `accionDeAvance`) — 9 casos (valida ≤/>umbral, umbral exacto, aprueba, marca_pagada, rechaza, transiciones inválidas).
+- **No incluye**: pagos parciales, justificantes, Gmail, Drive, Storage privado, reglas de proveedor, notificaciones reales ni rediseño grande de UI.
+
 #### `@alsari/contabilidad` — PR A: saneamiento de facturas (base coherente) (2026-06-19)
 
 Primer paso del rediseño en profundidad del flujo de facturas. **Solo saneamiento**, sin Gmail, Drive, pagos parciales, justificantes, reglas de proveedor, paquete gestoría, notificaciones reales ni bucket privado.

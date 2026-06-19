@@ -5,6 +5,7 @@ import type {
   ReglaCategorizacion, ReconciliacionItem,
   EstadoFacturaRecibida, ConfiguracionContabilidad,
   Contacto, SociedadContabilidad, CuentaBancariaSociedad,
+  FacturaAprobacion, AccionAprobacion,
 } from '@alsari/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
@@ -313,6 +314,39 @@ export async function avanzarEstadoFactura(
     estado: nuevoEstado,
     updated_at: new Date().toISOString(),
   });
+}
+
+// ── Auditoría de transiciones (factura_aprobaciones) ──────────────────────────
+
+export async function getAprobaciones(facturaId: string): Promise<FacturaAprobacion[]> {
+  return req<FacturaAprobacion[]>(
+    'GET',
+    `factura_aprobaciones?factura_id=eq.${encodeURIComponent(facturaId)}&order=created_at.asc&select=*`,
+  );
+}
+
+// Cambia el estado de la factura E inserta el evento de auditoría de forma
+// ATÓMICA (una sola transacción en la RPC security definer). El actor se deriva
+// de la sesión en el servidor; el cliente no puede falsificarlo.
+export async function avanzarEstadoFacturaConAuditoria(args: {
+  facturaId: string;
+  accion: AccionAprobacion;
+  comentario?: string | null;
+  motivoRechazo?: string | null;
+}): Promise<FacturaRecibida> {
+  const res = await fetch(url('rpc/avanzar_estado_factura_con_auditoria'), {
+    method: 'POST',
+    headers: headers({ Prefer: 'return=representation' }),
+    body: JSON.stringify({
+      p_factura_id: args.facturaId,
+      p_accion: args.accion,
+      p_comentario: args.comentario ?? null,
+      p_motivo_rechazo: args.motivoRechazo ?? null,
+    }),
+  });
+  if (!res.ok) throw new Error(`avanzar_estado: ${res.status} — ${(await res.text()).slice(0, 200)}`);
+  const data = await res.json() as FacturaRecibida | FacturaRecibida[];
+  return Array.isArray(data) ? data[0]! : data;
 }
 
 // ── Configuración ─────────────────────────────────────────────────────────────

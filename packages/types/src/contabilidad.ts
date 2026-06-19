@@ -93,6 +93,44 @@ export type OcrConfianza = Partial<Record<
 
 export type RolAprobacion = 'guille' | 'javi' | 'alicia';
 
+// ── Auditoría de transiciones de factura (log inmutable) ──────────────────────
+export type ActorRol = 'guille' | 'javi' | 'alicia' | 'sistema' | 'otro';
+
+export type AccionAprobacion =
+  | 'crea_borrador_ocr'   // la Edge Function crea la factura (actor: sistema)
+  | 'valida'              // Guille valida
+  | 'aprueba'             // Javi aprueba (si supera el umbral)
+  | 'rechaza'             // rechazo con motivo
+  | 'marca_pagada'        // Alicia marca pagada
+  | 'solicita_aclaracion' // (reservado)
+  | 'cambia_estado';      // (reservado) cambio manual de estado
+
+export type FacturaAprobacion = {
+  id: string;
+  factura_id: string;
+  actor_email: string | null;
+  actor_nombre: string | null;
+  actor_rol: ActorRol;
+  accion: AccionAprobacion;
+  estado_anterior: string | null;
+  estado_nuevo: string;
+  comentario: string | null;
+  motivo_rechazo: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+};
+
+// Labels visibles de cada acción (fuente única para la timeline).
+export const ACCION_APROBACION_LABEL: Record<AccionAprobacion, string> = {
+  crea_borrador_ocr:   'Creada desde OCR',
+  valida:              'Validada',
+  aprueba:             'Aprobada',
+  rechaza:             'Rechazada',
+  marca_pagada:        'Marcada como pagada',
+  solicita_aclaracion: 'Solicita aclaración',
+  cambia_estado:       'Cambio de estado',
+};
+
 export type ConfiguracionContabilidad = {
   id: string;
   umbral_aprobacion_javi: number;

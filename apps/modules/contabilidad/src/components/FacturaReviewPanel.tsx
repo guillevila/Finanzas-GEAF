@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, CheckCircle, XCircle, Loader2, ChevronDown, ExternalLink, AlertCircle, Info,
@@ -10,10 +10,14 @@ import type {
 } from '@alsari/types';
 import { ESTADO_FACTURA_RECIBIDA_LABEL } from '@alsari/types';
 import {
-  avanzarEstadoFactura, registrarCorreccionOcr, insertAsientoBorrador,
+  avanzarEstadoFacturaConAuditoria, getAprobaciones, updateFacturaRecibida,
+  registrarCorreccionOcr, insertAsientoBorrador,
   searchPartidasPresupuesto, crearPagoDesdeFactura, desvincularFacturaDePresupuesto, marcarPagoComoPagado,
   type PartidaParaVincular,
 } from '../lib/contabilidadApi';
+import { accionDeAvance } from '../lib/aprobaciones';
+import type { FacturaAprobacion } from '@alsari/types';
+import { ACCION_APROBACION_LABEL } from '@alsari/types';
 
 // ── PGC catalog ───────────────────────────────────────────────────────────────
 
@@ -666,6 +670,77 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
+// ── Timeline de trazabilidad ──────────────────────────────────────────────────
+
+function fmtFechaHora(iso: string): string {
+  return new Date(iso).toLocaleString('es-ES', {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+}
+
+const estadoLabel = (e: string) =>
+  ESTADO_FACTURA_RECIBIDA_LABEL[e as FacturaRecibida['estado']] ?? e;
+
+function TimelineRow({
+  actor, fecha, titulo, detalle, sintetica = false,
+}: { actor: string; fecha: string; titulo: string; detalle?: string; sintetica?: boolean }) {
+  return (
+    <div className="flex gap-3">
+      <div className="flex flex-col items-center pt-1">
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${sintetica ? 'bg-zinc-600' : 'bg-zinc-400'}`} />
+        <span className="w-px flex-1 bg-white/[0.06]" />
+      </div>
+      <div className="pb-1 min-w-0">
+        <p className="text-2xs text-zinc-500">
+          <span className="text-zinc-300 font-medium">{actor}</span> · {fecha}
+          {sintetica && <span className="text-zinc-600"> · informativo</span>}
+        </p>
+        <p className="text-xs text-zinc-300">
+          {titulo}{detalle ? <span className="text-zinc-500"> · {detalle}</span> : null}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Timeline({ factura, aprobaciones }: { factura: FacturaRecibida; aprobaciones: FacturaAprobacion[] }) {
+  // Para facturas antiguas sin evento de creación auditado, sintetizamos una
+  // primera línea informativa (no es un evento auditado real) desde created_at.
+  const sintetica = !aprobaciones.some(a => a.accion === 'crea_borrador_ocr');
+
+  if (aprobaciones.length === 0 && !sintetica) {
+    return <p className="text-2xs text-zinc-600">Sin historial.</p>;
+  }
+
+  return (
+    <div>
+      {sintetica && factura.created_at && (
+        <TimelineRow
+          actor="Sistema"
+          fecha={fmtFechaHora(factura.created_at)}
+          titulo="Creada desde OCR"
+          detalle="Validación Guille"
+          sintetica
+        />
+      )}
+      {aprobaciones.map(a => (
+        <TimelineRow
+          key={a.id}
+          actor={a.actor_nombre ?? (a.actor_rol === 'sistema' ? 'Sistema' : a.actor_email ?? '—')}
+          fecha={fmtFechaHora(a.created_at)}
+          titulo={ACCION_APROBACION_LABEL[a.accion]}
+          detalle={[
+            a.estado_anterior
+              ? `${estadoLabel(a.estado_anterior)} → ${estadoLabel(a.estado_nuevo)}`
+              : estadoLabel(a.estado_nuevo),
+            a.motivo_rechazo || a.comentario || '',
+          ].filter(Boolean).join(' · ')}
+        />
+      ))}
+    </div>
+  );
+}
+
 // ── Props / DraftForm ─────────────────────────────────────────────────────────
 
 type Props = {
@@ -718,9 +793,16 @@ export function FacturaReviewPanel({
   const [vincularando, setVincularando]       = useState(false);
   const [partidaVinculada, setPartidaVinculada] = useState<PartidaParaVincular | null>(null);
   const [expandedGroups, setExpandedGroups]     = useState<Set<string>>(new Set());
+  const [aprobaciones, setAprobaciones]         = useState<FacturaAprobacion[]>([]);
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
   const sociedadNombre = sociedades?.find(s => s.id === factura.sociedad_id_ref)?.nombre ?? null;
+
+  // Historial de auditoría (timeline). Se recarga tras cada acción.
+  const refreshAprobaciones = useCallback(() => {
+    getAprobaciones(factura.id).then(setAprobaciones).catch(() => { /* no crítico */ });
+  }, [factura.id]);
+  useEffect(() => { refreshAprobaciones(); }, [refreshAprobaciones]);
 
   // Cargar partidas cuando se abre el modal
   useEffect(() => {
@@ -889,13 +971,17 @@ export function FacturaReviewPanel({
       const updates = buildUpdates();
       const umbral  = config?.umbral_aprobacion_javi ?? 1000;
 
-      const nuevoEstado: FacturaRecibida['estado'] = factura.estado === 'revision_javi'
-        ? 'pendiente_pago'
-        : total > umbral ? 'revision_javi' : 'pendiente_pago';
+      // 1. Persistir ediciones de campos (no auditado) para que la RPC lea el total fresco.
+      await updateFacturaRecibida(factura.id, updates);
+      // 2. Transición + auditoría ATÓMICAS en la RPC (actor derivado de la sesión).
+      const accion = accionDeAvance(factura.estado);
+      const comentario = accion === 'valida' && total > umbral
+        ? 'Supera el umbral: pasa a revisión de Javi.'
+        : null;
+      const actualizada = await avanzarEstadoFacturaConAuditoria({ facturaId: factura.id, accion, comentario });
 
-      await avanzarEstadoFactura(factura.id, nuevoEstado, updates);
-
-      onUpdate({ ...factura, ...updates, estado: nuevoEstado });
+      onUpdate({ ...factura, ...updates, estado: actualizada.estado });
+      refreshAprobaciones();
 
       // Asiento borrador (no-crítico)
       try {
@@ -928,10 +1014,10 @@ export function FacturaReviewPanel({
     setSaving(true);
     setError(null);
     try {
-      const ops: Promise<void>[] = [avanzarEstadoFactura(factura.id, 'pagada')];
-      if (factura.presupuesto_pago_id) ops.push(marcarPagoComoPagado(factura.presupuesto_pago_id));
-      await Promise.all(ops);
-      onUpdate({ ...factura, estado: 'pagada' });
+      const actualizada = await avanzarEstadoFacturaConAuditoria({ facturaId: factura.id, accion: 'marca_pagada' });
+      if (factura.presupuesto_pago_id) await marcarPagoComoPagado(factura.presupuesto_pago_id);
+      onUpdate({ ...factura, estado: actualizada.estado });
+      refreshAprobaciones();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al marcar como pagada');
     } finally {
@@ -944,15 +1030,16 @@ export function FacturaReviewPanel({
     setSaving(true);
     setError(null);
     try {
-      const notaRechazo = `[RECHAZADA en ${ESTADO_FACTURA_RECIBIDA_LABEL[factura.estado]}] ${motivoRechazo.trim()}`;
-      await avanzarEstadoFactura(factura.id, 'rechazada', {
-        notas: factura.notas ? `${factura.notas}\n${notaRechazo}` : notaRechazo,
+      const motivo = motivoRechazo.trim();
+      const notaRechazo = `[RECHAZADA en ${ESTADO_FACTURA_RECIBIDA_LABEL[factura.estado]}] ${motivo}`;
+      const notasNuevas = factura.notas ? `${factura.notas}\n${notaRechazo}` : notaRechazo;
+      // Persistir las notas (no auditado) y luego transición + auditoría atómicas.
+      await updateFacturaRecibida(factura.id, { notas: notasNuevas });
+      const actualizada = await avanzarEstadoFacturaConAuditoria({
+        facturaId: factura.id, accion: 'rechaza', motivoRechazo: motivo, comentario: motivo,
       });
-      onUpdate({
-        ...factura,
-        estado: 'rechazada',
-        notas: factura.notas ? `${factura.notas}\n${notaRechazo}` : notaRechazo,
-      });
+      onUpdate({ ...factura, estado: actualizada.estado, notas: notasNuevas });
+      refreshAprobaciones();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al rechazar la factura');
     } finally {
@@ -1409,6 +1496,12 @@ export function FacturaReviewPanel({
             </div>
           </>
         )}
+
+        {/* Trazabilidad (auditoría) */}
+        <div className="space-y-3">
+          <SectionLabel>Trazabilidad</SectionLabel>
+          <Timeline factura={factura} aprobaciones={aprobaciones} />
+        </div>
 
         <div className="h-2" />
       </div>
