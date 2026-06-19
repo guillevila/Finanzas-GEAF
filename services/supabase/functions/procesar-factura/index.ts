@@ -269,8 +269,11 @@ Deno.serve(async (req) => {
       });
     } catch { /* auditoría best-effort; no bloquea */ }
 
-    // ── 8. Subir PDF a Storage y guardar URL ──────────────────────────────────
-    let archivoUrl: string | null = null;
+    // ── 8. Subir PDF al bucket privado `facturas` y guardar storage_path ──────
+    // El bucket es PRIVADO: persistimos la RUTA del objeto (storage_path), NO una
+    // URL pública. El visor firma una URL temporal al abrir. La subida usa el
+    // service role (bypassa RLS). Best-effort: si falla, la factura ya existe.
+    let storagePath: string | null = null;
     try {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       const storageKey = `recibidas/${data.id}/${safeName}`;
@@ -281,15 +284,14 @@ Deno.serve(async (req) => {
           upsert: true,
         });
       if (!storageErr) {
-        const { data: urlData } = supabase.storage.from('facturas').getPublicUrl(storageKey);
-        archivoUrl = urlData.publicUrl;
+        storagePath = storageKey;
         await supabase.from('facturas_recibidas')
-          .update({ archivo_url: archivoUrl })
+          .update({ storage_path: storagePath })
           .eq('id', data.id);
       }
     } catch { /* Storage es opcional; no bloquea la respuesta */ }
 
-    return new Response(JSON.stringify({ factura: { ...data, archivo_url: archivoUrl } }), {
+    return new Response(JSON.stringify({ factura: { ...data, storage_path: storagePath } }), {
       headers: { ...CORS, 'Content-Type': 'application/json' },
     });
 

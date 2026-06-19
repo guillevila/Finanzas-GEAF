@@ -187,7 +187,8 @@ export type FacturaRecibida = {
   ocr_raw: Record<string, unknown> | null;
   ocr_confianza: OcrConfianza | null;
   presupuesto_pago_id: string | null;   // FK a presupuesto_pagos — vinculación bidireccional
-  archivo_url: string | null;
+  storage_path: string | null;          // ruta del PDF en el bucket privado `facturas` (fuente de signed URLs)
+  archivo_url: string | null;           // legado: URL pública previa (fallback si no hay storage_path)
   notas: string | null;
   created_at: string;
   updated_at: string;
