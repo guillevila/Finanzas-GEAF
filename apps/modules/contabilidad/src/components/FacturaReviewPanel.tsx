@@ -2,21 +2,28 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, CheckCircle, XCircle, Loader2, ChevronDown, ExternalLink, AlertCircle, Info,
-  Building2, UserCheck, Link2, Unlink, Search,
+  Building2, UserCheck, Link2, Unlink, Search, Plus, Paperclip, AlertTriangle, Check,
 } from 'lucide-react';
 import type {
   FacturaRecibida, ConfiguracionContabilidad, RolAprobacion, OcrConfianza,
   LineaAsiento, TipoOperacion,
+  MetodoPago, TipoPago, EstadoPago, FacturaPago, FacturaIncidencia,
 } from '@alsari/types';
 import { ESTADO_FACTURA_RECIBIDA_LABEL } from '@alsari/types';
+import {
+  METODO_PAGO_LABEL, TIPO_PAGO_LABEL, ESTADO_PAGO_LABEL, TIPO_INCIDENCIA_LABEL,
+} from '@alsari/types';
 import {
   avanzarEstadoFacturaConAuditoria, getAprobaciones, updateFacturaRecibida,
   registrarCorreccionOcr, insertAsientoBorrador,
   searchPartidasPresupuesto, crearPagoDesdeFactura, desvincularFacturaDePresupuesto, marcarPagoComoPagado,
   getFacturaPdfUrl, resolveFacturaPdfSource,
+  getFacturaPagos, getFacturaIncidencias, uploadJustificante, registrarPagoFactura,
+  getJustificanteUrl, resolverIncidenciaFactura,
   type PartidaParaVincular,
 } from '../lib/contabilidadApi';
 import { accionDeAvance } from '../lib/aprobaciones';
+import { calcularTotalAPagar, calcularEstadoPago, type ResumenPago } from '../lib/facturaPagos';
 import type { FacturaAprobacion } from '@alsari/types';
 import { ACCION_APROBACION_LABEL } from '@alsari/types';
 
@@ -775,6 +782,199 @@ type DraftForm = {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
+// ── Pagos (libro de tesorería) ────────────────────────────────────────────────
+
+const ESTADO_PAGO_STYLE: Record<EstadoPago, string> = {
+  sin_pagos:    'text-zinc-400 bg-white/[0.04] ring-white/10',
+  pago_parcial: 'text-amber-400 bg-amber-500/10 ring-amber-500/20',
+  pagada:       'text-emerald-400 bg-emerald-500/10 ring-emerald-500/20',
+  sobrepagada:  'text-rose-400 bg-rose-500/10 ring-rose-500/20',
+  descuadrada:  'text-rose-400 bg-rose-500/10 ring-rose-500/20',
+};
+
+function fmtFechaCorta(iso: string): string {
+  try {
+    return new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso)
+      .toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  } catch { return iso; }
+}
+
+type PagoFormData = { importe: number; fecha: string; metodo: MetodoPago; tipo: TipoPago; file: File | null; comentario: string };
+
+function PagoForm({ soloRegularizacion, saving, onSubmit, onCancel }: {
+  soloRegularizacion: boolean;
+  saving: boolean;
+  onSubmit: (a: PagoFormData) => void;
+  onCancel: () => void;
+}) {
+  const [importe, setImporte]       = useState('');
+  const [fecha, setFecha]           = useState(new Date().toISOString().slice(0, 10));
+  const [metodo, setMetodo]         = useState<MetodoPago>('transferencia');
+  const [tipo, setTipo]             = useState<TipoPago>(soloRegularizacion ? 'regularizacion' : 'parcial');
+  const [comentario, setComentario] = useState('');
+  const [file, setFile]             = useState<File | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const importeNum = parseFloat(importe.replace(',', '.'));
+  const valido = !Number.isNaN(importeNum) && importeNum !== 0 && !!fecha && !saving;
+  const faltaJustificante = metodo === 'transferencia' && !file;
+
+  const tipoOptions = (soloRegularizacion
+    ? (['regularizacion'] as TipoPago[])
+    : (['parcial', 'total', 'anticipo', 'regularizacion'] as TipoPago[])
+  ).map(t => ({ value: t, label: TIPO_PAGO_LABEL[t] }));
+  const metodoOptions = (['transferencia', 'domiciliacion', 'tarjeta', 'efectivo', 'otro'] as MetodoPago[])
+    .map(m => ({ value: m, label: METODO_PAGO_LABEL[m] }));
+
+  return (
+    <div className="space-y-3 rounded-lg border border-white/10 bg-white/[0.02] p-3">
+      <div className="grid grid-cols-2 gap-2.5">
+        <Field label="Importe (€)" value={importe} onChange={setImporte} required />
+        <Field label="Fecha" value={fecha} onChange={setFecha} type="date" required />
+        <SelectField label="Método" value={metodo} onChange={v => setMetodo(v as MetodoPago)} options={metodoOptions} />
+        <SelectField label="Tipo" value={tipo} onChange={v => setTipo(v as TipoPago)} options={tipoOptions} disabled={soloRegularizacion} />
+      </div>
+
+      <div>
+        <p className="text-2xs uppercase tracking-widest text-zinc-500 mb-1">Justificante</p>
+        <div className="flex items-center gap-2">
+          <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden"
+            onChange={e => setFile(e.target.files?.[0] ?? null)} />
+          <button type="button" onClick={() => fileRef.current?.click()}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-2xs font-medium text-zinc-300 border border-white/10 hover:border-white/20 rounded-md transition-colors">
+            <Paperclip size={11} /> {file ? 'Cambiar' : 'Adjuntar'}
+          </button>
+          {file && <span className="text-2xs text-zinc-400 truncate">{file.name}</span>}
+        </div>
+        {faltaJustificante && (
+          <p className="mt-1 flex items-center gap-1 text-2xs text-amber-400/80">
+            <AlertTriangle size={10} /> Transferencia sin justificante (puedes registrar igualmente).
+          </p>
+        )}
+      </div>
+
+      <Field label="Comentario" value={comentario} onChange={setComentario} />
+
+      <div className="flex items-center gap-2 pt-0.5">
+        <button onClick={onCancel} disabled={saving}
+          className="flex-1 py-2 text-2xs font-medium text-zinc-500 hover:text-zinc-300 border border-white/[0.08] hover:border-white/15 rounded-lg transition-all disabled:opacity-50">
+          Cancelar
+        </button>
+        <button
+          onClick={() => onSubmit({ importe: importeNum, fecha, metodo, tipo, file, comentario: comentario.trim() })}
+          disabled={!valido}
+          className="flex-1 flex items-center justify-center gap-1.5 py-2 text-2xs font-medium text-zinc-950 bg-zinc-100 hover:bg-white rounded-lg transition-colors disabled:opacity-40">
+          {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Registrar pago
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PagosSection({
+  resumen, pagos, incidencias, isPrivateMode, puedeRegistrar, soloRegularizacion,
+  puedeResolver, showForm, registrando, onToggleForm, onSubmit, onAbrirJustificante, onResolverIncidencia,
+}: {
+  resumen: ResumenPago;
+  pagos: FacturaPago[];
+  incidencias: FacturaIncidencia[];
+  isPrivateMode: boolean;
+  puedeRegistrar: boolean;
+  soloRegularizacion: boolean;
+  puedeResolver: boolean;
+  showForm: boolean;
+  registrando: boolean;
+  onToggleForm: (v: boolean) => void;
+  onSubmit: (a: PagoFormData) => void;
+  onAbrirJustificante: (path: string) => void;
+  onResolverIncidencia: (id: string) => void;
+}) {
+  const f = (n: number) => isPrivateMode
+    ? '****'
+    : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const pct = Math.max(0, Math.min(100, Math.round(resumen.pct * 100)));
+  const incidenciasAbiertas = incidencias.filter(i => !i.resuelta);
+
+  return (
+    <div className="space-y-3">
+      {/* Resumen */}
+      <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-2 min-w-0">
+            <span className="text-lg font-light text-white">{f(resumen.totalPagado)}</span>
+            <span className="text-2xs text-zinc-500 truncate">de {f(resumen.totalAPagar)}</span>
+          </div>
+          <span className={`shrink-0 text-2xs font-medium px-2 py-0.5 rounded-full ring-1 ${ESTADO_PAGO_STYLE[resumen.estadoPago]}`}>
+            {ESTADO_PAGO_LABEL[resumen.estadoPago]}{resumen.dentroTolerancia ? ' · dentro de tolerancia' : ''}
+          </span>
+        </div>
+        <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+          <div className={`h-full rounded-full transition-all ${resumen.estadoPago === 'sobrepagada' ? 'bg-rose-500/70' : 'bg-emerald-500/60'}`}
+            style={{ width: `${pct}%` }} />
+        </div>
+        <div className="flex items-center justify-between text-2xs text-zinc-500">
+          <span>Pendiente:{' '}
+            <span className={resumen.pendiente > 0 ? 'text-amber-400' : resumen.pendiente < 0 ? 'text-rose-400' : 'text-emerald-400'}>
+              {f(resumen.pendiente)}
+            </span>
+          </span>
+          <span>{pct}%</span>
+        </div>
+      </div>
+
+      {/* Lista de pagos */}
+      {pagos.length > 0 && (
+        <div className="space-y-1.5">
+          {pagos.map(p => (
+            <div key={p.id} className="flex items-center gap-2 rounded-md border border-white/[0.05] bg-white/[0.015] px-2.5 py-1.5">
+              <span className="text-2xs text-zinc-500 w-12 shrink-0">{fmtFechaCorta(p.fecha_pago)}</span>
+              <span className={`text-sm font-medium ${p.importe < 0 ? 'text-rose-300' : 'text-white'}`}>{f(p.importe)}</span>
+              <span className="text-2xs text-zinc-500 truncate">· {METODO_PAGO_LABEL[p.metodo_pago]} · {TIPO_PAGO_LABEL[p.tipo_pago]}</span>
+              {p.justificante_storage_path && (
+                <button onClick={() => onAbrirJustificante(p.justificante_storage_path!)} title="Ver justificante"
+                  className="ml-auto p-1 text-zinc-500 hover:text-zinc-200 rounded transition-colors shrink-0">
+                  <Paperclip size={12} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Incidencias abiertas */}
+      {incidenciasAbiertas.length > 0 && (
+        <div className="space-y-1.5">
+          {incidenciasAbiertas.map(i => (
+            <div key={i.id} className="flex items-start gap-2 rounded-md border border-rose-500/15 bg-rose-500/[0.06] px-2.5 py-1.5">
+              <AlertTriangle size={12} className="text-rose-400 mt-0.5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-2xs font-medium text-rose-300">{TIPO_INCIDENCIA_LABEL[i.tipo]}</p>
+                {i.descripcion && <p className="text-2xs text-zinc-400 leading-snug">{i.descripcion}</p>}
+              </div>
+              {puedeResolver && (
+                <button onClick={() => onResolverIncidencia(i.id)}
+                  className="text-2xs font-medium text-zinc-400 hover:text-emerald-400 transition-colors shrink-0">
+                  Resolver
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Form / botón */}
+      {puedeRegistrar && (showForm ? (
+        <PagoForm soloRegularizacion={soloRegularizacion} saving={registrando} onSubmit={onSubmit} onCancel={() => onToggleForm(false)} />
+      ) : (
+        <button onClick={() => onToggleForm(true)}
+          className="w-full flex items-center justify-center gap-1.5 py-2 text-2xs font-medium text-zinc-300 border border-dashed border-white/10 hover:border-white/20 hover:bg-white/[0.02] rounded-lg transition-all">
+          <Plus size={12} /> {soloRegularizacion ? 'Registrar regularización' : 'Registrar pago'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function FacturaReviewPanel({
   factura, config, userEmail, isPrivateMode, sociedades, onClose, onUpdate,
 }: Props) {
@@ -796,6 +996,10 @@ export function FacturaReviewPanel({
   const [expandedGroups, setExpandedGroups]     = useState<Set<string>>(new Set());
   const [aprobaciones, setAprobaciones]         = useState<FacturaAprobacion[]>([]);
   const [abriendoPdf, setAbriendoPdf]           = useState(false);
+  const [pagos, setPagos]                       = useState<FacturaPago[]>([]);
+  const [incidencias, setIncidencias]           = useState<FacturaIncidencia[]>([]);
+  const [showPagoForm, setShowPagoForm]         = useState(false);
+  const [registrandoPago, setRegistrandoPago]   = useState(false);
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
   const sociedadNombre = sociedades?.find(s => s.id === factura.sociedad_id_ref)?.nombre ?? null;
@@ -805,6 +1009,13 @@ export function FacturaReviewPanel({
     getAprobaciones(factura.id).then(setAprobaciones).catch(() => { /* no crítico */ });
   }, [factura.id]);
   useEffect(() => { refreshAprobaciones(); }, [refreshAprobaciones]);
+
+  // Pagos + incidencias (libro de tesorería). Se recargan tras cada acción.
+  const refreshPagos = useCallback(() => {
+    getFacturaPagos(factura.id).then(setPagos).catch(() => { /* no crítico */ });
+    getFacturaIncidencias(factura.id).then(setIncidencias).catch(() => { /* no crítico */ });
+  }, [factura.id]);
+  useEffect(() => { refreshPagos(); }, [refreshPagos]);
 
   // Cargar partidas cuando se abre el modal
   useEffect(() => {
@@ -895,6 +1106,16 @@ export function FacturaReviewPanel({
 
   const set = (k: keyof DraftForm) => (v: string) => setForm(f => ({ ...f, [k]: v }));
   const isReadOnly = factura.estado === 'pagada' || factura.estado === 'rechazada';
+
+  // Pagos: referencia total_a_pagar (= total − retención). Permiso: Alicia o
+  // modo single-operator. Estados con pago: pendiente_pago (normal) y pagada
+  // (solo regularizaciones). El estado de pago es DERIVADO (no toca el enum).
+  const totalAPagarFactura = factura.total_a_pagar || calcularTotalAPagar(factura.total, factura.retencion_importe);
+  const resumenPago = calcularEstadoPago(totalAPagarFactura, pagos.map(p => p.importe));
+  const puedeRegistrarPago = (test || rol === 'alicia')
+    && (factura.estado === 'pendiente_pago' || factura.estado === 'pagada');
+  const soloRegularizacion = factura.estado === 'pagada';
+  const mostrarPagos = factura.estado === 'pendiente_pago' || factura.estado === 'pagada' || pagos.length > 0;
 
   // Cuando cambia tipo_operacion: auto-ajustar cuota_iva y tipo_iva
   function handleTipoOpChange(v: string) {
@@ -1063,6 +1284,48 @@ export function FacturaReviewPanel({
       setError('No se pudo generar el enlace al documento.');
     } finally {
       setAbriendoPdf(false);
+    }
+  }
+
+  async function handleRegistrarPago(a: PagoFormData) {
+    setRegistrandoPago(true);
+    setError(null);
+    try {
+      const pagoId = crypto.randomUUID();
+      const just = a.file ? await uploadJustificante(factura.id, pagoId, a.file) : null;
+      const r = await registrarPagoFactura({
+        pagoId, facturaId: factura.id, importe: a.importe, fechaPago: a.fecha,
+        metodoPago: a.metodo, tipoPago: a.tipo, justificante: just, comentario: a.comentario || null,
+      });
+      if (r.transiciona) onUpdate({ ...factura, estado: 'pagada' });
+      setShowPagoForm(false);
+      refreshPagos();
+      refreshAprobaciones();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al registrar el pago');
+    } finally {
+      setRegistrandoPago(false);
+    }
+  }
+
+  async function handleResolverIncidencia(id: string) {
+    setError(null);
+    try {
+      await resolverIncidenciaFactura(id);
+      refreshPagos();
+      refreshAprobaciones();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al resolver la incidencia');
+    }
+  }
+
+  async function handleAbrirJustificante(path: string) {
+    setError(null);
+    try {
+      const u = await getJustificanteUrl(path);
+      window.open(u, '_blank', 'noopener,noreferrer');
+    } catch {
+      setError('No se pudo abrir el justificante.');
     }
   }
 
@@ -1512,6 +1775,28 @@ export function FacturaReviewPanel({
               </p>
             </div>
           </>
+        )}
+
+        {/* Pagos (libro de tesorería) */}
+        {mostrarPagos && (
+          <div className="space-y-3">
+            <SectionLabel>Pagos</SectionLabel>
+            <PagosSection
+              resumen={resumenPago}
+              pagos={pagos}
+              incidencias={incidencias}
+              isPrivateMode={isPrivateMode}
+              puedeRegistrar={puedeRegistrarPago}
+              soloRegularizacion={soloRegularizacion}
+              puedeResolver={test || rol === 'guille' || rol === 'alicia'}
+              showForm={showPagoForm}
+              registrando={registrandoPago}
+              onToggleForm={setShowPagoForm}
+              onSubmit={(a) => { void handleRegistrarPago(a); }}
+              onAbrirJustificante={(p) => { void handleAbrirJustificante(p); }}
+              onResolverIncidencia={(id) => { void handleResolverIncidencia(id); }}
+            />
+          </div>
         )}
 
         {/* Trazabilidad (auditoría) */}
