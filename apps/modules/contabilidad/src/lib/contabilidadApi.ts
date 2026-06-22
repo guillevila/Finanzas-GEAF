@@ -142,6 +142,24 @@ export async function getFacturaById(id: string): Promise<FacturaRecibida | null
   return rows[0] ?? null;
 }
 
+// Cambia la sociedad receptora de forma ATÓMICA y AUDITADA (RPC security definer:
+// actualiza sociedad_id_ref, pone sociedad_validada=true e inserta evento
+// `cambia_sociedad` con sociedad/cif anterior y nuevo). PR D.1.
+export async function cambiarSociedadFactura(
+  facturaId: string,
+  sociedadId: string,
+  comentario?: string | null,
+): Promise<FacturaRecibida> {
+  const res = await fetch(url('rpc/cambiar_sociedad_factura'), {
+    method: 'POST',
+    headers: headers({ Prefer: 'return=representation' }),
+    body: JSON.stringify({ p_factura_id: facturaId, p_sociedad_id: sociedadId, p_comentario: comentario ?? null }),
+  });
+  if (!res.ok) throw new Error(`cambiar_sociedad: ${res.status} — ${(await res.text()).slice(0, 200)}`);
+  const data = await res.json() as FacturaRecibida | FacturaRecibida[];
+  return Array.isArray(data) ? data[0]! : data;
+}
+
 export async function insertFacturaRecibida(
   data: Omit<FacturaRecibida, 'id' | 'created_at' | 'updated_at'>,
 ): Promise<FacturaRecibida> {

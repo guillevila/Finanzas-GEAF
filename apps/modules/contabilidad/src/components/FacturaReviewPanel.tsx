@@ -20,9 +20,11 @@ import {
   getFacturaPdfUrl, resolveFacturaPdfSource,
   getFacturaPagos, getFacturaIncidencias, uploadJustificante, registrarPagoFactura,
   getJustificanteUrl, resolverIncidenciaFactura, archivarFacturaEnDrive, getFacturaById,
+  cambiarSociedadFactura,
   type PartidaParaVincular,
 } from '../lib/contabilidadApi';
 import { accionDeAvance } from '../lib/aprobaciones';
+import { normalizeNif } from '../lib/sociedadMatch';
 import { calcularTotalAPagar, calcularEstadoPago, type ResumenPago } from '../lib/facturaPagos';
 import type { FacturaAprobacion } from '@alsari/types';
 import { ACCION_APROBACION_LABEL } from '@alsari/types';
@@ -756,13 +758,12 @@ type Props = {
   config: ConfiguracionContabilidad | null;
   userEmail: string | null;
   isPrivateMode: boolean;
-  sociedades?: { id: string; nombre: string }[] | undefined;
+  sociedades?: { id: string; nombre: string; cif?: string | null }[] | undefined;
   onClose: () => void;
   onUpdate: (f: FacturaRecibida) => void;
 };
 
 type DraftForm = {
-  sociedad_id_ref: string;
   proveedor_nombre: string;
   proveedor_nif: string;
   numero_factura: string;
@@ -1001,9 +1002,28 @@ export function FacturaReviewPanel({
   const [showPagoForm, setShowPagoForm]         = useState(false);
   const [registrandoPago, setRegistrandoPago]   = useState(false);
   const [archivandoDrive, setArchivandoDrive]   = useState(false);
+  const [sociedadSel, setSociedadSel]           = useState<string>(factura.sociedad_id_ref ?? '');
+  const [cambiandoSociedad, setCambiandoSociedad] = useState(false);
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
-  const sociedadNombre = sociedades?.find(s => s.id === factura.sociedad_id_ref)?.nombre ?? null;
+  const socVinculada   = sociedades?.find(s => s.id === factura.sociedad_id_ref) ?? null;
+  const sociedadNombre = socVinculada?.nombre ?? null;
+  const cifVinculada   = socVinculada?.cif ?? null;
+
+  // PR D.1 — Sociedad receptora: estado de validación y coherencia con el OCR.
+  // `sociedadPendiente` bloquea el visto bueno y el archivo en Drive: nunca se
+  // archiva ni se valida una factura cuya sociedad no está confirmada.
+  const sociedadPendiente = !factura.sociedad_id_ref || !factura.sociedad_validada;
+  const nifMismatch =
+    !!normalizeNif(factura.receptor_nif_ocr) &&
+    !!normalizeNif(cifVinculada) &&
+    normalizeNif(factura.receptor_nif_ocr) !== normalizeNif(cifVinculada);
+  const drivePreview = (() => {
+    const fecha = factura.fecha_factura || '';
+    const año = fecha.slice(0, 4) || '—';
+    const mes = fecha.slice(5, 7) || '—';
+    return `Contabilidad / ${sociedadNombre ?? '—'} / ${año} / ${mes}`;
+  })();
 
   // Historial de auditoría (timeline). Se recarga tras cada acción.
   const refreshAprobaciones = useCallback(() => {
@@ -1087,7 +1107,6 @@ export function FacturaReviewPanel({
   }
 
   const [form, setForm] = useState<DraftForm>({
-    sociedad_id_ref:   factura.sociedad_id_ref,
     proveedor_nombre:  factura.proveedor_nombre,
     proveedor_nif:     factura.proveedor_nif     ?? '',
     numero_factura:    factura.numero_factura     ?? '',
@@ -1168,8 +1187,9 @@ export function FacturaReviewPanel({
   }
 
   function buildUpdates() {
+    // PR D.1: sociedad_id_ref NO se persiste aquí (vía updateFacturaRecibida sin
+    // auditar). Su cambio pasa siempre por la RPC `cambiar_sociedad_factura`.
     return {
-      ...(form.sociedad_id_ref ? { sociedad_id_ref: form.sociedad_id_ref } : {}),
       proveedor_nombre:  form.proveedor_nombre.trim() || 'Desconocido',
       ...(form.proveedor_nif     ? { proveedor_nif:     form.proveedor_nif }     : {}),
       ...(form.numero_factura    ? { numero_factura:    form.numero_factura }    : {}),
@@ -1190,6 +1210,11 @@ export function FacturaReviewPanel({
   }
 
   async function handleAprobar() {
+    // PR D.1: nunca se da visto bueno con la sociedad receptora sin validar.
+    if (sociedadPendiente) {
+      setError('La sociedad receptora no está validada. Reasigna la sociedad correcta antes de dar el visto bueno.');
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -1214,7 +1239,8 @@ export function FacturaReviewPanel({
         const totalDebe  = asientoLineas.reduce((s, l) => s + l.debe,  0);
         const totalHaber = asientoLineas.reduce((s, l) => s + l.haber, 0);
         await insertAsientoBorrador({
-          sociedad_id_ref:     factura.sociedad_id_ref,
+          // No-null garantizado: handleAprobar aborta si sociedadPendiente.
+          sociedad_id_ref:     factura.sociedad_id_ref!,
           fecha:               form.fecha_factura,
           numero:              null,
           concepto:            `Fra. ${form.numero_factura || factura.id.slice(0, 8)} — ${form.proveedor_nombre}`,
@@ -1316,6 +1342,12 @@ export function FacturaReviewPanel({
   // flujo). Re-lee la factura para reflejar el estado autoritativo (evita pisar el
   // estado tras una transición a pagada). Drive es secundario.
   async function handleArchivarDrive() {
+    // PR D.1: no se archiva en Drive si la sociedad receptora no está validada
+    // (evita repetir el caso de la factura archivada bajo la sociedad equivocada).
+    if (sociedadPendiente) {
+      setError('No se archiva en Drive: la sociedad receptora no está validada. Reasigna la sociedad correcta primero.');
+      return;
+    }
     setArchivandoDrive(true);
     setError(null);
     try {
@@ -1329,6 +1361,24 @@ export function FacturaReviewPanel({
       setError(e instanceof Error ? e.message : 'No se pudo archivar en Drive.');
     } finally {
       setArchivandoDrive(false);
+    }
+  }
+
+  // Reasigna la sociedad receptora de forma AUDITADA (RPC `cambiar_sociedad_factura`:
+  // actualiza sociedad_id_ref, marca sociedad_validada=true e inserta el evento
+  // `cambia_sociedad` con CIF anterior/nuevo). NO pasa por updateFacturaRecibida.
+  async function handleCambiarSociedad() {
+    if (!sociedadSel || sociedadSel === factura.sociedad_id_ref) return;
+    setCambiandoSociedad(true);
+    setError(null);
+    try {
+      const actualizada = await cambiarSociedadFactura(factura.id, sociedadSel);
+      onUpdate(actualizada);
+      refreshAprobaciones();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo cambiar la sociedad receptora.');
+    } finally {
+      setCambiandoSociedad(false);
     }
   }
 
@@ -1356,8 +1406,10 @@ export function FacturaReviewPanel({
   // ── Permisos ───────────────────────────────────────────────────────────────
 
   const puedeAprobar =
-    (factura.estado === 'borrador_ocr'  && (rol === 'guille' || test)) ||
-    (factura.estado === 'revision_javi' && (rol === 'guille' || rol === 'javi' || test));
+    !sociedadPendiente && (
+      (factura.estado === 'borrador_ocr'  && (rol === 'guille' || test)) ||
+      (factura.estado === 'revision_javi' && (rol === 'guille' || rol === 'javi' || test))
+    );
   const puedePagar    = factura.estado === 'pendiente_pago' && (rol === 'alicia' || test);
   const puedeRechazar = !isReadOnly && (puedeAprobar || puedePagar) && !rechazando;
 
@@ -1460,15 +1512,99 @@ export function FacturaReviewPanel({
             <Field label="NIF / CIF" value={form.proveedor_nif} onChange={set('proveedor_nif')}
               disabled={isReadOnly} />
           </div>
-          {/* Receptor detectado por OCR */}
-          {factura.receptor_nombre_ocr && (
-            <div className="flex items-start gap-2 text-2xs text-zinc-600">
-              <Building2 size={11} className="mt-0.5 shrink-0" />
-              <span>Facturado a: <span className="text-zinc-400">{factura.receptor_nombre_ocr}</span>
-                {factura.receptor_nif_ocr && <span className="ml-1 font-mono">({factura.receptor_nif_ocr})</span>}
+        </div>
+
+        <hr className="border-white/[0.06]" />
+
+        {/* ── Sociedad receptora (PR D.1) ── */}
+        <div className="space-y-3">
+          <SectionLabel>Sociedad receptora</SectionLabel>
+
+          {/* Sociedad vinculada + estado de validación */}
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3.5 py-3">
+            <div className="min-w-0">
+              <p className="text-2xs uppercase tracking-widest text-zinc-600 mb-1">Vinculada</p>
+              {factura.sociedad_id_ref ? (
+                <>
+                  <p className="text-sm text-white truncate flex items-center gap-1.5">
+                    <Building2 size={12} className="text-zinc-500 shrink-0" />
+                    {sociedadNombre ?? factura.sociedad_id_ref}
+                  </p>
+                  {cifVinculada && <p className="text-2xs text-zinc-500 font-mono mt-1">{cifVinculada}</p>}
+                </>
+              ) : (
+                <p className="text-sm text-amber-300 flex items-center gap-1.5">
+                  <AlertTriangle size={12} className="shrink-0" /> Sin asignar
+                </p>
+              )}
+            </div>
+            {sociedadPendiente ? (
+              <span className="inline-flex items-center gap-1 text-2xs text-amber-400/90 shrink-0">
+                <AlertTriangle size={11} /> Pendiente
               </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-2xs text-emerald-400/80 shrink-0">
+                <Check size={11} /> Validada
+              </span>
+            )}
+          </div>
+
+          {/* Receptor detectado por OCR */}
+          <div className="flex items-start gap-2 text-2xs text-zinc-500 px-1">
+            <Building2 size={11} className="mt-0.5 shrink-0 text-zinc-600" />
+            <span>
+              Facturado a (OCR):{' '}
+              {factura.receptor_nombre_ocr ? (
+                <>
+                  <span className="text-zinc-300">{factura.receptor_nombre_ocr}</span>
+                  {factura.receptor_nif_ocr && (
+                    <span className="ml-1 font-mono text-zinc-400">({factura.receptor_nif_ocr})</span>
+                  )}
+                </>
+              ) : (
+                <span className="text-zinc-600 italic">no detectado</span>
+              )}
+            </span>
+          </div>
+
+          {/* Alerta de discrepancia NIF receptor ↔ sociedad vinculada */}
+          {nifMismatch && (
+            <div className="flex items-start gap-2.5 bg-amber-500/8 border border-amber-500/20 rounded-lg px-3 py-2.5">
+              <AlertTriangle size={13} className="text-amber-400 mt-0.5 shrink-0" />
+              <p className="text-2xs text-amber-300/90 leading-relaxed">
+                La sociedad vinculada no coincide con el receptor detectado por OCR.
+                Revisa y reasigna la sociedad correcta antes de dar el visto bueno.
+              </p>
             </div>
           )}
+
+          {/* Selector + reasignación auditada (RPC cambiar_sociedad_factura) */}
+          {sociedades && sociedades.length > 0 && !isReadOnly && (
+            <div className="space-y-2">
+              <SelectField
+                label="Reasignar sociedad"
+                value={sociedadSel}
+                onChange={setSociedadSel}
+                options={sociedades.map(s => ({ value: s.id, label: s.cif ? `${s.nombre} · ${s.cif}` : s.nombre }))}
+              />
+              {sociedadSel && sociedadSel !== factura.sociedad_id_ref && (
+                <button
+                  onClick={handleCambiarSociedad}
+                  disabled={cambiandoSociedad}
+                  className="w-full inline-flex items-center justify-center gap-2 bg-zinc-100 text-zinc-950 hover:bg-zinc-200 disabled:opacity-50 px-3 py-2 rounded-md text-xs font-medium transition-colors"
+                >
+                  {cambiandoSociedad ? <Loader2 size={13} className="animate-spin" /> : <Building2 size={13} />}
+                  Reasignar y validar sociedad
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Previsualización de la ruta de archivo en Drive */}
+          <div className="flex items-center gap-1.5 text-2xs text-zinc-600 px-1">
+            <Cloud size={11} className="shrink-0" />
+            <span className="font-mono truncate">{drivePreview}</span>
+          </div>
         </div>
 
         <hr className="border-white/[0.06]" />
@@ -1476,15 +1612,6 @@ export function FacturaReviewPanel({
         {/* Factura */}
         <div className="space-y-4">
           <SectionLabel>Factura</SectionLabel>
-          {sociedades && sociedades.length > 0 && (
-            <SelectField
-              label="Sociedad receptora"
-              value={form.sociedad_id_ref}
-              onChange={set('sociedad_id_ref')}
-              options={sociedades.map(s => ({ value: s.id, label: s.nombre }))}
-              disabled={isReadOnly}
-            />
-          )}
           <div className="grid grid-cols-3 gap-x-4 gap-y-4">
             <Field label="Nº factura" value={form.numero_factura} onChange={set('numero_factura')}
               disabled={isReadOnly} />

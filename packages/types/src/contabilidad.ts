@@ -105,6 +105,7 @@ export type AccionAprobacion =
   | 'registra_pago'       // Alicia registra un pago (parcial/total/anticipo/regularización)
   | 'crea_incidencia'     // descuadre de pago (sobrepago/infrapago)
   | 'resuelve_incidencia' // incidencia resuelta
+  | 'cambia_sociedad'     // cambio manual de la sociedad receptora
   | 'solicita_aclaracion' // (reservado)
   | 'cambia_estado';      // (reservado) cambio manual de estado
 
@@ -133,6 +134,7 @@ export const ACCION_APROBACION_LABEL: Record<AccionAprobacion, string> = {
   registra_pago:       'Pago registrado',
   crea_incidencia:     'Incidencia creada',
   resuelve_incidencia: 'Incidencia resuelta',
+  cambia_sociedad:     'Cambio de sociedad',
   solicita_aclaracion: 'Solicita aclaración',
   cambia_estado:       'Cambio de estado',
 };
@@ -256,7 +258,8 @@ export type Contacto = {
 
 export type FacturaRecibida = {
   id: string;
-  sociedad_id_ref: string;
+  sociedad_id_ref: string | null;       // PR D.1: null = sin sociedad validada (pendiente)
+  sociedad_validada: boolean;           // PR D.1: false = sociedad receptora pendiente de validar
   numero_factura: string | null;
   proveedor_nombre: string;
   proveedor_nif: string | null;

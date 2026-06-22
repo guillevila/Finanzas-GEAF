@@ -11,6 +11,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/contabilidad` — PR D.1: asignación correcta de la sociedad receptora (hotfix) (2026-06-22)
+
+Corrige un fallo grave: el OCR detectaba bien el receptor (p. ej. "ALSARI INVERSIONES S.L. — B93626158") pero la factura se asignaba **silenciosamente a la primera sociedad de la lista** (Alrive), y se archivaba en Drive bajo la sociedad equivocada. **Causa raíz**: el NIF se comparaba sin normalizar (`B93626158` ≠ `B-93626158`) y, al no casar, el frontend caía a `sociedades[0]`.
+
+- **Mapeo NIF normalizado y unívoco**: módulo puro `lib/sociedadMatch.ts` (`normalizeNif` = mayúsculas + quita todo lo que no sea `A-Z0-9`; `matchSociedadPorNif` exige **match único**). La Edge Function `procesar-factura` replica esta lógica.
+- **Fin del fallback a `sociedades[0]`**: receptor con match único → asigna sociedad + `sociedad_validada=true`; sin receptor / sin match / match múltiple → `sociedad_id_ref = null` + `sociedad_validada=false` (**pendiente de validar**). Nunca se asigna una sociedad por defecto.
+- **Migración `202606192500`** (aditiva): `sociedad_id_ref` pasa a **nullable** (antes `NOT NULL`); nueva columna `sociedad_validada boolean NOT NULL DEFAULT true` (las facturas históricas quedan `true`, no se rompe el historial); `accion` de `factura_aprobaciones` ampliada con `cambia_sociedad`. **Se aplica post-merge.**
+- **RPC `cambiar_sociedad_factura` (security definer, atómica)**: actor derivado de `auth.jwt()`; actualiza `sociedad_id_ref`, marca `sociedad_validada=true` e inserta evento `cambia_sociedad` con metadata (sociedad y CIF anterior/nuevo, comentario). El cambio de sociedad **queda auditado**, no en `notas`.
+- **UI panel**: sección **"Sociedad receptora"** con sociedad vinculada + CIF, receptor OCR + NIF, **alerta de discrepancia** ("La sociedad vinculada no coincide con el receptor detectado por OCR"), selector de reasignación (vía RPC) y **previsualización de la ruta de Drive** `Contabilidad / {Sociedad} / {Año} / {Mes}`. **Bloqueado** el "Dar visto bueno" y el archivo en Drive mientras la sociedad esté pendiente.
+- **Tests** (vitest): `normalizeNif` (guiones/puntos/espacios/mayúsculas/null) y `matchSociedadPorNif` (match con guion/punto, sin match, vacío, cif null, match múltiple). **Requiere redeploy de `procesar-factura` post-merge.**
+- **No incluye**: pagos, justificantes, Gmail, notificaciones, reglas recurrentes, domiciliaciones, OCR general (salvo el mapeo de sociedad), `proyecto-documentos` ni optimización Gemini.
+
 #### `@alsari/contabilidad` — PR D: archivo documental en Google Drive (2026-06-22)
 
 Archiva en Google Drive (Service Account + Shared Drive) el PDF de factura y los justificantes de pago. **Drive es archivo SECUNDARIO**: la fuente operativa segura sigue siendo Supabase Storage privado; si Drive falla, no rompe OCR, pagos, justificantes, estados ni trazabilidad.
