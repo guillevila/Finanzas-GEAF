@@ -11,6 +11,16 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/presupuestos` — PR A2-bis: bucket `proyecto-documentos` privado + signed URLs (2026-06-22)
+
+Cierra el único bucket público real con datos sensibles (estudios de mercado, tasaciones, rentas, contratos de proyectos). Mismo patrón que A2, pero **volteando un bucket público con datos** → orden estricto: visor firmado primero, flip a privado el último.
+
+- **Migración `202606192300`** (idempotente; **se aplica post-merge y SOLO tras verificar el visor firmado en producción**): políticas de `storage.objects` `{public}`→`authenticated` (SELECT/INSERT/DELETE); RLS de la tabla `proyecto_documentos` `anon`→`authenticated`; **bucket → privado**. No toca columnas (`archivo_url`/`storage_path` se conservan).
+- **Visor firmado**: `documentosApi.getDocumentoUrl` async firma una signed URL temporal (1 h) desde `storage_path` (fallback `archivo_url` legado). Decisión pura `resolveDocumentoSource` en `lib/documentoUrl.ts`. `TabDocumentos` pasa de `<a href={archivo_url}>` a **botón que firma al clic** (loading/error).
+- **Compatibilidad**: las 2 docs existentes tienen `storage_path` → abren por signed URL antes y después del flip; sin backfill. Las URLs públicas legadas dejan de resolver tras el flip (criterio de éxito).
+- **Tests** (vitest presupuestos): `resolveDocumentoSource` (signed/legacy/none + prioridad).
+- **Solo** `@alsari/presupuestos` y `proyecto-documentos`. No toca facturas, pagos, justificantes, Gmail, Drive, notificaciones, OCR ni estados.
+
 #### `@alsari/contabilidad` — PR C: pagos parciales + justificantes + comparación de importes (2026-06-19)
 
 Libro de pagos REALES de tesorería de la factura (parciales, anticipos, regularizaciones), justificantes en Storage privado y detección de descuadres. **Distinto de `presupuesto_pagos`** (seguimiento presupuestario con base imponible); aquí la referencia es `total_a_pagar` (= total − retención).

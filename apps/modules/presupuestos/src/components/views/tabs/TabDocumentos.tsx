@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { FileText, Upload, Trash2, Download, Loader2, AlertTriangle, Paperclip } from 'lucide-react';
 import {
-  getDocumentos, uploadDocumento, deleteDocumento,
+  getDocumentos, uploadDocumento, deleteDocumento, getDocumentoUrl,
   CATEGORIA_LABEL, type ProyectoDocumento, type CategoriaDocumento,
 } from '../../../lib/documentosApi';
 
@@ -38,6 +38,7 @@ export function TabDocumentos({ proyectoId }: Props) {
   const [descripcion, setDescripcion] = useState('');
   const [uploading, setUploading]     = useState(false);
   const [confirmDel, setConfirmDel]   = useState<string | null>(null);
+  const [abriendo, setAbriendo]       = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -72,6 +73,22 @@ export function TabDocumentos({ proyectoId }: Props) {
       setDocs(prev => prev.filter(d => d.id !== doc.id));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al eliminar');
+    }
+  }
+
+  // Abre el documento firmando una signed URL al clic (bucket privado; el enlace
+  // caduca, así que se firma en el momento). Fallback a archivo_url legado.
+  async function handleAbrir(doc: ProyectoDocumento) {
+    setAbriendo(doc.id);
+    setError('');
+    try {
+      const url = await getDocumentoUrl(doc);
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      else setError('No se pudo obtener el enlace del documento.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo abrir el documento.');
+    } finally {
+      setAbriendo(null);
     }
   }
 
@@ -168,15 +185,14 @@ export function TabDocumentos({ proyectoId }: Props) {
                   {fmtFecha(doc.created_at)}{doc.tamano_bytes ? ` · ${fmtTamano(doc.tamano_bytes)}` : ''}
                 </p>
               </div>
-              <a
-                href={doc.archivo_url}
-                target="_blank"
-                rel="noreferrer"
+              <button
+                onClick={() => void handleAbrir(doc)}
+                disabled={abriendo === doc.id}
                 title="Abrir / descargar"
-                className="p-1.5 rounded-lg text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10 transition-colors shrink-0"
+                className="p-1.5 rounded-lg text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10 transition-colors shrink-0 disabled:opacity-50"
               >
-                <Download size={14} />
-              </a>
+                {abriendo === doc.id ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+              </button>
               {confirmDel === doc.id ? (
                 <div className="flex items-center gap-1 shrink-0">
                   <button onClick={() => void handleDelete(doc)} className="px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-2xs font-semibold hover:bg-rose-500/25 transition-all">Borrar</button>
