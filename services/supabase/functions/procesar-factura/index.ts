@@ -165,17 +165,22 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     );
 
-    // ── 5. Auto-detectar sociedad por NIF del receptor ────────────────────────
-    let finalSociedadId = sociedadId;
-    if (recepNif) {
+    // ── 5. Auto-detectar sociedad por NIF del receptor (match ÚNICO, SIN fallback) ─
+    // Normaliza ambos lados (mayúsculas + solo A-Z0-9) para tolerar guiones/puntos/
+    // espacios. Si NO hay match único, la factura queda SIN sociedad validada
+    // (sociedad_id_ref = null, sociedad_validada = false). NUNCA se asigna "la
+    // primera" por defecto; el `sociedad_id` del form ya no se usa como fallback.
+    const normNif = (s: string | null | undefined) => (s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    let sociedadAsignada: string | null = null;
+    let sociedadValidada = false;
+    const targetNif = normNif(recepNif);
+    if (targetNif) {
       try {
-        const { data: soc } = await supabase
-          .from('sociedades')
-          .select('id_ref')
-          .ilike('cif', recepNif)
-          .maybeSingle();
-        if (soc?.id_ref) finalSociedadId = soc.id_ref;
-      } catch { /* fallo silencioso — fallback al valor del form */ }
+        const { data: socs } = await supabase.from('sociedades').select('id_ref, cif');
+        const matches = (socs ?? []).filter((s: { id_ref: string; cif: string | null }) =>
+          normNif(s.cif) !== '' && normNif(s.cif) === targetNif);
+        if (matches.length === 1) { sociedadAsignada = matches[0].id_ref; sociedadValidada = true; }
+      } catch { /* sin asignar → queda pendiente de validar */ }
     }
 
     // ── 6. Buscar o crear contacto proveedor ──────────────────────────────────
@@ -224,7 +229,8 @@ Deno.serve(async (req) => {
     const { data, error } = await supabase
       .from('facturas_recibidas')
       .insert({
-        sociedad_id_ref:     finalSociedadId,
+        sociedad_id_ref:     sociedadAsignada,
+        sociedad_validada:   sociedadValidada,
         estado:              'borrador_ocr',
         proveedor_nombre:    provNombre,
         proveedor_nif:       provNif,

@@ -46,9 +46,10 @@ type QueueItem = {
 };
 
 function UploadZone({
-  sociedades, onCreated,
+  onCreated,
 }: {
-  sociedades: { id: string; nombre: string }[];
+  // PR D.1: la sociedad la determina el OCR (NIF receptor) en la Edge Function;
+  // el componente de subida ya no necesita la lista de sociedades.
   onCreated: (f: FacturaRecibida, file: File) => void;
 }) {
   const [queue, setQueue]       = useState<QueueItem[]>([]);
@@ -61,16 +62,11 @@ function UploadZone({
     const processing = queue.some(i => i.status === 'processing');
     if (!pending || processing) return;
 
-    const sociedadId = sociedades[0]?.id ?? '';
-    if (!sociedadId) {
-      setQueue(q => q.map(i => i.localId === pending.localId
-        ? { ...i, status: 'error', error: 'Sin sociedad configurada' } : i));
-      return;
-    }
-
     setQueue(q => q.map(i => i.localId === pending.localId ? { ...i, status: 'processing' } : i));
 
-    procesarFacturaPdf(pending.file, sociedadId)
+    // PR D.1: la sociedad la determina la Edge Function por el NIF receptor del OCR
+    // (match único); NUNCA se pasa "la primera" sociedad por defecto.
+    procesarFacturaPdf(pending.file, '')
       .then(factura => {
         onCreated(factura, pending.file);
         setQueue(q => q.map(i => i.localId === pending.localId ? { ...i, status: 'done' } : i));
@@ -79,7 +75,7 @@ function UploadZone({
         setQueue(q => q.map(i => i.localId === pending.localId
           ? { ...i, status: 'error', error: e instanceof Error ? e.message : 'Error OCR' } : i));
       });
-  }, [queue, sociedades, onCreated]);
+  }, [queue, onCreated]);
 
   const addFiles = (files: FileList | File[]) => {
     const arr = Array.from(files).filter(f => /\.(pdf|jpg|jpeg|png)$/i.test(f.name));
@@ -437,7 +433,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
       </div>
 
       {/* Upload zone */}
-      {showUpload && <UploadZone sociedades={sociedades} onCreated={handleCreated} />}
+      {showUpload && <UploadZone onCreated={handleCreated} />}
 
       {/* Config panel */}
       {showConfig && config && (
