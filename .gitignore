@@ -87,3 +87,6 @@ IGNORE/
 .parcel-cache/
 .eslintcache
 .stylelintcache
+
+# Service Account key (PR D Drive) - no commitear
+.sa-key.json

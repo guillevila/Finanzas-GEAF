@@ -37,6 +37,7 @@ export {
   TIPO_PAGO_LABEL,
   ESTADO_PAGO_LABEL,
   TIPO_INCIDENCIA_LABEL,
+  DRIVE_ESTADO_LABEL,
 } from './contabilidad';
 
 export type {
@@ -58,6 +59,7 @@ export type {
   SeveridadIncidencia,
   FacturaPago,
   FacturaIncidencia,
+  DriveEstado,
   ConfiguracionContabilidad,
   Contacto,
   FacturaRecibida,

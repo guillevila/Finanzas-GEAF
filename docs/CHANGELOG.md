@@ -11,6 +11,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/contabilidad` — PR D: archivo documental en Google Drive (2026-06-22)
+
+Archiva en Google Drive (Service Account + Shared Drive) el PDF de factura y los justificantes de pago. **Drive es archivo SECUNDARIO**: la fuente operativa segura sigue siendo Supabase Storage privado; si Drive falla, no rompe OCR, pagos, justificantes, estados ni trazabilidad.
+
+- **Auth Service Account** (server-to-server, sin tokens personales ni caducidad) sobre un **Shared Drive** (validado end-to-end: token → carpeta → subir → `webViewLink` → borrar OK). Secrets en la Edge Function: `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_DRIVE_ROOT_FOLDER_ID` (NUNCA en el repo; `.sa-key.json` gitignored).
+- **Edge Function `archivar-en-drive`** (Deno): firma JWT RS256 del SA → token; crea la estructura de carpetas **idempotente** `Contabilidad/{Sociedad}/{Año}/{Mes}/{fecha}_{proveedor}_{numero}/`; descarga el PDF/justificantes del bucket privado `facturas` (service role) y los sube; guarda `drive_file_id`/`drive_web_link`/estado. Idempotente: si `drive_file_id` existe, no re-sube. **Requiere deploy + secrets post-merge.**
+- **Migración `202606192400`** (idempotente, aditiva): columnas `drive_file_id/drive_folder_id/drive_estado/drive_error/drive_web_link/drive_synced_at` en `facturas_recibidas` y `factura_pagos` (estado `no_archivado|sincronizado|error`).
+- **Builder de rutas puro** `lib/drivePaths.ts` (sanitizado + estructura + naming), espejo de la Edge Function, con tests.
+- **UI**: sección **"Archivo en Drive"** en el panel (estado, "Enviar a Drive"/"Reintentar"/"Abrir expediente en Drive"). **Auto-archivo al pasar a `pagada`** (best-effort, no bloquea el pago; si falla → `drive_estado=error` + reintentar).
+- **Seguridad**: archivos NO públicos; `webViewLink` exige permisos de Drive; **propiedad de la organización (Shared Drive)**, no Drive personal.
+- **No incluye**: Gmail, notificaciones reales, reglas recurrentes, domiciliaciones, OCR de justificantes, `proyecto-documentos` ni cambios de estados principales. Facturas antiguas sin PDF → "Sin documentos para archivar" (no rompe).
+
 #### `@alsari/presupuestos` — PR A2-bis: bucket `proyecto-documentos` privado + signed URLs (2026-06-22)
 
 Cierra el único bucket público real con datos sensibles (estudios de mercado, tasaciones, rentas, contratos de proyectos). Mismo patrón que A2, pero **volteando un bucket público con datos** → orden estricto: visor firmado primero, flip a privado el último.

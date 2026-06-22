@@ -137,6 +137,11 @@ export async function getFacturasRecibidas(sociedad?: string): Promise<FacturaRe
   return req<FacturaRecibida[]>('GET', `facturas_recibidas?${q}`);
 }
 
+export async function getFacturaById(id: string): Promise<FacturaRecibida | null> {
+  const rows = await req<FacturaRecibida[]>('GET', `facturas_recibidas?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
+  return rows[0] ?? null;
+}
+
 export async function insertFacturaRecibida(
   data: Omit<FacturaRecibida, 'id' | 'created_at' | 'updated_at'>,
 ): Promise<FacturaRecibida> {
@@ -339,6 +344,32 @@ export async function procesarFacturaPdf(
   }
   const data = await res.json() as { factura: FacturaRecibida };
   return data.factura;
+}
+
+// ── Archivo en Google Drive (PR D) ────────────────────────────────────────────
+export type ArchivarDriveResultado = {
+  ok: boolean;
+  sin_documentos?: boolean;
+  mensaje?: string;
+  folder_id?: string;
+  factura?: { estado: string; web_link?: string; ya_archivado?: boolean } | null;
+  pagos?: { id: string; estado: string; web_link?: string; ya_archivado?: boolean }[];
+  errores?: string[];
+  error?: string;
+};
+
+// Archiva el PDF de la factura + sus justificantes en Google Drive (Edge Function
+// con Service Account + Shared Drive). Idempotente. Drive es secundario: si falla,
+// no rompe nada (los documentos siguen en Supabase Storage).
+export async function archivarFacturaEnDrive(facturaId: string): Promise<ArchivarDriveResultado> {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/archivar-en-drive`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${getJwt()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ factura_id: facturaId }),
+  });
+  const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` })) as ArchivarDriveResultado;
+  if (!res.ok) throw new Error(data.error || `archivar-en-drive: HTTP ${res.status}`);
+  return data;
 }
 
 export async function avanzarEstadoFactura(

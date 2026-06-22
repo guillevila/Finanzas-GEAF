@@ -163,6 +163,11 @@ export type FacturaPago = {
   comentario: string | null;
   registrado_por_email: string | null;
   registrado_por_rol: string | null;
+  drive_file_id: string | null;         // PR D: justificante archivado en Google Drive
+  drive_estado: DriveEstado;
+  drive_error: string | null;
+  drive_web_link: string | null;
+  drive_synced_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -210,6 +215,16 @@ export const TIPO_INCIDENCIA_LABEL: Record<TipoIncidenciaFactura, string> = {
   falta_justificante:       'Falta justificante',
   pago_duplicado_posible:   'Posible pago duplicado',
   otro:                     'Otro',
+};
+
+// ── Archivo documental en Google Drive (PR D) ─────────────────────────────────
+// Drive es archivo SECUNDARIO; Supabase Storage sigue siendo la fuente operativa.
+export type DriveEstado = 'no_archivado' | 'sincronizado' | 'error';
+
+export const DRIVE_ESTADO_LABEL: Record<DriveEstado, string> = {
+  no_archivado: 'No archivado',
+  sincronizado: 'Archivado en Drive',
+  error:        'Error Drive',
 };
 
 export type ConfiguracionContabilidad = {
@@ -270,6 +285,12 @@ export type FacturaRecibida = {
   presupuesto_pago_id: string | null;   // FK a presupuesto_pagos — vinculación bidireccional
   storage_path: string | null;          // ruta del PDF en el bucket privado `facturas` (fuente de signed URLs)
   archivo_url: string | null;           // legado: URL pública previa (fallback si no hay storage_path)
+  drive_file_id: string | null;         // PR D: PDF archivado en Google Drive
+  drive_folder_id: string | null;
+  drive_estado: DriveEstado;
+  drive_error: string | null;
+  drive_web_link: string | null;
+  drive_synced_at: string | null;
   notas: string | null;
   created_at: string;
   updated_at: string;
