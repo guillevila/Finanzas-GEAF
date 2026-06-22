@@ -4,6 +4,7 @@
 // metadatos van a la tabla proyecto_documentos.
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY, getJwt, sbHeaders as headers, sbUrl } from '@alsari/supabase-client';
+import { resolveDocumentoSource } from './documentoUrl';
 
 const BUCKET = 'proyecto-documentos';
 
@@ -40,6 +41,46 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
+}
+
+// ── Acceso al documento (bucket privado + signed URLs) ────────────────────────
+// El bucket `proyecto-documentos` pasa a PRIVADO (A2-bis). La fuente canónica es
+// `storage_path`; `archivo_url` queda como fallback legado. La decisión pura vive
+// en ./documentoUrl (testeable sin red); aquí va la parte async (firmado).
+export { resolveDocumentoSource };
+export type { DocumentoSource } from './documentoUrl';
+
+const SIGNED_URL_TTL_SECONDS = 3600; // 1 h: suficiente para abrir/descargar
+
+async function createSignedDocumentoUrl(path: string, expiresIn = SIGNED_URL_TTL_SECONDS): Promise<string> {
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${BUCKET}/${encodedPath}`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${getJwt()}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ expiresIn }),
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`Firma de URL: HTTP ${res.status} — ${txt.slice(0, 200)}`);
+  }
+  const data = (await res.json()) as { signedURL?: string };
+  if (!data.signedURL) throw new Error('Firma de URL: respuesta sin signedURL');
+  return `${SUPABASE_URL}/storage/v1${data.signedURL}`;
+}
+
+// Punto ÚNICO para obtener la URL abrible de un documento. Async: el bucket
+// privado exige firmar la URL en el momento (caduca ~1 h).
+export async function getDocumentoUrl(
+  doc: Pick<ProyectoDocumento, 'storage_path' | 'archivo_url'>,
+): Promise<string | null> {
+  const src = resolveDocumentoSource(doc);
+  if (src.kind === 'signed') return createSignedDocumentoUrl(src.path);
+  if (src.kind === 'legacy') return src.url;
+  return null;
 }
 
 export async function getDocumentos(proyectoIdRef: string): Promise<ProyectoDocumento[]> {
