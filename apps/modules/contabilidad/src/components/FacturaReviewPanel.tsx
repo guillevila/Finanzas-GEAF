@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, CheckCircle, XCircle, Loader2, ChevronDown, ExternalLink, AlertCircle, Info,
-  Building2, UserCheck, Link2, Unlink, Search, Plus, Paperclip, AlertTriangle, Check,
+  Building2, UserCheck, Link2, Unlink, Search, Plus, Paperclip, AlertTriangle, Check, Cloud,
 } from 'lucide-react';
 import type {
   FacturaRecibida, ConfiguracionContabilidad, RolAprobacion, OcrConfianza,
@@ -11,7 +11,7 @@ import type {
 } from '@alsari/types';
 import { ESTADO_FACTURA_RECIBIDA_LABEL } from '@alsari/types';
 import {
-  METODO_PAGO_LABEL, TIPO_PAGO_LABEL, ESTADO_PAGO_LABEL, TIPO_INCIDENCIA_LABEL,
+  METODO_PAGO_LABEL, TIPO_PAGO_LABEL, ESTADO_PAGO_LABEL, TIPO_INCIDENCIA_LABEL, DRIVE_ESTADO_LABEL,
 } from '@alsari/types';
 import {
   avanzarEstadoFacturaConAuditoria, getAprobaciones, updateFacturaRecibida,
@@ -19,7 +19,7 @@ import {
   searchPartidasPresupuesto, crearPagoDesdeFactura, desvincularFacturaDePresupuesto, marcarPagoComoPagado,
   getFacturaPdfUrl, resolveFacturaPdfSource,
   getFacturaPagos, getFacturaIncidencias, uploadJustificante, registrarPagoFactura,
-  getJustificanteUrl, resolverIncidenciaFactura,
+  getJustificanteUrl, resolverIncidenciaFactura, archivarFacturaEnDrive, getFacturaById,
   type PartidaParaVincular,
 } from '../lib/contabilidadApi';
 import { accionDeAvance } from '../lib/aprobaciones';
@@ -1000,6 +1000,7 @@ export function FacturaReviewPanel({
   const [incidencias, setIncidencias]           = useState<FacturaIncidencia[]>([]);
   const [showPagoForm, setShowPagoForm]         = useState(false);
   const [registrandoPago, setRegistrandoPago]   = useState(false);
+  const [archivandoDrive, setArchivandoDrive]   = useState(false);
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
   const sociedadNombre = sociedades?.find(s => s.id === factura.sociedad_id_ref)?.nombre ?? null;
@@ -1116,6 +1117,8 @@ export function FacturaReviewPanel({
     && (factura.estado === 'pendiente_pago' || factura.estado === 'pagada');
   const soloRegularizacion = factura.estado === 'pagada';
   const mostrarPagos = factura.estado === 'pendiente_pago' || factura.estado === 'pagada' || pagos.length > 0;
+  // Drive (PR D): hay algo que archivar si hay PDF de factura o algún justificante.
+  const hayDocsDrive = !!factura.storage_path || pagos.some(p => !!p.justificante_storage_path);
 
   // Cuando cambia tipo_operacion: auto-ajustar cuota_iva y tipo_iva
   function handleTipoOpChange(v: string) {
@@ -1241,6 +1244,7 @@ export function FacturaReviewPanel({
       if (factura.presupuesto_pago_id) await marcarPagoComoPagado(factura.presupuesto_pago_id);
       onUpdate({ ...factura, estado: actualizada.estado });
       refreshAprobaciones();
+      if (actualizada.estado === 'pagada') void handleArchivarDrive(); // auto-archivo a Drive (best-effort)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al marcar como pagada');
     } finally {
@@ -1297,7 +1301,7 @@ export function FacturaReviewPanel({
         pagoId, facturaId: factura.id, importe: a.importe, fechaPago: a.fecha,
         metodoPago: a.metodo, tipoPago: a.tipo, justificante: just, comentario: a.comentario || null,
       });
-      if (r.transiciona) onUpdate({ ...factura, estado: 'pagada' });
+      if (r.transiciona) { onUpdate({ ...factura, estado: 'pagada' }); void handleArchivarDrive(); }
       setShowPagoForm(false);
       refreshPagos();
       refreshAprobaciones();
@@ -1305,6 +1309,26 @@ export function FacturaReviewPanel({
       setError(e instanceof Error ? e.message : 'Error al registrar el pago');
     } finally {
       setRegistrandoPago(false);
+    }
+  }
+
+  // Archiva la factura + justificantes en Google Drive (best-effort; NO bloquea el
+  // flujo). Re-lee la factura para reflejar el estado autoritativo (evita pisar el
+  // estado tras una transición a pagada). Drive es secundario.
+  async function handleArchivarDrive() {
+    setArchivandoDrive(true);
+    setError(null);
+    try {
+      const r = await archivarFacturaEnDrive(factura.id);
+      const fresh = await getFacturaById(factura.id);
+      if (fresh) onUpdate(fresh);
+      refreshPagos();
+      if (r.error) setError(`Drive: ${r.error}`);
+      else if (r.errores && r.errores.length > 0) setError(`Drive: ${r.errores[0]}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo archivar en Drive.');
+    } finally {
+      setArchivandoDrive(false);
     }
   }
 
@@ -1796,6 +1820,46 @@ export function FacturaReviewPanel({
               onAbrirJustificante={(p) => { void handleAbrirJustificante(p); }}
               onResolverIncidencia={(id) => { void handleResolverIncidencia(id); }}
             />
+          </div>
+        )}
+
+        {/* Archivo en Google Drive (PR D) */}
+        {(factura.estado === 'pagada' || factura.drive_estado !== 'no_archivado' || hayDocsDrive) && (
+          <div className="space-y-3">
+            <SectionLabel>Archivo en Drive</SectionLabel>
+            <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-3 flex items-center gap-3">
+              <Cloud size={16} className={
+                factura.drive_estado === 'sincronizado' ? 'text-emerald-400'
+                  : factura.drive_estado === 'error' ? 'text-rose-400' : 'text-zinc-500'
+              } />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-medium text-zinc-200">
+                  {archivandoDrive ? 'Archivando…' : !hayDocsDrive ? 'Sin documentos para archivar' : DRIVE_ESTADO_LABEL[factura.drive_estado]}
+                </p>
+                {factura.drive_estado === 'error' && factura.drive_error
+                  ? <p className="text-2xs text-rose-400/80 truncate">{factura.drive_error}</p>
+                  : <p className="text-2xs text-zinc-600">Copia documental (factura + justificantes). El original sigue en la app.</p>}
+              </div>
+              {factura.drive_folder_id && (
+                <button
+                  onClick={() => window.open(`https://drive.google.com/drive/folders/${factura.drive_folder_id}`, '_blank', 'noopener,noreferrer')}
+                  title="Abrir expediente en Drive"
+                  className="p-1.5 text-zinc-500 hover:text-blue-400 rounded-md hover:bg-white/5 transition-colors shrink-0"
+                >
+                  <ExternalLink size={14} />
+                </button>
+              )}
+              {hayDocsDrive && (
+                <button
+                  onClick={() => { void handleArchivarDrive(); }}
+                  disabled={archivandoDrive}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 text-2xs font-medium text-zinc-300 border border-white/10 hover:border-white/20 rounded-md transition-colors disabled:opacity-50 shrink-0"
+                >
+                  {archivandoDrive ? <Loader2 size={12} className="animate-spin" /> : <Cloud size={12} />}
+                  {factura.drive_estado === 'error' ? 'Reintentar' : factura.drive_estado === 'sincronizado' ? 'Re-archivar' : 'Enviar a Drive'}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
