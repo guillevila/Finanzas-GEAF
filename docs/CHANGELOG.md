@@ -11,6 +11,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/contabilidad` — PR E: proveedores recurrentes / reglas de facturación y domiciliadas (2026-06-23)
+
+Reglas por proveedor para hacer el módulo de facturas más operativo: cuando entra una factura de un proveedor conocido, la app **sugiere** sociedad/cuenta/IVA/retención/método/concepto y marca domiciliadas. **v1 = solo sugerencias y preparación operativa: nada se auto-valida, auto-aprueba, auto-paga ni envía emails.**
+
+- **Tabla `proveedores_reglas`** (migración `202606230900`, aditiva) anclada a **`(contacto_id, sociedad_id_ref)`**: `sociedad_id_ref` concreto = regla específica; `null` = **regla global** del proveedor (fallback). Índices únicos parciales: una regla activa por (contacto, sociedad) y una global activa por contacto. RLS `for all to authenticated`; `updated_at` por trigger. Campos: cuenta/proyecto/presupuesto/partida, método de pago, IVA/retención/régimen, `importe_habitual`+`tolerancia_importe_pct`, concepto, `es_domiciliada`, `requiere_pago_manual`, `requiere_aprobacion_javi`, `requiere_factura`, `requiere_justificante_pago`, `auto_validar` (**INERTE en v1**), `activa`, `notas`. Columnas aditivas en `facturas_recibidas`: `es_domiciliada` y `regla_aplicada_id`.
+- **Selección de regla** (`lib/proveedorReglas.ts`, puro y testeado): específica > global; si la factura **no** tiene sociedad validada → solo la global (jamás se pisa la sociedad del OCR — PR D.1). Las reglas se aplican como **sugerencias en cliente** al abrir la factura; **no toca `procesar-factura`** (sin redeploy de OCR).
+- **Domiciliadas**: sin nuevos estados. Sub-estado **DERIVADO** `pendiente_cargo | cargada_sin_justificante | pagada`. El cargo se registra como un `factura_pago` con `metodo_pago='domiciliacion'` (RPC existente) → `pagada` dentro de tolerancia → Drive archiva igual. **Sin pago automático.**
+- **`requiere_aprobacion_javi`**: en v1 **solo aviso visual** (no fuerza el routing de la RPC de aprobaciones). **`tolerancia_importe_pct`** alerta solo si hay `importe_habitual` + tolerancia y la factura se sale del rango (no bloquea).
+- **UI**: panel de factura con card "Sugerencias del proveedor" (chips por campo + "Aplicar todo"), "Crear regla desde esta factura", banner de domiciliada + toggle + sub-estado, avisos de Javi e importe; **Contactos › Reglas de facturación** (CRUD por proveedor, ver sociedad de cada regla, activar/desactivar); **filtro y badge "Domiciliadas · pendientes de cargo"** en la lista.
+- **Tests** (vitest): 18 nuevos (selección específica/global, sugerencias y `yaAplicado`, alerta de importe, regla-desde-factura, sub-estado domiciliada). **Requiere aplicar la migración post-merge.**
+- **No incluye**: Gmail, notificaciones reales, conciliación bancaria, paquete gestoría, OCR (sin tocar `procesar-factura`), routing real de Javi, pagos automáticos ni cambios de estados principales.
+
 #### `@alsari/contabilidad` — PR D.1: asignación correcta de la sociedad receptora (hotfix) (2026-06-22)
 
 Corrige un fallo grave: el OCR detectaba bien el receptor (p. ej. "ALSARI INVERSIONES S.L. — B93626158") pero la factura se asignaba **silenciosamente a la primera sociedad de la lista** (Alrive), y se archivaba en Drive bajo la sociedad equivocada. **Causa raíz**: el NIF se comparaba sin normalizar (`B93626158` ≠ `B-93626158`) y, al no casar, el frontend caía a `sociedades[0]`.
