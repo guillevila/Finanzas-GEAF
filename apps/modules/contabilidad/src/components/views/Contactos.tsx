@@ -7,6 +7,7 @@ import {
 } from '../../lib/contabilidadApi';
 import type { Contacto, ProveedorRegla, MetodoPago, TipoOperacion } from '@alsari/types';
 import { METODO_PAGO_LABEL } from '@alsari/types';
+import { SelectField } from '../SelectField';
 
 // ── Badge helpers ─────────────────────────────────────────────────────────────
 
@@ -365,7 +366,8 @@ function ReglasFacturacionModal({
     catch { setError('No se pudo eliminar la regla.'); }
   }
 
-  const lbl = 'block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1';
+  const lbl = 'block text-2xs font-medium text-zinc-400 uppercase tracking-widest mb-1';
+  const selLbl = 'text-2xs font-medium text-zinc-400 uppercase tracking-widest leading-none';
   const inp = 'w-full bg-transparent border-b border-white/[0.08] focus:border-white/20 text-sm text-white placeholder:text-zinc-700 focus:outline-none transition-colors py-1.5 [color-scheme:dark]';
   const sw = (k: keyof ReglaForm, label: string, hint?: string) => (
     <label className="flex items-center justify-between gap-3 py-1.5">
@@ -446,26 +448,29 @@ function ReglasFacturacionModal({
               <p className="text-2xs uppercase tracking-widest text-zinc-500">{editing === 'new' ? 'Nueva regla' : 'Editar regla'}</p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                 <div className="col-span-2">
-                  <label className={lbl}>Sociedad</label>
-                  <select value={form.sociedad_id_ref} onChange={e => setForm(f => ({ ...f, sociedad_id_ref: e.target.value }))} className={inp}>
-                    <option value="">Global · todas las sociedades</option>
-                    {sociedades.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-                  </select>
+                  <SelectField
+                    label="Sociedad"
+                    labelClassName={selLbl}
+                    value={form.sociedad_id_ref}
+                    onChange={v => setForm(f => ({ ...f, sociedad_id_ref: v }))}
+                    options={[{ value: '', label: 'Global · todas las sociedades' }, ...sociedades.map(s => ({ value: s.id, label: s.nombre }))]}
+                  />
                 </div>
                 <div><label className={lbl}>Cuenta contable</label><input value={form.cuenta_contable_default} onChange={e => setForm(f => ({ ...f, cuenta_contable_default: e.target.value }))} className={inp} placeholder="628" /></div>
-                <div>
-                  <label className={lbl}>Método de pago</label>
-                  <select value={form.metodo_pago_default} onChange={e => setForm(f => ({ ...f, metodo_pago_default: e.target.value }))} className={inp}>
-                    <option value="">—</option>
-                    {(Object.keys(METODO_PAGO_LABEL) as MetodoPago[]).map(m => <option key={m} value={m}>{METODO_PAGO_LABEL[m]}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className={lbl}>Régimen IVA</label>
-                  <select value={form.tipo_operacion_default} onChange={e => setForm(f => ({ ...f, tipo_operacion_default: e.target.value }))} className={inp}>
-                    {TIPO_OP_OPCIONES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                </div>
+                <SelectField
+                  label="Método de pago"
+                  labelClassName={selLbl}
+                  value={form.metodo_pago_default}
+                  onChange={v => setForm(f => ({ ...f, metodo_pago_default: v }))}
+                  options={[{ value: '', label: '—' }, ...(Object.keys(METODO_PAGO_LABEL) as MetodoPago[]).map(m => ({ value: m, label: METODO_PAGO_LABEL[m] }))]}
+                />
+                <SelectField
+                  label="Régimen IVA"
+                  labelClassName={selLbl}
+                  value={form.tipo_operacion_default}
+                  onChange={v => setForm(f => ({ ...f, tipo_operacion_default: v }))}
+                  options={TIPO_OP_OPCIONES}
+                />
                 <div><label className={lbl}>IVA %</label><input type="number" value={form.iva_default} onChange={e => setForm(f => ({ ...f, iva_default: e.target.value }))} className={inp} placeholder="21" /></div>
                 <div><label className={lbl}>Retención %</label><input type="number" value={form.retencion_pct_default} onChange={e => setForm(f => ({ ...f, retencion_pct_default: e.target.value }))} className={inp} placeholder="0" /></div>
                 <div><label className={lbl}>Importe habitual €</label><input type="number" value={form.importe_habitual} onChange={e => setForm(f => ({ ...f, importe_habitual: e.target.value }))} className={inp} placeholder="500" /></div>
