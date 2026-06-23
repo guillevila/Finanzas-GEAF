@@ -11,6 +11,14 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/contabilidad` — PR E.1: hotfix UX del modal de reglas de facturación (2026-06-23)
+
+Arregla el aspecto del modal **Reglas de facturación** en dark mode. Los `<select>` nativos abrían una lista blanca del SO que tapaba el modal. Solo UX/visual; **sin tocar lógica de reglas, migraciones, Supabase, OCR, Drive, pagos ni datos**.
+
+- **Dropdown oscuro reutilizable** `components/SelectField.tsx` (extraído del que ya usaba el panel de factura: portal con `z-index` alto, fondo `zinc-900`, altura máxima con scroll interno, posicionamiento sobre el botón). El panel de factura queda **intacto**.
+- Los 3 selects del modal (sociedad, método de pago, régimen IVA) pasan de `<select>` nativo a `SelectField`. **Más contraste** en las etiquetas (zinc-400). Layout, padding y botones sin cambios de lógica.
+- Checks: type-check ✅ · lint ✅ · tests ✅ (61, sin cambios) · build ✅.
+
 #### `@alsari/contabilidad` — PR E: proveedores recurrentes / reglas de facturación y domiciliadas (2026-06-23)
 
 Reglas por proveedor para hacer el módulo de facturas más operativo: cuando entra una factura de un proveedor conocido, la app **sugiere** sociedad/cuenta/IVA/retención/método/concepto y marca domiciliadas. **v1 = solo sugerencias y preparación operativa: nada se auto-valida, auto-aprueba, auto-paga ni envía emails.**
