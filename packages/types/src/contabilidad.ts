@@ -39,8 +39,47 @@ export type MovimientoBancario = {
   revisado: boolean;
   notas: string | null;
   fuente: string;
+  // PR F — importación de extractos bancarios
+  extracto_id: string | null;
+  hash: string | null;              // dedup: sha256(sociedad|iban|fecha|importe|concepto_norm|saldo|referencia)
+  referencia: string | null;
+  tipo_movimiento: string | null;
+  cuenta_bancaria_id: string | null;
   importado_at: string;
   created_at: string;
+};
+
+// ── PR F — Extractos bancarios (statements) ───────────────────────────────────
+export type EstadoExtracto = 'importado' | 'pendiente_revision' | 'listo_conciliacion' | 'deshecho';
+
+export const ESTADO_EXTRACTO_LABEL: Record<EstadoExtracto, string> = {
+  importado:          'Importado',
+  pendiente_revision: 'Pendiente de revisión',
+  listo_conciliacion: 'Listo para conciliación',
+  deshecho:           'Deshecho',
+};
+
+export type ExtractoBancario = {
+  id: string;
+  sociedad_id_ref: string;
+  cuenta_bancaria_id: string | null;
+  banco: string | null;
+  iban: string | null;
+  anio: number;
+  mes: number;
+  nombre_archivo: string | null;
+  formato: 'csv' | 'xlsx' | null;
+  archivo_hash: string;
+  n_movimientos: number;
+  n_importados: number;
+  n_duplicados: number;
+  rango_fecha_min: string | null;
+  rango_fecha_max: string | null;
+  estado: EstadoExtracto;
+  importado_por_email: string | null;
+  notas: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type LineaFactura = {
@@ -502,6 +541,8 @@ export type MovimientoCsvRaw = {
   concepto: string;
   importe: number;
   saldo?: number;
+  referencia?: string;        // PR F (opcional; algunos formatos la traen)
+  tipo_movimiento?: string;   // PR F (opcional)
 };
 
 export type ResultadoImportacion = {
@@ -509,5 +550,7 @@ export type ResultadoImportacion = {
   importados: number;
   duplicados: number;
   errores: number;
-  movimientos: MovimientoBancario[];
+  extracto_id?: string;       // PR F
+  ya_importado?: boolean;     // PR F: el fichero ya se había importado
+  movimientos?: MovimientoBancario[];
 };

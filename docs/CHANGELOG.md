@@ -11,6 +11,17 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/contabilidad` — PR F: importación de extractos bancarios (2026-06-23)
+
+Sube extractos bancarios (CSV/XLSX) por sociedad/cuenta/mes/año, los normaliza en `movimientos_bancarios` y deduplica. **Solo importa y normaliza**: no concilia, no toca facturas/pagos/Drive/OCR/Gmail. Extiende la infraestructura existente (parsers, categorización, vista) en vez de duplicarla.
+
+- **Nueva tabla `extractos_bancarios`** (migración `202606231000`, aditiva): sociedad, cuenta bancaria, banco, IBAN, mes/año, archivo, `archivo_hash`, métricas (nº movimientos/importados/duplicados), rango de fechas, **estado** (`importado | pendiente_revision | listo_conciliacion | deshecho`) y trazabilidad. Índice único parcial `(sociedad, archivo_hash) where estado <> 'deshecho'`. Columnas aditivas en `movimientos_bancarios`: `extracto_id`, `hash`, `referencia`, `tipo_movimiento`, `cuenta_bancaria_id` + índice único parcial `(sociedad, hash)`.
+- **Deduplicación por doble hash**: `archivo_hash` (sha256 del fichero) bloquea re-subir el mismo extracto; `hash` por fila = `sha256(sociedad|iban|fecha|importe_céntimos|concepto_normalizado|saldo|referencia)` evita duplicar movimientos (incluso con solapes de fechas entre extractos). Lógica pura `lib/extractoImport.ts` (canónico + sha256 vía Web Crypto + adaptador XLSX→filas con `xlsx` **lazy-loaded** + rango/avisos).
+- **RPC `importar_extracto_bancario`** (atómica, security definer): crea el extracto + inserta los movimientos no duplicados (`on conflict (sociedad, hash) do nothing`) + devuelve `{total, importados, duplicados, errores, extracto_id, ya_importado}`. Evita importaciones parciales. **RPC `deshacer_importacion_extracto`**: borra explícitamente los movimientos del extracto y lo marca `deshecho` (soft-state, sin CASCADE automático).
+- **UI** (extiende `MovimientosBancarios`): pestañas **Movimientos / Extractos**; importador con **cuenta bancaria** (de `cuentas_bancarias_sociedad` + IBAN manual de fallback), **mes/año**, **CSV o XLSX**, preview con **total / nuevos / duplicados / rango / avisos** (incl. "fichero ya importado" y "sin saldo ni referencia"); lista de extractos con estado, **filtro de movimientos por extracto** y **deshacer importación**. Los selectores usan el dropdown oscuro `SelectField`.
+- **Tests** (vitest): 15 nuevos (hash determinista, mismo movimiento→mismo hash, fichero/filas duplicadas, XLSX→filas, parsers CSV siguen verdes, rango, aviso de dedup). **Requiere aplicar la migración post-merge.**
+- **Fase 2 (no incluido)**: Norma 43, PDF-OCR, conciliación automática, paquete gestoría. **No toca** OCR, Drive, Gmail, pagos, facturas, reglas de proveedores ni estados de factura.
+
 #### `@alsari/contabilidad` — PR E.1: hotfix UX del modal de reglas de facturación (2026-06-23)
 
 Arregla el aspecto del modal **Reglas de facturación** en dark mode. Los `<select>` nativos abrían una lista blanca del SO que tapaba el modal. Solo UX/visual; **sin tocar lógica de reglas, migraciones, Supabase, OCR, Drive, pagos ni datos**.

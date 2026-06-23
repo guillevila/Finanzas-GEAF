@@ -7,7 +7,7 @@ import type {
   Contacto, SociedadContabilidad, CuentaBancariaSociedad,
   FacturaAprobacion, AccionAprobacion,
   FacturaPago, FacturaIncidencia, MetodoPago, TipoPago,
-  ProveedorRegla,
+  ProveedorRegla, ExtractoBancario, ResultadoImportacion,
 } from '@alsari/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
@@ -50,6 +50,7 @@ export async function getMovimientos(params?: {
   hasta?: string;
   categoria?: string;
   revisado?: boolean;
+  extracto?: string;
   limit?: number;
 }): Promise<MovimientoBancario[]> {
   const q: string[] = ['select=*', 'order=fecha.desc'];
@@ -58,8 +59,68 @@ export async function getMovimientos(params?: {
   if (params?.hasta)     q.push(`fecha=lte.${params.hasta}`);
   if (params?.categoria) q.push(`categoria=eq.${encodeURIComponent(params.categoria)}`);
   if (params?.revisado !== undefined) q.push(`revisado=eq.${params.revisado}`);
+  if (params?.extracto)  q.push(`extracto_id=eq.${encodeURIComponent(params.extracto)}`);
   if (params?.limit)     q.push(`limit=${params.limit}`);
   return req<MovimientoBancario[]>('GET', `movimientos_bancarios?${q.join('&')}`);
+}
+
+// ── Extractos bancarios (PR F) ────────────────────────────────────────────────
+export type ExtractoImportPayload = {
+  sociedad_id_ref: string;
+  cuenta_bancaria_id: string | null;
+  banco: string;
+  iban: string;
+  anio: number;
+  mes: number;
+  nombre_archivo: string;
+  formato: 'csv' | 'xlsx';
+  archivo_hash: string;
+};
+
+// Importación ATÓMICA vía RPC: crea el extracto + inserta movimientos no
+// duplicados (on conflict por hash) + devuelve el resumen.
+export async function importarExtractoBancario(
+  extracto: ExtractoImportPayload,
+  movimientos: unknown[],
+): Promise<ResultadoImportacion> {
+  const res = await fetch(url('rpc/importar_extracto_bancario'), {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ p_extracto: extracto, p_movimientos: movimientos }),
+  });
+  if (!res.ok) throw new Error(`importar_extracto: ${res.status} — ${(await res.text()).slice(0, 200)}`);
+  return res.json() as Promise<ResultadoImportacion>;
+}
+
+export async function getExtractos(sociedad?: string): Promise<ExtractoBancario[]> {
+  const q = sociedad
+    ? `select=*&sociedad_id_ref=eq.${encodeURIComponent(sociedad)}&order=created_at.desc`
+    : 'select=*&order=created_at.desc';
+  return req<ExtractoBancario[]>('GET', `extractos_bancarios?${q}`);
+}
+
+export async function getMovimientosByExtracto(extractoId: string): Promise<MovimientoBancario[]> {
+  return req<MovimientoBancario[]>('GET',
+    `movimientos_bancarios?extracto_id=eq.${encodeURIComponent(extractoId)}&select=*&order=fecha`);
+}
+
+// Hashes ya existentes para una sociedad (para estimar nuevos/duplicados en el preview).
+export async function getHashesMovimientos(sociedad: string): Promise<string[]> {
+  const rows = await req<{ hash: string | null }[]>('GET',
+    `movimientos_bancarios?sociedad_id_ref=eq.${encodeURIComponent(sociedad)}&hash=not.is.null&select=hash`);
+  return rows.map(r => r.hash).filter((h): h is string => !!h);
+}
+
+// Deshacer importación: borra los movimientos del extracto y lo marca `deshecho`.
+export async function deshacerImportacionExtracto(extractoId: string): Promise<ExtractoBancario> {
+  const res = await fetch(url('rpc/deshacer_importacion_extracto'), {
+    method: 'POST',
+    headers: headers({ Prefer: 'return=representation' }),
+    body: JSON.stringify({ p_extracto_id: extractoId }),
+  });
+  if (!res.ok) throw new Error(`deshacer_extracto: ${res.status} — ${(await res.text()).slice(0, 200)}`);
+  const data = await res.json() as ExtractoBancario | ExtractoBancario[];
+  return Array.isArray(data) ? data[0]! : data;
 }
 
 export async function insertMovimientos(

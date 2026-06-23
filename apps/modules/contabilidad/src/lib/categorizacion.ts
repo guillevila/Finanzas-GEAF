@@ -247,5 +247,12 @@ export function enriquecerMovimiento(
     revisado: resultado.confianza === 'alta',
     notas: null,
     fuente,
+    // PR F: el orquestador de importación rellena hash y cuenta_bancaria_id;
+    // extracto_id lo asigna la RPC. referencia/tipo vienen del parser si existen.
+    extracto_id: null,
+    hash: null,
+    referencia: raw.referencia ?? null,
+    tipo_movimiento: raw.tipo_movimiento ?? null,
+    cuenta_bancaria_id: null,
   };
 }
