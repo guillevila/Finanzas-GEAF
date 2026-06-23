@@ -38,6 +38,7 @@ export {
   ESTADO_PAGO_LABEL,
   TIPO_INCIDENCIA_LABEL,
   DRIVE_ESTADO_LABEL,
+  ESTADO_OPERATIVO_DOMICILIADA_LABEL,
 } from './contabilidad';
 
 export type {
@@ -62,6 +63,8 @@ export type {
   DriveEstado,
   ConfiguracionContabilidad,
   Contacto,
+  ProveedorRegla,
+  EstadoOperativoDomiciliada,
   FacturaRecibida,
   SociedadContabilidad,
   CuentaBancariaSociedad,

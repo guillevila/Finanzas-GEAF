@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   Upload, Loader2, AlertTriangle, X, FileText,
-  RefreshCw, CheckCircle, Clock, XCircle, CreditCard, Plus, Bell, BellOff,
+  RefreshCw, CheckCircle, Clock, XCircle, CreditCard, Plus, Bell, BellOff, Cloud,
 } from 'lucide-react';
 import {
   getFacturasRecibidas, procesarFacturaPdf, getConfiguracion,
@@ -215,9 +215,16 @@ function FacturaRow({
         </span>
       </td>
       <td className="px-4 py-3">
-        <span className={`inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full border ${meta.color}`}>
-          <Icon size={9} />{ESTADO_FACTURA_RECIBIDA_LABEL[factura.estado]}
-        </span>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className={`inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full border ${meta.color}`}>
+            <Icon size={9} />{ESTADO_FACTURA_RECIBIDA_LABEL[factura.estado]}
+          </span>
+          {factura.es_domiciliada && (
+            <span className="inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full border bg-blue-500/10 text-blue-300 border-blue-500/20">
+              <Cloud size={9} />{factura.estado === 'pendiente_pago' ? 'Domic. · pend. cargo' : 'Domiciliada'}
+            </span>
+          )}
+        </div>
       </td>
       <td className="px-4 py-3 text-center w-8">
         <button
@@ -313,7 +320,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
   const [facturas, setFacturas]       = useState<FacturaRecibida[]>([]);
   const [config, setConfig]           = useState<ConfiguracionContabilidad | null>(null);
   const [loading, setLoading]         = useState(true);
-  const [filtro, setFiltro]           = useState<EstadoFacturaRecibida | 'todas'>('todas');
+  const [filtro, setFiltro]           = useState<EstadoFacturaRecibida | 'todas' | 'domiciliadas'>('todas');
   const [selected, setSelected]       = useState<FacturaRecibida | null>(null);
   const [showConfig, setShowConfig]   = useState(false);
   const [showUpload, setShowUpload]   = useState(true);
@@ -345,8 +352,12 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
     setSelected(next ?? null);
   }, [selected, reviewQueue]);
 
+  // PR E: "domiciliadas pendientes de cargo" = domiciliada en pendiente_pago.
+  const esDomiciliadaPendienteCargo = (f: FacturaRecibida) => f.es_domiciliada && f.estado === 'pendiente_pago';
   const visible = filtro === 'todas'
     ? facturas
+    : filtro === 'domiciliadas'
+    ? facturas.filter(esDomiciliadaPendienteCargo)
     : facturas.filter(f => f.estado === filtro);
 
   const counts = (['borrador_ocr', 'revision_javi', 'pendiente_pago'] as EstadoFacturaRecibida[])
@@ -354,6 +365,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
       acc[e] = facturas.filter(f => f.estado === e).length;
       return acc;
     }, {});
+  const domiciliadasPendientes = facturas.filter(esDomiciliadaPendienteCargo).length;
 
   const handleCreated = useCallback((f: FacturaRecibida, file: File) => {
     // Guardamos ObjectURL del PDF para mostrarlo en el modal sin volver a subirlo
@@ -458,6 +470,17 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
             </button>
           );
         })}
+        {/* PR E — Domiciliadas pendientes de cargo */}
+        <button
+          onClick={() => setFiltro('domiciliadas')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-all
+            ${filtro === 'domiciliadas' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]'}`}
+        >
+          <Cloud size={12} />Domiciliadas
+          {domiciliadasPendientes > 0 && (
+            <span className="text-2xs font-semibold px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300">{domiciliadasPendientes}</span>
+          )}
+        </button>
       </div>
 
       {/* Table */}

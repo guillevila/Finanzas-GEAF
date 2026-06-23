@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Loader2, X, Pencil, Users, Check, AlertTriangle } from 'lucide-react';
-import { getContactos, insertContacto, updateContacto, deleteContacto } from '../../lib/contabilidadApi';
-import type { Contacto } from '@alsari/types';
+import { Plus, Loader2, X, Pencil, Users, Check, AlertTriangle, Settings2, Building2, Power } from 'lucide-react';
+import {
+  getContactos, insertContacto, updateContacto, deleteContacto,
+  getReglasByContacto, insertProveedorRegla, updateProveedorRegla, deleteProveedorRegla,
+  type NuevaProveedorRegla,
+} from '../../lib/contabilidadApi';
+import type { Contacto, ProveedorRegla, MetodoPago, TipoOperacion } from '@alsari/types';
+import { METODO_PAGO_LABEL } from '@alsari/types';
 
 // ── Badge helpers ─────────────────────────────────────────────────────────────
 
@@ -196,6 +201,317 @@ function ContactoModal({
   );
 }
 
+// ── Reglas de facturación (PR E) ──────────────────────────────────────────────
+
+type ReglaForm = {
+  sociedad_id_ref: string;            // '' = global (todas las sociedades)
+  cuenta_contable_default: string;
+  metodo_pago_default: string;        // '' = sin método por defecto
+  tipo_operacion_default: string;     // '' = sin régimen por defecto
+  iva_default: string;
+  retencion_pct_default: string;
+  importe_habitual: string;
+  tolerancia_importe_pct: string;
+  concepto_recurrente: string;
+  proyecto_id_ref: string;
+  es_domiciliada: boolean;
+  requiere_pago_manual: boolean;
+  requiere_aprobacion_javi: boolean;
+  requiere_factura: boolean;
+  requiere_justificante_pago: boolean;
+  activa: boolean;
+  notas: string;
+};
+
+function reglaToForm(r: ProveedorRegla): ReglaForm {
+  const s = (v: string | number | null) => (v === null || v === undefined ? '' : String(v));
+  return {
+    sociedad_id_ref: r.sociedad_id_ref ?? '',
+    cuenta_contable_default: s(r.cuenta_contable_default),
+    metodo_pago_default: r.metodo_pago_default ?? '',
+    tipo_operacion_default: r.tipo_operacion_default ?? '',
+    iva_default: s(r.iva_default),
+    retencion_pct_default: s(r.retencion_pct_default),
+    importe_habitual: s(r.importe_habitual),
+    tolerancia_importe_pct: s(r.tolerancia_importe_pct),
+    concepto_recurrente: s(r.concepto_recurrente),
+    proyecto_id_ref: s(r.proyecto_id_ref),
+    es_domiciliada: r.es_domiciliada,
+    requiere_pago_manual: r.requiere_pago_manual,
+    requiere_aprobacion_javi: r.requiere_aprobacion_javi,
+    requiere_factura: r.requiere_factura,
+    requiere_justificante_pago: r.requiere_justificante_pago,
+    activa: r.activa,
+    notas: s(r.notas),
+  };
+}
+
+const EMPTY_REGLA: ReglaForm = {
+  sociedad_id_ref: '', cuenta_contable_default: '', metodo_pago_default: '', tipo_operacion_default: '',
+  iva_default: '', retencion_pct_default: '', importe_habitual: '', tolerancia_importe_pct: '',
+  concepto_recurrente: '', proyecto_id_ref: '', es_domiciliada: false, requiere_pago_manual: false,
+  requiere_aprobacion_javi: false, requiere_factura: true, requiere_justificante_pago: true,
+  activa: true, notas: '',
+};
+
+const TIPO_OP_OPCIONES: { value: string; label: string }[] = [
+  { value: '', label: '—' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'exenta', label: 'Exenta' },
+  { value: 'no_sujeta', label: 'No sujeta' },
+  { value: 'inversion_sujeto_pasivo', label: 'Inversión sujeto pasivo' },
+  { value: 'suplido', label: 'Suplido' },
+];
+
+function ReglasFacturacionModal({
+  contacto, sociedades, onClose,
+}: {
+  contacto: Contacto;
+  sociedades: { id: string; nombre: string }[];
+  onClose: () => void;
+}) {
+  const [reglas, setReglas]   = useState<ProveedorRegla[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<'new' | ProveedorRegla | null>(null);
+  const [form, setForm]       = useState<ReglaForm>({ ...EMPTY_REGLA });
+  const [saving, setSaving]   = useState(false);
+  const [error, setError]     = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    getReglasByContacto(contacto.id)
+      .then(rs => { setReglas(rs); setLoading(false); })
+      .catch(() => { setError('No se pudieron cargar las reglas.'); setLoading(false); });
+  }, [contacto.id]);
+  useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', h);
+    return () => document.removeEventListener('keydown', h);
+  }, [onClose]);
+
+  const sociedadLabel = (id: string | null) =>
+    id === null ? 'Global · todas las sociedades' : (sociedades.find(s => s.id === id)?.nombre ?? id);
+
+  function abrirEditor(r: 'new' | ProveedorRegla) {
+    setError(null);
+    setForm(r === 'new' ? { ...EMPTY_REGLA } : reglaToForm(r));
+    setEditing(r);
+  }
+
+  function buildPayload(): NuevaProveedorRegla {
+    const n = (v: string) => (v.trim() === '' ? null : Number(v));
+    return {
+      contacto_id: contacto.id,
+      nif_normalizado: contacto.nif ? contacto.nif.toUpperCase().replace(/[^A-Z0-9]/g, '') : null,
+      sociedad_id_ref: form.sociedad_id_ref || null,
+      cuenta_contable_default: form.cuenta_contable_default.trim() || null,
+      proyecto_id_ref: form.proyecto_id_ref.trim() || null,
+      metodo_pago_default: (form.metodo_pago_default || null) as MetodoPago | null,
+      tipo_operacion_default: (form.tipo_operacion_default || null) as TipoOperacion | null,
+      iva_default: n(form.iva_default),
+      retencion_pct_default: n(form.retencion_pct_default),
+      importe_habitual: n(form.importe_habitual),
+      tolerancia_importe_pct: n(form.tolerancia_importe_pct),
+      concepto_recurrente: form.concepto_recurrente.trim() || null,
+      es_domiciliada: form.es_domiciliada,
+      requiere_pago_manual: form.requiere_pago_manual,
+      requiere_aprobacion_javi: form.requiere_aprobacion_javi,
+      requiere_factura: form.requiere_factura,
+      requiere_justificante_pago: form.requiere_justificante_pago,
+      activa: form.activa,
+      notas: form.notas.trim() || null,
+    };
+  }
+
+  async function handleGuardar() {
+    setSaving(true);
+    setError(null);
+    try {
+      const payload = buildPayload();
+      if (editing && editing !== 'new') {
+        await updateProveedorRegla(editing.id, payload);
+      } else {
+        await insertProveedorRegla(payload);
+      }
+      setEditing(null);
+      load();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      setError(/duplicate|unique|23505/i.test(msg)
+        ? 'Ya existe una regla activa para esa sociedad (o una regla global). Desactívala o edítala.'
+        : (msg || 'No se pudo guardar la regla.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleActiva(r: ProveedorRegla) {
+    setError(null);
+    try { await updateProveedorRegla(r.id, { activa: !r.activa }); load(); }
+    catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      setError(/duplicate|unique|23505/i.test(msg)
+        ? 'No se puede reactivar: ya hay otra regla activa para esa sociedad.'
+        : (msg || 'No se pudo cambiar el estado.'));
+    }
+  }
+
+  async function eliminar(r: ProveedorRegla) {
+    if (!confirm('¿Eliminar esta regla?')) return;
+    setError(null);
+    try { await deleteProveedorRegla(r.id); load(); }
+    catch { setError('No se pudo eliminar la regla.'); }
+  }
+
+  const lbl = 'block text-2xs font-medium text-zinc-500 uppercase tracking-widest mb-1';
+  const inp = 'w-full bg-transparent border-b border-white/[0.08] focus:border-white/20 text-sm text-white placeholder:text-zinc-700 focus:outline-none transition-colors py-1.5 [color-scheme:dark]';
+  const sw = (k: keyof ReglaForm, label: string, hint?: string) => (
+    <label className="flex items-center justify-between gap-3 py-1.5">
+      <span className="min-w-0">
+        <span className="text-xs text-zinc-300">{label}</span>
+        {hint && <span className="block text-2xs text-zinc-600">{hint}</span>}
+      </span>
+      <input type="checkbox" checked={form[k] as boolean}
+        onChange={e => setForm(f => ({ ...f, [k]: e.target.checked }))}
+        className="h-4 w-4 shrink-0 accent-zinc-200" />
+    </label>
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div className="w-full max-w-xl bg-zinc-950 rounded-2xl border border-white/10 shadow-2xl max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06] shrink-0">
+          <div>
+            <h3 className="text-sm font-medium text-white">Reglas de facturación</h3>
+            <p className="text-2xs text-zinc-500 mt-0.5">{contacto.nombre} · solo sugerencias, no automatiza nada</p>
+          </div>
+          <button onClick={onClose} className="p-1.5 text-zinc-500 hover:text-white transition-colors rounded-md hover:bg-white/5">
+            <X size={14} />
+          </button>
+        </div>
+
+        <div className="px-6 py-5 overflow-y-auto space-y-4">
+          {error && (
+            <div className="flex items-start gap-2 bg-rose-500/8 border border-rose-500/20 rounded-lg px-3 py-2.5">
+              <AlertTriangle size={12} className="text-rose-400 shrink-0 mt-0.5" />
+              <p className="text-xs text-rose-300">{error}</p>
+            </div>
+          )}
+
+          {/* Lista de reglas */}
+          {loading ? (
+            <div className="flex justify-center py-8"><Loader2 size={18} className="animate-spin text-zinc-600" /></div>
+          ) : reglas.length === 0 && !editing ? (
+            <p className="text-xs text-zinc-600 py-4 text-center">Sin reglas. Crea la primera regla para este proveedor.</p>
+          ) : (
+            <div className="space-y-2">
+              {reglas.map(r => (
+                <div key={r.id} className={`rounded-lg border px-3 py-2.5 ${r.activa ? 'border-white/[0.08] bg-white/[0.02]' : 'border-white/[0.04] bg-transparent opacity-60'}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-zinc-200 flex items-center gap-1.5 min-w-0">
+                      <Building2 size={11} className="text-zinc-500 shrink-0" />
+                      <span className="truncate">{sociedadLabel(r.sociedad_id_ref)}</span>
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button onClick={() => toggleActiva(r)} title={r.activa ? 'Desactivar' : 'Activar'}
+                        className={`p-1.5 rounded-md hover:bg-white/5 transition-colors ${r.activa ? 'text-emerald-400/70 hover:text-emerald-300' : 'text-zinc-600 hover:text-zinc-300'}`}>
+                        <Power size={11} />
+                      </button>
+                      <button onClick={() => abrirEditor(r)} title="Editar" className="p-1.5 text-zinc-600 hover:text-zinc-300 rounded-md hover:bg-white/5 transition-colors"><Pencil size={11} /></button>
+                      <button onClick={() => eliminar(r)} title="Eliminar" className="p-1.5 text-zinc-600 hover:text-rose-400 rounded-md hover:bg-white/5 transition-colors"><X size={11} /></button>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {r.cuenta_contable_default && <Tag>Cuenta {r.cuenta_contable_default}</Tag>}
+                    {r.metodo_pago_default && <Tag>{METODO_PAGO_LABEL[r.metodo_pago_default]}</Tag>}
+                    {r.es_domiciliada && <Tag tone="blue">Domiciliada</Tag>}
+                    {r.requiere_aprobacion_javi && <Tag tone="amber">Revisión Javi</Tag>}
+                    {r.iva_default !== null && <Tag>IVA {r.iva_default}%</Tag>}
+                    {r.importe_habitual !== null && r.tolerancia_importe_pct !== null && <Tag>≈{r.importe_habitual}€ ±{r.tolerancia_importe_pct}%</Tag>}
+                    {!r.activa && <Tag>Inactiva</Tag>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Editor */}
+          {editing && (
+            <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4 space-y-3">
+              <p className="text-2xs uppercase tracking-widest text-zinc-500">{editing === 'new' ? 'Nueva regla' : 'Editar regla'}</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                <div className="col-span-2">
+                  <label className={lbl}>Sociedad</label>
+                  <select value={form.sociedad_id_ref} onChange={e => setForm(f => ({ ...f, sociedad_id_ref: e.target.value }))} className={inp}>
+                    <option value="">Global · todas las sociedades</option>
+                    {sociedades.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+                  </select>
+                </div>
+                <div><label className={lbl}>Cuenta contable</label><input value={form.cuenta_contable_default} onChange={e => setForm(f => ({ ...f, cuenta_contable_default: e.target.value }))} className={inp} placeholder="628" /></div>
+                <div>
+                  <label className={lbl}>Método de pago</label>
+                  <select value={form.metodo_pago_default} onChange={e => setForm(f => ({ ...f, metodo_pago_default: e.target.value }))} className={inp}>
+                    <option value="">—</option>
+                    {(Object.keys(METODO_PAGO_LABEL) as MetodoPago[]).map(m => <option key={m} value={m}>{METODO_PAGO_LABEL[m]}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className={lbl}>Régimen IVA</label>
+                  <select value={form.tipo_operacion_default} onChange={e => setForm(f => ({ ...f, tipo_operacion_default: e.target.value }))} className={inp}>
+                    {TIPO_OP_OPCIONES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </div>
+                <div><label className={lbl}>IVA %</label><input type="number" value={form.iva_default} onChange={e => setForm(f => ({ ...f, iva_default: e.target.value }))} className={inp} placeholder="21" /></div>
+                <div><label className={lbl}>Retención %</label><input type="number" value={form.retencion_pct_default} onChange={e => setForm(f => ({ ...f, retencion_pct_default: e.target.value }))} className={inp} placeholder="0" /></div>
+                <div><label className={lbl}>Importe habitual €</label><input type="number" value={form.importe_habitual} onChange={e => setForm(f => ({ ...f, importe_habitual: e.target.value }))} className={inp} placeholder="500" /></div>
+                <div><label className={lbl}>Tolerancia %</label><input type="number" value={form.tolerancia_importe_pct} onChange={e => setForm(f => ({ ...f, tolerancia_importe_pct: e.target.value }))} className={inp} placeholder="15" /></div>
+                <div className="col-span-2"><label className={lbl}>Concepto recurrente</label><input value={form.concepto_recurrente} onChange={e => setForm(f => ({ ...f, concepto_recurrente: e.target.value }))} className={inp} placeholder="Suministro eléctrico mensual" /></div>
+                <div className="col-span-2"><label className={lbl}>Proyecto (id_ref, opcional)</label><input value={form.proyecto_id_ref} onChange={e => setForm(f => ({ ...f, proyecto_id_ref: e.target.value }))} className={inp} /></div>
+              </div>
+
+              <div className="border-t border-white/[0.06] pt-2">
+                {sw('es_domiciliada', 'Domiciliada', 'Se carga en banco, sin transferencia manual')}
+                {sw('requiere_pago_manual', 'Requiere pago manual')}
+                {sw('requiere_aprobacion_javi', 'Requiere revisión de Javi', 'v1: solo aviso, no fuerza el flujo')}
+                {sw('requiere_factura', 'Requiere factura')}
+                {sw('requiere_justificante_pago', 'Requiere justificante de pago')}
+                {sw('activa', 'Regla activa')}
+              </div>
+
+              <div><label className={lbl}>Notas</label><input value={form.notas} onChange={e => setForm(f => ({ ...f, notas: e.target.value }))} className={inp} /></div>
+
+              <div className="flex items-center gap-3 pt-1">
+                <button onClick={() => setEditing(null)} className="flex-1 py-2 text-xs font-medium text-zinc-500 hover:text-zinc-300 border border-white/[0.08] rounded-xl transition-all">Cancelar</button>
+                <button onClick={() => { void handleGuardar(); }} disabled={saving} className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-colors disabled:opacity-50">
+                  {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}Guardar regla
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!editing && (
+            <button onClick={() => abrirEditor('new')} className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-zinc-300 border border-dashed border-white/15 hover:border-white/30 hover:text-white rounded-xl transition-all">
+              <Plus size={12} />Nueva regla
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Tag({ children, tone = 'zinc' }: { children: React.ReactNode; tone?: 'zinc' | 'blue' | 'amber' }) {
+  const cls = tone === 'blue' ? 'bg-blue-500/10 text-blue-300 border-blue-500/20'
+    : tone === 'amber' ? 'bg-amber-500/10 text-amber-300 border-amber-500/20'
+    : 'bg-white/[0.04] text-zinc-400 border-white/10';
+  return <span className={`inline-flex items-center text-2xs px-1.5 py-0.5 rounded border ${cls}`}>{children}</span>;
+}
+
 // ── Main Component ────────────────────────────────────────────────────────────
 
 type Props = {
@@ -205,10 +521,11 @@ type Props = {
   userEmail: string | null;
 };
 
-export function Contactos({ isPrivateMode }: Props) {
+export function Contactos({ isPrivateMode, sociedades }: Props) {
   const [contactos, setContactos] = useState<Contacto[]>([]);
   const [loading, setLoading]     = useState(true);
   const [modal, setModal]         = useState<'new' | Contacto | null>(null);
+  const [reglasModal, setReglasModal] = useState<Contacto | null>(null);   // PR E
   const [filtroTipo, setFiltroTipo] = useState<Contacto['tipo'] | 'todos'>('todos');
 
   const load = useCallback(async () => {
@@ -325,6 +642,15 @@ export function Contactos({ isPrivateMode }: Props) {
                   </td>
                   <td className="px-4 py-3 text-center">
                     <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {(c.tipo === 'proveedor' || c.tipo === 'ambos') && (
+                        <button
+                          onClick={e => { e.stopPropagation(); setReglasModal(c); }}
+                          className="p-1.5 text-zinc-600 hover:text-zinc-300 rounded-md hover:bg-white/5 transition-colors"
+                          title="Reglas de facturación"
+                        >
+                          <Settings2 size={11} />
+                        </button>
+                      )}
                       <button
                         onClick={e => { e.stopPropagation(); setModal(c); }}
                         className="p-1.5 text-zinc-600 hover:text-zinc-300 rounded-md hover:bg-white/5 transition-colors"
@@ -356,6 +682,15 @@ export function Contactos({ isPrivateMode }: Props) {
           contacto={modal === 'new' ? null : modal}
           onSave={handleSave}
           onClose={() => setModal(null)}
+        />
+      )}
+
+      {/* Reglas de facturación (PR E) */}
+      {reglasModal && (
+        <ReglasFacturacionModal
+          contacto={reglasModal}
+          sociedades={sociedades}
+          onClose={() => setReglasModal(null)}
         />
       )}
     </div>

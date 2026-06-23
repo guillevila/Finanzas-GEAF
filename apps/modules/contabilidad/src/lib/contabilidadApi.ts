@@ -7,6 +7,7 @@ import type {
   Contacto, SociedadContabilidad, CuentaBancariaSociedad,
   FacturaAprobacion, AccionAprobacion,
   FacturaPago, FacturaIncidencia, MetodoPago, TipoPago,
+  ProveedorRegla,
 } from '@alsari/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
@@ -599,6 +600,36 @@ export async function updateContacto(
 
 export async function deleteContacto(id: string): Promise<void> {
   await req<void>('DELETE', `contactos?id=eq.${encodeURIComponent(id)}`);
+}
+
+// ── Reglas de proveedor (PR E) ────────────────────────────────────────────────
+// Config operativa por (contacto, sociedad). SOLO sugerencias: no automatiza nada.
+
+export type NuevaProveedorRegla =
+  Partial<Omit<ProveedorRegla, 'id' | 'created_at' | 'updated_at'>> & { contacto_id: string };
+
+export async function getProveedorReglas(): Promise<ProveedorRegla[]> {
+  return req<ProveedorRegla[]>('GET', 'proveedores_reglas?select=*&order=created_at.desc');
+}
+
+export async function getReglasByContacto(contactoId: string): Promise<ProveedorRegla[]> {
+  return req<ProveedorRegla[]>('GET',
+    `proveedores_reglas?contacto_id=eq.${encodeURIComponent(contactoId)}&select=*&order=created_at.desc`);
+}
+
+export async function insertProveedorRegla(data: NuevaProveedorRegla): Promise<ProveedorRegla> {
+  return post<ProveedorRegla>('proveedores_reglas', data);
+}
+
+export async function updateProveedorRegla(
+  id: string,
+  data: Partial<Omit<ProveedorRegla, 'id' | 'created_at' | 'updated_at'>>,
+): Promise<void> {
+  await req<void>('PATCH', `proveedores_reglas?id=eq.${encodeURIComponent(id)}`, data);
+}
+
+export async function deleteProveedorRegla(id: string): Promise<void> {
+  await req<void>('DELETE', `proveedores_reglas?id=eq.${encodeURIComponent(id)}`);
 }
 
 // ── Vinculación factura → partida de presupuesto ──────────────────────────────

@@ -256,6 +256,47 @@ export type Contacto = {
   updated_at: string;
 };
 
+// ── PR E — Reglas de proveedor recurrente / domiciliadas ──────────────────────
+// Regla por (contacto, sociedad) para SUGERIR campos de factura. v1 = SOLO
+// sugerencias: nada se auto-valida, auto-aprueba ni auto-paga. `sociedad_id_ref`
+// null = regla GLOBAL del proveedor (fallback). `auto_validar` es INERTE en v1.
+export type ProveedorRegla = {
+  id: string;
+  contacto_id: string;
+  nif_normalizado: string | null;
+  sociedad_id_ref: string | null;            // null = regla global del proveedor
+  cuenta_contable_default: string | null;
+  proyecto_id_ref: string | null;
+  presupuesto_id: string | null;
+  partida_id: string | null;
+  metodo_pago_default: MetodoPago | null;
+  es_domiciliada: boolean;
+  requiere_pago_manual: boolean;
+  requiere_aprobacion_javi: boolean;         // v1: solo aviso visual (no fuerza routing)
+  requiere_factura: boolean;
+  requiere_justificante_pago: boolean;
+  tipo_operacion_default: TipoOperacion | null;
+  iva_default: number | null;
+  retencion_pct_default: number | null;
+  importe_habitual: number | null;
+  tolerancia_importe_pct: number | null;
+  concepto_recurrente: string | null;
+  auto_validar: boolean;                     // INERTE en v1 (reservado v2)
+  activa: boolean;
+  notas: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+// Sub-estado operativo DERIVADO de una factura domiciliada (no se persiste).
+export type EstadoOperativoDomiciliada = 'pendiente_cargo' | 'cargada_sin_justificante' | 'pagada';
+
+export const ESTADO_OPERATIVO_DOMICILIADA_LABEL: Record<EstadoOperativoDomiciliada, string> = {
+  pendiente_cargo:          'Pendiente de cargo',
+  cargada_sin_justificante: 'Cargada · falta justificante',
+  pagada:                   'Pagada',
+};
+
 export type FacturaRecibida = {
   id: string;
   sociedad_id_ref: string | null;       // PR D.1: null = sin sociedad validada (pendiente)
@@ -294,6 +335,8 @@ export type FacturaRecibida = {
   drive_error: string | null;
   drive_web_link: string | null;
   drive_synced_at: string | null;
+  es_domiciliada: boolean;              // PR E: se cargará por domiciliación (no requiere transferencia manual)
+  regla_aplicada_id: string | null;    // PR E: traza de la regla de proveedor usada para sugerir/aplicar
   notas: string | null;
   created_at: string;
   updated_at: string;

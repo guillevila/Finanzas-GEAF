@@ -7,11 +7,12 @@ import {
 import type {
   FacturaRecibida, ConfiguracionContabilidad, RolAprobacion, OcrConfianza,
   LineaAsiento, TipoOperacion,
-  MetodoPago, TipoPago, EstadoPago, FacturaPago, FacturaIncidencia,
+  MetodoPago, TipoPago, EstadoPago, FacturaPago, FacturaIncidencia, ProveedorRegla,
 } from '@alsari/types';
 import { ESTADO_FACTURA_RECIBIDA_LABEL } from '@alsari/types';
 import {
   METODO_PAGO_LABEL, TIPO_PAGO_LABEL, ESTADO_PAGO_LABEL, TIPO_INCIDENCIA_LABEL, DRIVE_ESTADO_LABEL,
+  ESTADO_OPERATIVO_DOMICILIADA_LABEL,
 } from '@alsari/types';
 import {
   avanzarEstadoFacturaConAuditoria, getAprobaciones, updateFacturaRecibida,
@@ -20,11 +21,14 @@ import {
   getFacturaPdfUrl, resolveFacturaPdfSource,
   getFacturaPagos, getFacturaIncidencias, uploadJustificante, registrarPagoFactura,
   getJustificanteUrl, resolverIncidenciaFactura, archivarFacturaEnDrive, getFacturaById,
-  cambiarSociedadFactura,
+  cambiarSociedadFactura, getReglasByContacto, insertProveedorRegla, type NuevaProveedorRegla,
   type PartidaParaVincular,
 } from '../lib/contabilidadApi';
 import { accionDeAvance } from '../lib/aprobaciones';
 import { normalizeNif } from '../lib/sociedadMatch';
+import {
+  seleccionarRegla, analizarRegla, reglaDesdeFactura, estadoOperativoFactura, type Sugerencia,
+} from '../lib/proveedorReglas';
 import { calcularTotalAPagar, calcularEstadoPago, type ResumenPago } from '../lib/facturaPagos';
 import type { FacturaAprobacion } from '@alsari/types';
 import { ACCION_APROBACION_LABEL } from '@alsari/types';
@@ -778,6 +782,7 @@ type DraftForm = {
   concepto: string;
   cuenta_gasto: string;
   tipo_operacion: string;
+  es_domiciliada: boolean;   // PR E
   notas: string;
 };
 
@@ -1004,6 +1009,10 @@ export function FacturaReviewPanel({
   const [archivandoDrive, setArchivandoDrive]   = useState(false);
   const [sociedadSel, setSociedadSel]           = useState<string>(factura.sociedad_id_ref ?? '');
   const [cambiandoSociedad, setCambiandoSociedad] = useState(false);
+  const [reglas, setReglas]                     = useState<ProveedorRegla[]>([]);     // PR E
+  const [appliedReglaId, setAppliedReglaId]     = useState<string | null>(factura.regla_aplicada_id);
+  const [creandoRegla, setCreandoRegla]         = useState(false);
+  const [reglaInfo, setReglaInfo]               = useState<string | null>(null);
 
   const sugerida = sugerirCuenta(factura.concepto ?? '', factura.proveedor_nombre);
   const socVinculada   = sociedades?.find(s => s.id === factura.sociedad_id_ref) ?? null;
@@ -1037,6 +1046,12 @@ export function FacturaReviewPanel({
     getFacturaIncidencias(factura.id).then(setIncidencias).catch(() => { /* no crítico */ });
   }, [factura.id]);
   useEffect(() => { refreshPagos(); }, [refreshPagos]);
+
+  // PR E — Reglas del proveedor (por contacto). Se usan para SUGERIR (no aplica nada solo).
+  useEffect(() => {
+    if (!factura.contacto_id) { setReglas([]); return; }
+    getReglasByContacto(factura.contacto_id).then(setReglas).catch(() => setReglas([]));
+  }, [factura.contacto_id]);
 
   // Cargar partidas cuando se abre el modal
   useEffect(() => {
@@ -1121,6 +1136,7 @@ export function FacturaReviewPanel({
     concepto:          factura.concepto    ?? '',
     cuenta_gasto:      factura.cuenta_gasto ?? sugerida,
     tipo_operacion:    factura.tipo_operacion ?? 'normal',
+    es_domiciliada:    factura.es_domiciliada,
     notas:             factura.notas       ?? '',
   });
 
@@ -1160,6 +1176,30 @@ export function FacturaReviewPanel({
   const total     = parseFloat(form.total)             || 0;
   const totalPagar = total - ret;
   const tivaNum   = parseFloat(form.tipo_iva)          || 0;
+
+  // PR E — Regla de proveedor aplicable + análisis contra el estado VIVO del formulario.
+  const reglaProveedor = useMemo(
+    () => seleccionarRegla(reglas, factura.contacto_id, factura.sociedad_id_ref, factura.sociedad_validada),
+    [reglas, factura.contacto_id, factura.sociedad_id_ref, factura.sociedad_validada],
+  );
+  const facturaView: FacturaRecibida = {
+    ...factura,
+    cuenta_gasto:   form.cuenta_gasto || null,
+    tipo_operacion: (form.tipo_operacion as TipoOperacion) || null,
+    tipo_iva:       tivaNum,
+    retencion_pct:  parseFloat(form.retencion_pct) || 0,
+    concepto:       form.concepto || null,
+    es_domiciliada: form.es_domiciliada,
+    total,
+  };
+  const analisisRegla = reglaProveedor ? analizarRegla(reglaProveedor, facturaView) : null;
+  const subEstadoDomiciliada = estadoOperativoFactura(facturaView, pagos);
+  const fmtSugValor = (s: Sugerencia): string => {
+    if (s.campo === 'es_domiciliada')  return 'Sí';
+    if (s.campo === 'tipo_operacion')  return TIPOS_OPERACION.find(o => o.value === s.valor)?.label ?? String(s.valor);
+    if (s.campo === 'tipo_iva' || s.campo === 'retencion_pct') return `${s.valor}%`;
+    return String(s.valor);
+  };
 
   // Live asiento preview
   const asientoLineas = useMemo(
@@ -1206,6 +1246,8 @@ export function FacturaReviewPanel({
       total_a_pagar:     totalPagar,
       cuenta_gasto:      form.cuenta_gasto || null,
       tipo_operacion:    (form.tipo_operacion as TipoOperacion) || 'normal',
+      es_domiciliada:    form.es_domiciliada,
+      ...(appliedReglaId ? { regla_aplicada_id: appliedReglaId } : {}),
     } as Partial<Omit<FacturaRecibida, 'id' | 'created_at' | 'updated_at'>>;
   }
 
@@ -1379,6 +1421,67 @@ export function FacturaReviewPanel({
       setError(e instanceof Error ? e.message : 'No se pudo cambiar la sociedad receptora.');
     } finally {
       setCambiandoSociedad(false);
+    }
+  }
+
+  // ── PR E — Reglas de proveedor (sugerencias; nada se valida ni paga solo) ─────
+  function aplicarSugerencia(s: Sugerencia) {
+    switch (s.campo) {
+      case 'cuenta_gasto':   set('cuenta_gasto')(String(s.valor)); break;
+      case 'concepto':       set('concepto')(String(s.valor)); break;
+      case 'tipo_operacion': handleTipoOpChange(String(s.valor)); break;
+      case 'tipo_iva': {
+        const tiva = Number(s.valor) || 0;
+        const b = parseFloat(form.base_imponible) || 0;
+        const sinI = form.tipo_operacion !== 'normal';
+        setForm(f => ({ ...f, tipo_iva: String(tiva), cuota_iva: sinI ? '0' : String(+(b * tiva / 100).toFixed(2)) }));
+        break;
+      }
+      case 'retencion_pct': {
+        const rpct = Number(s.valor) || 0;
+        setForm(f => ({ ...f, retencion_pct: String(rpct), retencion_importe: String(+(base * rpct / 100).toFixed(2)) }));
+        break;
+      }
+      case 'es_domiciliada': void handleToggleDomiciliada(true); return; // ya persiste por su cuenta
+    }
+    if (reglaProveedor) setAppliedReglaId(reglaProveedor.id);
+  }
+
+  function aplicarTodasSugerencias() {
+    analisisRegla?.sugerencias.filter(s => !s.yaAplicado).forEach(aplicarSugerencia);
+  }
+
+  // `es_domiciliada` se persiste al momento: controla el sub-estado operativo
+  // (pendiente_cargo/cargada/pagada) incluso en pendiente_pago. NO cambia el estado
+  // principal ni registra ningún pago.
+  async function handleToggleDomiciliada(next: boolean) {
+    setForm(f => ({ ...f, es_domiciliada: next }));
+    setError(null);
+    try {
+      const patch = { es_domiciliada: next, ...(reglaProveedor ? { regla_aplicada_id: reglaProveedor.id } : {}) };
+      await updateFacturaRecibida(factura.id, patch);
+      onUpdate({ ...factura, ...patch });
+      if (reglaProveedor) setAppliedReglaId(reglaProveedor.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo actualizar la domiciliación.');
+    }
+  }
+
+  async function handleCrearReglaDesdeFactura() {
+    if (!factura.contacto_id) { setError('La factura no tiene proveedor (contacto) asociado.'); return; }
+    setCreandoRegla(true); setReglaInfo(null); setError(null);
+    try {
+      const draft = reglaDesdeFactura(facturaView, factura.contacto_id, pagos[0]?.metodo_pago ?? null) as NuevaProveedorRegla;
+      const nueva = await insertProveedorRegla(draft);
+      setReglas(rs => [nueva, ...rs]);
+      setReglaInfo('Regla creada desde esta factura. Ajústala en Contactos › Reglas de facturación.');
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      setError(/duplicate|unique|23505/i.test(msg)
+        ? 'Ya existe una regla activa para este proveedor y sociedad. Edítala en Contactos.'
+        : (msg || 'No se pudo crear la regla.'));
+    } finally {
+      setCreandoRegla(false);
     }
   }
 
@@ -1608,6 +1711,128 @@ export function FacturaReviewPanel({
         </div>
 
         <hr className="border-white/[0.06]" />
+
+        {/* ── Proveedor recurrente / domiciliada (PR E) ── */}
+        {factura.contacto_id && (
+          <>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <SectionLabel>Proveedor recurrente</SectionLabel>
+                {!isReadOnly && (
+                  <button
+                    onClick={handleCrearReglaDesdeFactura}
+                    disabled={creandoRegla}
+                    className="inline-flex items-center gap-1 text-2xs text-zinc-400 hover:text-zinc-100 hover:bg-white/5 px-2 py-1 rounded-md transition-colors disabled:opacity-50"
+                  >
+                    {creandoRegla ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
+                    Crear regla desde esta factura
+                  </button>
+                )}
+              </div>
+
+              {reglaInfo && (
+                <div className="flex items-start gap-2 bg-emerald-500/8 border border-emerald-500/15 rounded-lg px-3 py-2">
+                  <Check size={12} className="text-emerald-400 mt-0.5 shrink-0" />
+                  <p className="text-2xs text-emerald-300/90 leading-relaxed">{reglaInfo}</p>
+                </div>
+              )}
+
+              {/* Sugerencias de la regla */}
+              {analisisRegla && analisisRegla.sugerencias.length > 0 && (
+                <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-2xs uppercase tracking-widest text-zinc-500">Sugerencias del proveedor</span>
+                    {!isReadOnly && analisisRegla.sugerencias.some(s => !s.yaAplicado) && (
+                      <button
+                        onClick={aplicarTodasSugerencias}
+                        className="text-2xs font-medium text-zinc-950 bg-zinc-100 hover:bg-zinc-200 px-2 py-1 rounded-md transition-colors"
+                      >
+                        Aplicar todo
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {analisisRegla.sugerencias.map(s => (
+                      <button
+                        key={s.campo}
+                        onClick={() => aplicarSugerencia(s)}
+                        disabled={isReadOnly || s.yaAplicado}
+                        title={s.yaAplicado ? 'Ya aplicado' : 'Aplicar sugerencia'}
+                        className={`inline-flex items-center gap-1 text-2xs px-2 py-1 rounded-md border transition-colors ${
+                          s.yaAplicado
+                            ? 'border-emerald-500/20 text-emerald-400/70 cursor-default'
+                            : 'border-white/10 text-zinc-300 hover:bg-white/5 hover:text-white'
+                        }`}
+                      >
+                        <span className="text-zinc-500">{s.label}:</span> {fmtSugValor(s)}
+                        {s.yaAplicado ? <Check size={10} /> : <Plus size={10} />}
+                      </button>
+                    ))}
+                  </div>
+                  {analisisRegla.partidaSugerida && (
+                    <p className="text-2xs text-zinc-500">Partida presupuestaria habitual sugerida — vincúlala desde la sección de presupuesto.</p>
+                  )}
+                  {analisisRegla.metodoPagoDefault && (
+                    <p className="text-2xs text-zinc-500">Método de pago habitual: {METODO_PAGO_LABEL[analisisRegla.metodoPagoDefault]}.</p>
+                  )}
+                </div>
+              )}
+
+              {/* Aviso: requiere revisión de Javi (solo aviso en v1, no fuerza routing) */}
+              {analisisRegla?.requiereJavi && (
+                <div className="flex items-start gap-2.5 bg-amber-500/8 border border-amber-500/20 rounded-lg px-3 py-2.5">
+                  <AlertTriangle size={13} className="text-amber-400 mt-0.5 shrink-0" />
+                  <p className="text-2xs text-amber-300/90 leading-relaxed">
+                    Este proveedor requiere revisión de Javi según la regla del proveedor.
+                  </p>
+                </div>
+              )}
+
+              {/* Aviso: importe fuera de lo habitual */}
+              {analisisRegla?.importeFueraRango && (
+                <div className="flex items-start gap-2.5 bg-amber-500/8 border border-amber-500/20 rounded-lg px-3 py-2.5">
+                  <AlertTriangle size={13} className="text-amber-400 mt-0.5 shrink-0" />
+                  <p className="text-2xs text-amber-300/90 leading-relaxed">
+                    Importe fuera de lo habitual: {fmt(analisisRegla.importeFueraRango.actual)} vs habitual{' '}
+                    {fmt(analisisRegla.importeFueraRango.habitual)} (tolerancia ±{analisisRegla.importeFueraRango.toleranciaPct}%,
+                    desviación {analisisRegla.importeFueraRango.desviacionPct}%).
+                  </p>
+                </div>
+              )}
+
+              {/* Toggle domiciliada (disponible aunque no haya regla) */}
+              <label className={`flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 ${isReadOnly ? 'opacity-60' : 'cursor-pointer'}`}>
+                <span className="min-w-0">
+                  <span className="text-xs text-zinc-200 flex items-center gap-1.5">
+                    <Cloud size={12} className="text-zinc-500 shrink-0" /> Factura domiciliada
+                  </span>
+                  <span className="block text-2xs text-zinc-500 mt-0.5">Se carga en banco — no requiere transferencia manual.</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={form.es_domiciliada}
+                  disabled={isReadOnly}
+                  onChange={e => { void handleToggleDomiciliada(e.target.checked); }}
+                  className="h-4 w-4 shrink-0 accent-zinc-200"
+                />
+              </label>
+
+              {/* Sub-estado operativo de la domiciliada */}
+              {form.es_domiciliada && subEstadoDomiciliada && (
+                <div className="flex items-start gap-2 text-2xs text-zinc-500 px-1">
+                  <Info size={11} className="mt-0.5 shrink-0 text-zinc-600" />
+                  <span>
+                    Estado operativo: <span className="text-zinc-300">{ESTADO_OPERATIVO_DOMICILIADA_LABEL[subEstadoDomiciliada]}</span>.
+                    {subEstadoDomiciliada === 'pendiente_cargo' && ' Espera el cargo bancario; al aparecer, registra el pago con método “Domiciliación”.'}
+                    {subEstadoDomiciliada === 'cargada_sin_justificante' && ' Adjunta el justificante del cargo bancario.'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <hr className="border-white/[0.06]" />
+          </>
+        )}
 
         {/* Factura */}
         <div className="space-y-4">
