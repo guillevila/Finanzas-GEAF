@@ -39,6 +39,7 @@ export {
   TIPO_INCIDENCIA_LABEL,
   DRIVE_ESTADO_LABEL,
   ESTADO_OPERATIVO_DOMICILIADA_LABEL,
+  ESTADO_EXTRACTO_LABEL,
 } from './contabilidad';
 
 export type {
@@ -82,6 +83,8 @@ export type {
   ReconciliacionItem,
   MovimientoCsvRaw,
   ResultadoImportacion,
+  EstadoExtracto,
+  ExtractoBancario,
 } from './contabilidad';
 
 export type {
