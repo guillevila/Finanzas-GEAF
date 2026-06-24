@@ -1,1 +1,0 @@
-export { FacturasApp } from './App';
