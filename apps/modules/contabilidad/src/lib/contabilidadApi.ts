@@ -73,7 +73,7 @@ export type ExtractoImportPayload = {
   anio: number;
   mes: number;
   nombre_archivo: string;
-  formato: 'csv' | 'xlsx';
+  formato: 'csv' | 'xlsx' | null; // null = origen PDF (el CHECK de la BD admite null; el origen se registra en movimiento.fuente)
   archivo_hash: string;
 };
 

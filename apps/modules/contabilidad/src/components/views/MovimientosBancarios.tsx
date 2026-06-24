@@ -17,6 +17,7 @@ import { SelectField } from '../SelectField';
 import type {
   MovimientoBancario, BancoOrigen, ReglaCategorizacion, CategoriaMovimiento,
   ExtractoBancario, EstadoExtracto, CuentaBancariaSociedad, ResultadoImportacion,
+  MovimientoCsvRaw,
 } from '@alsari/types';
 import { ESTADO_EXTRACTO_LABEL } from '@alsari/types';
 
@@ -131,7 +132,7 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
   const [mes, setMes]           = useState(String(now.getMonth() + 1));
   const [anio, setAnio]         = useState(String(now.getFullYear()));
   const [nombreArchivo, setNombreArchivo] = useState('');
-  const [formato, setFormato]   = useState<'csv' | 'xlsx'>('csv');
+  const [formato, setFormato]   = useState<'csv' | 'xlsx' | 'pdf'>('csv');
   const [archivoHash, setArchivoHash]     = useState('');
   const [preview, setPreview]   = useState<MovimientoParaImportar[]>([]);
   const [counts, setCounts]     = useState<{ total: number; nuevos: number; duplicados: number } | null>(null);
@@ -160,21 +161,43 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
     if (!file) return;
     setState('parsing'); setError(null);
     try {
+      const esPdf = /\.pdf$/i.test(file.name);
       const esXlsx = /\.(xlsx|xls)$/i.test(file.name);
-      const fmt: 'csv' | 'xlsx' = esXlsx ? 'xlsx' : 'csv';
-      let csv: string;
+      const fmt: 'csv' | 'xlsx' | 'pdf' = esPdf ? 'pdf' : esXlsx ? 'xlsx' : 'csv';
+      let raws: MovimientoCsvRaw[];
       let aHash: string;
-      if (esXlsx) {
+      let fuente: string;
+      let bancoUsar: BancoOrigen = banco;
+      let ibanUsar = iban;
+      const avisos: string[] = [];
+
+      if (esPdf) {
+        // Fallback PDF: SOLO Santander estructurado con texto. Lanza si no es
+        // Santander o si la validación de saldo encadenado falla → bloquea importación.
         const buf = await file.arrayBuffer();
-        csv = rowsToCsv(await xlsxToRows(buf));
+        const { parsePdfSantander } = await import('../../lib/pdfExtract');
+        const { meta, movimientos } = await parsePdfSantander(buf);
+        raws = movimientos;
         aHash = await hashArchivo(buf);
+        fuente = 'pdf_santander';
+        bancoUsar = 'santander';
+        setBanco('santander');
+        if (meta.iban) { ibanUsar = meta.iban; setIban(meta.iban); }
+        avisos.push('PDF importado como fallback. Revisa fechas, conceptos e importes antes de confirmar.');
+      } else if (esXlsx) {
+        const buf = await file.arrayBuffer();
+        aHash = await hashArchivo(buf);
+        raws = parsearExtracto(rowsToCsv(await xlsxToRows(buf)), banco);
+        fuente = `${fmt}_${banco}`;
       } else {
-        csv = await readAsLatin1(file);
+        const csv = await readAsLatin1(file);
         aHash = await hashArchivo(csv);
+        raws = parsearExtracto(csv, banco);
+        fuente = `${fmt}_${banco}`;
       }
-      const raws = parsearExtracto(csv, banco);
+
       const movs = await prepararMovimientos(raws, {
-        sociedad_id_ref: sociedad, iban, banco, fuente: `${fmt}_${banco}`,
+        sociedad_id_ref: sociedad, iban: ibanUsar, banco: bancoUsar, fuente,
         cuenta_bancaria_id: cuentaId || null, reglas,
       });
 
@@ -188,7 +211,7 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
       for (const m of movs) {
         if (!yaImportado && !set.has(m.hash) && !seen.has(m.hash)) { nuevos++; seen.add(m.hash); }
       }
-      const w: string[] = [];
+      const w: string[] = [...avisos];
       if (yaImportado) w.push('Este fichero ya se importó para esta sociedad. Si confirmas, no se duplicará nada.');
       if (movs.length === 0) w.push('No se detectaron movimientos. Revisa el banco o el formato del fichero.');
       else if (hayMovimientosSinSaldoNiReferencia(movs)) w.push('Algunos movimientos no tienen saldo ni referencia; la deduplicación puede ser menos precisa.');
@@ -208,7 +231,7 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
       const payload: ExtractoImportPayload = {
         sociedad_id_ref: sociedad, cuenta_bancaria_id: cuentaId || null, banco, iban,
         anio: parseInt(anio, 10), mes: parseInt(mes, 10), nombre_archivo: nombreArchivo,
-        formato, archivo_hash: archivoHash,
+        formato: formato === 'pdf' ? null : formato, archivo_hash: archivoHash,
       };
       const r = await importarExtractoBancario(payload, preview);
       setResult(r); setState('done');
@@ -259,12 +282,12 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
           {state === 'idle' && (
             <div>
               <label className="field-label">Fichero del banco</label>
-              <input ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.xls" onChange={e => { void handleFile(e); }} className="hidden" />
+              <input ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.xls,.pdf" onChange={e => { void handleFile(e); }} className="hidden" />
               <button onClick={() => fileRef.current?.click()}
                 className="w-full border border-dashed border-white/10 rounded-xl py-10 flex flex-col items-center gap-2 text-zinc-500 hover:text-zinc-300 hover:border-white/20 transition-all">
                 <Upload size={24} />
-                <span className="text-sm font-medium">Haz clic para seleccionar el extracto (CSV o XLSX)</span>
-                <span className="text-xs text-zinc-600">Santander · BBVA · CaixaBank · Caja Rural · genérico</span>
+                <span className="text-sm font-medium">Haz clic para seleccionar el extracto (CSV, XLSX o PDF)</span>
+                <span className="text-xs text-zinc-600">CSV/XLSX: Santander · BBVA · CaixaBank · Caja Rural · genérico — PDF: solo Santander (fallback)</span>
               </button>
             </div>
           )}
@@ -304,8 +327,13 @@ function ImportPanel({ sociedades, reglas, onClose, onDone }: ImportPanelProps) 
               ))}
 
               <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-zinc-300">{nombreArchivo}</p>
-                <button onClick={resetFile} className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">Cambiar fichero</button>
+                <div className="flex items-center gap-2 min-w-0">
+                  <p className="text-xs font-medium text-zinc-300 truncate">{nombreArchivo}</p>
+                  {formato === 'pdf' && (
+                    <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/20 whitespace-nowrap">Origen: PDF Santander</span>
+                  )}
+                </div>
+                <button onClick={resetFile} className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors shrink-0">Cambiar fichero</button>
               </div>
               <div className="rounded-xl border border-white/5 overflow-auto max-h-56">
                 <table className="w-full text-xs">

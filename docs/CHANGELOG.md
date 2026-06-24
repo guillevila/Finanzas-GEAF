@@ -11,6 +11,16 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
+#### `@alsari/contabilidad` — PR F.1: importación de PDF Santander como fallback (2026-06-24)
+
+Añade soporte `.pdf` al importador de extractos **solo para PDFs de Santander estructurados con texto extraíble**, como **fallback** (orden recomendado: Norma 43 > XLSX > CSV > PDF Santander; PDF escaneado **no** soportado). **Sin OCR.** Reutiliza al 100% el pipeline de PR F (hash de archivo y de fila, dedup, preview, RPC `importar_extracto_bancario`, deshacer). **No toca BD/RPC/migraciones, conciliación, paquete gestoría, pagos, facturas, Drive ni Gmail.**
+
+- **Parser por coordenadas** (no por texto plano): el PDF de Santander se maqueta por columnas, así que el parser usa la posición (x,y) de cada fragmento de texto. Capa de E/S con **`pdfjs-dist` lazy-loaded** (`lib/pdfExtract.ts`, worker en chunk aparte) y **lógica pura testeable** (`lib/pdfSantander.ts`): detección Santander (IBAN entidad 0049 + cabeceras Fecha/Concepto/Importe/Saldo + "Movimientos desde… hasta…" + "F. Valor"), extracción de titular/IBAN/periodo/fecha de generación y de movimientos (fecha operación, fecha valor, concepto multilínea, importe, saldo).
+- **Validación de saldo encadenado** como red de seguridad: `saldo[i] − importe[i] ≈ saldo[i+1]` (tolerancia 1 céntimo). Si una sola fila no cuadra, o el PDF no es Santander, **se bloquea la importación** y se pide CSV/XLSX/Norma 43. Acepta el riesgo de concepto imperfecto, pero **no** de fecha/importe/saldo/signo.
+- **UI**: el selector acepta `.pdf`; badge **"Origen: PDF Santander"** y aviso obligatorio *"PDF importado como fallback. Revisa fechas, conceptos e importes antes de confirmar."* en el preview (obligatorio). El origen se registra en `movimiento.fuente = 'pdf_santander'`; el `formato` del extracto va `null` (el CHECK de la BD ya lo admite → **cero cambios de esquema**).
+- **Tests** (vitest): 13 nuevos sobre un **fixture anonimizado** que reproduce la estructura técnica real (31 movimientos, 2 páginas, conceptos multilínea, importes +/- y grandes, cadena de saldos coherente). El PDF real **no** se commitea. Verificado además manualmente contra el PDF real (31 movimientos, cadena válida).
+- **Nota de despliegue**: `pdfjs-dist@6` requiere **Node ≥ 22.13** (CI/Vercel deben usar Node compatible).
+
 #### `@alsari/contabilidad` — PR F: importación de extractos bancarios (2026-06-23)
 
 Sube extractos bancarios (CSV/XLSX) por sociedad/cuenta/mes/año, los normaliza en `movimientos_bancarios` y deduplica. **Solo importa y normaliza**: no concilia, no toca facturas/pagos/Drive/OCR/Gmail. Extiende la infraestructura existente (parsers, categorización, vista) en vez de duplicarla.
