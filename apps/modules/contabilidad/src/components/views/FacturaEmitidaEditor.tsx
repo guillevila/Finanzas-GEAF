@@ -6,7 +6,7 @@ import {
   Loader2, Bold, Italic, Underline, List, ListOrdered, AlignLeft,
   AlignCenter, AlignRight, Info, FolderOpen, AlertCircle, CreditCard,
 } from 'lucide-react';
-import type { FacturaEmitida, LineaFactura, Contacto, EstadoFacturaEmitida, SociedadContabilidad, CuentaBancariaSociedad } from '@alsari/types';
+import type { FacturaEmitida, LineaFactura, Contacto, EstadoFacturaEmitida, SociedadContabilidad, CuentaBancariaSociedad } from '@finanzas-geaf/types';
 import { insertFacturaEmitida, updateFacturaEmitida, getCuentasBancarias, createCuentaBancaria } from '../../lib/contabilidadApi';
 
 // ── Tax catalog ───────────────────────────────────────────────────────────────

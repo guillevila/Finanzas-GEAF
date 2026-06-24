@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Save, ChevronRight } from 'lucide-react';
-import type { PresupuestoTipo } from '@alsari/types';
+import type { PresupuestoTipo } from '@finanzas-geaf/types';
 import { createPresupuesto } from '../../lib/presupuestosApi';
 import { getSociedades, type SociedadRow } from '../../lib/proyectosApi';
 import type { PresupuestosView } from '../PresupuestosSidebar';

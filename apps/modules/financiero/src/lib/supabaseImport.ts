@@ -1,7 +1,7 @@
 import type { ParsedMayor, ParsedEntry } from './mayorParser'
 import type { BalanceKPIs } from './pgcEngine'
 
-import { sbHeaders, sbUrl } from '@alsari/supabase-client';
+import { sbHeaders, sbUrl } from '@finanzas-geaf/supabase-client';
 
 async function sbFetch(method: string, path: string, body?: unknown, extra?: Record<string, string>): Promise<Response> {
   const init: RequestInit = { method, headers: sbHeaders(extra) };

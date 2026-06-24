@@ -6,7 +6,7 @@ import {
   getSociedadesContabilidad, updateSociedad,
   getCuentasBancarias, createCuentaBancaria, deleteCuentaBancaria,
 } from '../../lib/contabilidadApi';
-import type { SociedadContabilidad, CuentaBancariaSociedad } from '@alsari/types';
+import type { SociedadContabilidad, CuentaBancariaSociedad } from '@finanzas-geaf/types';
 
 // ── Field input ───────────────────────────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 {
-  "name": "@alsari/presupuestos",
+  "name": "@finanzas-geaf/presupuestos",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -15,10 +15,10 @@
     "clean": "rimraf dist .turbo"
   },
   "dependencies": {
-    "@alsari/supabase-client": "workspace:*",
-    "@alsari/types": "workspace:*",
-    "@alsari/ui": "workspace:*",
-    "@alsari/utils": "workspace:*",
+    "@finanzas-geaf/supabase-client": "workspace:*",
+    "@finanzas-geaf/types": "workspace:*",
+    "@finanzas-geaf/ui": "workspace:*",
+    "@finanzas-geaf/utils": "workspace:*",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -30,7 +30,7 @@
     "recharts": "^2.13.0"
   },
   "devDependencies": {
-    "@alsari/config": "workspace:*",
+    "@finanzas-geaf/config": "workspace:*",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.1",

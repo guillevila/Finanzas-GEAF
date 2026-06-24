@@ -1,3 +1,3 @@
 'use client';
 
-export { ContabilidadDashboard } from '@alsari/contabilidad';
+export { ContabilidadDashboard } from '@finanzas-geaf/contabilidad';

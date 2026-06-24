@@ -3,7 +3,7 @@
 // El archivo se sube al bucket de Storage 'proyecto-documentos' vía REST y los
 // metadatos van a la tabla proyecto_documentos.
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY, getJwt, sbHeaders as headers, sbUrl } from '@alsari/supabase-client';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, getJwt, sbHeaders as headers, sbUrl } from '@finanzas-geaf/supabase-client';
 import { resolveDocumentoSource } from './documentoUrl';
 
 const BUCKET = 'proyecto-documentos';

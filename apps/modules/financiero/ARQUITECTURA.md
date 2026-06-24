@@ -95,4 +95,4 @@ No implementa RLS propio: confía en que el Host ya filtró el acceso.
 ## 🚧 Deuda técnica
 
 - Tipos de la respuesta del CF Worker duplicados localmente en `App.tsx`. Mover
-  a `@alsari/types` cuando se estabilice el schema de datos.
+  a `@finanzas-geaf/types` cuando se estabilice el schema de datos.

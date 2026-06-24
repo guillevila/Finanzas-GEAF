@@ -8,12 +8,12 @@ import type {
   FacturaRecibida, ConfiguracionContabilidad, RolAprobacion, OcrConfianza,
   LineaAsiento, TipoOperacion,
   MetodoPago, TipoPago, EstadoPago, FacturaPago, FacturaIncidencia, ProveedorRegla,
-} from '@alsari/types';
-import { ESTADO_FACTURA_RECIBIDA_LABEL } from '@alsari/types';
+} from '@finanzas-geaf/types';
+import { ESTADO_FACTURA_RECIBIDA_LABEL } from '@finanzas-geaf/types';
 import {
   METODO_PAGO_LABEL, TIPO_PAGO_LABEL, ESTADO_PAGO_LABEL, TIPO_INCIDENCIA_LABEL, DRIVE_ESTADO_LABEL,
   ESTADO_OPERATIVO_DOMICILIADA_LABEL,
-} from '@alsari/types';
+} from '@finanzas-geaf/types';
 import {
   avanzarEstadoFacturaConAuditoria, getAprobaciones, updateFacturaRecibida,
   registrarCorreccionOcr, insertAsientoBorrador,
@@ -30,8 +30,8 @@ import {
   seleccionarRegla, analizarRegla, reglaDesdeFactura, estadoOperativoFactura, type Sugerencia,
 } from '../lib/proveedorReglas';
 import { calcularTotalAPagar, calcularEstadoPago, type ResumenPago } from '../lib/facturaPagos';
-import type { FacturaAprobacion } from '@alsari/types';
-import { ACCION_APROBACION_LABEL } from '@alsari/types';
+import type { FacturaAprobacion } from '@finanzas-geaf/types';
+import { ACCION_APROBACION_LABEL } from '@finanzas-geaf/types';
 
 // ── PGC catalog ───────────────────────────────────────────────────────────────
 
@@ -516,7 +516,7 @@ function calcOcrPct(c: OcrConfianza | null): number | null {
 }
 
 // ── Estado badge maps ─────────────────────────────────────────────────────────
-// Label visible: fuente única ESTADO_FACTURA_RECIBIDA_LABEL en @alsari/types.
+// Label visible: fuente única ESTADO_FACTURA_RECIBIDA_LABEL en @finanzas-geaf/types.
 // Aquí solo el color del badge.
 
 const ESTADO_COLOR: Record<FacturaRecibida['estado'], string> = {

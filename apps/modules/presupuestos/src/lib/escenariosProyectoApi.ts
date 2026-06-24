@@ -2,7 +2,7 @@
 // Helper de escenarios financieros por proyecto.
 // Cada escenario almacena parámetros modificados + KPIs calculados en JSONB.
 
-import type { EscenarioFinanciero, EscenarioTipo } from '@alsari/types';
+import type { EscenarioFinanciero, EscenarioTipo } from '@finanzas-geaf/types';
 import type { AnalisisFinanciero, TipoAnalisis } from './analisisFinanciero';
 import {
   calcKpisCV, calcKpisRentaExtended, calcKpisAlternativo,
@@ -11,7 +11,7 @@ import {
 
 // ── Auth / Supabase client ─────────────────────────────────────────────────────
 
-import { sbHeaders as hdrs, sbUrl } from '@alsari/supabase-client';
+import { sbHeaders as hdrs, sbUrl } from '@finanzas-geaf/supabase-client';
 
 async function req<T>(url: string, opts: RequestInit = {}): Promise<T> {
   const res = await fetch(url, { ...opts, headers: hdrs(opts.headers as Record<string, string> | undefined) });

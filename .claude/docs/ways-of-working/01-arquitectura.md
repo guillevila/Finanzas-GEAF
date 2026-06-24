@@ -47,7 +47,7 @@ complejas.
 | Backend | Supabase (Postgres + Auth + RLS + Edge Functions) | Stack que ya conoces |
 | Routing | React Router (en módulos) + Next.js (en Host) | Cada uno donde brilla |
 | Tests | Vitest + Testing Library + Playwright | Stack moderno y rápido |
-| Tipos compartidos | `@alsari/types` | Una fuente de verdad |
+| Tipos compartidos | `@finanzas-geaf/types` | Una fuente de verdad |
 
 ### Diagrama de dependencias permitidas
 
@@ -128,7 +128,7 @@ El Host renderiza cada módulo dentro de un Error Boundary que:
 2. **Row Level Security (RLS) activado en todas las tablas.**
 3. **Las queries van encapsuladas en `src/api/`** dentro de cada módulo. No queries
    sueltas en componentes.
-4. **El cliente Supabase es compartido** desde `@alsari/supabase-client`.
+4. **El cliente Supabase es compartido** desde `@finanzas-geaf/supabase-client`.
 5. **Migraciones SQL versionadas** en `services/supabase/migrations/` con formato
    `YYYYMMDDHHmm_descripcion.sql`.
 
@@ -136,7 +136,7 @@ El Host renderiza cada módulo dentro de un Error Boundary que:
 
 ```typescript
 // apps/modules/financiero/src/api/getMonthlyRevenue.ts
-import { supabase } from '@alsari/supabase-client';
+import { supabase } from '@finanzas-geaf/supabase-client';
 import { z } from 'zod';
 
 const RevenueSchema = z.object({
@@ -165,7 +165,7 @@ export async function getMonthlyRevenue(year: number): Promise<Revenue[]> {
 - ❌ Lógica de negocio en componentes de UI.
 - ❌ Imports cruzados entre módulos.
 - ❌ Estado global compartido entre módulos (usa eventos o BD si necesitas comunicar).
-- ❌ Cálculos financieros duplicados en varios sitios → todo a `@alsari/utils`.
+- ❌ Cálculos financieros duplicados en varios sitios → todo a `@finanzas-geaf/utils`.
 - ❌ Hard-coded strings de configuración → variables de entorno.
 - ❌ `any` sin justificación documentada.
 - ❌ Componentes >300 líneas → es síntoma de necesitar separar.

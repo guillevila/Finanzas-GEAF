@@ -6,7 +6,7 @@ import {
 import {
   getMovimientos, getFacturasRecibidas, getAsientosBorrador,
 } from '../../lib/contabilidadApi';
-import type { MovimientoBancario, FacturaRecibida, AsientoBorrador } from '@alsari/types';
+import type { MovimientoBancario, FacturaRecibida, AsientoBorrador } from '@finanzas-geaf/types';
 import type { ContabilidadView } from '../ContabilidadSidebar';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

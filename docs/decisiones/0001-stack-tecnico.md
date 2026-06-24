@@ -45,7 +45,7 @@ Adoptamos el siguiente stack como base de Alsari Capital OS:
 ### Módulos
 - **Vite 5** como bundler.
 - **React 19** + **TypeScript estricto**.
-- **Tailwind CSS 3** + design system propio (`@alsari/ui`).
+- **Tailwind CSS 3** + design system propio (`@finanzas-geaf/ui`).
 - **Zustand** para estado local del módulo.
 - **Zod** para validación y tipos derivados.
 - **React Router** para rutas internas del módulo.

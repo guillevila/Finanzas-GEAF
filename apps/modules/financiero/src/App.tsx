@@ -9,9 +9,9 @@ import type {
   Society,
   SocietyOption,
   ViewOption,
-} from '@alsari/types';
+} from '@finanzas-geaf/types';
 import { AlertTriangle, RefreshCw, Layers } from 'lucide-react';
-import { sbHeaders, sbUrl } from '@alsari/supabase-client';
+import { sbHeaders, sbUrl } from '@finanzas-geaf/supabase-client';
 import { BalanceView } from './components/views/BalanceView';
 
 const CACHE_KEY = 'alsari_dashboard_cache_v2';

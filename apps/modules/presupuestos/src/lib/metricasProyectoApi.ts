@@ -3,12 +3,12 @@
 // Helper de lectura/escritura para el módulo de métricas por proyecto.
 // Todas las queries se hacen directamente a Supabase REST API.
 
-import type { FlujoProyectoConsolidado, MetricasProyectoResumen } from '@alsari/types';
+import type { FlujoProyectoConsolidado, MetricasProyectoResumen } from '@finanzas-geaf/types';
 import type { AnalisisFinanciero } from './analisisFinanciero';
 
 // ── Auth / Supabase client ─────────────────────────────────────────────────────
 
-import { sbHeaders as headers, sbUrl } from '@alsari/supabase-client';
+import { sbHeaders as headers, sbUrl } from '@finanzas-geaf/supabase-client';
 
 async function req<T>(url: string, opts: RequestInit = {}): Promise<T> {
   const res = await fetch(url, { ...opts, headers: headers(opts.headers as Record<string, string> | undefined) });

@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
-import { formatCurrency, parseCurrency, calcularMetricasProyecto } from '@alsari/utils';
-import type { DashboardData, FlujoCajaRow, ProyectoDetalle, TipoFlujo } from '@alsari/types';
+import { formatCurrency, parseCurrency, calcularMetricasProyecto } from '@finanzas-geaf/utils';
+import type { DashboardData, FlujoCajaRow, ProyectoDetalle, TipoFlujo } from '@finanzas-geaf/types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ComposedChart, Area } from 'recharts';
 import { RefreshCw, MapPin, Layers, Calendar, TrendingUp, Activity } from 'lucide-react';
 import { getProyectoDetalle, getFlujosCajaProyecto } from '../../lib/maestroImport';

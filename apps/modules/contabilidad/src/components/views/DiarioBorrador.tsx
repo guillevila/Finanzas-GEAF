@@ -6,7 +6,7 @@ import {
 import {
   getAsientosBorrador, updateAsientoBorrador,
 } from '../../lib/contabilidadApi';
-import type { AsientoBorrador, LineaAsiento } from '@alsari/types';
+import type { AsientoBorrador, LineaAsiento } from '@finanzas-geaf/types';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

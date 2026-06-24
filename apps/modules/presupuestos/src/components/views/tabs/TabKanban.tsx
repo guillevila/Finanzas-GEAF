@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, X, Check, Calendar } from 'lucide-react';
-import type { ProyectoTarea, TareaColumna, TareaCategoria } from '@alsari/types';
+import type { ProyectoTarea, TareaColumna, TareaCategoria } from '@finanzas-geaf/types';
 import { getTareas, createTarea, updateTarea, deleteTarea } from '../../../lib/proyectosApi';
 
 const COLUMNAS: { id: TareaColumna; label: string; color: string; bg: string }[] = [

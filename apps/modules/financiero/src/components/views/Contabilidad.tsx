@@ -1,7 +1,7 @@
-import { formatCurrency, parseCurrency } from '@alsari/utils';
+import { formatCurrency, parseCurrency } from '@finanzas-geaf/utils';
 import { Search, FileDown, ArrowUpRight, ArrowDownRight, Calculator, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
-import type { DashboardData } from '@alsari/types';
+import type { DashboardData } from '@finanzas-geaf/types';
 
 type ContabilidadProps = {
   fichas: DashboardData['fichas'];

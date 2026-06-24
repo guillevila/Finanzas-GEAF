@@ -44,9 +44,9 @@ un único build.
 ```
 apps/host (Next.js)
   └── importa como dep de workspace:
-       ├── @alsari/financiero  →  <FinancieroDashboard />
-       ├── @alsari/proyectos   →  <ProyectosApp />
-       └── @alsari/facturas    →  <FacturasApp />
+       ├── @finanzas-geaf/financiero  →  <FinancieroDashboard />
+       ├── @finanzas-geaf/proyectos   →  <ProyectosApp />
+       └── @finanzas-geaf/facturas    →  <FacturasApp />
 ```
 
 **Ventajas:** simple, funciona desde el primer día, sin complejidad de
@@ -105,7 +105,7 @@ Crear el Host OS con:
 Migrar FinancialDashboard y todo su ecosistema:
 - `FinancialDashboard.tsx` → `App.tsx` del módulo
 - `DashboardLayout.tsx`, `Sidebar.tsx` (selector sociedad/holding), `views/*`, `CorporateMap.tsx`
-- Imports actualizados: `lib/utils` → `@alsari/utils`, `lib/types` → `@alsari/types`
+- Imports actualizados: `lib/utils` → `@finanzas-geaf/utils`, `lib/types` → `@finanzas-geaf/types`
 - Botón "Menú Principal" sustituido por navegación del Host OS
 
 > **Nota:** el módulo financiero tiene su propio sidebar interior (selector de
@@ -147,7 +147,7 @@ Las llamadas al CF Worker (`:8787`) se mantienen igual — backend intacto en Fa
 
 - App actual funciona igual que antes, con arquitectura correcta
 - Cada módulo arranca en standalone para desarrollo aislado
-- Los packages (`@alsari/utils`, `@alsari/types`) son la única fuente de verdad
+- Los packages (`@finanzas-geaf/utils`, `@finanzas-geaf/types`) son la única fuente de verdad
   para utilities y tipos del holding
 - Error Boundaries garantizan que un fallo en un módulo no tumba los demás
 

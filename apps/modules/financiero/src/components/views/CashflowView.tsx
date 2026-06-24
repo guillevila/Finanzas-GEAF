@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { formatCurrency } from '@alsari/utils';
-import type { DashboardData, SocietyOption } from '@alsari/types';
+import { formatCurrency } from '@finanzas-geaf/utils';
+import type { DashboardData, SocietyOption } from '@finanzas-geaf/types';
 import {
   TrendingUp, TrendingDown, Minus, RefreshCw, AlertTriangle,
   CheckCircle2, Clock, Calendar, Building2, ChevronDown, X,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarClock, TrendingDown, TrendingUp, Filter, CheckCircle2, Clock, XCircle } from 'lucide-react';
-import type { PresupuestoPago } from '@alsari/types';
+import type { PresupuestoPago } from '@finanzas-geaf/types';
 import { getAllPagos, updatePago } from '../../lib/presupuestosApi';
 
 function fmt(n: number, priv: boolean) {

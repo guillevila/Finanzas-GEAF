@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Plus, Wallet, TrendingDown } from 'lucide-react';
-import type { Presupuesto, PresupuestoCategoria } from '@alsari/types';
+import type { Presupuesto, PresupuestoCategoria } from '@finanzas-geaf/types';
 import { getPresupuestosByProyecto, createPresupuesto } from '../../../lib/presupuestosApi';
 import { DetallePresupuesto } from '../DetallePresupuesto';
 

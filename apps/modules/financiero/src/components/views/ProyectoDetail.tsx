@@ -4,14 +4,14 @@ import {
   Plus, Pencil, Trash2, X, Activity,
 } from 'lucide-react';
 import type { ProyectoRow, KpisProjRow, SociedadRow } from '../../lib/maestroParser';
-import type { FlujoCajaRow, TipoFlujo, ProyectoDetalle } from '@alsari/types';
+import type { FlujoCajaRow, TipoFlujo, ProyectoDetalle } from '@finanzas-geaf/types';
 import {
   updateProyecto, getKpisProyecto, saveKpisProyecto,
   getProyectoDetalle, updateProyectoDetalle,
   getFlujosCajaProyecto, insertFlujoCaja, updateFlujoCaja, deleteFlujoCaja,
 } from '../../lib/maestroImport';
-import { calcularMetricasProyecto } from '@alsari/utils';
-import { formatCurrency } from '@alsari/utils';
+import { calcularMetricasProyecto } from '@finanzas-geaf/utils';
+import { formatCurrency } from '@finanzas-geaf/utils';
 
 type Props = { proyecto: ProyectoRow; sociedades: SociedadRow[]; onBack: () => void; onRefresh?: () => void };
 

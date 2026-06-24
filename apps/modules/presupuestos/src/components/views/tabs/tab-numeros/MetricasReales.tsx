@@ -5,7 +5,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts';
 import { Loader2, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
-import type { MetricasProyectoResumen, FlujoProyectoConsolidado } from '@alsari/types';
+import type { MetricasProyectoResumen, FlujoProyectoConsolidado } from '@finanzas-geaf/types';
 import { getMetricasProyectoResumen, getFlujosProyectoConsolidados } from '../../../../lib/metricasProyectoApi';
 import { KpiCard, KpiGrid, fmt, fmtPct } from './shared';
 

@@ -41,22 +41,22 @@ importers:
 
   apps/host:
     dependencies:
-      '@alsari/contabilidad':
+      '@finanzas-geaf/contabilidad':
         specifier: workspace:*
         version: link:../modules/contabilidad
-      '@alsari/financiero':
+      '@finanzas-geaf/financiero':
         specifier: workspace:*
         version: link:../modules/financiero
-      '@alsari/presupuestos':
+      '@finanzas-geaf/presupuestos':
         specifier: workspace:*
         version: link:../modules/presupuestos
-      '@alsari/types':
+      '@finanzas-geaf/types':
         specifier: workspace:*
         version: link:../../packages/types
-      '@alsari/ui':
+      '@finanzas-geaf/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@alsari/utils':
+      '@finanzas-geaf/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       '@supabase/ssr':
@@ -81,7 +81,7 @@ importers:
         specifier: ^19.0.0
         version: 19.2.6(react@19.2.6)
     devDependencies:
-      '@alsari/config':
+      '@finanzas-geaf/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/node':
@@ -108,16 +108,16 @@ importers:
 
   apps/modules/contabilidad:
     dependencies:
-      '@alsari/supabase-client':
+      '@finanzas-geaf/supabase-client':
         specifier: workspace:*
         version: link:../../../packages/supabase-client
-      '@alsari/types':
+      '@finanzas-geaf/types':
         specifier: workspace:*
         version: link:../../../packages/types
-      '@alsari/ui':
+      '@finanzas-geaf/ui':
         specifier: workspace:*
         version: link:../../../packages/ui
-      '@alsari/utils':
+      '@finanzas-geaf/utils':
         specifier: workspace:*
         version: link:../../../packages/utils
       '@supabase/supabase-js':
@@ -139,7 +139,7 @@ importers:
         specifier: ^0.18.5
         version: 0.18.5
     devDependencies:
-      '@alsari/config':
+      '@finanzas-geaf/config':
         specifier: workspace:*
         version: link:../../../packages/config
       '@types/react':
@@ -170,70 +170,18 @@ importers:
         specifier: ^2.1.9
         version: 2.1.9(@types/node@22.19.19)
 
-  apps/modules/facturas:
-    dependencies:
-      '@alsari/supabase-client':
-        specifier: workspace:*
-        version: link:../../../packages/supabase-client
-      '@alsari/types':
-        specifier: workspace:*
-        version: link:../../../packages/types
-      '@alsari/ui':
-        specifier: workspace:*
-        version: link:../../../packages/ui
-      '@alsari/utils':
-        specifier: workspace:*
-        version: link:../../../packages/utils
-      lucide-react:
-        specifier: ^0.563.0
-        version: 0.563.0(react@19.2.6)
-      react:
-        specifier: ^19.0.0
-        version: 19.2.6
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.2.6(react@19.2.6)
-    devDependencies:
-      '@alsari/config':
-        specifier: workspace:*
-        version: link:../../../packages/config
-      '@types/react':
-        specifier: ^19.0.0
-        version: 19.2.14
-      '@types/react-dom':
-        specifier: ^19.0.0
-        version: 19.2.3(@types/react@19.2.14)
-      '@vitejs/plugin-react':
-        specifier: ^4.3.1
-        version: 4.7.0(vite@5.4.21(@types/node@22.19.19))
-      autoprefixer:
-        specifier: ^10.4.20
-        version: 10.5.0(postcss@8.5.14)
-      postcss:
-        specifier: ^8.4.47
-        version: 8.5.14
-      tailwindcss:
-        specifier: ^3.4.14
-        version: 3.4.19
-      typescript:
-        specifier: ^5.6.2
-        version: 5.9.3
-      vite:
-        specifier: ^5.4.8
-        version: 5.4.21(@types/node@22.19.19)
-
   apps/modules/financiero:
     dependencies:
-      '@alsari/supabase-client':
+      '@finanzas-geaf/supabase-client':
         specifier: workspace:*
         version: link:../../../packages/supabase-client
-      '@alsari/types':
+      '@finanzas-geaf/types':
         specifier: workspace:*
         version: link:../../../packages/types
-      '@alsari/ui':
+      '@finanzas-geaf/ui':
         specifier: workspace:*
         version: link:../../../packages/ui
-      '@alsari/utils':
+      '@finanzas-geaf/utils':
         specifier: workspace:*
         version: link:../../../packages/utils
       '@supabase/supabase-js':
@@ -255,7 +203,7 @@ importers:
         specifier: ^0.18.5
         version: 0.18.5
     devDependencies:
-      '@alsari/config':
+      '@finanzas-geaf/config':
         specifier: workspace:*
         version: link:../../../packages/config
       '@types/react':
@@ -285,18 +233,6 @@ importers:
 
   apps/modules/presupuestos:
     dependencies:
-      '@alsari/supabase-client':
-        specifier: workspace:*
-        version: link:../../../packages/supabase-client
-      '@alsari/types':
-        specifier: workspace:*
-        version: link:../../../packages/types
-      '@alsari/ui':
-        specifier: workspace:*
-        version: link:../../../packages/ui
-      '@alsari/utils':
-        specifier: workspace:*
-        version: link:../../../packages/utils
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -306,6 +242,18 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.2.6)
+      '@finanzas-geaf/supabase-client':
+        specifier: workspace:*
+        version: link:../../../packages/supabase-client
+      '@finanzas-geaf/types':
+        specifier: workspace:*
+        version: link:../../../packages/types
+      '@finanzas-geaf/ui':
+        specifier: workspace:*
+        version: link:../../../packages/ui
+      '@finanzas-geaf/utils':
+        specifier: workspace:*
+        version: link:../../../packages/utils
       '@react-pdf/renderer':
         specifier: ^4.5.1
         version: 4.5.1(react@19.2.6)
@@ -325,7 +273,7 @@ importers:
         specifier: ^2.13.0
         version: 2.15.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
     devDependencies:
-      '@alsari/config':
+      '@finanzas-geaf/config':
         specifier: workspace:*
         version: link:../../../packages/config
       '@types/react':

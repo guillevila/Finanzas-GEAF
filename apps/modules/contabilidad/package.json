@@ -1,5 +1,5 @@
 {
-  "name": "@alsari/contabilidad",
+  "name": "@finanzas-geaf/contabilidad",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -17,17 +17,17 @@
   "dependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "@alsari/ui": "workspace:*",
-    "@alsari/utils": "workspace:*",
-    "@alsari/types": "workspace:*",
-    "@alsari/supabase-client": "workspace:*",
+    "@finanzas-geaf/ui": "workspace:*",
+    "@finanzas-geaf/utils": "workspace:*",
+    "@finanzas-geaf/types": "workspace:*",
+    "@finanzas-geaf/supabase-client": "workspace:*",
     "lucide-react": "^0.563.0",
     "recharts": "^2.13.0",
     "xlsx": "^0.18.5",
     "@supabase/supabase-js": "^2.49.4"
   },
   "devDependencies": {
-    "@alsari/config": "workspace:*",
+    "@finanzas-geaf/config": "workspace:*",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.1",

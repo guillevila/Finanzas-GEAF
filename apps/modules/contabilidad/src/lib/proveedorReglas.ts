@@ -9,7 +9,7 @@
 import type {
   ProveedorRegla, FacturaRecibida, FacturaPago, MetodoPago, TipoOperacion,
   EstadoOperativoDomiciliada,
-} from '@alsari/types';
+} from '@finanzas-geaf/types';
 import { normalizeNif } from './sociedadMatch';
 
 // ── Selección de la regla aplicable ───────────────────────────────────────────

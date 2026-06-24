@@ -53,7 +53,7 @@ marca, más cálida que el zinc puro de Tailwind):
 
 ---
 
-## 📦 Componentes en `@alsari/ui`
+## 📦 Componentes en `@finanzas-geaf/ui`
 
 Antes de escribir un panel/botón/modal a mano, comprobar si ya existe:
 `KPICard`, `Button` (primary/secondary/ghost/danger), `Modal` (backdrop
@@ -251,6 +251,6 @@ Ya en `index.css` (Webkit):
 5. ❌ Más de 2 acentos de color en el mismo componente.
 6. ❌ Iconos de otra librería que no sea Lucide.
 7. ❌ `font-bold` / `font-black` — el máximo es `font-semibold`.
-8. ❌ Redefinir tokens (colores, animaciones, fuentes) en un tailwind.config local — todo vive en `@alsari/config/tailwind-preset`.
+8. ❌ Redefinir tokens (colores, animaciones, fuentes) en un tailwind.config local — todo vive en `@finanzas-geaf/config/tailwind-preset`.
 9. ❌ `text-red-*` en módulos — el negativo/error es `rose`.
-10. ❌ Backdrops de modal distintos de `bg-black/60 backdrop-blur-sm` — usar `Modal` de `@alsari/ui`.
+10. ❌ Backdrops de modal distintos de `bg-black/60 backdrop-blur-sm` — usar `Modal` de `@finanzas-geaf/ui`.

@@ -1,5 +1,5 @@
 import type { Config } from 'tailwindcss';
-import alsariPreset from '@alsari/config/tailwind-preset';
+import alsariPreset from '@finanzas-geaf/config/tailwind-preset';
 
 const config: Config = {
   presets: [alsariPreset],

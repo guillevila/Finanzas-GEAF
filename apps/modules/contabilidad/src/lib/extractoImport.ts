@@ -1,7 +1,7 @@
 // Lógica de importación de extractos bancarios (PR F): hashing canónico para
 // deduplicar (fichero + fila), adaptador XLSX→filas (reutiliza los parsers CSV
 // existentes), rango de fechas y aviso de dedup. Sin red ni estado.
-import type { MovimientoBancario, MovimientoCsvRaw, ReglaCategorizacion } from '@alsari/types';
+import type { MovimientoBancario, MovimientoCsvRaw, ReglaCategorizacion } from '@finanzas-geaf/types';
 import { enriquecerMovimiento } from './categorizacion';
 
 // ── Hash ──────────────────────────────────────────────────────────────────────

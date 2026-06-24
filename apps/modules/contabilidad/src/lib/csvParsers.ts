@@ -1,4 +1,4 @@
-import type { BancoOrigen, MovimientoCsvRaw } from '@alsari/types';
+import type { BancoOrigen, MovimientoCsvRaw } from '@finanzas-geaf/types';
 
 // ── Utilidades comunes ────────────────────────────────────────────────────────
 

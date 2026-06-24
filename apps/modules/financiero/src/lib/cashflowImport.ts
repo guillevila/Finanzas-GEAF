@@ -1,4 +1,4 @@
-import { sbHeaders, sbUrl } from '@alsari/supabase-client';
+import { sbHeaders, sbUrl } from '@finanzas-geaf/supabase-client';
 
 export type TipoFlujo =
   | 'inversion' | 'recapex' | 'venta'

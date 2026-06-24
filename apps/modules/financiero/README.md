@@ -1,4 +1,4 @@
-# Módulo `financiero` — @alsari/financiero
+# Módulo `financiero` — @finanzas-geaf/financiero
 
 > Dashboard financiero central del holding Alsari Capital.
 
@@ -18,8 +18,8 @@
 ## 🛠️ Stack
 
 - Vite 5 + React 19 + TypeScript estricto
-- Tailwind CSS + `@alsari/ui`
-- `@alsari/types` + `@alsari/utils`
+- Tailwind CSS + `@finanzas-geaf/ui`
+- `@finanzas-geaf/types` + `@finanzas-geaf/utils`
 - Recharts (gráficos)
 - CF Worker como backend de datos (Google Sheets como fuente de verdad)
 
@@ -30,7 +30,7 @@
 ```bash
 # Desde la raíz del monorepo
 pnpm install
-pnpm --filter @alsari/financiero dev      # Levanta en :5174
+pnpm --filter @finanzas-geaf/financiero dev      # Levanta en :5174
 ```
 
 ---

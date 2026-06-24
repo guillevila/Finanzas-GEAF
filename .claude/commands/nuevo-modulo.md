@@ -27,7 +27,7 @@ cp -r apps/modules/_template apps/modules/$1
 En `apps/modules/$1/`:
 
 ### `package.json`
-- Cambiar `"name": "@alsari/template"` → `"name": "@alsari/$1"`.
+- Cambiar `"name": "@finanzas-geaf/template"` → `"name": "@finanzas-geaf/$1"`.
 - Cambiar el `description` por algo coherente con el módulo.
 
 ### `index.html`
@@ -76,7 +76,7 @@ Devuelve al usuario:
 1. Cambiar el contenido placeholder en `src/App.tsx` por la implementación real.
 2. Definir el modelo de datos en `ARQUITECTURA.md` del módulo.
 3. Ejecutar `pnpm install` desde la raíz para registrar el workspace.
-4. Levantar el módulo: `pnpm --filter @alsari/$1 dev`.
+4. Levantar el módulo: `pnpm --filter @finanzas-geaf/$1 dev`.
 5. Cuando el Host OS esté migrado, registra el módulo en `apps/host/lib/module-registry.ts`.
 ```
 

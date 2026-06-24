@@ -4,7 +4,7 @@
 // sin resolver el cliente Supabase ni tocar la red. El firmado async de la URL
 // (que sí necesita SUPABASE_URL + JWT) vive en contabilidadApi.getFacturaPdfUrl.
 
-import type { FacturaRecibida } from '@alsari/types';
+import type { FacturaRecibida } from '@finanzas-geaf/types';
 
 export type FacturaPdfSource =
   | { kind: 'signed'; path: string } // PDF en el bucket privado → firmar URL temporal

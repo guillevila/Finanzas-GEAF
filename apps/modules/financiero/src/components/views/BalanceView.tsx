@@ -6,7 +6,7 @@ import { computeBalance } from '../../lib/pgcEngine';
 import { saveImport } from '../../lib/supabaseImport';
 import type { BalanceKPIs } from '../../lib/pgcEngine';
 import type { ParsedMayor } from '../../lib/mayorParser';
-import { formatCurrency } from '@alsari/utils';
+import { formatCurrency } from '@finanzas-geaf/utils';
 
 type Phase = 'idle' | 'parsing' | 'parsed' | 'computed' | 'debug';
 type SavePhase = 'idle' | 'saving' | 'saved' | 'error';

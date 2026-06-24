@@ -1,6 +1,6 @@
 import type { BalanceLine, DerivedKpis } from './sumasSaldosParser';
 
-import { sbHeaders as h, sbUrl } from '@alsari/supabase-client';
+import { sbHeaders as h, sbUrl } from '@finanzas-geaf/supabase-client';
 
 async function req(method: string, path: string, body?: unknown): Promise<Response> {
   const init: RequestInit = { method, headers: h() };

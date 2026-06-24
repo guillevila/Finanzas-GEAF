@@ -82,7 +82,7 @@ Toda vista que carga datos debe definir explícitamente:
 - Si un valor monetario no respeta el modo privado → bloqueante.
 
 ### 9. Formateo
-- **Moneda**: usar `formatCurrency` de `@alsari/utils`, NUNCA `toFixed` ni concatenación manual.
+- **Moneda**: usar `formatCurrency` de `@finanzas-geaf/utils`, NUNCA `toFixed` ni concatenación manual.
 - **Porcentajes**: `${(val * 100).toFixed(2)}%` con coma decimal `es-ES`.
 - **Fechas**: `new Date(...).toLocaleDateString('es-ES')`.
 

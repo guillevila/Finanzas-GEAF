@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Target, Plus, Trash2, ChevronDown, ChevronRight, CheckCircle2, Circle, X, Check } from 'lucide-react';
-import type { ProyectoObjetivo, ProyectoKR, KRUnidad } from '@alsari/types';
+import type { ProyectoObjetivo, ProyectoKR, KRUnidad } from '@finanzas-geaf/types';
 import {
   getObjetivos, createObjetivo, updateObjetivo, deleteObjetivo,
   getKRsByProyecto, createKR, updateKR, deleteKR,

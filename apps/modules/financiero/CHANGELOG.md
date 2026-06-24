@@ -18,7 +18,7 @@ Cambios relevantes del módulo. Formato [Keep a Changelog](https://keepachangelo
 - 5 vistas: Overview (KPIs + cartera), CorporateMap (SVG interactivo),
   ProjectView (detalle + Recharts), Contabilidad (libro mayor), WorkspaceView.
 - Modo privado (`isPrivateMode`) para ocultar importes reales.
-- Integración con `@alsari/ui`, `@alsari/utils`, `@alsari/types`.
+- Integración con `@finanzas-geaf/ui`, `@finanzas-geaf/utils`, `@finanzas-geaf/types`.
 - `/// <reference types="vite/client" />` para compatibilidad con el host.
 - `import.meta.env?.['VITE_API_URL']` con optional chaining (fix runtime en host).
 - `FinancialSidebar` con `fixed left-16 top-0` para respetar el rail del OSSidebar.

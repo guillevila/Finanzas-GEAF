@@ -163,7 +163,7 @@ pnpm install
 pnpm dev
 
 # Levantar un módulo específico
-pnpm --filter @alsari/financiero dev
+pnpm --filter @finanzas-geaf/financiero dev
 
 # Build de todo
 pnpm build

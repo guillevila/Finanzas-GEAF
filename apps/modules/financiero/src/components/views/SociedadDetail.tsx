@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, Building2, BarChart3, BookOpen, Check, RefreshCw, AlertTriangle, Wallet, ExternalLink, Table2, History } from 'lucide-react';
 import type { SociedadRow, KpisSocRow } from '../../lib/maestroParser';
-import type { ActivoPatrimonio } from '@alsari/types';
+import type { ActivoPatrimonio } from '@finanzas-geaf/types';
 import { updateSociedad, getKpisSociedad, saveKpisSociedad } from '../../lib/maestroImport';
 import { getActivosBySociedad } from '../../lib/patrimonioImport';
 import { BssSaldosSection } from './BssSaldosSection';
 import { HistoricoKpisSection } from './HistoricoKpisSection';
 import { BalanceView } from './BalanceView';
-import { formatCurrency } from '@alsari/utils';
+import { formatCurrency } from '@finanzas-geaf/utils';
 
 type Props = { sociedad: SociedadRow; onBack: () => void; onRefresh?: () => void; onNavigateToPatrimonio?: () => void; backLabel?: string };
 

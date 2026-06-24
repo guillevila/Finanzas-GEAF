@@ -43,8 +43,8 @@ ruta/
 - ...
 
 ## 🔗 Dependencias internas (otros packages del monorepo)
-- `@alsari/ui` (usado en X archivos)
-- `@alsari/utils` (usado en Y archivos)
+- `@finanzas-geaf/ui` (usado en X archivos)
+- `@finanzas-geaf/utils` (usado en Y archivos)
 
 ## 📦 Dependencias externas clave
 - `react@19`, `zustand@5`, `zod@3`, ...

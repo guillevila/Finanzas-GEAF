@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { formatCurrency } from '@alsari/utils';
-import type { ActivoPatrimonio, PersonaPatrimonio, CapexActivo } from '@alsari/types';
+import { formatCurrency } from '@finanzas-geaf/utils';
+import type { ActivoPatrimonio, PersonaPatrimonio, CapexActivo } from '@finanzas-geaf/types';
 import { getPersonas, getActivosByPersona, getCapexByActivo, insertCapex, deleteCapex } from '../../lib/patrimonioImport';
 import { Building2, TrendingUp, BarChart2, Anchor, RefreshCw, AlertTriangle, Wallet, ExternalLink, ChevronDown, ChevronUp, X, Hammer, Plus, Trash2 } from 'lucide-react';
 

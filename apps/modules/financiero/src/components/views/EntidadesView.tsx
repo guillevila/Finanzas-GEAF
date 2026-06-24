@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { formatCurrency, parseCurrency } from '@alsari/utils';
-import type { DashboardData, SocietyOption } from '@alsari/types';
+import { formatCurrency, parseCurrency } from '@finanzas-geaf/utils';
+import type { DashboardData, SocietyOption } from '@finanzas-geaf/types';
 import { Building2, Globe, Crown, ChevronRight, Wallet, Briefcase, Pencil, RefreshCw } from 'lucide-react';
 import type { SociedadRow } from '../../lib/maestroParser';
 import { getSociedades } from '../../lib/maestroImport';

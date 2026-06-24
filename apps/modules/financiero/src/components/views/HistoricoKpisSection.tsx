@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, RefreshCw, History } from 'lucide-react';
 import { ResponsiveContainer, ComposedChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
-import { formatCurrency } from '@alsari/utils';
+import { formatCurrency } from '@finanzas-geaf/utils';
 import { deriveKpis, type DerivedKpis } from '../../lib/sumasSaldosParser';
 import { getPeriodosBySociedad, getLineasBSS, fmtPeriodo, fmtPeriodoCorto } from '../../lib/sumasSaldosImport';
 

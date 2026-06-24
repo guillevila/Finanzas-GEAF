@@ -1,4 +1,4 @@
-import { sbHeaders, sbUrl } from '@alsari/supabase-client';
+import { sbHeaders, sbUrl } from '@finanzas-geaf/supabase-client';
 
 export type TipoVencimiento = 'seguro' | 'deuda' | 'prestamo' | 'contrato' | 'impuesto' | 'compromiso' | 'otro' | 'pignorado';
 export type EstadoVencimiento = 'pendiente' | 'gestionado' | 'vencido';

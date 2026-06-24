@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FolderOpen, PlusCircle, Trash2, Archive, Star } from 'lucide-react';
-import type { Presupuesto } from '@alsari/types';
+import type { Presupuesto } from '@finanzas-geaf/types';
 import { getPresupuestos, deletePresupuesto } from '../../lib/presupuestosApi';
 import type { PresupuestosView } from '../PresupuestosSidebar';
 

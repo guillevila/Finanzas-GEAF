@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "turbo run build --filter=@alsari/host",
+  "buildCommand": "turbo run build --filter=@finanzas-geaf/host",
   "outputDirectory": ".next",
   "installCommand": "pnpm install --frozen-lockfile"
 }

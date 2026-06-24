@@ -3,11 +3,11 @@ import type {
   Presupuesto, PresupuestoCapitulo, PresupuestoPartida, PresupuestoPago,
   PresupuestoEstado, PresupuestoTipo, PresupuestoCategoria,
   PagoEstado, PagoTipoFlujo, RecurrenciaPartida,
-} from '@alsari/types';
+} from '@finanzas-geaf/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
 
-import { sbHeaders as headers, sbUrl } from '@alsari/supabase-client';
+import { sbHeaders as headers, sbUrl } from '@finanzas-geaf/supabase-client';
 
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, headers: headers() };

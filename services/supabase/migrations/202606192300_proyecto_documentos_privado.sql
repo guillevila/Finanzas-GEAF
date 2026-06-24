@@ -8,7 +8,7 @@
 --
 -- Estado previo (verificado): bucket público con 2 objetos; tabla con 2 filas, las
 -- 2 con `storage_path` poblado → sin backfill. Políticas de Storage y RLS de la
--- tabla abiertas a {public}/anon. Solo lo usa `@alsari/presupuestos`.
+-- tabla abiertas a {public}/anon. Solo lo usa `@finanzas-geaf/presupuestos`.
 --
 -- Cambios: políticas Storage {public}→authenticated; RLS de la tabla
 -- anon→authenticated; bucket → privado. NO toca columnas (`archivo_url` y

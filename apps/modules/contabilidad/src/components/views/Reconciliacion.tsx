@@ -3,7 +3,7 @@ import { Loader2, GitMerge, CheckCircle, AlertTriangle, HelpCircle, X } from 'lu
 import {
   getReconciliacion, resolverItem,
 } from '../../lib/contabilidadApi';
-import type { ReconciliacionItem } from '@alsari/types';
+import type { ReconciliacionItem } from '@finanzas-geaf/types';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

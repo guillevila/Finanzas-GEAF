@@ -1,3 +1,3 @@
 'use client';
 
-export { PresupuestosDashboard } from '@alsari/presupuestos';
+export { PresupuestosDashboard } from '@finanzas-geaf/presupuestos';

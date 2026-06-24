@@ -15,7 +15,7 @@ solo necesita saber qué pasa y qué falla.
 ## 🎯 Qué haces
 
 1. **Decide el scope:**
-   - Si el padre te dice un módulo concreto: `pnpm --filter @alsari/[modulo] test:run`.
+   - Si el padre te dice un módulo concreto: `pnpm --filter @finanzas-geaf/[modulo] test:run`.
    - Si no: `pnpm test:run` (todo el monorepo).
 2. **Ejecuta** y captura output.
 3. **Parsea** el resultado.

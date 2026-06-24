@@ -11,7 +11,7 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 > **Fase 5 (continuación) — Presupuestos multi-sociedad, cashflow consolidado, presupuesto de ingresos y recurrencia automática.**
 
-#### `@alsari/contabilidad` — PR F: importación de extractos bancarios (2026-06-23)
+#### `@finanzas-geaf/contabilidad` — PR F: importación de extractos bancarios (2026-06-23)
 
 Sube extractos bancarios (CSV/XLSX) por sociedad/cuenta/mes/año, los normaliza en `movimientos_bancarios` y deduplica. **Solo importa y normaliza**: no concilia, no toca facturas/pagos/Drive/OCR/Gmail. Extiende la infraestructura existente (parsers, categorización, vista) en vez de duplicarla.
 
@@ -22,7 +22,7 @@ Sube extractos bancarios (CSV/XLSX) por sociedad/cuenta/mes/año, los normaliza 
 - **Tests** (vitest): 15 nuevos (hash determinista, mismo movimiento→mismo hash, fichero/filas duplicadas, XLSX→filas, parsers CSV siguen verdes, rango, aviso de dedup). **Requiere aplicar la migración post-merge.**
 - **Fase 2 (no incluido)**: Norma 43, PDF-OCR, conciliación automática, paquete gestoría. **No toca** OCR, Drive, Gmail, pagos, facturas, reglas de proveedores ni estados de factura.
 
-#### `@alsari/contabilidad` — PR E.1: hotfix UX del modal de reglas de facturación (2026-06-23)
+#### `@finanzas-geaf/contabilidad` — PR E.1: hotfix UX del modal de reglas de facturación (2026-06-23)
 
 Arregla el aspecto del modal **Reglas de facturación** en dark mode. Los `<select>` nativos abrían una lista blanca del SO que tapaba el modal. Solo UX/visual; **sin tocar lógica de reglas, migraciones, Supabase, OCR, Drive, pagos ni datos**.
 
@@ -30,7 +30,7 @@ Arregla el aspecto del modal **Reglas de facturación** en dark mode. Los `<sele
 - Los 3 selects del modal (sociedad, método de pago, régimen IVA) pasan de `<select>` nativo a `SelectField`. **Más contraste** en las etiquetas (zinc-400). Layout, padding y botones sin cambios de lógica.
 - Checks: type-check ✅ · lint ✅ · tests ✅ (61, sin cambios) · build ✅.
 
-#### `@alsari/contabilidad` — PR E: proveedores recurrentes / reglas de facturación y domiciliadas (2026-06-23)
+#### `@finanzas-geaf/contabilidad` — PR E: proveedores recurrentes / reglas de facturación y domiciliadas (2026-06-23)
 
 Reglas por proveedor para hacer el módulo de facturas más operativo: cuando entra una factura de un proveedor conocido, la app **sugiere** sociedad/cuenta/IVA/retención/método/concepto y marca domiciliadas. **v1 = solo sugerencias y preparación operativa: nada se auto-valida, auto-aprueba, auto-paga ni envía emails.**
 
@@ -42,7 +42,7 @@ Reglas por proveedor para hacer el módulo de facturas más operativo: cuando en
 - **Tests** (vitest): 18 nuevos (selección específica/global, sugerencias y `yaAplicado`, alerta de importe, regla-desde-factura, sub-estado domiciliada). **Requiere aplicar la migración post-merge.**
 - **No incluye**: Gmail, notificaciones reales, conciliación bancaria, paquete gestoría, OCR (sin tocar `procesar-factura`), routing real de Javi, pagos automáticos ni cambios de estados principales.
 
-#### `@alsari/contabilidad` — PR D.1: asignación correcta de la sociedad receptora (hotfix) (2026-06-22)
+#### `@finanzas-geaf/contabilidad` — PR D.1: asignación correcta de la sociedad receptora (hotfix) (2026-06-22)
 
 Corrige un fallo grave: el OCR detectaba bien el receptor (p. ej. "ALSARI INVERSIONES S.L. — B93626158") pero la factura se asignaba **silenciosamente a la primera sociedad de la lista** (Alrive), y se archivaba en Drive bajo la sociedad equivocada. **Causa raíz**: el NIF se comparaba sin normalizar (`B93626158` ≠ `B-93626158`) y, al no casar, el frontend caía a `sociedades[0]`.
 
@@ -54,7 +54,7 @@ Corrige un fallo grave: el OCR detectaba bien el receptor (p. ej. "ALSARI INVERS
 - **Tests** (vitest): `normalizeNif` (guiones/puntos/espacios/mayúsculas/null) y `matchSociedadPorNif` (match con guion/punto, sin match, vacío, cif null, match múltiple). **Requiere redeploy de `procesar-factura` post-merge.**
 - **No incluye**: pagos, justificantes, Gmail, notificaciones, reglas recurrentes, domiciliaciones, OCR general (salvo el mapeo de sociedad), `proyecto-documentos` ni optimización Gemini.
 
-#### `@alsari/contabilidad` — PR D: archivo documental en Google Drive (2026-06-22)
+#### `@finanzas-geaf/contabilidad` — PR D: archivo documental en Google Drive (2026-06-22)
 
 Archiva en Google Drive (Service Account + Shared Drive) el PDF de factura y los justificantes de pago. **Drive es archivo SECUNDARIO**: la fuente operativa segura sigue siendo Supabase Storage privado; si Drive falla, no rompe OCR, pagos, justificantes, estados ni trazabilidad.
 
@@ -66,7 +66,7 @@ Archiva en Google Drive (Service Account + Shared Drive) el PDF de factura y los
 - **Seguridad**: archivos NO públicos; `webViewLink` exige permisos de Drive; **propiedad de la organización (Shared Drive)**, no Drive personal.
 - **No incluye**: Gmail, notificaciones reales, reglas recurrentes, domiciliaciones, OCR de justificantes, `proyecto-documentos` ni cambios de estados principales. Facturas antiguas sin PDF → "Sin documentos para archivar" (no rompe).
 
-#### `@alsari/presupuestos` — PR A2-bis: bucket `proyecto-documentos` privado + signed URLs (2026-06-22)
+#### `@finanzas-geaf/presupuestos` — PR A2-bis: bucket `proyecto-documentos` privado + signed URLs (2026-06-22)
 
 Cierra el único bucket público real con datos sensibles (estudios de mercado, tasaciones, rentas, contratos de proyectos). Mismo patrón que A2, pero **volteando un bucket público con datos** → orden estricto: visor firmado primero, flip a privado el último.
 
@@ -74,9 +74,9 @@ Cierra el único bucket público real con datos sensibles (estudios de mercado, 
 - **Visor firmado**: `documentosApi.getDocumentoUrl` async firma una signed URL temporal (1 h) desde `storage_path` (fallback `archivo_url` legado). Decisión pura `resolveDocumentoSource` en `lib/documentoUrl.ts`. `TabDocumentos` pasa de `<a href={archivo_url}>` a **botón que firma al clic** (loading/error).
 - **Compatibilidad**: las 2 docs existentes tienen `storage_path` → abren por signed URL antes y después del flip; sin backfill. Las URLs públicas legadas dejan de resolver tras el flip (criterio de éxito).
 - **Tests** (vitest presupuestos): `resolveDocumentoSource` (signed/legacy/none + prioridad).
-- **Solo** `@alsari/presupuestos` y `proyecto-documentos`. No toca facturas, pagos, justificantes, Gmail, Drive, notificaciones, OCR ni estados.
+- **Solo** `@finanzas-geaf/presupuestos` y `proyecto-documentos`. No toca facturas, pagos, justificantes, Gmail, Drive, notificaciones, OCR ni estados.
 
-#### `@alsari/contabilidad` — PR C: pagos parciales + justificantes + comparación de importes (2026-06-19)
+#### `@finanzas-geaf/contabilidad` — PR C: pagos parciales + justificantes + comparación de importes (2026-06-19)
 
 Libro de pagos REALES de tesorería de la factura (parciales, anticipos, regularizaciones), justificantes en Storage privado y detección de descuadres. **Distinto de `presupuesto_pagos`** (seguimiento presupuestario con base imponible); aquí la referencia es `total_a_pagar` (= total − retención).
 
@@ -89,7 +89,7 @@ Libro de pagos REALES de tesorería de la factura (parciales, anticipos, regular
 - **Tests** (vitest): `calcularEstadoPago`/`evaluarIncidenciasDelPago` (13 casos).
 - **No incluye**: OCR de justificantes, conciliación bancaria, Gmail, Drive, notificaciones reales, reglas recurrentes/domiciliaciones, `proyecto-documentos` ni cambios del enum principal de estados.
 
-#### `@alsari/contabilidad` — PR A2: Storage privado de facturas + persistencia real de PDFs (2026-06-19)
+#### `@finanzas-geaf/contabilidad` — PR A2: Storage privado de facturas + persistencia real de PDFs (2026-06-19)
 
 Cierra el riesgo de Storage antes de meter justificantes (PR C). **Hallazgo al diagnosticar (verificado en remoto):** el bucket `facturas` **nunca existió** y **0/16 facturas** tenían PDF persistido (la subida de la Edge Function fallaba en silencio) → **no había fuga pública activa de facturas**; el riesgo era latente. El bucket público real con datos sensibles es **`proyecto-documentos`** (presupuestos), que se trata aparte en **PR A2-bis**.
 
@@ -100,7 +100,7 @@ Cierra el riesgo de Storage antes de meter justificantes (PR C). **Hallazgo al d
 - **Tests** (vitest contabilidad): `resolveFacturaPdfSource` (signed/legacy/none + prioridad).
 - **No incluye**: `proyecto-documentos` (→ PR A2-bis), pagos parciales, justificantes, Gmail, Drive, notificaciones reales ni cambios de workflow.
 
-#### `@alsari/contabilidad` — PR B: auditoría de transiciones de factura (`factura_aprobaciones`) (2026-06-19)
+#### `@finanzas-geaf/contabilidad` — PR B: auditoría de transiciones de factura (`factura_aprobaciones`) (2026-06-19)
 
 Trazabilidad inmutable de quién valida/aprueba/paga/rechaza una factura, antes de meter pagos parciales y justificantes. **No cambia el flujo operativo.**
 
@@ -112,18 +112,18 @@ Trazabilidad inmutable de quién valida/aprueba/paga/rechaza una factura, antes 
 - **Tests** (vitest en contabilidad, nuevo setup): máquina de estados (`calcularEstadoNuevo`, `accionDeAvance`) — 9 casos (valida ≤/>umbral, umbral exacto, aprueba, marca_pagada, rechaza, transiciones inválidas).
 - **No incluye**: pagos parciales, justificantes, Gmail, Drive, Storage privado, reglas de proveedor, notificaciones reales ni rediseño grande de UI.
 
-#### `@alsari/contabilidad` — PR A: saneamiento de facturas (base coherente) (2026-06-19)
+#### `@finanzas-geaf/contabilidad` — PR A: saneamiento de facturas (base coherente) (2026-06-19)
 
 Primer paso del rediseño en profundidad del flujo de facturas. **Solo saneamiento**, sin Gmail, Drive, pagos parciales, justificantes, reglas de proveedor, paquete gestoría, notificaciones reales ni bucket privado.
 
 - **Estados canónicos reafirmados, sin migrar.** Se mantienen los valores técnicos `borrador_ocr | revision_javi | pendiente_pago | pagada | rechazada` (alineados con BD viva, types, UI y Edge Function). Nueva migración idempotente `202606191000_facturas_pra_saneamiento.sql` que **neutraliza la migración huérfana `estados_v2`** (que renombraba a `validacion/revision/pago` y nunca se reflejó en código): remapeo defensivo `validacion→borrador_ocr`, `revision→revision_javi`, `pago→pendiente_pago`, reafirma el CHECK y el default `borrador_ocr`. Impacto cero en datos si producción ya está en nombres ocr.
-- **Labels visibles centralizados** en fuente única `ESTADO_FACTURA_RECIBIDA_LABEL` (`@alsari/types`): "Validación Guille", "Revisión Javi", "Pendiente de pago", "Pagada", "Rechazada". Se eliminan los mapas de labels duplicados en `Facturas.tsx` y `FacturaReviewPanel.tsx`.
+- **Labels visibles centralizados** en fuente única `ESTADO_FACTURA_RECIBIDA_LABEL` (`@finanzas-geaf/types`): "Validación Guille", "Revisión Javi", "Pendiente de pago", "Pagada", "Rechazada". Se eliminan los mapas de labels duplicados en `Facturas.tsx` y `FacturaReviewPanel.tsx`.
 - **Flag `notifications_enabled` (default `false`)** en `configuracion_contabilidad`: interruptor maestro para notificaciones futuras. **No se envía ningún email** (no había envío real). Indicador solo-lectura en el panel de configuración.
-- **Módulo antiguo `@alsari/facturas` archivado y desconectado**: banner ARCHIVADO en su `README.md`/`CLAUDE.md`, eliminada la dependencia muerta del host (`package.json` + `transpilePackages`) y borrado el stub `FacturasAppClient.tsx` (no importado). Se mantiene la carpeta y el redirect `/facturas → /contabilidad`. **Módulo vivo documentado = `@alsari/contabilidad`.**
+- **Módulo antiguo `@finanzas-geaf/facturas` archivado y desconectado**: banner ARCHIVADO en su `README.md`/`CLAUDE.md`, eliminada la dependencia muerta del host (`package.json` + `transpilePackages`) y borrado el stub `FacturasAppClient.tsx` (no importado). Se mantiene la carpeta y el redirect `/facturas → /contabilidad`. **Módulo vivo documentado = `@finanzas-geaf/contabilidad`.**
 - **Storage (riesgo documentado, sin tocar el bucket)**: helper central `getFacturaArchivoUrl(factura)` (sin cambio de comportamiento) como único punto para el futuro salto a signed URLs. **Pendiente PR A2**: bucket privado + `storage_path` + backfill + signed URLs.
-- Documentado el flujo canónico, estados, módulo vivo vs archivado y riesgo de Storage en `ARQUITECTURA.md`. **Checks**: type-check, lint, build (host sin `@alsari/facturas`) y tests (12/12) en verde.
+- Documentado el flujo canónico, estados, módulo vivo vs archivado y riesgo de Storage en `ARQUITECTURA.md`. **Checks**: type-check, lint, build (host sin `@finanzas-geaf/facturas`) y tests (12/12) en verde.
 
-#### `@alsari/presupuestos` — Rediseño premium del PDF (dossier de inversión) (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Rediseño premium del PDF (dossier de inversión) (2026-06-18)
 
 Rediseño visual del informe PDF para que parezca un **dossier financiero corporativo** (presentable a socios, bancos o comité), no un export técnico. **Sin tocar cálculos, estructura funcional, rutas, Storage ni migraciones**; solo el componente PDF y la capa export.
 
@@ -135,7 +135,7 @@ Rediseño visual del informe PDF para que parezca un **dossier financiero corpor
 - **Sin hifenación** (`registerHyphenationCallback`) para evitar cortes de palabra ("AC-TUAL"). El modelo `explotarLiquidar` se enriquece con `nivel`, `rentaValor` y `tasaValor` (capa export).
 - **Tests**: nuevo smoke test de render real a PDF (`renderToBuffer`) para Villa el Chorro y Ciudad Rialsa (con `PDF_PREVIEW_DIR` opcional para volcar los PDF a disco). Utilidad `scripts/dump-pdf-text.cjs` para verificar el texto del PDF. **12 tests** verdes. **No añade dependencias** (usa `@react-pdf/renderer` y `react` ya presentes).
 
-#### `@alsari/presupuestos` — Renta: "Explotar vs liquidar" + rediseño del PDF + tests (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Renta: "Explotar vs liquidar" + rediseño del PDF + tests (2026-06-18)
 
 Mejora acotada (sin funcionalidad nueva grande) sobre el análisis de renta y el informe PDF.
 
@@ -145,7 +145,7 @@ Mejora acotada (sin funcionalidad nueva grande) sobre el análisis de renta y el
 - **Tests de regresión (Vitest).** Se añade Vitest al módulo (`test`: `vitest run`) y `src/lib/__tests__/renta.test.ts` (10 casos): rentab. neta sobre valor actual (Ciudad Rialsa ≈9,45%, Villa el Chorro ≈7,94%), ocupación nula tratada como 100%, bandas de "Explotar vs liquidar", y modelo del PDF (fila presente, aviso de default, lectura expuesta).
 - **No toca** otros tipos de análisis (salvo el común del PDF: `explotarLiquidar: null`), nombres de KPIs, rutas, migraciones, Storage ni Prettier.
 
-#### `@alsari/presupuestos` — Corrección veredicto de renta y simulador de financiación (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Corrección veredicto de renta y simulador de financiación (2026-06-18)
 
 Corrige tres problemas detectados en un caso real (Villa el Chorro: inversión 491.000 €, valor actual 1.000.000 €, NOI 79.380 €, sin deuda).
 
@@ -154,7 +154,7 @@ Corrige tres problemas detectados en un caso real (Villa el Chorro: inversión 4
 - **Banner de financiación — diferencia TIR del activo vs TIR del equity.** No afirma que financiar "reduce la TIR" de forma universal: con equity ≈ 0 o sin TIR comparable muestra "Analizar financiación" en vez de "reduce"; con apalancamiento positivo aclara que mejora la rentabilidad sobre el capital aunque reduce la caja libre.
 - **PDF** hereda el veredicto corregido automáticamente (usa la misma `evaluarVeredictoRenta`): no menciona apalancamiento sin deuda y explica el componente residual. **No toca otros tipos, nombres de KPIs, rutas ni Prettier.**
 
-#### `@alsari/presupuestos` — Exportar informe financiero en PDF (Fase 5.1) (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Exportar informe financiero en PDF (Fase 5.1) (2026-06-18)
 
 - Botón **"Exportar PDF"** en la pestaña Números: descarga un **informe financiero estructurado** del proyecto. Funciona para los **6 tipos** (renta, compra-venta, explotación, préstamo, CAPEX, alternativo).
 - **100% en cliente, bajo demanda, sin servidor ni Storage, sin migración.** `@react-pdf/renderer` y el documento se cargan con **import() dinámico solo al pulsar** → no engordan la carga inicial (chunk aparte de ~491 KB gzip que solo entra al exportar).
@@ -162,7 +162,7 @@ Corrige tres problemas detectados en un caso real (Villa el Chorro: inversión 4
 - **Estructura del PDF** (A4 vertical, sobrio): portada · resumen ejecutivo (veredicto + KPIs) · datos introducidos por bloques (vacíos → "No informado") · KPIs calculados · escenarios · desglose financiero por tipo · supuestos · calidad del dato · alertas/limitaciones · anexo de fórmulas. Archivo `informe-financiero-{slug}-{fecha}.pdf`.
 - Nuevos `lib/exportProyectoFinanciero.ts`, `components/pdf/InformeFinancieroProyecto.tsx`, `tab-numeros/ExportarPDFButton.tsx`; `TabNumeros.tsx` añade el botón. Dependencia `@react-pdf/renderer`. **No toca cálculos, nombres de KPIs, rutas ni los 6 tipos.**
 
-#### `@alsari/presupuestos` — Vista ejecutiva de Alternativo (Fase 4.5 · cierra Fase 4) (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Vista ejecutiva de Alternativo (Fase 4.5 · cierra Fase 4) (2026-06-18)
 
 Homogeneiza el análisis "Alternativo" (inversión alternativa genérica) con el patrón ejecutivo. **Con esto los 6 tipos de análisis comparten el mismo patrón.** Sin renombrar KPIs existentes.
 
@@ -174,7 +174,7 @@ Homogeneiza el análisis "Alternativo" (inversión alternativa genérica) con el
 - **Desplegables**: Detalle de la operación · Riesgo y liquidez · Valoración / plusvalía latente · Supuestos. **Validaciones suaves**: sin capital/retorno/plazo → MOIC/VAN/TIR no definitivos; sin tasa → default + aviso; retorno ≤ capital → Revisar; sin valoración → sin plusvalía latente.
 - Nuevos `lib/alternativoInsights.ts` y `tab-numeros/AlternativoView.tsx`; `KpisAlternativoView` delega; `FormAlternativo` en bloques; `kpis.tsx` queda como barrel de re-exports. **No toca renta, compra-venta, explotación, préstamo ni CAPEX.**
 
-#### `@alsari/presupuestos` — Vista ejecutiva de CAPEX interno (Fase 4.4) (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Vista ejecutiva de CAPEX interno (Fase 4.4) (2026-06-18)
 
 Homogeneiza el análisis de CAPEX interno con el patrón ejecutivo. **Sin renombrar KPIs existentes. Sin migración** (reutiliza campos existentes).
 
@@ -185,7 +185,7 @@ Homogeneiza el análisis de CAPEX interno con el patrón ejecutivo. **Sin renomb
 - **Desplegables**: Desglose del CAPEX (inversión → ahorro bruto → mantenimiento → caja neta → vida útil → valor residual) · Depreciación (contable) · Supuestos. **Validaciones suaves**: sin inversión/ahorro/vida → VAN/TIR no definitivos; sin tasa → default + aviso; caja neta ≤ 0 → payback no definitivo + aviso (y veredicto Revisar); inversión ≤ 0 → sin TIR; TIR no convergente → "No calculable".
 - Nuevos `lib/capexInsights.ts` y `tab-numeros/CapexView.tsx`; `KpisCapexView` delega; `FormCapex` en bloques (Inversión · Beneficio/ahorro · Mantenimiento · Vida útil · Valor residual · Depreciación · Supuestos avanzados). **No toca renta, compra-venta, explotación ni préstamo.**
 
-#### `@alsari/presupuestos` — Vista ejecutiva de préstamo / inversión financiera (Fase 4.3) (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Vista ejecutiva de préstamo / inversión financiera (Fase 4.3) (2026-06-18)
 
 Homogeneiza el análisis de préstamo (Alsari prestamista) con el patrón ejecutivo. **Sin renombrar KPIs existentes.**
 
@@ -197,7 +197,7 @@ Homogeneiza el análisis de préstamo (Alsari prestamista) con el patrón ejecut
 - **Desplegables**: Cuadro de amortización · Garantías y cobertura · Riesgo e impago · Supuestos. **Validaciones suaves**: sin capital/tipo/plazo → VAN/TIR no definitivos; sin tasa → default + aviso; sin valor garantía → sin cobertura + aviso; PD/LGD incompletos → pérdida/VAN ajustado no definitivos + aviso; TIR no convergente → "No calculable" sin romper.
 - Migración `202606181100_prestamo_valor_garantia.sql` (aplicada al remoto). Nuevos `lib/prestamoInsights.ts` y `tab-numeros/PrestamoView.tsx`; `KpisPrestamoView` delega; `FormPrestamo` en bloques. **No toca renta, compra-venta ni explotación.**
 
-#### `@alsari/presupuestos` — Vista ejecutiva de negocio operativo / explotación (Fase 4.2) (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Vista ejecutiva de negocio operativo / explotación (Fase 4.2) (2026-06-18)
 
 Homogeneiza el análisis de negocio operativo con el patrón ejecutivo. **Sin renombrar KPIs existentes.**
 
@@ -208,7 +208,7 @@ Homogeneiza el análisis de negocio operativo con el patrón ejecutivo. **Sin re
 - **Desplegables**: Desglose operativo (ingresos → costes var → costes fijos → EBITDA → impuestos → caja libre) · Valor de continuidad · Supuestos e horizonte. **Validaciones suaves**: sin ingresos/inversión → VAN/TIR no definitivos; sin tasa/horizonte → defaults + aviso; FCF≤0 → payback no definitivo; margen contribución≤0 → sin punto muerto; valor terminal activado sin dato → no se incluye + aviso.
 - Migración `202606181000_explotacion_valor_terminal.sql` (aplicada al remoto): 4 columnas aditivas. Nuevos `lib/explotacionInsights.ts` y `tab-numeros/ExplotacionView.tsx`; `KpisExplotacionView` delega; `FormExplotacion` en bloques. **No toca renta ni compra-venta.**
 
-#### `@alsari/presupuestos` — Vista ejecutiva de compra/reforma/venta (Fase 4.1) (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Vista ejecutiva de compra/reforma/venta (Fase 4.1) (2026-06-18)
 
 Homogeneiza el análisis de compra/reforma/venta con el patrón ejecutivo de renta. **Sin renombrar KPIs existentes.**
 
@@ -220,27 +220,27 @@ Homogeneiza el análisis de compra/reforma/venta con el patrón ejecutivo de ren
   - Flujo salida = venta − deuda − gastos venta − comisión − IS. **VAN** = flujo salida/(1+tasa)^años − equity. **TIR** = (flujo salida/equity)^(1/años) − 1.
 - Nuevos `lib/cvInsights.ts` y `tab-numeros/CompraVentaView.tsx`; `KpisCV` delega; `FormCV` reorganizado en bloques (Compra · Reforma/CAPEX · Venta · Financiación · Fiscalidad · Horizonte y salida · Supuestos avanzados); `escenariosProyectoApi` añade `beneficioNeto`/`precioVenta` al resultado CV. **Renta no se toca.**
 
-#### `@alsari/presupuestos` — Andamiaje compartido del patrón ejecutivo (Fase 4.0, refactor) (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Andamiaje compartido del patrón ejecutivo (Fase 4.0, refactor) (2026-06-18)
 
 - **Refactor sin cambio funcional** (preparación para homogeneizar el patrón ejecutivo al resto de tipos). Renta queda **visual y numéricamente idéntica**.
 - Nuevo `lib/insights.ts`: tipos comunes del veredicto (`VeredictoTipo`, `Veredicto`) y framework de **calidad del dato** (`DefCampo`, `evaluarCalidad`, `CalidadDato`) — cada tipo define sus campos requeridos y el framework calcula score/nivel/desglose.
 - Nuevo `tab-numeros/ejecutivo.tsx`: bloques de UI reutilizables `VeredictoBlock`, `CalidadBlock` (recibe `CalidadDato`) y `EscenariosResumenTabla` (recibe la config de filas por tipo).
 - `RentaView.tsx` y `rentaInsights.ts` pasan a usar lo compartido (−219 líneas netas); sin tocar cálculos, UX visible, nombres de KPIs, rutas, unidades ni Prettier.
 
-#### `@alsari/presupuestos` — Valor residual de renta con revalorización explícita (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Valor residual de renta con revalorización explícita (2026-06-18)
 
 - **Corrección:** el método "Valor actual estimado" tomaba el valor de mercado de hoy como valor residual del año final sin revalorizarlo. Ahora el valor actual es el valor **hoy** y se proyecta al horizonte con una **revalorización anual estimada** (campo nuevo en el formulario, reutiliza `tasa_crecimiento_anual_pct`). **Vacío = 0%** (supuesto conservador: mantiene el valor de hoy — el resultado numérico no cambia para proyectos existentes).
 - `valorResidualFuturo = valorActual × (1 + revalorización)^horizonte`; el VAN/TIR lo descuenta a hoy: `valorPresente = valorResidualFuturo / (1 + tasa)^horizonte`. Manual = valor del año final introducido directamente (no se revaloriza, solo se descuenta). Cap rate = NOI / cap rate de salida (valor futuro), luego se descuenta.
 - Se consolidan los métodos a 3 (Valor actual + revalorización · Cap rate · Manual); "crecimiento anual" se pliega dentro de "valor actual" y se mantiene compatibilidad con datos antiguos (`crecimiento_anual` sigue calculándose). El método manual aclara que es el valor del año final.
 - **UI nueva** (bloque desplegable "Valor residual"): valor actual estimado, revalorización usada, valor residual futuro, valor presente del residual, y aviso cuando se usa 0% como supuesto conservador. `calcKpisRentaExtended` expone `valorResidualPresente`, `revalorizacionResidualPct` y `revalorizacionPorDefecto`. Sin migración (campo reutilizado).
 
-#### `@alsari/presupuestos` — Corrección TIR/VAN: capital aportado vs flujos completos (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Corrección TIR/VAN: capital aportado vs flujos completos (2026-06-18)
 
 - **Bug corregido:** la TIR y el VAN (renta y compra-venta) usaban como inversión inicial solo `inversión total × % equity` (p. ej. el 50%), pero mantenían el **100% de la renta/caja y del valor residual sin coste de deuda** — eso inflaba la TIR (un activo con TIR económica ~4,9% mostraba 14,3%) y desalineaba la vista principal con el simulador de financiación.
 - Ahora el **capital propio aportado = coste total − deuda real** (deuda hipotecaria en renta, deuda promotora en compra-venta), no un % de la inversión. Sin deuda → equity = coste total → **TIR económica del activo**. Con deuda, los flujos van netos de cuota y la salida neta de la **deuda pendiente** → **TIR sobre equity apalancada**. No se mezcla capital parcial con flujos completos. Afecta a `calcKpisRentaExtended`, `calcKpisRenta` y `calcKpisCV`.
 - El campo "% que financia Alsari" deja de gobernar el cálculo (era la causa de la confusión); el formulario muestra ahora "Capital propio aportado = coste − deuda" derivado de la deuda introducida. La nomenclatura visible de los KPIs no cambia.
 
-#### `@alsari/presupuestos` — Vista ejecutiva del análisis de renta (Fase 1) (2026-06-18)
+#### `@finanzas-geaf/presupuestos` — Vista ejecutiva del análisis de renta (Fase 1) (2026-06-18)
 
 Reorganización del análisis financiero de proyectos en renta para una lectura ejecutiva (primero veredicto y KPIs clave; el detalle, en bloques desplegables). **No se renombró ningún KPI existente.**
 
@@ -257,7 +257,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - Migración `202606180900_renta_financiacion_fiscalidad.sql` (aplicada al remoto): 7 columnas aditivas. `upsertAnalisisFinanciero` ahora es resiliente: si una columna no existe aún, la omite y reintenta. Confirmado que "Rentabilidad bruta sobre coste" usa la inversión total (precio + gastos + capex), coherente con su nombre.
 - Pendiente (fases siguientes del sprint): desglose por unidades/viviendas (#10, requiere modelo de datos nuevo), auditoría de centralización Supabase (#14) y naming interno Proyectos/Presupuestos (#15).
 
-#### `@alsari/presupuestos` — Simulador de financiación por proyecto (2026-06-17)
+#### `@finanzas-geaf/presupuestos` — Simulador de financiación por proyecto (2026-06-17)
 
 - Nueva sub-sección **"Financiación"** dentro de la pestaña Números, junto a Escenarios. Para proyectos **no financiados** genera **3 niveles de apalancamiento** (Conservadora 50%, Moderada 60%, Agresiva 70% de deuda) y los compara contra la base **"Sin financiación"**, para responder a "¿merece la pena financiar?".
 - **Veredicto basado en DSCR** (no en comparar yield vs tipo de interés, que pasa a dato secundario). Prioriza: DSCR → cash flow después de deuda → rentabilidad sobre capital propio → TIR financiada vs sin deuda → VAN. Reglas: con DSCR < 1 nunca sale "apalancamiento positivo"; DSCR 1-1,15 = "financiación muy ajustada"; "positivo" exige DSCR ≥ 1,25 y mejora de TIR; si libera capital pero empeora caja/TIR, lo dice claramente. Texto honesto cuando la renta no cubre cómodamente la cuota, y marca **riesgo alto** (DSCR < 1) aunque la TIR salga positiva.
@@ -265,66 +265,66 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - **TIR/VAN financiados con flujos coherentes (sin doble penalización de la deuda)**: año 0 = −capital propio; años = NOI − cuota; salida = valor residual − **deuda pendiente ya amortizada** (no la deuda inicial). Base y opciones usan el mismo modelo para que TIR↔TIR y VAN↔VAN sean comparables.
 - **Supuestos editables** (tipo de interés y plazo) con valores por defecto sensatos. Compra-venta: préstamo promotor tipo bullet (intereses acumulados, principal a la venta). Cálculo en cliente, no se persiste (es exploratorio). Nuevo `simulacionFinanciacion.ts` + componente `Financiacion.tsx`.
 
-#### `@alsari/presupuestos` — Documentos justificativos por proyecto (2026-06-17)
+#### `@finanzas-geaf/presupuestos` — Documentos justificativos por proyecto (2026-06-17)
 
 - Nueva pestaña **"Documentos"** en cada proyecto para adjuntar los archivos con los que se calcularon datos (estudios de mercado, tasaciones oficiales, escrituras), con categoría y una nota de qué dato justifican — para que más adelante se pueda trazar de dónde salió cada cifra (valor actual, renta…).
 - Subida de archivos a un bucket de Storage **`proyecto-documentos`** (vía REST desde el cliente, mismo patrón de bucket público + RLS que `facturas`), con listado, descarga y borrado con confirmación.
 - Migración `202606171400_proyecto_documentos.sql` (aplicada al remoto): tabla `proyecto_documentos` (FK a `proyectos` con `on delete cascade`, RLS activado) + bucket + políticas de Storage. API en `documentosApi.ts`. Verificado el ciclo completo subida → URL pública → borrado.
 - Nota: al eliminar un proyecto se borran las filas de documentos (cascada) pero los binarios quedan en Storage (huérfanos, inofensivos); limpieza pendiente como mejora.
 
-#### `@alsari/presupuestos` — Tasa de descuento como desplegable por tipo de inversión (2026-06-17)
+#### `@finanzas-geaf/presupuestos` — Tasa de descuento como desplegable por tipo de inversión (2026-06-17)
 
 - El campo de tasa de descuento (antes un número a pelo) pasa a ser un **desplegable con tipos de inversión y su tasa orientativa** (liquidez 4%, renta fija 5%, vivienda prime 7%, vivienda normal 8%, local/nave 9%, proyecto con obra 12%, promoción/suelo 18%, startup 25%) más una opción **"Personalizado…"** que abre un campo % para cualquier valor.
 - Nuevo componente reutilizable `TasaDescuentoInput`, aplicado en los 5 análisis que usan tasa de descuento (compra-venta, renta, explotación, préstamo, alternativo). Si el valor guardado no coincide con ningún preset, se muestra como personalizado automáticamente.
 
-#### `@alsari/presupuestos` — "Rentabilidad bruta sobre coste" usa el coste inicial total (2026-06-17)
+#### `@finanzas-geaf/presupuestos` — "Rentabilidad bruta sobre coste" usa el coste inicial total (2026-06-17)
 
 - La rentabilidad bruta sobre coste (yield bruto) de los análisis de renta dividía la renta anual bruta entre **solo el precio de adquisición**, pese a la etiqueta "sobre coste". Ahora divide entre la **inversión total** (precio + gastos de adquisición + capex inicial), la misma base que la rentabilidad neta sobre coste — así ambas son comparables. Corregido en `calcKpisRentaExtended` y `calcKpisRenta`.
 - Subtítulo y tooltip de la tarjeta actualizados ("Renta anual bruta / inversión total").
 
-#### `@alsari/financiero` — Soporte de sumas y saldos formato Navision/Dynamics NAV (2026-06-16)
+#### `@finanzas-geaf/financiero` — Soporte de sumas y saldos formato Navision/Dynamics NAV (2026-06-16)
 
 - El importador de sumas y saldos no leía el export de **Microsoft Dynamics NAV** (Rialsa): usa celdas combinadas que descolocan las columnas respecto a los rótulos (el código de cuenta cae en la columna 0 aunque la etiqueta "Cuenta" esté en otra, y el desfase difiere por columna), así que el parser no encontraba ni una línea.
 - Nuevo **parser de respaldo anclado a datos** (`extractAnchoredLines`) que se activa solo cuando el parser principal no saca nada: detecta la columna de cuenta por los códigos y la de saldo como la única columna numérica que cuadra a cero con signos mixtos (un balance suma deudor = acreedor). Saldo con signo: positivo = deudor, negativo = acreedor.
 - Verificado contra el archivo real de Rialsa: 121 cuentas, caja 5,64 M, deuda bancaria 55,6 k, PN ~7 M. Al subirlo, además, sustituye el valor heredado negativo de deuda de socios (−109 k del Excel antiguo) por el correcto.
 - No altera los formatos que ya funcionaban (Sage/A3/ContaPlus): el respaldo solo corre si el parser principal devuelve 0 líneas.
 
-#### `@alsari/financiero` — Fix: "deuda de socios" no contaba la deuda a largo plazo (2026-06-15)
+#### `@finanzas-geaf/financiero` — Fix: "deuda de socios" no contaba la deuda a largo plazo (2026-06-15)
 
 - El KPI **deuda de socios** sumaba solo cuentas a corto plazo (550-553) **+ la 555** (partidas pendientes de aplicación, que no es deuda de socios y metía ruido). Faltaba el grueso, que está a largo plazo: subgrupo **16** (partes vinculadas) y **171** (préstamos de socios — p.ej. la 1710 de Perisur: Iván, Javier y Construcciones Maygar). En Perisur daba 31 € cuando son **1.708.934,60 €**.
 - `deriveKpis` corregida: `deuda_socios = 550-553 + grupo 16 + 171`, sin la 555. Afecta a todas las vistas en vivo (histórico, selector de período).
 - Migración `202606151600_recalcular_deuda_socios.sql` (aplicada al remoto): recalcula el caché `kpis_sociedades.deuda_socios` desde el último balance de cada sociedad, para que también se corrijan las tarjetas y la ficha. Idempotente.
 
-#### `@alsari/financiero` — Balances importados agrupados por sociedad (2026-06-15)
+#### `@finanzas-geaf/financiero` — Balances importados agrupados por sociedad (2026-06-15)
 
 - El "Historial importado" de Datos Maestros → Contabilidad pasa de lista plana (todas las sociedades mezcladas, ordenadas por fecha) a **agrupado por sociedad**: cada sociedad es una tarjeta con su recuento de balances y sus períodos ("Inicial" primero con su chip "Partida", luego meses de más reciente a más antiguo).
 - El borrado de un balance ahora **pide confirmación inline** ("¿Borrar? · Sí, borrar / Cancelar") en vez de eliminar al primer clic.
 
-#### `@alsari/financiero` — Balance "Inicial" por sociedad (2026-06-15)
+#### `@finanzas-geaf/financiero` — Balance "Inicial" por sociedad (2026-06-15)
 
 - El balance de sumas y saldos más antiguo de cada sociedad se etiqueta como **"Inicial"** (balance de partida tomado de un sumas y saldos antiguo); los posteriores se nombran por su mes/año. Migración `202606151200_balance_inicial.sql`: el `periodo` mínimo de cada sociedad pasa a la fecha sentinela `1900-01-01` (aplicada al remoto). Idempotente.
 - `fmtPeriodo`/`fmtPeriodoCorto` centralizadas en `sumasSaldosImport.ts` (antes 4 copias divergentes, una de ellas sin capitalizar): devuelven "Inicial" para la sentinela. La sentinela ordena primero, así que "Inicial" siempre aparece como primer punto del histórico y del selector de período.
 - Resultado: Pavier/Armia/Capellanía tienen solo "Inicial"; Alsari/Perisur tienen "Inicial" (marzo) + "Mayo 2026"; Le Toit "Inicial" (abril) + "Mayo 2026". Las subidas futuras (selector de mes) se nombran por su mes automáticamente.
 
-#### `@alsari/presupuestos` — Eliminar proyecto (2026-06-15)
+#### `@finanzas-geaf/presupuestos` — Eliminar proyecto (2026-06-15)
 
 - Nuevo botón **Eliminar** en la ficha de proyecto (módulo Proyectos), con modal de confirmación informada: muestra cuántos presupuestos, objetivos y tareas se borrarán y avisa de las facturas que se conservarán pero perderán el vínculo. Requiere escribir el nombre del proyecto para confirmar (acción irreversible).
 - Borrado limpio en `deleteProyectoCompleto`: elimina primero los presupuestos del proyecto (su FK es `SET NULL`, no cascada — sin esto quedarían huérfanos; al borrarlos cascadean capítulos/partidas/pagos y las facturas se desvinculan solas) y después el proyecto (cascada a objetivos, KRs, tareas, escenarios, análisis financiero y flujos de caja). Antes la función `deleteProyecto` existía en el API pero no estaba conectada a ninguna UI en este módulo.
 
-#### `@alsari/facturas` — Detección de facturas duplicadas (2026-06-12)
+#### `@finanzas-geaf/facturas` — Detección de facturas duplicadas (2026-06-12)
 
 - Detector con dos criterios (de fuerte a débil): mismo proveedor + mismo nº de factura, o mismo proveedor + misma fecha + mismo importe. El proveedor se compara por NIF cuando existe; el nº de factura se normaliza (mayúsculas, sin espacios/guiones). Las rechazadas no cuentan — rechazar un duplicado lo resuelve.
 - Cuatro superficies de aviso: banner global con el recuento, badge "Duplicada" en la fila (rose si la otra ya está imputada, amber si no), panel comparativo en el detalle con click para saltar a la otra factura, y aviso en el modal de imputación — el punto crítico para no contar el gasto dos veces.
 - Al estrenar la detección ya hay 2 duplicados reales en producción (La Vega de Mijas C26VEG0099, Alwazgary 26002317).
 
-#### `@alsari/presupuestos` — Gasto real (facturas) vs presupuesto en proyectos (2026-06-12)
+#### `@finanzas-geaf/presupuestos` — Gasto real (facturas) vs presupuesto en proyectos (2026-06-12)
 
 - El detalle de presupuesto compara ahora tres magnitudes en vez de dos: **Presupuestado** (estimación previa), **Gasto real** (la base imponible de las facturas vinculadas + pagos confirmados sin factura) y **Pagado** (salida de caja). Antes el importe real de la factura nunca entraba en la comparación — se comparaba contra el importe previsto del pago.
 - Desviación (real − presupuestado) con color semántico en los tres niveles: resumen global (4 tarjetas con barra de ejecución), cabecera de cada capítulo (chip ±) y cada partida.
 - Comparación en **base imponible** (el IVA es recuperable, no es coste del proyecto); si una factura no tiene base desglosada, se usa su total como aproximación.
 - El flujo ya existente no cambia: crear presupuesto de gastos por proyecto (capítulos/partidas) → vincular facturas a pagos según llegan → la comparación se actualiza sola.
 
-#### `@alsari/financiero` — Histórico de KPIs por sociedad (2026-06-12)
+#### `@finanzas-geaf/financiero` — Histórico de KPIs por sociedad (2026-06-12)
 
 - Nueva sección **"Histórico de KPIs"** en la ficha de cada sociedad: navegador de períodos (selector + flechas), grid de 8 KPIs con variación absoluta y porcentual vs período anterior (color semántico: emerald mejora / rose deterioro según la naturaleza del KPI), y gráfico de evolución temporal con métrica seleccionable (caja, deuda financiera neta, patrimonio neto, fondo de maniobra, activo total).
 - Los KPIs de cada período se derivan **al vuelo** desde las líneas guardadas en `balance_sumas_saldos` con la misma lógica del import (`deriveKpis`, ahora exportada): sin tablas nuevas, sin migración, y **retroactivo** — funciona con los balances ya subidos.
@@ -339,7 +339,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - Eliminada la fila duplicada **"Transporte" (S-006-2)**: era el nombre antiguo de Andalvia (S-002-2). Sin datos asociados (KPIs todo NULL); se conserva Andalvia.
 - Consistencia look-through: Alrive y Andalvia pasan de 0/0 a `pct_pavier`/`pct_armia` 0.20/0.20 (vía Rialsa), igual que Capellanía/UTE llevan su 12,5%. No altera la consolidación (los hijos directos se detectan por `parent_sociedad_id IS NULL`).
 
-**`@alsari/financiero` — CorporateMap:**
+**`@finanzas-geaf/financiero` — CorporateMap:**
 - Nuevo marco punteado **"Alsari Capital · denominación comercial"** agrupando Pavier y Armia: documenta en el propio mapa que la marca comercial no es una sociedad constituida.
 
 **Eliminado — vía de carga Excel del maestro:**
@@ -347,7 +347,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 
 #### Refresh estético "Quiet Luxury": tokens unificados, rebalanceo tipográfico y componentes UI (2026-06-12)
 
-**Tokens — preset Tailwind compartido (`@alsari/config/tailwind-preset`):**
+**Tokens — preset Tailwind compartido (`@finanzas-geaf/config/tailwind-preset`):**
 - Nueva fuente única de verdad para la paleta (zinc custom con tinte navy + token `brand` `#F5F0E1`), animaciones (`fade-in`, `fade-up`, `pulse-subtle`, `shimmer`), fuentes y escala. Los 5 tailwind.config (host + 4 módulos) consumen el preset; eliminadas 5 copias divergentes de la paleta.
 - `.glass-panel`/`.glass-header` unificados: el host tenía una definición distinta (`zinc-800/40`, `white/[0.08]`) que competía con la de los módulos según el orden de carga del CSS. Body del host corregido de `zinc-900` a `zinc-950`.
 - Scrollbars unificados a tokens de la paleta (3 variantes antes, 1 ahora).
@@ -360,7 +360,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 **Color semántico:**
 - `red`→`rose` en los 4 módulos (208 usos): un solo tono para negativo/error. `violet` documentado como "previsto/simulado". Hex de marca sustituido por token `brand` en LoginForm.
 
-**Componentes — `@alsari/ui` pasa de 1 a 6 componentes:**
+**Componentes — `@finanzas-geaf/ui` pasa de 1 a 6 componentes:**
 - Nuevos: `Button` (primario claro estilo spec, secondary, ghost, danger), `Modal` (backdrop `bg-black/60` + z-50 canónicos, cierre con Escape), `EmptyState`, `Skeleton`/`SkeletonCard` (shimmer), `Badge` (semántica de color del OS).
 - `KPICard` realineado al spec: `rounded-2xl` (antes `rounded-[2rem]`), valor en `font-light`, labels `text-2xs font-medium`, transiciones 200ms sin `hover:scale`.
 - Iconos Lucide con trazo 1.5 global (`.lucide { stroke-width: 1.5 }`).
@@ -379,7 +379,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 **Producción — 5 migraciones de mayo/junio que nunca se aplicaron al remoto:**
 - `20260531000001` (presupuesto maestro), `20260531000002` (tabla de escenarios + vista `metricas_proyecto_resumen` v2), `20260531000003` (horizonte renta), `20260531000004` (plazo total CV) y `20260601000000` (impuesto de sociedades CV) existían en el repo pero no en la BD. Las funcionalidades de presupuesto maestro y escenarios financieros estaban **rotas en producción** (error 42703/42P01 al usarlas). Aplicadas todas con `supabase db query --linked --file`.
 
-**Refactor — `@alsari/supabase-client` implementado de verdad:**
+**Refactor — `@finanzas-geaf/supabase-client` implementado de verdad:**
 - El paquete existía vacío (solo `.gitkeep`) aunque la documentación afirmaba que centralizaba el acceso a Supabase. Ahora exporta `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `getJwt()` (bridge `window.alsariToken` → `localStorage` → anon), `sbUrl()` y `sbHeaders()`.
 - Eliminadas **15 copias** de la URL, la anon key y `getJwt()` repartidas en financiero (8 archivos), contabilidad, facturas y presupuestos (5). Todos los módulos importan ahora del paquete. Rotar la anon key pasa de tocar 16 archivos a tocar 1.
 - Los importadores de financiero (`patrimonioImport`, `maestroImport`, `sumasSaldosImport`) firmaban siempre con la anon key; ahora usan `getJwt()` como el resto (usan el token de sesión cuando existe).
@@ -391,7 +391,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - `apps/modules/contabilidad/Facturas.tsx`: eliminado import dinámico de `contabilidadApi` que convivía con 11 imports estáticos (warning de Vite, chunk inútil).
 - `apps/modules/financiero/CLAUDE.md`: schema de `vencimientos` actualizado (`'prestamo'`) y referencia al cliente centralizado.
 
-#### `@alsari/financiero` — Rediseno mapa corporativo: bus compartido + alineacion correcta de holdings (2026-06-11)
+#### `@finanzas-geaf/financiero` — Rediseno mapa corporativo: bus compartido + alineacion correcta de holdings (2026-06-11)
 
 **UI — `apps/modules/financiero/src/components/CorporateMap.tsx`:**
 - Rediseno completo de `buildLayout()` (commits `deb526b`, `0e07721`, `fd3657f`). La funcion ahora calcula los niveles en orden: L2 primero (filiales directas), L1 a continuacion (holdings anclados a los extremos de L2), L0 al final (personas fisicas alineadas con su holding).
@@ -405,7 +405,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 **Modelo de datos — `services/supabase/migrations/20260611090000_activos_patrimonio_campos_fondo.sql`:**
 - `ALTER TABLE activos_patrimonio ADD COLUMN fecha_inicio_inversion DATE` y `ADD COLUMN tae_declarada NUMERIC(6,3)`. Resuelve error PGRST204 que ocurria al insertar activos con campos de fondo de inversion o activo cotizado cuando esas columnas no existian en la tabla remota.
 
-#### `@alsari/financiero` — Fix HTTP 400 al guardar vencimientos con tipo prestamo (2026-06-10)
+#### `@finanzas-geaf/financiero` — Fix HTTP 400 al guardar vencimientos con tipo prestamo (2026-06-10)
 
 **Causa raíz — migración no aplicada:**
 - La migración `20260610090000_vencimientos_tipo_prestamo.sql` existía en el repo pero no estaba ejecutada en el Supabase remoto. El CHECK constraint de la columna `tipo` en `vencimientos` no incluía `'prestamo'`, por lo que cualquier INSERT o PATCH con `tipo = 'prestamo'` devolvía HTTP 400 con código `23514` (check violation).
@@ -505,7 +505,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - Sociedad pasa de campo "(opcional)" a obligatorio en el formulario de nuevo vencimiento: asterisco rojo, borde ámbar si vacío, botón Guardar bloqueado hasta que se seleccione una sociedad.
 - El esquema BD mantiene `sociedad_id` nullable para no romper datos existentes (fondos pignorados insertados sin sociedad por migración histórica).
 
-#### `@alsari/financiero` — Vencimientos: fondos pignorados por tramos + dirección de flujo (2026-06-03)
+#### `@finanzas-geaf/financiero` — Vencimientos: fondos pignorados por tramos + dirección de flujo (2026-06-03)
 
 **Modelo de datos:**
 - Nuevo tipo `'pignorado'` en el CHECK de la tabla `vencimientos` (migración `20260601*`).
@@ -531,7 +531,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 
 ### Added
 
-#### `@alsari/contabilidad` — Enfrentar factura a partida de presupuesto (2026-05-26)
+#### `@finanzas-geaf/contabilidad` — Enfrentar factura a partida de presupuesto (2026-05-26)
 
 **Nuevo flujo "Enfrentar a partida de presupuesto"** en el panel de revisión de facturas recibidas (`FacturaReviewPanel`):
 
@@ -552,21 +552,21 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - 3 queries paralelas (`presupuesto_partidas`, `presupuesto_capitulos`, `presupuestos`) + join en cliente (evita hints FK de PostgREST que fallaban silenciosamente).
 - Filtro de texto por presupuesto, descripción, capítulo, proyecto o proveedor esperado.
 
-#### `@alsari/contabilidad` — Fixes de ciclo de vida factura ↔ pago (2026-05-26)
+#### `@finanzas-geaf/contabilidad` — Fixes de ciclo de vida factura ↔ pago (2026-05-26)
 
 - **Al marcar factura como pagada** (`handlePagar`): si tiene `presupuesto_pago_id`, también se parchea `presupuesto_pagos.estado = 'pagado'` en la misma operación (`Promise.all`). El importe pagado en el presupuesto se actualiza inmediatamente.
 - **Al borrar una factura** (`handleDelete` en `Facturas.tsx`): si tiene `presupuesto_pago_id`, se elimina primero el pago vinculado en `presupuesto_pagos` y luego la factura. El pago auto-creado tiene el mismo ciclo de vida que la factura que lo originó.
 - Nueva función `marcarPagoComoPagado(pagoId)` en `contabilidadApi.ts`.
 - `deleteFacturaRecibida(id, presupuestoPagoId?)` acepta el pago vinculado para cascada.
 
-#### `@alsari/contabilidad` — PGC completo en selector de cuenta (2026-05-26)
+#### `@finanzas-geaf/contabilidad` — PGC completo en selector de cuenta (2026-05-26)
 
 - **`CUENTAS_GASTO`**: ampliado de 12 a ~220 cuentas cubriendo **todos los grupos del PGC 2007** (1 al 9): financiación básica, activo no corriente, existencias, acreedores/deudores, cuentas financieras, compras y gastos, ventas e ingresos, patrimonio neto.
 - **`SelectField` ahora admite `searchable` prop**: cuando está activo, el dropdown muestra un input de búsqueda en tiempo real que filtra por código o descripción. Auto-foco al abrir. `"Sin resultados"` si no hay coincidencias.
 - El selector de cuenta de gasto en `FacturaReviewPanel` usa `searchable`.
 - `sugerirCuenta` actualizada: nuevos patrones para transportes, internet, Seguridad Social, amortizaciones, indemnizaciones, seguros, banco/intereses.
 
-#### `@alsari/presupuestos` — Fix botón Home en sidebar (2026-05-26)
+#### `@finanzas-geaf/presupuestos` — Fix botón Home en sidebar (2026-05-26)
 
 - `ProyectosSidebar`: header rediseñado al mismo patrón que `ContabilidadSidebar`. Botón `Home` (icono casa, `window.location.href = '/'`) en la esquina superior izquierda.
 
@@ -576,13 +576,13 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 
 ### Added
 
-#### Módulo `@alsari/presupuestos` — Presupuestos, Pagos y Tesorería Forward (2026-05-25)
+#### Módulo `@finanzas-geaf/presupuestos` — Presupuestos, Pagos y Tesorería Forward (2026-05-25)
 
 **Nuevo módulo completo** para presupuestar proyectos/sociedad, controlar el cronograma de pagos y anticipar la posición de tesorería futura.
 
 **Stack:**
 - Vite + React 19 · TypeScript estricto · Tailwind CSS. Puerto `5176`.
-- API: PostgREST directo a Supabase. Auth bridge `window.alsariToken` (mismo patrón que `@alsari/contabilidad`).
+- API: PostgREST directo a Supabase. Auth bridge `window.alsariToken` (mismo patrón que `@finanzas-geaf/contabilidad`).
 - Exporta `PresupuestosDashboard`.
 
 **4 vistas principales:**
@@ -603,12 +603,12 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - Nueva ruta `/presupuestos` → `PresupuestosPage` → `PresupuestosDashboard`.
 - `OSSidebar`: nuevo item "Presupuestos" con icono `Wallet`.
 - `Home` (`/`): nueva card Presupuestos (verde esmeralda).
-- `next.config.ts`: `@alsari/presupuestos` añadido a `transpilePackages`.
+- `next.config.ts`: `@finanzas-geaf/presupuestos` añadido a `transpilePackages`.
 
 **Supabase PAT:**
 - Almacenado en `.env.local` como `SUPABASE_PAT`. Permite a Claude Code aplicar migraciones directamente vía Management API sin acceso al Dashboard.
 
-> **Rama:** `feat/presupuestos-module` · Type-check limpio en `@alsari/presupuestos`, `@alsari/types` y `@alsari/host`.
+> **Rama:** `feat/presupuestos-module` · Type-check limpio en `@finanzas-geaf/presupuestos`, `@finanzas-geaf/types` y `@finanzas-geaf/host`.
 
 ---
 
@@ -616,7 +616,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 
 ### Added
 
-#### Módulo `@alsari/contabilidad` — Facturas Emitidas completas (2026-05-22)
+#### Módulo `@finanzas-geaf/contabilidad` — Facturas Emitidas completas (2026-05-22)
 
 **Editor de facturas emitidas (Holded-style):**
 - Vista `FacturasEmitidas` refactorizada: patrón `view: 'list' | 'editor'` en lugar de modal. El editor ocupa la pantalla completa al crear o editar.
@@ -647,7 +647,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
   - `ALTER TABLE sociedades` — añadidos: `domicilio`, `localidad`, `codigo_postal`, `pais`, `email`, `telefono`, `logo_url`.
   - Nueva tabla `cuentas_bancarias_sociedad` (id, sociedad_id_ref, alias, titular, banco, iban, swift, activa). RLS `authenticated`.
   - `ALTER TABLE facturas_emitidas` — añadidos: `metodo_pago`, `cuenta_bancaria_iban`, `cuenta_bancaria_alias`, `cuenta_bancaria_titular`. Reemplaza el antiguo patrón `[MÉTODO PAGO] X` codificado en `notas`.
-- Nuevos tipos en `@alsari/types`: `SociedadContabilidad`, `CuentaBancariaSociedad`. `FacturaEmitida` extendida con campos de pago.
+- Nuevos tipos en `@finanzas-geaf/types`: `SociedadContabilidad`, `CuentaBancariaSociedad`. `FacturaEmitida` extendida con campos de pago.
 - API: `getSociedadesContabilidad()`, `updateSociedad()`, `getCuentasBancarias()`, `createCuentaBancaria()`, `deleteCuentaBancaria()`.
 
 **Vista "Mis Empresas" (nueva):**
@@ -664,20 +664,20 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 **Dark mode más luminoso:**
 - `globals.css`, `AppShell`, `ContabilidadLayout`, `ContabilidadSidebar`: fondo `zinc-950` → `zinc-900`, bordes y opacidades subidas. Aspecto más próximo a apps oscuras estándar.
 
-> **Rama:** `feat/contabilidad-workflow` · Type-check limpio en `@alsari/contabilidad` y `@alsari/types`.
+> **Rama:** `feat/contabilidad-workflow` · Type-check limpio en `@finanzas-geaf/contabilidad` y `@finanzas-geaf/types`.
 
 ---
 
 > **Fase 4 — Módulo Contabilidad: OCR de facturas, workflow de aprobación multi-paso, asientos contables automáticos, movimientos bancarios y reconciliación.**
-> `@alsari/contabilidad` reemplaza y fusiona el antiguo `@alsari/facturas` (nunca construido).
+> `@finanzas-geaf/contabilidad` reemplaza y fusiona el antiguo `@finanzas-geaf/facturas` (nunca construido).
 > 10 tablas nuevas en Supabase · Edge Function `procesar-factura` con Claude Vision.
 
 ### Added
 
-#### Módulo `@alsari/contabilidad` — OCR + Workflow + Contabilidad (2026-05-21)
+#### Módulo `@finanzas-geaf/contabilidad` — OCR + Workflow + Contabilidad (2026-05-21)
 
 **Fusión de módulos:**
-- `@alsari/facturas` (módulo Fase 1, solo lista básica) absorbido en `@alsari/contabilidad`.
+- `@finanzas-geaf/facturas` (módulo Fase 1, solo lista básica) absorbido en `@finanzas-geaf/contabilidad`.
 - `/facturas` en el OSSidebar eliminado. La ruta redirige automáticamente a `/contabilidad`.
 
 **Stack del módulo:**
@@ -751,7 +751,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - `avanzarEstadoFactura()` — transición de estados con actualización parcial.
 - `getCurrentUserEmail()` — lee token de sesión de localStorage para identificar el rol.
 
-**Tipos nuevos en `@alsari/types`:**
+**Tipos nuevos en `@finanzas-geaf/types`:**
 - `FacturaRecibida` extendida: `ocr_confianza`, `cuenta_gasto`, workflow states.
 - `MovimientoBancario`, `FacturaEmitida`, `AsientoBorrador`, `AsientoOficial`.
 - `LineaAsiento`, `PlanCuenta`, `ReglaCategorizacion`, `ReconciliacionItem`.
@@ -759,11 +759,11 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 
 **Integración en el Host:**
 - `apps/host/src/app/(app)/contabilidad/page.tsx` — carga `ContabilidadDashboard`.
-- `apps/host/next.config.ts` — `@alsari/contabilidad` añadido a `transpilePackages`.
+- `apps/host/next.config.ts` — `@finanzas-geaf/contabilidad` añadido a `transpilePackages`.
 - `apps/host/src/app/globals.css` — `.field-input` / `.field-label` con `color-scheme: dark`.
 - `OSSidebar` actualizado: 3 items (Inicio / Financiero / Contabilidad).
 
-> **Rama:** `feat/contabilidad-workflow` · Type-check limpio en `@alsari/contabilidad` y `@alsari/types`.
+> **Rama:** `feat/contabilidad-workflow` · Type-check limpio en `@finanzas-geaf/contabilidad` y `@finanzas-geaf/types`.
 
 ---
 
@@ -975,36 +975,36 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 #### Paso 8 — Verificación, docs y cierre de Fase 1
 - Documentación actualizada: `ARQUITECTURA.md`, `CHANGELOG.md`, `ROADMAP.md`.
 - ADR 0002 marcado como completado.
-- Type-check limpio en todos los módulos y en host (`@alsari/proyectos`,
-  `@alsari/facturas`, `@alsari/host`).
+- Type-check limpio en todos los módulos y en host (`@finanzas-geaf/proyectos`,
+  `@finanzas-geaf/facturas`, `@finanzas-geaf/host`).
 
-#### Paso 7 — `@alsari/facturas`
-- **`@alsari/facturas`** (`apps/modules/facturas/`, puerto 5176) — módulo de
+#### Paso 7 — `@finanzas-geaf/facturas`
+- **`@finanzas-geaf/facturas`** (`apps/modules/facturas/`, puerto 5176) — módulo de
   gestión de facturas del holding (Fase 1).
   - Lista de facturas con búsqueda por texto libre y filtros por estado.
   - Estados: `pending`, `en_propiedad`, `en_finanzas`, `paid`, `paid_archived`, `rejected`.
   - KPIs: total facturas, pendientes de pago, importe pendiente, pagadas este mes.
   - Detalle de factura en panel lateral.
-  - Consume `@alsari/types` (`Invoice`, `InvoiceStatus`), `@alsari/ui`, `@alsari/utils`.
+  - Consume `@finanzas-geaf/types` (`Invoice`, `InvoiceStatus`), `@finanzas-geaf/ui`, `@finanzas-geaf/utils`.
 - **`apps/host/src/app/facturas/page.tsx`** y `FacturasAppClient.tsx` — integración
   en host con wrapper `'use client'`.
 
-#### Paso 6 — `@alsari/proyectos`
-- **`@alsari/proyectos`** (`apps/modules/proyectos/`, puerto 5175) — dashboard de
+#### Paso 6 — `@finanzas-geaf/proyectos`
+- **`@finanzas-geaf/proyectos`** (`apps/modules/proyectos/`, puerto 5175) — dashboard de
   proyectos del holding (Fase 1).
   - Grid de tarjetas con capital expuesto, valoración y margen por proyecto.
   - Vista de detalle con Recharts (gráfico de barras inversión vs valoración).
   - Enriquecimiento de datos: `cleanProjects` une `Project` + `FinancialProject`.
-  - Consume `@alsari/types` (`Project`, `FinancialProject`), `@alsari/ui`, `@alsari/utils`.
+  - Consume `@finanzas-geaf/types` (`Project`, `FinancialProject`), `@finanzas-geaf/ui`, `@finanzas-geaf/utils`.
 - **`apps/host/src/app/proyectos/page.tsx`** y `ProyectosDashboardClient.tsx` — integración
   en host con wrapper `'use client'`.
 
-#### Paso 5 — `@alsari/financiero`
-- **`@alsari/financiero`** (`apps/modules/financiero/`) — migración completa del
+#### Paso 5 — `@finanzas-geaf/financiero`
+- **`@finanzas-geaf/financiero`** (`apps/modules/financiero/`) — migración completa del
   dashboard financiero SPA standalone al monorepo (Fase 1).
   - Vistas: Overview (KPIs + cartera), CorporateMap (SVG interactivo), ProjectView
     (detalle + Recharts), Contabilidad (libro mayor), Workspace (semanas).
-  - Consume `@alsari/ui`, `@alsari/utils`, `@alsari/types`.
+  - Consume `@finanzas-geaf/ui`, `@finanzas-geaf/utils`, `@finanzas-geaf/types`.
   - Modo privado (`isPrivateMode`) implementado en KPIs y tablas.
   - Type-check estricto (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`).
   - `/// <reference types="vite/client" />` en App.tsx para compatibilidad con host.

@@ -4,7 +4,7 @@
 // `base_imponible` (eso es `presupuesto_pagos`, un concepto distinto: seguimiento
 // presupuestario, no tesorería).
 
-import type { EstadoPago, TipoPago, TipoIncidenciaFactura } from '@alsari/types';
+import type { EstadoPago, TipoPago, TipoIncidenciaFactura } from '@finanzas-geaf/types';
 
 // Tolerancia de cuadre de pagos. Absorbe redondeos de céntimos y pequeñas
 // comisiones bancarias: por debajo no genera incidencia ni deja la factura

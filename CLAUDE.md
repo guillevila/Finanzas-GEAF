@@ -82,7 +82,7 @@ Detalle completo en `.claude/CLAUDE.md` y `.claude/docs/ways-of-working/`.
 ```bash
 pnpm install                          # Instalar todo el monorepo
 pnpm dev                              # Levantar Host OS
-pnpm --filter @alsari/financiero dev  # Levantar un módulo específico
+pnpm --filter @finanzas-geaf/financiero dev  # Levantar un módulo específico
 pnpm test                             # Tests
 pnpm lint                             # Lint
 pnpm type-check                       # TS check

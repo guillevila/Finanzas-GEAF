@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { LayoutGrid, ChevronRight, AlertCircle, CheckCircle2, HelpCircle, RefreshCw } from 'lucide-react';
-import type { WorkspaceWeekIndex, WorkspaceWeekData } from '@alsari/types';
+import type { WorkspaceWeekIndex, WorkspaceWeekData } from '@finanzas-geaf/types';
 
 const API_BASE_URL = 'http://localhost:8787/api/workspace';
 

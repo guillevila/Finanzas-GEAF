@@ -3,7 +3,7 @@ import {
   Plus, Loader2, Send, FileText, CheckCircle, Clock, XCircle, RefreshCw,
 } from 'lucide-react';
 import { getFacturasEmitidas, getContactos } from '../../lib/contabilidadApi';
-import type { FacturaEmitida, EstadoFacturaEmitida, Contacto, SociedadContabilidad } from '@alsari/types';
+import type { FacturaEmitida, EstadoFacturaEmitida, Contacto, SociedadContabilidad } from '@finanzas-geaf/types';
 import { FacturaEmitidaEditor } from './FacturaEmitidaEditor';
 
 // ── Status metadata ───────────────────────────────────────────────────────────

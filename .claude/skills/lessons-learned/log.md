@@ -67,7 +67,7 @@ Además, los patrones Bash usaban `:*` como sufijo (`"Bash(git status:*)"`) en v
 
 ## 2026-05-17 — Tailwind del host NO escanea `apps/modules/` por defecto: el CSS de los módulos no se genera y el layout se rompe sin error visible
 
-**Contexto:** Tras montar el módulo `financiero` (Vite + React) dentro del host (Next.js) como dependencia workspace (`@alsari/financiero`), el sidebar del módulo se renderizaba en flujo normal en vez de como overlay/fixed: el dropdown del selector de sociedad se mezclaba con la Vista Operativa y el Terminal Status, el icono de Layers caía debajo del select en vez de dentro, el sidebar no se quedaba pegado a la izquierda. Visualmente parecía un problema de JSX/estructura.
+**Contexto:** Tras montar el módulo `financiero` (Vite + React) dentro del host (Next.js) como dependencia workspace (`@finanzas-geaf/financiero`), el sidebar del módulo se renderizaba en flujo normal en vez de como overlay/fixed: el dropdown del selector de sociedad se mezclaba con la Vista Operativa y el Terminal Status, el icono de Layers caía debajo del select en vez de dentro, el sidebar no se quedaba pegado a la izquierda. Visualmente parecía un problema de JSX/estructura.
 
 **Error:** Asumí que el problema era de markup y reescribí el JSX del `FinancialSidebar` **cinco veces** probando `sticky top-0`, `fixed left-16`, restructurando la jerarquía DOM, moviendo el dropdown fuera del scroll, cambiando `overflow-hidden` por `overflow-visible`, etc. Nada funcionaba porque la causa real era otra: **las clases Tailwind del módulo simplemente no existían como CSS**.
 
@@ -102,7 +102,7 @@ Además, los patrones Bash usaban `:*` como sufijo (`"Bash(git status:*)"`) en v
 
 **Lección:** El patrón correcto para auth en módulos Vite embebidos en un host Next.js con `@supabase/ssr`:
 1. `AppShell.tsx` (host) expone `window.alsariToken` tras cada `onAuthStateChange`.
-2. `getJwt()` en `@alsari/supabase-client` lee primero `window.alsariToken`, luego hace fallback a `localStorage`.
+2. `getJwt()` en `@finanzas-geaf/supabase-client` lee primero `window.alsariToken`, luego hace fallback a `localStorage`.
 3. Todos los módulos usan `getJwt()` para construir el header `Authorization: Bearer <token>`.
 4. Nunca leer `localStorage` directamente en los módulos para obtener el token de sesión.
 

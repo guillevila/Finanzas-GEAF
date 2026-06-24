@@ -1,7 +1,7 @@
 // Lógica pura de transiciones de factura (espejo de la RPC
 // `avanzar_estado_factura_con_auditoria`). La fuente de verdad es la RPC en BD;
 // esto sirve para la UI optimista y para tests deterministas.
-import type { EstadoFacturaRecibida, AccionAprobacion } from '@alsari/types';
+import type { EstadoFacturaRecibida, AccionAprobacion } from '@finanzas-geaf/types';
 
 // Acciones humanas que disparan una transición desde la UI.
 export type AccionHumana = 'valida' | 'aprueba' | 'marca_pagada' | 'rechaza';

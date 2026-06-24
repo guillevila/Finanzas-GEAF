@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { X } from 'lucide-react';
-import type { DashboardData } from '@alsari/types';
+import type { DashboardData } from '@finanzas-geaf/types';
 
 type Props = {
   data: DashboardData;

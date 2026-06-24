@@ -10,13 +10,13 @@ import {
 import { FacturaModal } from '../FacturaModal';
 import type {
   FacturaRecibida, EstadoFacturaRecibida, ConfiguracionContabilidad,
-} from '@alsari/types';
-import { ESTADO_FACTURA_RECIBIDA_LABEL } from '@alsari/types';
+} from '@finanzas-geaf/types';
+import { ESTADO_FACTURA_RECIBIDA_LABEL } from '@finanzas-geaf/types';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
 // Solo estilo/icono por estado; el label visible viene de la fuente única
-// ESTADO_FACTURA_RECIBIDA_LABEL en @alsari/types.
+// ESTADO_FACTURA_RECIBIDA_LABEL en @finanzas-geaf/types.
 const ESTADO_META: Record<EstadoFacturaRecibida, {
   color: string; icon: React.ComponentType<{ size?: number }>;
 }> = {

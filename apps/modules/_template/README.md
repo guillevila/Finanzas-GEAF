@@ -14,7 +14,7 @@
 ## 🛠️ Stack
 
 - Vite 5 + React 19 + TypeScript estricto
-- Tailwind CSS + `@alsari/ui`
+- Tailwind CSS + `@finanzas-geaf/ui`
 - Zustand (estado local)
 - Zod (validación)
 - Supabase (datos)

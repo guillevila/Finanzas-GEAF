@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { X, Upload, FileText, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { FacturaReviewPanel } from './FacturaReviewPanel';
 import { getFacturaPdfUrl, resolveFacturaPdfSource } from '../lib/contabilidadApi';
-import type { FacturaRecibida, ConfiguracionContabilidad } from '@alsari/types';
+import type { FacturaRecibida, ConfiguracionContabilidad } from '@finanzas-geaf/types';
 
 type Props = {
   factura: FacturaRecibida;

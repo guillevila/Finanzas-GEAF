@@ -14,7 +14,7 @@ import {
   useSortable, arrayMove,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { ProyectoTarea, TareaColumna, TareaCategoria, TareaRecurrencia } from '@alsari/types';
+import type { ProyectoTarea, TareaColumna, TareaCategoria, TareaRecurrencia } from '@finanzas-geaf/types';
 import { getAllTareas, createTarea, updateTarea, deleteTarea } from '../../lib/proyectosApi';
 import type { ProyectoRow } from '../../lib/proyectosApi';
 

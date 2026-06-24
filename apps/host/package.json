@@ -1,5 +1,5 @@
 {
-  "name": "@alsari/host",
+  "name": "@finanzas-geaf/host",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,12 +11,12 @@
     "clean": "rimraf .next .turbo"
   },
   "dependencies": {
-    "@alsari/contabilidad": "workspace:*",
-    "@alsari/presupuestos": "workspace:*",
-    "@alsari/financiero": "workspace:*",
-    "@alsari/types": "workspace:*",
-    "@alsari/ui": "workspace:*",
-    "@alsari/utils": "workspace:*",
+    "@finanzas-geaf/contabilidad": "workspace:*",
+    "@finanzas-geaf/presupuestos": "workspace:*",
+    "@finanzas-geaf/financiero": "workspace:*",
+    "@finanzas-geaf/types": "workspace:*",
+    "@finanzas-geaf/ui": "workspace:*",
+    "@finanzas-geaf/utils": "workspace:*",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.105.4",
     "geist": "^1.3.1",
@@ -26,7 +26,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@alsari/config": "workspace:*",
+    "@finanzas-geaf/config": "workspace:*",
     "@types/node": "^22.7.4",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

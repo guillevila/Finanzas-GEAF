@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FolderOpen, CalendarClock, TrendingUp, AlertTriangle, ChevronRight, PlusCircle } from 'lucide-react';
-import type { Presupuesto, PresupuestoPago } from '@alsari/types';
+import type { Presupuesto, PresupuestoPago } from '@finanzas-geaf/types';
 import { getPresupuestos, getAllPagos } from '../../lib/presupuestosApi';
 import type { PresupuestosView } from '../PresupuestosSidebar';
 

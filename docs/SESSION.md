@@ -21,7 +21,7 @@ el preview de Vercel antes de merge** — el cambio tipográfico afecta a toda l
   trazo Lucide 1.5 global.
 - **Color semántico**: red→rose en módulos (208 usos); violet = previsto/simulado;
   hex de marca → token `brand`.
-- **`@alsari/ui` de 1 a 6 componentes**: Button, Modal, EmptyState, Skeleton/
+- **`@finanzas-geaf/ui` de 1 a 6 componentes**: Button, Modal, EmptyState, Skeleton/
   SkeletonCard, Badge nuevos; KPICard realineado al spec (rounded-2xl, font-light,
   200ms, sin hover:scale). Backdrops de modales existentes normalizados a black/60.
 - **SKILL.md de ui-quiet-luxury** actualizado a la realidad (paleta navy real,
@@ -39,7 +39,7 @@ el preview de Vercel antes de merge** — el cambio tipográfico afecta a toda l
 1. Guille revisa el preview de Vercel y da feedback visual (es 1 línea revertir
    cualquiera de las 3 decisiones de arriba si no le convencen).
 2. Migrar modales y botones existentes a los componentes `Modal`/`Button` de
-   `@alsari/ui` (incremental, al tocar cada vista).
+   `@finanzas-geaf/ui` (incremental, al tocar cada vista).
 3. Sustituir spinners por `Skeleton` en las cargas de tablas/cards principales.
 4. Unificar los 4 sidebars de módulos en un `SidebarShell` compartido (pendiente
    del bloque 6 de la auditoría).
@@ -68,7 +68,7 @@ el preview de Vercel antes de merge** — el cambio tipográfico afecta a toda l
 ## Contexto necesario para continuar
 
 El design system vive en DOS sitios que deben moverse juntos: el preset
-(`@alsari/config/tailwind-preset`) para tokens y `@alsari/ui` para componentes.
+(`@finanzas-geaf/config/tailwind-preset`) para tokens y `@finanzas-geaf/ui` para componentes.
 Los CSS base de host y módulos son idénticos por convención (no hay import
 compartido aún) — si se toca uno, replicar en los 5.
 

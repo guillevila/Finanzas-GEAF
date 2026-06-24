@@ -106,7 +106,7 @@ import { FinancialDashboard } from '@/components/FinancialDashboard';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
-import type { User } from '@alsari/types';
+import type { User } from '@finanzas-geaf/types';
 
 // 2. Tipos y schemas
 type Props = {
@@ -201,18 +201,18 @@ export function useMonthlyRevenue(year: number): UseRevenueResult {
 
 ### Orden (Prettier lo formatea automáticamente)
 1. React y librerías externas
-2. Imports absolutos del proyecto (`@/components/...`, `@alsari/ui`)
+2. Imports absolutos del proyecto (`@/components/...`, `@finanzas-geaf/ui`)
 3. Imports relativos
 4. Tipos (`import type ...`)
 5. Estilos (`import './styles.css'`)
 
 ### Alias
 - `@/` → raíz de `src/` del módulo o `apps/host`.
-- `@alsari/ui` → `packages/ui`.
-- `@alsari/utils` → `packages/utils`.
-- `@alsari/types` → `packages/types`.
-- `@alsari/supabase-client` → `packages/supabase-client`.
-- `@alsari/config` → `packages/config`.
+- `@finanzas-geaf/ui` → `packages/ui`.
+- `@finanzas-geaf/utils` → `packages/utils`.
+- `@finanzas-geaf/types` → `packages/types`.
+- `@finanzas-geaf/supabase-client` → `packages/supabase-client`.
+- `@finanzas-geaf/config` → `packages/config`.
 
 ---
 

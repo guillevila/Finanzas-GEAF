@@ -2,7 +2,7 @@
 // Lee cashflow_consolidado: flujos de proyectos + vencimientos distribuidos
 // por sociedad según vencimiento_sociedades.porcentaje
 
-import { sbHeaders, sbUrl } from '@alsari/supabase-client';
+import { sbHeaders, sbUrl } from '@finanzas-geaf/supabase-client';
 
 export type FuenteFlujoHolding = 'flujo_manual' | 'presupuesto_pago' | 'factura_recibida' | 'vencimiento';
 

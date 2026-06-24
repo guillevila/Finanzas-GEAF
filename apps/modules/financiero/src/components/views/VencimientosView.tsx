@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { formatCurrency } from '@alsari/utils';
+import { formatCurrency } from '@finanzas-geaf/utils';
 import { Calendar, AlertTriangle, Clock, CheckCircle2, RefreshCw, Plus, X, ChevronDown, List, LayoutGrid, ArrowUp, ArrowDown, Pencil, Building2 } from 'lucide-react';
 import {
   getVencimientos, insertVencimiento, updateVencimiento, deleteVencimiento,

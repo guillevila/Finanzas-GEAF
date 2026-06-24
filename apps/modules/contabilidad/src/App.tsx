@@ -11,7 +11,7 @@ import { DiarioBorrador } from './components/views/DiarioBorrador';
 import { Reconciliacion } from './components/views/Reconciliacion';
 import { MisEmpresas } from './components/views/MisEmpresas';
 import { getReglas, getCurrentUserEmail, getSociedadesContabilidad } from './lib/contabilidadApi';
-import type { ReglaCategorizacion, SociedadContabilidad } from '@alsari/types';
+import type { ReglaCategorizacion, SociedadContabilidad } from '@finanzas-geaf/types';
 
 export function ContabilidadDashboard() {
   const [view, setView]             = useState<ContabilidadView>('dashboard');

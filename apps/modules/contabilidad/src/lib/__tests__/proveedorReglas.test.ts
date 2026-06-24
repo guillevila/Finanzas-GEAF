@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { ProveedorRegla, FacturaRecibida, FacturaPago } from '@alsari/types';
+import type { ProveedorRegla, FacturaRecibida, FacturaPago } from '@finanzas-geaf/types';
 import {
   seleccionarRegla, analizarRegla, reglaDesdeFactura, estadoOperativoFactura,
   tieneSugerenciasPendientes,

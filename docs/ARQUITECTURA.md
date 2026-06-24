@@ -84,7 +84,7 @@ de cada dominio.
 **Stack:** Vite 5 · React 19 · TypeScript · Tailwind CSS · Zustand · Zod.
 **Responsabilidades por módulo:**
 - Su propio enrutado interno.
-- Sus queries a Supabase (a través de `@alsari/supabase-client`).
+- Sus queries a Supabase (a través de `@finanzas-geaf/supabase-client`).
 - Su propio estado local (Zustand stores aislados).
 - Sus propios tests.
 
@@ -138,8 +138,8 @@ Cuando Next.js transpila código de módulos Vite, `import.meta.env` puede ser
   Datos 100% en Supabase (12 tablas: +`cuentas_bancarias_sociedad`, +campos en `sociedades` y `facturas_emitidas`). Exporta `ContabilidadDashboard`.
 
   > **Saneamiento de facturas (PR A, 2026-06-19).**
-  > - **Módulo vivo de facturas/contabilidad = `apps/modules/contabilidad`** (`@alsari/contabilidad`). El antiguo **`apps/modules/facturas` (`@alsari/facturas`) está ARCHIVADO y desconectado** del host (sin dependencia ni `transpilePackages`); la ruta `/facturas` redirige a `/contabilidad`.
-  > - **Estados técnicos canónicos** (BD viva + types + UI + Edge Function): `borrador_ocr` (Validación Guille) · `revision_javi` (Revisión Javi) · `pendiente_pago` (Pendiente de pago) · `pagada` · `rechazada`. Labels visibles en **fuente única** `ESTADO_FACTURA_RECIBIDA_LABEL` (`@alsari/types`).
+  > - **Módulo vivo de facturas/contabilidad = `apps/modules/contabilidad`** (`@finanzas-geaf/contabilidad`). El antiguo **`apps/modules/facturas` (`@finanzas-geaf/facturas`) está ARCHIVADO y desconectado** del host (sin dependencia ni `transpilePackages`); la ruta `/facturas` redirige a `/contabilidad`.
+  > - **Estados técnicos canónicos** (BD viva + types + UI + Edge Function): `borrador_ocr` (Validación Guille) · `revision_javi` (Revisión Javi) · `pendiente_pago` (Pendiente de pago) · `pagada` · `rechazada`. Labels visibles en **fuente única** `ESTADO_FACTURA_RECIBIDA_LABEL` (`@finanzas-geaf/types`).
   > - **Drift neutralizado**: la migración huérfana `20260521130000_facturas_estados_v2` (renombraba a `validacion/revision/pago`) **nunca se reflejó en código**; `202606191000_facturas_pra_saneamiento` reafirma de forma idempotente el CHECK y el default canónicos y remapea defensivamente `validacion→borrador_ocr`, `revision→revision_javi`, `pago→pendiente_pago`. **No se renombra nada que use la app.**
   > - **`configuracion_contabilidad.notifications_enabled` (default `false`)**: interruptor maestro de notificaciones externas. **Hoy no hay ningún envío real implementado**; el flag solo formaliza la fase futura. Mientras sea `false`, las notificaciones viven como bandejas/badges internos (sin emails a Javi/Alicia).
   > - **Storage**: en PR A se centralizó el acceso al PDF en un helper único como preparación. **Resuelto en PR A2** (ver "Storage privado de facturas" más abajo): al diagnosticar se verificó que el bucket `facturas` **no existía** y que ninguna factura tenía PDF persistido → **no había fuga pública activa**; el riesgo era latente.
@@ -223,11 +223,11 @@ El módulo `proyectos` aún consume el CF Worker — su migración a Supabase es
 
 | Package | Propósito |
 |---------|-----------|
-| `@alsari/ui` | Design system: GlassPanel, KPICard, Button, Sidebar, etc. |
-| `@alsari/utils` | Utilities puras: `formatCurrency`, `cn`, cálculos financieros |
-| `@alsari/types` | Tipos compartidos: entidades, schemas Zod canónicos. Incluye `SociedadContabilidad` (ficha legal completa) y `CuentaBancariaSociedad` (cuentas bancarias por sociedad). |
-| `@alsari/supabase-client` | Punto único de acceso a Supabase: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `getJwt()` (auth bridge), `sbUrl()`, `sbHeaders()` |
-| `@alsari/config` | Configs compartidas: TS base, ESLint, Tailwind preset, env Zod |
+| `@finanzas-geaf/ui` | Design system: GlassPanel, KPICard, Button, Sidebar, etc. |
+| `@finanzas-geaf/utils` | Utilities puras: `formatCurrency`, `cn`, cálculos financieros |
+| `@finanzas-geaf/types` | Tipos compartidos: entidades, schemas Zod canónicos. Incluye `SociedadContabilidad` (ficha legal completa) y `CuentaBancariaSociedad` (cuentas bancarias por sociedad). |
+| `@finanzas-geaf/supabase-client` | Punto único de acceso a Supabase: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `getJwt()` (auth bridge), `sbUrl()`, `sbHeaders()` |
+| `@finanzas-geaf/config` | Configs compartidas: TS base, ESLint, Tailwind preset, env Zod |
 
 ### Services (`services/`)
 
@@ -282,7 +282,7 @@ Usuario abre la app en /
 **Auth bridge para módulos Vite (`window.alsariToken`):**
 `@supabase/ssr` almacena la sesión en cookies HTTP, no en `localStorage`. Los módulos Vite embebidos (importados como paquetes workspace en el host) no pueden acceder a esas cookies directamente. Solución:
 - `AppShell.tsx` expone el access token en `window.alsariToken` tras cada `onAuthStateChange`.
-- Los módulos leen `getJwt()` de `@alsari/supabase-client`, que busca primero en `window.alsariToken` y hace fallback a `localStorage`.
+- Los módulos leen `getJwt()` de `@finanzas-geaf/supabase-client`, que busca primero en `window.alsariToken` y hace fallback a `localStorage`.
 - Esto evita que cada módulo necesite gestionar su propia sesión Auth.
 - **Regla:** cualquier módulo nuevo que haga queries a Supabase debe usar `getJwt()` — nunca leer `localStorage` directamente.
 
@@ -306,7 +306,7 @@ Usuario está en / (home launcher) o expande sidebar
 Componente del módulo financiero quiere "ingresos del Q4 por entidad"
   → Llama a hook `useMonthlyRevenue()` (en src/hooks/)
   → Hook llama a `getMonthlyRevenue()` (en src/api/)
-  → API usa cliente compartido `@alsari/supabase-client`
+  → API usa cliente compartido `@finanzas-geaf/supabase-client`
   → Supabase aplica RLS (filtra por permisos del usuario)
   → Datos vuelven, se parsean con Zod, se cachean
   → Hook devuelve { data, loading, error }
@@ -401,7 +401,7 @@ Detalle en `.claude/docs/ways-of-working/05-seguridad.md`.
 # Desarrollo
 pnpm install                                    # Instalar todo el monorepo
 pnpm dev                                        # Levantar Host OS
-pnpm --filter @alsari/financiero dev            # Levantar solo un módulo
+pnpm --filter @finanzas-geaf/financiero dev            # Levantar solo un módulo
 pnpm build                                      # Build de todo
 pnpm test                                       # Tests
 pnpm lint                                       # Lint

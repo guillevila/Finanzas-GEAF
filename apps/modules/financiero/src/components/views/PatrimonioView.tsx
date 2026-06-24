@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { formatCurrency } from '@alsari/utils';
-import type { ActivoPatrimonio, CategoriaActivo, PersonaPatrimonio, CapexActivo } from '@alsari/types';
+import { formatCurrency } from '@finanzas-geaf/utils';
+import type { ActivoPatrimonio, CategoriaActivo, PersonaPatrimonio, CapexActivo } from '@finanzas-geaf/types';
 import {
   getPersonas, getActivos, insertActivo, updateActivo, deleteActivo,
   getCapexByActivo, insertCapex, deleteCapex,

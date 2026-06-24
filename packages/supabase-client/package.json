@@ -1,5 +1,5 @@
 {
-  "name": "@alsari/supabase-client",
+  "name": "@finanzas-geaf/supabase-client",
   "version": "0.1.0",
   "private": true,
   "type": "module",

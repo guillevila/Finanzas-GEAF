@@ -13,7 +13,7 @@
 
 Un **OS funcional con 3 módulos productivos** — **Financiero**, **Contabilidad** y **Proyectos/Presupuestos** — que cubran la operativa diaria del holding sobre Supabase, con un **flujo de facturas completo** (recepción → validación → pago → archivo → gestoría), sistema de aprendizaje maduro y deuda técnica mínima.
 
-> El plan original hablaba de "financiero, facturas, proyectos". La realidad evolucionó: **Facturas vive ahora dentro de Contabilidad** (el módulo `@alsari/facturas` está archivado) y el tab **"Proyectos" carga el módulo Presupuestos**.
+> El plan original hablaba de "financiero, facturas, proyectos". La realidad evolucionó: **Facturas vive ahora dentro de Contabilidad** (el módulo `@finanzas-geaf/facturas` está archivado) y el tab **"Proyectos" carga el módulo Presupuestos**.
 
 ---
 
@@ -21,10 +21,10 @@ Un **OS funcional con 3 módulos productivos** — **Financiero**, **Contabilida
 
 | Tab del OS   | Paquete técnico        | Capa de datos | Estado                                                               |
 | ------------ | ---------------------- | ------------- | -------------------------------------------------------------------- |
-| Financiero   | `@alsari/financiero`   | Supabase      | ✅ Productivo                                                        |
-| Contabilidad | `@alsari/contabilidad` | Supabase      | ✅ Productivo · flujo de facturas en ampliación                      |
-| Proyectos    | `@alsari/presupuestos` | Supabase      | ⚡ Base financiera lista · Proyectos inmobiliario dedicado pendiente |
-| (Facturas)   | `@alsari/facturas`     | —             | 🗄️ Archivado · `/facturas → /contabilidad`                           |
+| Financiero   | `@finanzas-geaf/financiero`   | Supabase      | ✅ Productivo                                                        |
+| Contabilidad | `@finanzas-geaf/contabilidad` | Supabase      | ✅ Productivo · flujo de facturas en ampliación                      |
+| Proyectos    | `@finanzas-geaf/presupuestos` | Supabase      | ⚡ Base financiera lista · Proyectos inmobiliario dedicado pendiente |
+| (Facturas)   | `@finanzas-geaf/facturas`     | —             | 🗄️ Archivado · `/facturas → /contabilidad`                           |
 
 **Supabase ya es la capa de datos** de los módulos vivos. El stack legacy (CF Worker + Google Sheets + IMAP/Drive) **no está conectado al flujo vivo** y queda para decommission.
 
@@ -52,7 +52,7 @@ Dashboard financiero vivo sobre Supabase: KPIs consolidados del holding, vista p
 
 ### Fase 4 — Módulo Contabilidad ✅ COMPLETADA y EN AMPLIACIÓN
 
-> Reemplaza y supera el antiguo plan de "Módulo Facturas". `@alsari/contabilidad` absorbió las facturas.
+> Reemplaza y supera el antiguo plan de "Módulo Facturas". `@finanzas-geaf/contabilidad` absorbió las facturas.
 
 **Base (2026-05-21):** facturas recibidas con OCR (Claude Vision vía Edge Function), workflow de aprobación multi-paso, conciliación bancaria, importación de extractos CSV, categorización automática con aprendizaje, asientos PGC y diario borrador. Datos en Supabase (RLS + Edge Functions).
 
@@ -61,7 +61,7 @@ Dashboard financiero vivo sobre Supabase: KPIs consolidados del holding, vista p
 - ✅ **PR A** — saneamiento de estados (estados técnicos canónicos, labels en fuente única, `notifications_enabled`).
 - ✅ **PR B** — trazabilidad/auditoría inmutable (`factura_aprobaciones`) con RPC atómica y autorización rol→acción.
 - ✅ **PR A2** — Storage privado de facturas (`storage_path` + bucket privado + signed URLs).
-- ✅ Módulo antiguo `@alsari/facturas` **archivado**; `/facturas → /contabilidad`.
+- ✅ Módulo antiguo `@finanzas-geaf/facturas` **archivado**; `/facturas → /contabilidad`.
 
 **Próximos pasos del flujo → ver "Flujo de facturas" más abajo.**
 
@@ -69,7 +69,7 @@ Dashboard financiero vivo sobre Supabase: KPIs consolidados del holding, vista p
 
 ### Fase 5 — Proyectos / Presupuestos ⚡ PARCIAL
 
-**Módulo actual** = `@alsari/presupuestos` (el tab del OS se llama **"Proyectos"**). Hoy es la **base financiera de los proyectos**:
+**Módulo actual** = `@finanzas-geaf/presupuestos` (el tab del OS se llama **"Proyectos"**). Hoy es la **base financiera de los proyectos**:
 
 - presupuesto; ingresos/gastos; cashflow; análisis financiero; escenarios; **Números**; export **PDF** (dossier de inversión); seguimiento económico; OKRs/tareas.
 
@@ -126,7 +126,7 @@ Tesorería en tiempo real, Contratos (repositorio + alertas), portal de Socios, 
 | **Modo single-operator**                     | Los 3 correos (Guille/Javi/Alicia) coinciden → la matriz rol→acción queda bypaseada hasta poner emails reales distintos.                      |
 | **Facturas antiguas sin PDF**                | 16 facturas previas sin documento persistido (solo drop manual).                                                                              |
 | **Legacy CF Worker / Sheets / IMAP / Drive** | No conectado al flujo vivo; pendiente de decommission.                                                                                        |
-| **Naming Proyectos/Presupuestos**            | El tab se llama _Proyectos_ pero el paquete técnico es `@alsari/presupuestos`; decidir más adelante si se renombra, se separa o se consolida. |
+| **Naming Proyectos/Presupuestos**            | El tab se llama _Proyectos_ pero el paquete técnico es `@finanzas-geaf/presupuestos`; decidir más adelante si se renombra, se separa o se consolida. |
 
 ---
 

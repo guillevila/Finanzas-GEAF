@@ -1,4 +1,4 @@
-// @alsari/supabase-client — punto único de acceso a Supabase para los módulos.
+// @finanzas-geaf/supabase-client — punto único de acceso a Supabase para los módulos.
 //
 // Centraliza la URL del proyecto, la anon key y la resolución del JWT de sesión
 // (auth bridge `window.alsariToken` inyectado por el host Next.js — ver

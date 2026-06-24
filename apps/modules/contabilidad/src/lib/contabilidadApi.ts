@@ -8,14 +8,14 @@ import type {
   FacturaAprobacion, AccionAprobacion,
   FacturaPago, FacturaIncidencia, MetodoPago, TipoPago,
   ProveedorRegla, ExtractoBancario, ResultadoImportacion,
-} from '@alsari/types';
+} from '@finanzas-geaf/types';
 
 // ── Supabase client ───────────────────────────────────────────────────────────
 
 import {
   getJwt, SUPABASE_ANON_KEY, SUPABASE_URL,
   sbHeaders as headers, sbUrl as url,
-} from '@alsari/supabase-client';
+} from '@finanzas-geaf/supabase-client';
 import { resolveFacturaPdfSource } from './facturaPdf';
 
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {

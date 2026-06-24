@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { TrendingUp, TrendingDown, Scale, BarChart3, PieChart, Layers } from 'lucide-react';
-import { KPICard } from '@alsari/ui';
-import { formatCurrency, parseCurrency } from '@alsari/utils';
-import type { DashboardData, SocietyOption } from '@alsari/types';
+import { KPICard } from '@finanzas-geaf/ui';
+import { formatCurrency, parseCurrency } from '@finanzas-geaf/utils';
+import type { DashboardData, SocietyOption } from '@finanzas-geaf/types';
 
 type Props = {
   data: DashboardData;

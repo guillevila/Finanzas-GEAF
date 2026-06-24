@@ -1,8 +1,8 @@
 import { useMemo, useState, useEffect } from 'react';
-import { KPICard } from '@alsari/ui';
-import { formatCurrency, parseCurrency } from '@alsari/utils';
+import { KPICard } from '@finanzas-geaf/ui';
+import { formatCurrency, parseCurrency } from '@finanzas-geaf/utils';
 import { Wallet, Landmark, Briefcase, Scale, Banknote, BookOpen, Table2, AlertTriangle, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
-import type { DashboardData, SocietyOption } from '@alsari/types';
+import type { DashboardData, SocietyOption } from '@finanzas-geaf/types';
 import { NAVSection } from './NAVSection';
 import { BssSaldosSection } from './BssSaldosSection';
 import { getPeriodosBySociedad, getLineasBSS, fmtPeriodo } from '../../lib/sumasSaldosImport';

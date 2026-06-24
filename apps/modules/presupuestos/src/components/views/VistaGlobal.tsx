@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FolderKanban, Target, ListTodo, Wallet, TrendingUp, MapPin, ArrowRight, Building2 } from 'lucide-react';
 import type { ProyectoRow, TotalesProyecto } from '../../lib/proyectosApi';
 import { getTotalesByProyecto, getAllTareas, getSociedades, type SociedadRow } from '../../lib/proyectosApi';
-import type { ProyectoTarea } from '@alsari/types';
+import type { ProyectoTarea } from '@finanzas-geaf/types';
 
 function fmt(n: number, priv: boolean) {
   if (priv) return '•••• €';

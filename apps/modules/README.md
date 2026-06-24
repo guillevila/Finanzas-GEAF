@@ -31,7 +31,7 @@ Claude clona la plantilla, renombra, registra en el monorepo y actualiza docs.
 
 1. **Copia** `_template/` a `apps/modules/[nombre]/`.
 2. **Renombra:**
-   - `package.json` → cambia `name` a `@alsari/[nombre]`.
+   - `package.json` → cambia `name` a `@finanzas-geaf/[nombre]`.
    - `index.html` → cambia `<title>`.
    - `src/App.tsx` → cambia el `<h1>`.
 3. **Personaliza:**
@@ -40,7 +40,7 @@ Claude clona la plantilla, renombra, registra en el monorepo y actualiza docs.
    - `ARQUITECTURA.md` — decisiones técnicas locales.
    - `ways-of-working-local/` — reglas específicas si las hay.
 4. **Instala:** desde la raíz, `pnpm install` para que el monorepo lo registre.
-5. **Levanta:** `pnpm --filter @alsari/[nombre] dev`.
+5. **Levanta:** `pnpm --filter @finanzas-geaf/[nombre] dev`.
 6. **Regístralo en el Host OS** (cuando el Host esté migrado): añade entrada en
    `apps/host/lib/module-registry.ts`.
 

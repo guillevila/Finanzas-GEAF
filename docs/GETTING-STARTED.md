@@ -194,7 +194,7 @@ pnpm install
 pnpm dev
 
 # Levantar solo un módulo
-pnpm --filter @alsari/financiero dev
+pnpm --filter @finanzas-geaf/financiero dev
 
 # Tests
 pnpm test                    # Modo watch

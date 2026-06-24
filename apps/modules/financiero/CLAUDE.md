@@ -58,7 +58,7 @@ App.tsx → fetch /api/data (CF Worker)
 ## 🔐 Datos y permisos
 
 Datos: **100% Supabase** (PostgREST directo con auth bridge).
-Auth bridge: `window.alsariToken` inyectado por el host. Si no existe, cae al `anon key`. La resolución del token, la URL y los headers viven centralizados en `@alsari/supabase-client` (`getJwt`, `sbUrl`, `sbHeaders`) — los módulos NO deben declarar estas constantes en local.
+Auth bridge: `window.alsariToken` inyectado por el host. Si no existe, cae al `anon key`. La resolución del token, la URL y los headers viven centralizados en `@finanzas-geaf/supabase-client` (`getJwt`, `sbUrl`, `sbHeaders`) — los módulos NO deben declarar estas constantes en local.
 
 ### Schema de `vencimientos` (tabla crítica)
 
@@ -95,9 +95,9 @@ Aval bancario constituido para garantizar responsabilidades frente a Evariste po
 
 ```bash
 # Desde la raíz del monorepo
-pnpm --filter @alsari/financiero dev     # Puerto 5174 (Vite default)
-pnpm --filter @alsari/financiero build
-pnpm --filter @alsari/financiero type-check
+pnpm --filter @finanzas-geaf/financiero dev     # Puerto 5174 (Vite default)
+pnpm --filter @finanzas-geaf/financiero build
+pnpm --filter @finanzas-geaf/financiero type-check
 ```
 
 ---

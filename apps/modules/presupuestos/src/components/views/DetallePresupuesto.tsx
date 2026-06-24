@@ -6,7 +6,7 @@ import {
 import type {
   Presupuesto, PresupuestoCapitulo, PresupuestoPartida, PresupuestoPago,
   PresupuestoEstado,
-} from '@alsari/types';
+} from '@finanzas-geaf/types';
 import {
   getPresupuesto, getCapitulos, getPartidas, getPagos,
   createCapitulo, createPartida, createPago,

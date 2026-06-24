@@ -44,7 +44,7 @@ supabase/functions/
 ```
 
 **Reglas:**
-- Validación de input con Zod (importado desde `@alsari/types` si aplica).
+- Validación de input con Zod (importado desde `@finanzas-geaf/types` si aplica).
 - Manejo de errores explícito (devolver status correctos).
 - CORS configurado estrictamente al dominio del Host OS.
 - Secrets vía variables de entorno de Supabase, nunca hardcoded.

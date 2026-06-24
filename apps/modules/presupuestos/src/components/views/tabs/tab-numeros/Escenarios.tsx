@@ -10,7 +10,7 @@ import {
   upsertEscenarioProyecto,
   type EscenarioGenerado,
 } from '../../../../lib/escenariosProyectoApi';
-import type { EscenarioFinanciero } from '@alsari/types';
+import type { EscenarioFinanciero } from '@finanzas-geaf/types';
 import { fmt, fmtPct, fmtX, fmtAno } from './shared';
 
 // ── Tipos de estado ───────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import type { CategoriaMovimiento, MovimientoCsvRaw, MovimientoBancario, ReglaCategorizacion } from '@alsari/types';
+import type { CategoriaMovimiento, MovimientoCsvRaw, MovimientoBancario, ReglaCategorizacion } from '@finanzas-geaf/types';
 
 // ── Entidades del grupo Alsari (para detección intragrupo) ────────────────────
 // Se actualiza manualmente cuando se añaden nuevas sociedades al holding.

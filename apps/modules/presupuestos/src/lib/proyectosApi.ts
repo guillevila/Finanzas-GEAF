@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
-import type { ProyectoObjetivo, ProyectoKR, ProyectoTarea, TareaColumna, TareaRecurrencia, ObjetivoEstado } from '@alsari/types';
+import type { ProyectoObjetivo, ProyectoKR, ProyectoTarea, TareaColumna, TareaRecurrencia, ObjetivoEstado } from '@finanzas-geaf/types';
 
 // ── Auth / Supabase client ─────────────────────────────────────────────────────
 
-import { sbHeaders as headers, sbUrl } from '@alsari/supabase-client';
+import { sbHeaders as headers, sbUrl } from '@finanzas-geaf/supabase-client';
 
 async function req<T>(url: string, opts: RequestInit = {}): Promise<T> {
   const res = await fetch(url, { ...opts, headers: headers(opts.headers as Record<string, string> | undefined) });

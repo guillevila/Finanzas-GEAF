@@ -17,8 +17,8 @@ import { SelectField } from '../SelectField';
 import type {
   MovimientoBancario, BancoOrigen, ReglaCategorizacion, CategoriaMovimiento,
   ExtractoBancario, EstadoExtracto, CuentaBancariaSociedad, ResultadoImportacion,
-} from '@alsari/types';
-import { ESTADO_EXTRACTO_LABEL } from '@alsari/types';
+} from '@finanzas-geaf/types';
+import { ESTADO_EXTRACTO_LABEL } from '@finanzas-geaf/types';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 

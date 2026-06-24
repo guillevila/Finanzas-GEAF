@@ -1,3 +1,3 @@
 'use client';
 
-export { FinancieroDashboard } from '@alsari/financiero';
+export { FinancieroDashboard } from '@finanzas-geaf/financiero';

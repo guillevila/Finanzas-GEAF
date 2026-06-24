@@ -1,9 +1,9 @@
 {
-  "name": "alsari-capital-os",
+  "name": "finanzas-geaf",
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Sistema Operativo corporativo unificado del holding Alsari Capital.",
+  "description": "Plantilla de sistema financiero interno modular para empresas (monorepo).",
   "packageManager": "pnpm@9.12.0",
   "engines": {
     "node": ">=20.0.0",

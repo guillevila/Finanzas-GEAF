@@ -4,7 +4,7 @@ import {
   TrendingUp, Calendar, Briefcase, ChevronDown,
   Users, Home, PanelLeftClose,
 } from 'lucide-react';
-import type { SocietyOption, ViewOption } from '@alsari/types';
+import type { SocietyOption, ViewOption } from '@finanzas-geaf/types';
 
 type NavItemDef = {
   id: string;

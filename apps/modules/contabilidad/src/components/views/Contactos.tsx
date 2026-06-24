@@ -5,8 +5,8 @@ import {
   getReglasByContacto, insertProveedorRegla, updateProveedorRegla, deleteProveedorRegla,
   type NuevaProveedorRegla,
 } from '../../lib/contabilidadApi';
-import type { Contacto, ProveedorRegla, MetodoPago, TipoOperacion } from '@alsari/types';
-import { METODO_PAGO_LABEL } from '@alsari/types';
+import type { Contacto, ProveedorRegla, MetodoPago, TipoOperacion } from '@finanzas-geaf/types';
+import { METODO_PAGO_LABEL } from '@finanzas-geaf/types';
 import { SelectField } from '../SelectField';
 
 // ── Badge helpers ─────────────────────────────────────────────────────────────

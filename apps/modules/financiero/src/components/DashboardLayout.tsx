@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DashboardData, SocietyOption, ViewOption } from '@alsari/types';
+import type { DashboardData, SocietyOption, ViewOption } from '@finanzas-geaf/types';
 import { FinancialSidebar } from './FinancialSidebar';
 import { EntidadesView } from './views/EntidadesView';
 import { Overview } from './views/Overview';
