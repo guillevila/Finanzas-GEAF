@@ -1,5 +1,5 @@
 -- Módulo de patrimonio personal y societario
--- Titulares: personas físicas (Javier, Iván) + sociedades del holding
+-- Titulares: personas físicas + sociedades del holding
 -- Activos: inmobiliario, fondos, cotizados, bienes de valor
 
 -- ── 1. Personas físicas ───────────────────────────────────────────────────────
@@ -14,9 +14,8 @@ DROP POLICY IF EXISTS "anon and authenticated" ON personas_patrimonio;
 CREATE POLICY "anon and authenticated" ON personas_patrimonio
   FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
--- Registrar socios por defecto
-INSERT INTO personas_patrimonio (nombre) VALUES ('Javier'), ('Iván')
-  ON CONFLICT (nombre) DO NOTHING;
+-- (Plantilla) Sin titulares por defecto: el usuario crea sus personas/socios
+-- desde la app. (Antes aquí se insertaban personas reales del holding original.)
 
 -- ── 2. Activos patrimoniales ──────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS activos_patrimonio (
