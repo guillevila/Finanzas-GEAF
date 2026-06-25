@@ -8,7 +8,7 @@ alter table public.facturas_recibidas
 
 -- 2. Migrar registros existentes antes de cambiar el constraint
 update public.facturas_recibidas set estado = 'validacion' where estado = 'borrador_ocr';
-update public.facturas_recibidas set estado = 'revision'   where estado = 'revision_javi';
+update public.facturas_recibidas set estado = 'revision'   where estado = 'revision_aprobador';
 update public.facturas_recibidas set estado = 'pago'       where estado = 'pendiente_pago';
 -- 'pagada' y 'rechazada' no cambian de nombre
 

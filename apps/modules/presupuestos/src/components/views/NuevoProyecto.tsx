@@ -111,7 +111,7 @@ export function NuevoProyecto({ sociedades, onCreated, onCancel }: Props) {
                   setNombre(e.target.value);
                   if (!idRef) setIdRef(sugerirId(e.target.value));
                 }}
-                placeholder="Ej: Alboran Living, Villa El Chorro..."
+                placeholder="Ej: Proyecto Demo 4 Living, Proyecto Demo 6..."
               />
             </div>
 
@@ -121,7 +121,7 @@ export function NuevoProyecto({ sociedades, onCreated, onCancel }: Props) {
                 className={inp}
                 value={idRef}
                 onChange={e => setIdRef(e.target.value.toUpperCase())}
-                placeholder="Ej: P-ALBORAN"
+                placeholder="Ej: P-DEMO"
               />
             </div>
 

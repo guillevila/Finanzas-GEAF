@@ -7,7 +7,7 @@
 --
 -- v1 = SOLO sugerencias y preparación operativa. NADA se auto-valida, auto-aprueba,
 -- auto-paga ni envía emails. `auto_validar` existe pero queda INERTE (reservado v2).
--- `requiere_aprobacion_javi` es solo AVISO en v1 (no toca el routing de la RPC).
+-- `requiere_aprobacion_aprobador` es solo AVISO en v1 (no toca el routing de la RPC).
 -- Aditiva e idempotente. No toca pagos, Drive, OCR ni estados principales.
 -- ═══════════════════════════════════════════════════════════════════════════
 
@@ -24,7 +24,7 @@ create table if not exists public.proveedores_reglas (
   metodo_pago_default        text check (metodo_pago_default in ('transferencia','domiciliacion','tarjeta','efectivo','otro')),
   es_domiciliada             boolean not null default false,
   requiere_pago_manual       boolean not null default false,
-  requiere_aprobacion_javi   boolean not null default false,   -- v1: solo aviso visual (no fuerza routing)
+  requiere_aprobacion_aprobador   boolean not null default false,   -- v1: solo aviso visual (no fuerza routing)
   requiere_factura           boolean not null default true,    -- info operativa (futura conciliación/gestoría)
   requiere_justificante_pago boolean not null default true,    -- info operativa (futura conciliación/gestoría)
   tipo_operacion_default     text check (tipo_operacion_default in ('normal','exenta','no_sujeta','inversion_sujeto_pasivo','suplido')),

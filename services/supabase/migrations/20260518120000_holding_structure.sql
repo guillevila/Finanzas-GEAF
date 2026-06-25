@@ -13,8 +13,8 @@ CREATE TABLE IF NOT EXISTS sociedades (
   nombre            TEXT        NOT NULL,
   cif               TEXT,
   holding_principal TEXT,
-  pct_pavier        NUMERIC(7,4),
-  pct_armia         NUMERIC(7,4),
+  pct_matriz_a        NUMERIC(7,4),
+  pct_matriz_b         NUMERIC(7,4),
   estado            TEXT,
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -6,8 +6,8 @@ export type Society = {
   'Nombre de la Sociedad': string;
   'ID-Ref': string;
   CIF?: string;
-  '% Pavier': number;
-  '% Armia': number;
+  '% Matriz A': number;
+  '% Matriz B': number;
   parent_sociedad_id?: string | null;
   pct_en_sociedad_padre?: number | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

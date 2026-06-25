@@ -60,7 +60,7 @@ export function OSSidebar({ onLogout }: OSSidebarProps) {
             <div className="flex-1 flex items-center pr-4">
               <Image
                 src="/logo.png"
-                alt="Alsari Capital"
+                alt="Empresa Demo"
                 width={96}
                 height={28}
                 className="object-contain opacity-80"

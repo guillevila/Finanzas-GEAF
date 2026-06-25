@@ -1,10 +1,10 @@
 // Lógica PURA (sin red) de las reglas de proveedor recurrente (PR E). La UI la usa
 // para SUGERIR campos al revisar una factura; nada se aplica ni valida solo.
-// Reglas clave (decisiones de Guille):
+// Reglas clave (decisiones de el propietario):
 //   · Selección: regla específica (contacto+sociedad) > regla global (sociedad null).
 //   · Si la factura NO tiene sociedad validada → solo la regla GLOBAL (no se asume
 //     sociedad; PR D.1 manda: jamás se pisa la sociedad del OCR).
-//   · v1 = solo sugerencias: `auto_validar` es inerte; `requiere_aprobacion_javi`
+//   · v1 = solo sugerencias: `auto_validar` es inerte; `requiere_aprobacion_aprobador`
 //     es solo aviso (no fuerza routing).
 import type {
   ProveedorRegla, FacturaRecibida, FacturaPago, MetodoPago, TipoOperacion,
@@ -119,7 +119,7 @@ export function analizarRegla(regla: ProveedorRegla, factura: FacturaRecibida): 
 
   return {
     sugerencias,
-    requiereJavi: regla.requiere_aprobacion_javi,
+    requiereJavi: regla.requiere_aprobacion_aprobador,
     domiciliada: regla.es_domiciliada,
     importeFueraRango,
     partidaSugerida: regla.partida_id ? { presupuesto_id: regla.presupuesto_id, partida_id: regla.partida_id } : null,
@@ -151,7 +151,7 @@ export function reglaDesdeFactura(
     metodo_pago_default: metodoPago ?? null,
     es_domiciliada: factura.es_domiciliada,
     requiere_pago_manual: !factura.es_domiciliada,
-    requiere_aprobacion_javi: false,
+    requiere_aprobacion_aprobador: false,
     requiere_factura: true,
     requiere_justificante_pago: true,
     tipo_operacion_default: (factura.tipo_operacion as TipoOperacion | null) ?? null,

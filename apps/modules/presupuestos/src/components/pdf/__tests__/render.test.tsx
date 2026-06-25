@@ -8,7 +8,7 @@ import type { ProyectoRow } from '../../../lib/proyectosApi';
 
 // Smoke test: el informe debe renderizarse a un PDF válido sin lanzar.
 // Si se define PDF_PREVIEW_DIR, además escribe los PDF a disco para inspección
-// visual (Villa el Chorro y Ciudad Rialsa) — no se ejecuta en CI.
+// visual (Proyecto Demo 6 y Ciudad Sociedad Demo 1) — no se ejecuta en CI.
 
 const renta = (over: Partial<AnalisisFinanciero>): AnalisisFinanciero => ({
   proyecto_id: 'test',
@@ -21,17 +21,17 @@ const proyecto = (nombre: string): ProyectoRow =>
 
 const casos = [
   {
-    archivo: 'informe-villa-el-chorro.pdf',
+    archivo: 'informe-proyecto-demo.pdf',
     informe: construirInforme(
       renta({ precio_adquisicion: 491000, renta_mensual_bruta: 79380 / 12, tasa_ocupacion_prevista_pct: 100, valoracion_actual: 1000000 }),
-      proyecto('Villa el Chorro'),
+      proyecto('Proyecto Demo 6'),
     ),
   },
   {
-    archivo: 'informe-ciudad-rialsa.pdf',
+    archivo: 'informe-ciudad-sociedad demo 1.pdf',
     informe: construirInforme(
       renta({ precio_adquisicion: 799682, renta_mensual_bruta: 141750 / 12, tasa_ocupacion_prevista_pct: 100, valoracion_actual: 1500000 }),
-      proyecto('Ciudad Rialsa'),
+      proyecto('Ciudad Sociedad Demo 1'),
     ),
   },
 ];

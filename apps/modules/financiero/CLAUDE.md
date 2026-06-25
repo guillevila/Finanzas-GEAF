@@ -8,12 +8,12 @@
 
 ## 🎯 Qué hace este módulo
 
-Dashboard financiero principal del holding Alsari Capital. Consolida KPIs de todas
+Dashboard financiero principal del holding Empresa Demo. Consolida KPIs de todas
 las sociedades, muestra el mapa corporativo interactivo, permite navegar por proyectos
 individuales con gráficos de inversión/valoración, consultar el libro mayor de
 contabilidad y revisar el workspace semanal de operaciones.
 
-Es el módulo central del OS: lo primero que ve Guille al autenticarse.
+Es el módulo central del OS: lo primero que ve el propietario al autenticarse.
 
 ---
 
@@ -58,7 +58,7 @@ App.tsx → fetch /api/data (CF Worker)
 ## 🔐 Datos y permisos
 
 Datos: **100% Supabase** (PostgREST directo con auth bridge).
-Auth bridge: `window.alsariToken` inyectado por el host. Si no existe, cae al `anon key`. La resolución del token, la URL y los headers viven centralizados en `@finanzas-geaf/supabase-client` (`getJwt`, `sbUrl`, `sbHeaders`) — los módulos NO deben declarar estas constantes en local.
+Auth bridge: `window.appToken` inyectado por el host. Si no existe, cae al `anon key`. La resolución del token, la URL y los headers viven centralizados en `@finanzas-geaf/supabase-client` (`getJwt`, `sbUrl`, `sbHeaders`) — los módulos NO deben declarar estas constantes en local.
 
 ### Schema de `vencimientos` (tabla crítica)
 
@@ -81,13 +81,13 @@ type Vencimiento = {
 };
 ```
 
-**Regla de negocio `es_entrada`:** si el holding/Javier es el Prestamista/Acreedor en el Excel → `true` (entrada). Si paga (seguros, gastos) → `false`. Los préstamos a Perisur, Ivan, Ivaltia, Procourval, earn-out Evariste y precio aplazado Álvaro son **entradas**. Los seguros son **salidas**.
+**Regla de negocio `es_entrada`:** si el holding/Socio 1 es el Prestamista/Acreedor en el Excel → `true` (entrada). Si paga (seguros, gastos) → `false`. Los préstamos a Sociedad Demo 2, Socio 2, Sociedad Demo 7, Sociedad Demo 8, earn-out Contraparte Demo y precio aplazado Álvaro son **entradas**. Los seguros son **salidas**.
 
 **Fondos pignorados Santander** — 3 filas en BD con `tipo='pignorado'`, `es_entrada=true`:
 - Tramo 1: 2027-10-23 · 550.000€ (50%)
 - Tramo 2: 2028-10-23 · 275.000€ (25%)
 - Tramo 3: 2029-10-23 · 275.000€ (25%)
-Aval bancario constituido para garantizar responsabilidades frente a Evariste por venta de Rialsa.
+Aval bancario constituido para garantizar responsabilidades frente a Contraparte Demo por venta de Sociedad Demo 1.
 
 ---
 

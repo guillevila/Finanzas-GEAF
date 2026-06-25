@@ -103,7 +103,7 @@ async function ensureFolderPath(tk: string, driveId: string, rootId: string, seg
   return parent;
 }
 async function uploadFile(tk: string, folderId: string, name: string, bytes: Uint8Array, mime: string): Promise<{ id: string; webViewLink: string }> {
-  const boundary = '----alsari' + Date.now();
+  const boundary = '----geaf' + Date.now();
   const enc = new TextEncoder();
   const pre = enc.encode(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [folderId] })}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`);
   const post = enc.encode(`\r\n--${boundary}--`);

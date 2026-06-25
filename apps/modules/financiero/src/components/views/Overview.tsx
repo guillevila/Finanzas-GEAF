@@ -123,9 +123,9 @@ function sumRows(rows: KpiRow[]): KpiRow {
  * Devuelve la lista plana de todas las sociedades alcanzables desde societyId,
  * con sus KPIs ya multiplicados por el % efectivo acumulado.
  *
- * holdingCol solo se pasa para la llamada inicial desde un holding (Pavier/Armia).
- * Permite encontrar los hijos directos por % Pavier/% Armia. Una vez dentro
- * de un intermedio (Perisur/Rialsa/Alsari), se usan parent_sociedad_id.
+ * holdingCol solo se pasa para la llamada inicial desde un holding (Matriz A/Matriz B).
+ * Permite encontrar los hijos directos por % Matriz A/% Matriz B. Una vez dentro
+ * de un intermedio (Sociedad Demo 2/Sociedad Demo 1/la empresa), se usan parent_sociedad_id.
  */
 function flattenSociety(
   societyId: string,
@@ -133,7 +133,7 @@ function flattenSociety(
   sociedades: DashboardData['sociedades'],
   effectivePct: number,
   visited: Set<string>,
-  holdingCol?: '% Pavier' | '% Armia',
+  holdingCol?: '% Matriz A' | '% Matriz B',
 ): FlatSociety[] {
   if (visited.has(societyId) || effectivePct <= 0) return [];
   const next = new Set(visited);
@@ -167,7 +167,7 @@ function flattenSociety(
   return result;
 }
 
-// Para la vista global: % efectivo del grupo en cada sociedad (suma % Pavier + % Armia, recursivo)
+// Para la vista global: % efectivo del grupo en cada sociedad (suma % Matriz A + % Matriz B, recursivo)
 function effectiveGroupPct(
   idRef: string,
   sociedades: DashboardData['sociedades'],
@@ -177,7 +177,7 @@ function effectiveGroupPct(
   visited.add(idRef);
   const soc    = sociedades?.find(s => s['ID-Ref'] === idRef);
   if (!soc) return 1;
-  const direct = Math.min(1, normP(soc['% Pavier'] as number) + normP(soc['% Armia'] as number));
+  const direct = Math.min(1, normP(soc['% Matriz A'] as number) + normP(soc['% Matriz B'] as number));
   if (direct > 0) return direct;
   if (soc.parent_sociedad_id) {
     return effectiveGroupPct(soc.parent_sociedad_id, sociedades, visited) * normP(soc.pct_en_sociedad_padre ?? 0);
@@ -190,15 +190,15 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     if (!data.finanzas_sociedades?.length) return null;
 
     // Detectar holdings por nombre (igual que NAVSection)
-    const pavierSoc = data.sociedades?.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('pavier'));
-    const armiaSoc  = data.sociedades?.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('armia'));
-    const PAVIER_ID = (pavierSoc?.['ID-Ref'] as string) ?? '';
-    const ARMIA_ID  = (armiaSoc?.['ID-Ref']  as string) ?? '';
+    const matrizASoc = data.sociedades?.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('matriz a'));
+    const matrizBSoc  = data.sociedades?.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('matriz b'));
+    const MATRIZ_A_ID = (matrizASoc?.['ID-Ref'] as string) ?? '';
+    const MATRIZ_B_ID  = (matrizBSoc?.['ID-Ref']  as string) ?? '';
 
     let flatItems: FlatSociety[];
 
     if (selectedSociety.idRef === null) {
-      // Global: cada sociedad al % efectivo del grupo (% Pavier + % Armia, recursivo)
+      // Global: cada sociedad al % efectivo del grupo (% Matriz A + % Matriz B, recursivo)
       // Cuando el ID-Ref de kpis_sociedades no coincide con el de sociedades,
       // intentamos cruzar por nombre para no contabilizar al 100% por error.
       flatItems = data.finanzas_sociedades.map(soc => {
@@ -213,12 +213,12 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
         const pct        = effectiveGroupPct(resolvedId, data.sociedades);
         return { idRef: resolvedId, nombre, pct, ...parseRow(soc, pct) };
       });
-    } else if (selectedSociety.idRef === PAVIER_ID) {
-      flatItems = flattenSociety(PAVIER_ID, data.finanzas_sociedades, data.sociedades, 1.0, new Set(), '% Pavier');
-    } else if (selectedSociety.idRef === ARMIA_ID) {
-      flatItems = flattenSociety(ARMIA_ID,  data.finanzas_sociedades, data.sociedades, 1.0, new Set(), '% Armia');
+    } else if (selectedSociety.idRef === MATRIZ_A_ID) {
+      flatItems = flattenSociety(MATRIZ_A_ID, data.finanzas_sociedades, data.sociedades, 1.0, new Set(), '% Matriz A');
+    } else if (selectedSociety.idRef === MATRIZ_B_ID) {
+      flatItems = flattenSociety(MATRIZ_B_ID,  data.finanzas_sociedades, data.sociedades, 1.0, new Set(), '% Matriz B');
     } else {
-      // Intermediate (Rialsa, Perisur, Alsari) o hoja: consolida via parent_sociedad_id
+      // Intermediate (Sociedad Demo 1, Sociedad Demo 2, la empresa) o hoja: consolida via parent_sociedad_id
       flatItems = flattenSociety(selectedSociety.idRef, data.finanzas_sociedades, data.sociedades, 1.0, new Set());
     }
 
@@ -226,7 +226,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
 
     const consolidated = sumRows(flatItems);
     const hasChildren  = flatItems.length > 1;
-    const isHolding    = selectedSociety.idRef === PAVIER_ID || selectedSociety.idRef === ARMIA_ID;
+    const isHolding    = selectedSociety.idRef === MATRIZ_A_ID || selectedSociety.idRef === MATRIZ_B_ID;
 
     // propio = solo los KPIs propios sin subsidiarias (para mostrar como secundario)
     const ownFin = data.finanzas_sociedades.find(f => f['ID-Ref'] === selectedSociety.idRef);
@@ -237,7 +237,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
     // Detectar sociedades con % sin configurar (aparecen al 100% cuando no deberían)
     const unconfigured = selectedSociety.idRef === null
       ? flatItems.filter(item => {
-          if (item.idRef === PAVIER_ID || item.idRef === ARMIA_ID) return false;
+          if (item.idRef === MATRIZ_A_ID || item.idRef === MATRIZ_B_ID) return false;
           return item.pct >= 0.99; // al 100% → probablemente sin % configurado
         }).map(item => item.nombre)
       : [];
@@ -412,7 +412,7 @@ export function Overview({ data, selectedSociety, isPrivateMode }: OverviewProps
             <p className="text-xs text-amber-400/80 leading-snug">
               {unconfigured.join(', ')} — se están contabilizando al 100% en vez del % real del grupo.
               Entra en <span className="font-medium text-amber-300">Datos Maestros → Sociedades</span> y configura
-              los campos <span className="font-mono">% Pavier</span> y <span className="font-mono">% Armia</span> para corregirlo.
+              los campos <span className="font-mono">% Matriz A</span> y <span className="font-mono">% Matriz B</span> para corregirlo.
             </p>
           </div>
         </div>

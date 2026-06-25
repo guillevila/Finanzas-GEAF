@@ -25,7 +25,7 @@ export function Contabilidad({ fichas, selectedEntityName, isPrivateMode = false
     const alternatives = [
       normalizedName.replace(/_/g, ''),
       normalizedName.split('_')[0] ?? '',
-      'alsari',
+      'empresa demo',
     ];
     for (const key of alternatives) {
       if (fichas?.[key]) {

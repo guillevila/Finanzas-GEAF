@@ -11,7 +11,7 @@
 -- ─────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS import_batches (
   id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
-  entity_id     TEXT        NOT NULL,  -- matches ID-Ref from Alsari_DB (e.g. 'S-006')
+  entity_id     TEXT        NOT NULL,  -- matches ID-Ref from el maestro de entidades (e.g. 'S-006')
   entity_name   TEXT        NOT NULL,
   period_start  DATE        NOT NULL,
   period_end    DATE        NOT NULL,

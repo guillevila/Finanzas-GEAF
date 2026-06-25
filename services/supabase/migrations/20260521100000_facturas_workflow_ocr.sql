@@ -10,7 +10,7 @@ alter table public.facturas_recibidas
   add constraint facturas_recibidas_estado_check
   check (estado in (
     'borrador_ocr',
-    'revision_javi',
+    'revision_aprobador',
     'pendiente_pago',
     'pagada',
     'rechazada'
@@ -30,10 +30,10 @@ alter table public.facturas_recibidas
 
 create table if not exists public.configuracion_contabilidad (
   id                     text primary key default 'default',
-  umbral_aprobacion_javi numeric(12,2) not null default 1000,
-  email_guille           text not null default 'guille.vila.marcos@gmail.com',
-  email_javi             text not null default 'guille.vila.marcos@gmail.com',
-  email_alicia           text not null default 'guille.vila.marcos@gmail.com',
+  umbral_aprobacion_aprobador numeric(12,2) not null default 1000,
+  email_director           text not null default 'owner@example.com',
+  email_aprobador             text not null default 'owner@example.com',
+  email_finanzas           text not null default 'owner@example.com',
   updated_at             timestamptz not null default now()
 );
 
@@ -45,12 +45,12 @@ create policy "Authenticated full access on configuracion_contabilidad"
 
 -- Insertar configuración por defecto (todos al mismo correo para testing)
 insert into public.configuracion_contabilidad
-  (id, umbral_aprobacion_javi, email_guille, email_javi, email_alicia)
+  (id, umbral_aprobacion_aprobador, email_director, email_aprobador, email_finanzas)
 values
   ('default', 1000,
-   'guille.vila.marcos@gmail.com',
-   'guille.vila.marcos@gmail.com',
-   'guille.vila.marcos@gmail.com')
+   'owner@example.com',
+   'owner@example.com',
+   'owner@example.com')
 on conflict (id) do nothing;
 
 -- ── 4. Tabla ocr_accuracy_stats (aprendizaje por campo) ──────────────────────

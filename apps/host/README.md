@@ -1,4 +1,4 @@
-# Host OS — Alsari Capital
+# Host OS — Empresa Demo
 
 > 🚧 **Pendiente de migración (Fase 1 del ROADMAP).**
 >

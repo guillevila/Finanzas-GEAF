@@ -80,7 +80,7 @@ export function PresupuestosSidebar({
           <Home size={13} />
         </button>
         <img
-          src="/logo.png" alt="Alsari Capital"
+          src="/logo.png" alt="Empresa Demo"
           className="h-6 w-auto object-contain opacity-70 hover:opacity-90 transition-opacity cursor-pointer"
           onClick={handleHome}
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}

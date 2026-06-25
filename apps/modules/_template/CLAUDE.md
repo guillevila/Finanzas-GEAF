@@ -38,7 +38,7 @@
 
 ## 🧠 Lecciones aprendidas locales
 
-Las correcciones de Guille específicas de este módulo se registran en
+Las correcciones de el propietario específicas de este módulo se registran en
 `.claude/skills/lessons-learned/log.md` siguiendo el mismo formato del nivel global.
 
 ---

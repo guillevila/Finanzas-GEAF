@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { normalizeNif, matchSociedadPorNif, type SociedadLite } from '../sociedadMatch';
 
 const SOCIEDADES: SociedadLite[] = [
-  { id_ref: 'S-002-1', cif: null },              // Alrive (sin cif)
-  { id_ref: 'S-001', cif: 'B-93626158' },        // Alsari Inversiones (con guion)
-  { id_ref: 'S-002', cif: 'B-92182500.' },       // Rialsa (con punto)
-  { id_ref: 'H-002', cif: 'B-26757070' },        // Armia
+  { id_ref: 'S-002-1', cif: null },              // Sociedad Demo 4 (sin cif)
+  { id_ref: 'S-001', cif: 'B-93626158' },        // Empresa Demo Holding (con guion)
+  { id_ref: 'S-002', cif: 'B-92182500.' },       // Sociedad Demo 1 (con punto)
+  { id_ref: 'H-002', cif: 'B-26757070' },        // Matriz B
 ];
 
 describe('normalizeNif', () => {
@@ -25,7 +25,7 @@ describe('matchSociedadPorNif', () => {
   it('B93626158 (OCR sin guion) casa con B-93626158 (almacenado con guion)', () => {
     expect(matchSociedadPorNif('B93626158', SOCIEDADES)?.id_ref).toBe('S-001');
   });
-  it('tolera punto en el cif almacenado (Rialsa)', () => {
+  it('tolera punto en el cif almacenado (Sociedad Demo 1)', () => {
     expect(matchSociedadPorNif('B92182500', SOCIEDADES)?.id_ref).toBe('S-002');
   });
   it('sin match → null', () => {

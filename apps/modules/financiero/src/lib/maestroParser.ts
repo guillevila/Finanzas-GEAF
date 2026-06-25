@@ -7,8 +7,8 @@ export type SociedadRow = {
   nombre: string;
   cif: string | null;
   holding_principal: string | null;
-  pct_pavier: number | null;
-  pct_armia: number | null;
+  pct_matriz_a: number | null;
+  pct_matriz_b: number | null;
   estado: string | null;
   parent_sociedad_id: string | null;
   pct_en_sociedad_padre: number | null;

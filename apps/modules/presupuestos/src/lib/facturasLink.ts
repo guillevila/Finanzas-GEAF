@@ -30,7 +30,7 @@ export type FacturaParaVincular = {
 export async function searchFacturasParaVincular(): Promise<FacturaParaVincular[]> {
   return req<FacturaParaVincular[]>(
     'GET',
-    'facturas_recibidas?select=id,proveedor_nombre,numero_factura,fecha_factura,concepto,total_a_pagar,presupuesto_pago_id,estado&estado=in.(borrador_ocr,revision_javi,pendiente_pago)&order=fecha_factura.desc&limit=200',
+    'facturas_recibidas?select=id,proveedor_nombre,numero_factura,fecha_factura,concepto,total_a_pagar,presupuesto_pago_id,estado&estado=in.(borrador_ocr,revision_aprobador,pendiente_pago)&order=fecha_factura.desc&limit=200',
   );
 }
 

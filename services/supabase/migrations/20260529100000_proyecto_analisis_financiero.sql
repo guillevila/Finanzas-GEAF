@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS public.proyecto_analisis_financiero (
   tipo_analisis               TEXT NOT NULL CHECK (tipo_analisis IN ('compra_venta','renta','alternativo')),
 
   -- ── Campos comunes ──────────────────────────────────────────────────────────
-  equity_aportado             NUMERIC(14,2),   -- capital propio Alsari
+  equity_aportado             NUMERIC(14,2),   -- capital propio de la empresa
   valoracion_actual           NUMERIC(14,2),   -- tasación / estimación mercado (manual)
   tasa_descuento              NUMERIC(5,4) NOT NULL DEFAULT 0.08,
 

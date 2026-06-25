@@ -16,7 +16,7 @@ import { ProyectoDetail } from './ProyectoDetail';
 type Tab = 'sociedades' | 'proyectos' | 'contabilidad' | 'estructura';
 type DetailState = { type: 'sociedad'; idRef: string } | { type: 'proyecto'; idRef: string } | null;
 
-const EMPTY_SOC: SociedadRow = { id_ref: '', nombre: '', cif: null, holding_principal: null, pct_pavier: null, pct_armia: null, estado: 'Activo', parent_sociedad_id: null, pct_en_sociedad_padre: null };
+const EMPTY_SOC: SociedadRow = { id_ref: '', nombre: '', cif: null, holding_principal: null, pct_matriz_a: null, pct_matriz_b: null, estado: 'Activo', parent_sociedad_id: null, pct_en_sociedad_padre: null };
 const EMPTY_PROJ: ProyectoRow = { id_ref: '', nombre: '', sociedad_tenedora: null, estado: 'Activo' };
 
 type Props = { onRefresh?: () => void; onNavigateToPatrimonio?: () => void };
@@ -178,9 +178,9 @@ function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: Socied
           <div className="grid grid-cols-[110px_1fr_110px_64px_64px_90px_80px_60px_16px] gap-2 px-4 py-3 border-b border-blue-500/20 bg-blue-500/5 items-center">
             <SocInput value={newForm.id_ref} onChange={v => setNewForm(f => ({ ...f, id_ref: v }))} placeholder="S-003" />
             <SocInput value={newForm.nombre} onChange={v => setNewForm(f => ({ ...f, nombre: v }))} placeholder="Nombre sociedad" />
-            <SocInput value={newForm.parent_sociedad_id ?? ''} onChange={v => setNewForm(f => ({ ...f, parent_sociedad_id: v || null }))} placeholder="S-RIALSA" />
-            <SocInput value={String(newForm.pct_pavier ?? '')} onChange={v => setNewForm(f => ({ ...f, pct_pavier: v ? parseFloat(v) : null }))} placeholder="0.25" type="number" />
-            <SocInput value={String(newForm.pct_armia ?? '')} onChange={v => setNewForm(f => ({ ...f, pct_armia: v ? parseFloat(v) : null }))} placeholder="0.25" type="number" />
+            <SocInput value={newForm.parent_sociedad_id ?? ''} onChange={v => setNewForm(f => ({ ...f, parent_sociedad_id: v || null }))} placeholder="S-DEMO-1" />
+            <SocInput value={String(newForm.pct_matriz_a ?? '')} onChange={v => setNewForm(f => ({ ...f, pct_matriz_a: v ? parseFloat(v) : null }))} placeholder="0.25" type="number" />
+            <SocInput value={String(newForm.pct_matriz_b ?? '')} onChange={v => setNewForm(f => ({ ...f, pct_matriz_b: v ? parseFloat(v) : null }))} placeholder="0.25" type="number" />
             <SocInput value={String(newForm.pct_en_sociedad_padre ?? '')} onChange={v => setNewForm(f => ({ ...f, pct_en_sociedad_padre: v ? parseFloat(v) : null }))} placeholder="0.5" type="number" />
             <EstadoSelect value={newForm.estado ?? 'Activo'} onChange={v => setNewForm(f => ({ ...f, estado: v }))} />
             <div className="flex gap-1">
@@ -197,9 +197,9 @@ function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: Socied
               <div className="grid grid-cols-[110px_1fr_110px_64px_64px_90px_80px_60px_16px] gap-2 px-4 py-3 items-center bg-blue-500/5 border-l-2 border-blue-500/50">
                 <span className="text-2xs font-mono text-zinc-400">{s.id_ref}</span>
                 <SocInput value={editForm.nombre ?? ''} onChange={v => setEditForm(f => ({ ...f, nombre: v }))} />
-                <SocInput value={editForm.parent_sociedad_id ?? ''} onChange={v => setEditForm(f => ({ ...f, parent_sociedad_id: v || null }))} placeholder="S-RIALSA" />
-                <SocInput value={String(editForm.pct_pavier ?? '')} onChange={v => setEditForm(f => ({ ...f, pct_pavier: v ? parseFloat(v) : null }))} type="number" />
-                <SocInput value={String(editForm.pct_armia ?? '')} onChange={v => setEditForm(f => ({ ...f, pct_armia: v ? parseFloat(v) : null }))} type="number" />
+                <SocInput value={editForm.parent_sociedad_id ?? ''} onChange={v => setEditForm(f => ({ ...f, parent_sociedad_id: v || null }))} placeholder="S-DEMO-1" />
+                <SocInput value={String(editForm.pct_matriz_a ?? '')} onChange={v => setEditForm(f => ({ ...f, pct_matriz_a: v ? parseFloat(v) : null }))} type="number" />
+                <SocInput value={String(editForm.pct_matriz_b ?? '')} onChange={v => setEditForm(f => ({ ...f, pct_matriz_b: v ? parseFloat(v) : null }))} type="number" />
                 <SocInput value={String(editForm.pct_en_sociedad_padre ?? '')} onChange={v => setEditForm(f => ({ ...f, pct_en_sociedad_padre: v ? parseFloat(v) : null }))} type="number" />
                 <EstadoSelect value={editForm.estado ?? 'Activo'} onChange={v => setEditForm(f => ({ ...f, estado: v }))} />
                 <div className="flex gap-1">
@@ -213,8 +213,8 @@ function SociedadesTab({ sociedades, onRefresh, onDetail }: { sociedades: Socied
                 <span className="text-2xs font-mono text-zinc-500">{s.id_ref}</span>
                 <span className="text-sm font-semibold text-zinc-200 truncate">{s.nombre}</span>
                 <span className="text-2xs font-mono text-zinc-600 truncate" title={s.parent_sociedad_id ?? ''}>{s.parent_sociedad_id ?? <span className="text-zinc-700">—</span>}</span>
-                <span className={`text-xs font-medium ${s.pct_pavier ? 'text-blue-400' : 'text-zinc-700'}`}>{s.pct_pavier != null ? `${(s.pct_pavier * 100).toFixed(0)}%` : '—'}</span>
-                <span className={`text-xs font-medium ${s.pct_armia  ? 'text-amber-400' : 'text-zinc-700'}`}>{s.pct_armia  != null ? `${(s.pct_armia  * 100).toFixed(0)}%` : '—'}</span>
+                <span className={`text-xs font-medium ${s.pct_matriz_a ? 'text-blue-400' : 'text-zinc-700'}`}>{s.pct_matriz_a != null ? `${(s.pct_matriz_a * 100).toFixed(0)}%` : '—'}</span>
+                <span className={`text-xs font-medium ${s.pct_matriz_b  ? 'text-amber-400' : 'text-zinc-700'}`}>{s.pct_matriz_b  != null ? `${(s.pct_matriz_b  * 100).toFixed(0)}%` : '—'}</span>
                 <span className={`text-xs font-medium ${s.pct_en_sociedad_padre ? 'text-violet-400' : 'text-zinc-700'}`}>{s.pct_en_sociedad_padre != null ? `${(s.pct_en_sociedad_padre * 100).toFixed(0)}%` : '—'}</span>
                 <EstadoBadge estado={s.estado} />
                 {confirmDelete === s.id_ref ? (
@@ -364,23 +364,23 @@ function pctLabel(v: number | null): string {
 
 function EstructuraTab({ sociedades, onDetail }: { sociedades: SociedadRow[]; onDetail: (id: string) => void }) {
   // Detectar holdings por nombre
-  const pavier = sociedades.find(s => s.nombre?.toLowerCase().includes('pavier'));
-  const armia  = sociedades.find(s => s.nombre?.toLowerCase().includes('armia'));
-  const PAVIER_ID = pavier?.id_ref ?? '';
-  const ARMIA_ID  = armia?.id_ref  ?? '';
+  const matrizA = sociedades.find(s => s.nombre?.toLowerCase().includes('matriz a'));
+  const matrizB  = sociedades.find(s => s.nombre?.toLowerCase().includes('matriz b'));
+  const MATRIZ_A_ID = matrizA?.id_ref ?? '';
+  const MATRIZ_B_ID  = matrizB?.id_ref  ?? '';
 
-  // Nivel 2: filiales directas de Pavier/Armia (sin parent, con % > 0)
+  // Nivel 2: filiales directas de Matriz A/Matriz B (sin parent, con % > 0)
   const directas = sociedades.filter(s =>
-    s.id_ref !== PAVIER_ID && s.id_ref !== ARMIA_ID &&
+    s.id_ref !== MATRIZ_A_ID && s.id_ref !== MATRIZ_B_ID &&
     !s.parent_sociedad_id &&
-    ((s.pct_pavier ?? 0) > 0 || (s.pct_armia ?? 0) > 0)
+    ((s.pct_matriz_a ?? 0) > 0 || (s.pct_matriz_b ?? 0) > 0)
   );
 
   // Subsidiarias agrupadas por parent
   const subs = (parentId: string) => sociedades.filter(s => s.parent_sociedad_id === parentId);
 
   const NodeRow = ({ s, indent = 0 }: { s: SociedadRow; indent?: number }) => {
-    const pTot = (s.pct_pavier ?? 0) + (s.pct_armia ?? 0);
+    const pTot = (s.pct_matriz_a ?? 0) + (s.pct_matriz_b ?? 0);
     const isDirecta = !s.parent_sociedad_id && pTot > 0;
     const pct = isDirecta ? pTot : (s.pct_en_sociedad_padre ?? 0);
     const unconfigured = !isDirecta && !s.pct_en_sociedad_padre && !s.parent_sociedad_id;
@@ -398,8 +398,8 @@ function EstructuraTab({ sociedades, onDetail }: { sociedades: SociedadRow[]; on
           <span className="text-sm font-semibold text-zinc-200 flex-1">{s.nombre}</span>
           {isDirecta && (
             <div className="flex items-center gap-2 shrink-0">
-              {(s.pct_pavier ?? 0) > 0 && <span className="text-2xs font-medium text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">P: {pctLabel(s.pct_pavier)}</span>}
-              {(s.pct_armia  ?? 0) > 0 && <span className="text-2xs font-medium text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">A: {pctLabel(s.pct_armia)}</span>}
+              {(s.pct_matriz_a ?? 0) > 0 && <span className="text-2xs font-medium text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">P: {pctLabel(s.pct_matriz_a)}</span>}
+              {(s.pct_matriz_b  ?? 0) > 0 && <span className="text-2xs font-medium text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">A: {pctLabel(s.pct_matriz_b)}</span>}
               <span className="text-2xs font-medium text-emerald-400">{pctLabel(pTot)} grupo</span>
             </div>
           )}
@@ -418,7 +418,7 @@ function EstructuraTab({ sociedades, onDetail }: { sociedades: SociedadRow[]; on
 
   const HoldingSection = ({ s, wCol }: { s: SociedadRow; wCol: string }) => {
     const direct = directas.filter(d => {
-      const pct = wCol === 'pct_pavier' ? (d.pct_pavier ?? 0) : (d.pct_armia ?? 0);
+      const pct = wCol === 'pct_matriz_a' ? (d.pct_matriz_a ?? 0) : (d.pct_matriz_b ?? 0);
       return pct > 0;
     });
     return (
@@ -444,20 +444,20 @@ function EstructuraTab({ sociedades, onDetail }: { sociedades: SociedadRow[]; on
         <p className="text-xs font-medium text-zinc-400">Estructura corporativa — fuente: Supabase</p>
       </div>
 
-      {/* Alsari Capital virtual root */}
+      {/* Empresa Demo virtual root */}
       <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 flex items-center gap-3">
-        <span className="text-blue-300 font-semibold text-sm">Alsari Capital</span>
-        <span className="text-2xs text-blue-400/60 font-medium">Entidad virtual consolidada — Pavier + Armia</span>
+        <span className="text-blue-300 font-semibold text-sm">Empresa Demo</span>
+        <span className="text-2xs text-blue-400/60 font-medium">Entidad virtual consolidada — Matriz A + Matriz B</span>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        {pavier && <HoldingSection s={pavier} wCol="pct_pavier" />}
-        {armia  && <HoldingSection s={armia}  wCol="pct_armia"  />}
+        {matrizA && <HoldingSection s={matrizA} wCol="pct_matriz_a" />}
+        {matrizB  && <HoldingSection s={matrizB}  wCol="pct_matriz_b"  />}
       </div>
 
-      {!pavier && !armia && (
+      {!matrizA && !matrizB && (
         <div className="text-center py-12 text-zinc-600 text-sm">
-          No se detectaron holdings. Asegúrate de que Pavier y Armia están en la tabla.
+          No se detectaron holdings. Asegúrate de que Matriz A y Matriz B están en la tabla.
         </div>
       )}
     </div>

@@ -21,7 +21,7 @@ const ESTADO_META: Record<EstadoFacturaRecibida, {
   color: string; icon: React.ComponentType<{ size?: number }>;
 }> = {
   borrador_ocr:   { color: 'text-amber-300   bg-amber-500/15   border-amber-500/20',  icon: AlertTriangle },
-  revision_javi:  { color: 'text-blue-300    bg-blue-500/15    border-blue-500/20',   icon: Clock },
+  revision_aprobador:  { color: 'text-blue-300    bg-blue-500/15    border-blue-500/20',   icon: Clock },
   pendiente_pago: { color: 'text-violet-300  bg-violet-500/15  border-violet-500/20', icon: CreditCard },
   pagada:         { color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/20',icon: CheckCircle },
   rechazada:      { color: 'text-rose-400     bg-rose-500/15     border-rose-500/20',    icon: XCircle },
@@ -30,7 +30,7 @@ const ESTADO_META: Record<EstadoFacturaRecibida, {
 const FILTROS: Array<{ key: EstadoFacturaRecibida | 'todas'; label: string }> = [
   { key: 'todas',         label: 'Todas' },
   { key: 'borrador_ocr',  label: ESTADO_FACTURA_RECIBIDA_LABEL.borrador_ocr },
-  { key: 'revision_javi', label: ESTADO_FACTURA_RECIBIDA_LABEL.revision_javi },
+  { key: 'revision_aprobador', label: ESTADO_FACTURA_RECIBIDA_LABEL.revision_aprobador },
   { key: 'pendiente_pago',label: ESTADO_FACTURA_RECIBIDA_LABEL.pendiente_pago },
   { key: 'pagada',        label: ESTADO_FACTURA_RECIBIDA_LABEL.pagada },
   { key: 'rechazada',     label: ESTADO_FACTURA_RECIBIDA_LABEL.rechazada },
@@ -245,16 +245,16 @@ function ConfigPanel({ config, onSave }: { config: ConfiguracionContabilidad; on
   const [saving, setSaving] = useState(false);
 
   const set = (k: keyof ConfiguracionContabilidad) => (v: string) =>
-    setForm(f => ({ ...f, [k]: k === 'umbral_aprobacion_javi' ? parseFloat(v) || 0 : v }));
+    setForm(f => ({ ...f, [k]: k === 'umbral_aprobacion_aprobador' ? parseFloat(v) || 0 : v }));
 
   const save = async () => {
     setSaving(true);
     try {
       await updateConfiguracion({
-        umbral_aprobacion_javi: form.umbral_aprobacion_javi,
-        email_guille: form.email_guille,
-        email_javi:   form.email_javi,
-        email_alicia: form.email_alicia,
+        umbral_aprobacion_aprobador: form.umbral_aprobacion_aprobador,
+        email_director: form.email_director,
+        email_aprobador:   form.email_aprobador,
+        email_finanzas: form.email_finanzas,
       });
       onSave(form);
     } catch { /* silently */ }
@@ -269,21 +269,21 @@ function ConfigPanel({ config, onSave }: { config: ConfiguracionContabilidad; on
       <p className="text-2xs font-semibold text-zinc-500 uppercase tracking-widest">Configuración del workflow</p>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className={lbl}>Umbral aprobación Javi (€)</label>
-          <input type="number" value={form.umbral_aprobacion_javi} onChange={e => set('umbral_aprobacion_javi')(e.target.value)} className={inp} />
+          <label className={lbl}>Umbral aprobación Aprobador (€)</label>
+          <input type="number" value={form.umbral_aprobacion_aprobador} onChange={e => set('umbral_aprobacion_aprobador')(e.target.value)} className={inp} />
         </div>
         <div />
         <div>
-          <label className={lbl}>Email Guille</label>
-          <input type="email" value={form.email_guille} onChange={e => set('email_guille')(e.target.value)} className={inp} />
+          <label className={lbl}>Email el propietario</label>
+          <input type="email" value={form.email_director} onChange={e => set('email_director')(e.target.value)} className={inp} />
         </div>
         <div>
-          <label className={lbl}>Email Javi</label>
-          <input type="email" value={form.email_javi} onChange={e => set('email_javi')(e.target.value)} className={inp} />
+          <label className={lbl}>Email Aprobador</label>
+          <input type="email" value={form.email_aprobador} onChange={e => set('email_aprobador')(e.target.value)} className={inp} />
         </div>
         <div className="col-span-2">
-          <label className={lbl}>Email Alicia</label>
-          <input type="email" value={form.email_alicia} onChange={e => set('email_alicia')(e.target.value)} className={inp} />
+          <label className={lbl}>Email Finanzas</label>
+          <input type="email" value={form.email_finanzas} onChange={e => set('email_finanzas')(e.target.value)} className={inp} />
         </div>
       </div>
 
@@ -292,7 +292,7 @@ function ConfigPanel({ config, onSave }: { config: ConfiguracionContabilidad; on
         <span className="inline-flex h-1.5 w-1.5 rounded-full bg-zinc-500" />
         <span className="text-2xs text-zinc-400">
           Notificaciones: <span className="text-zinc-300 font-medium">{config.notifications_enabled ? 'activadas' : 'desactivadas'}</span>
-          <span className="text-zinc-600"> · no se envían emails a Javi/Alicia (fase futura)</span>
+          <span className="text-zinc-600"> · no se envían emails a Aprobador/Finanzas (fase futura)</span>
         </span>
       </div>
       <button
@@ -360,7 +360,7 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
     ? facturas.filter(esDomiciliadaPendienteCargo)
     : facturas.filter(f => f.estado === filtro);
 
-  const counts = (['borrador_ocr', 'revision_javi', 'pendiente_pago'] as EstadoFacturaRecibida[])
+  const counts = (['borrador_ocr', 'revision_aprobador', 'pendiente_pago'] as EstadoFacturaRecibida[])
     .reduce<Partial<Record<EstadoFacturaRecibida, number>>>((acc, e) => {
       acc[e] = facturas.filter(f => f.estado === e).length;
       return acc;
@@ -422,12 +422,12 @@ export function Facturas({ isPrivateMode, sociedades, userEmail }: Props) {
         </button>
 
         {/* Indicador de notificaciones (solo lectura). Sin toggle: el flag se
-            gestiona en BD. Aclara que no se envían emails a Javi/Alicia. */}
+            gestiona en BD. Aclara que no se envían emails a Aprobador/Finanzas. */}
         {config && (
           <div
             title={config.notifications_enabled
               ? 'Las notificaciones externas están activas.'
-              : 'Modo silencioso: no se envían emails a Javi ni a Alicia. Las tareas solo aparecen dentro de la app. Las notificaciones reales son una fase futura.'}
+              : 'Modo silencioso: no se envían emails a Aprobador ni a Finanzas. Las tareas solo aparecen dentro de la app. Las notificaciones reales son una fase futura.'}
             className={`ml-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-2xs font-medium select-none
               ${config.notifications_enabled
                 ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'

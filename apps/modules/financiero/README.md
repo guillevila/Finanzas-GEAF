@@ -1,6 +1,6 @@
 # Módulo `financiero` — @finanzas-geaf/financiero
 
-> Dashboard financiero central del holding Alsari Capital.
+> Dashboard financiero central del holding Empresa Demo.
 
 ---
 

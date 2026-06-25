@@ -48,14 +48,14 @@ create policy "Authenticated full access on reglas_categorizacion"
   using (true) with check (true);
 create index if not exists reglas_categorizacion_prioridad_idx on public.reglas_categorizacion(prioridad desc);
 
--- Seed: reglas base del sistema para el contexto de Alsari
+-- Seed: reglas base del sistema para el contexto de la empresa
 insert into public.reglas_categorizacion (patron, campo, es_regex, categoria, subcategoria, es_intragrupo, prioridad, fuente) values
 -- Intragrupo (prioridad máxima)
-('alsari',         'concepto', false, 'intragrupo_salida',   'ampliacion_capital', true, 100, 'sistema'),
-('alsari',         'concepto', false, 'intragrupo_entrada',  null,                 true, 100, 'sistema'),
-('pavier',         'concepto', false, 'intragrupo_salida',   null,                 true,  99, 'sistema'),
-('armia',          'concepto', false, 'intragrupo_salida',   null,                 true,  99, 'sistema'),
-('rialsa',         'concepto', false, 'intragrupo_entrada',  null,                 true,  99, 'sistema'),
+('empresa demo',         'concepto', false, 'intragrupo_salida',   'ampliacion_capital', true, 100, 'sistema'),
+('empresa demo',         'concepto', false, 'intragrupo_entrada',  null,                 true, 100, 'sistema'),
+('matriz a',         'concepto', false, 'intragrupo_salida',   null,                 true,  99, 'sistema'),
+('matriz b',          'concepto', false, 'intragrupo_salida',   null,                 true,  99, 'sistema'),
+('sociedad demo 1',         'concepto', false, 'intragrupo_entrada',  null,                 true,  99, 'sistema'),
 ('ampliaci[oó]n de capital', 'concepto', true, 'intragrupo_salida', 'ampliacion_capital', true, 98, 'sistema'),
 ('pr[eé]stamo intragrupo',   'concepto', true, 'intragrupo_salida', 'prestamo_concedido', true, 98, 'sistema'),
 -- Fiscal

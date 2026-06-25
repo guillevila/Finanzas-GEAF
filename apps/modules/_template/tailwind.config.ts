@@ -6,7 +6,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Color de marca Alsari
+        // Color de marca
         'brand-cream': '#F5F0E1',
       },
       fontFamily: {

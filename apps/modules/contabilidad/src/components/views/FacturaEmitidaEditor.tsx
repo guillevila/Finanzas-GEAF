@@ -585,8 +585,8 @@ function buildInvoiceHtml(p: Omit<PreviewProps, 'isPrivateMode' | 'onClose'>): s
   <!-- HEADER BAND -->
   <div style="background:#111827;padding:32px 40px;display:flex;align-items:flex-start;justify-content:space-between">
     <div>
-      <img src="${p.logoUrl ?? ''}" alt="Alsari Capital" style="height:40px;margin-bottom:14px;object-fit:contain;filter:brightness(0) invert(1);opacity:.9" onerror="this.style.display='none'" />
-      <div style="font-size:20px;font-weight:800;color:#fff;line-height:1.2">${p.emisorNombre || 'Alsari Capital'}</div>
+      <img src="${p.logoUrl ?? ''}" alt="Empresa Demo" style="height:40px;margin-bottom:14px;object-fit:contain;filter:brightness(0) invert(1);opacity:.9" onerror="this.style.display='none'" />
+      <div style="font-size:20px;font-weight:800;color:#fff;line-height:1.2">${p.emisorNombre || 'Empresa Demo'}</div>
       ${p.emisorCif ? `<div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:3px">CIF: ${p.emisorCif}</div>` : ''}
       ${p.emisorDomicilio ? `<div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:2px">${p.emisorDomicilio}${p.emisorLocalidad ? `, ${p.emisorLocalidad}` : ''}</div>` : ''}
       ${p.emisorEmail ? `<div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:2px">${p.emisorEmail}</div>` : ''}
@@ -659,7 +659,7 @@ function buildInvoiceHtml(p: Omit<PreviewProps, 'isPrivateMode' | 'onClose'>): s
 
   <!-- FOOTER BAND -->
   <div style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:20px 40px;display:flex;align-items:center;justify-content:space-between">
-    <div style="font-size:11px;color:#9ca3af">Generado con <span style="font-weight:700;color:#6b7280">Alsari Capital OS</span> · alsari.net</div>
+    <div style="font-size:11px;color:#9ca3af">Generado con <span style="font-weight:700;color:#6b7280">Finanzas GEAF</span> · example.com</div>
     <div style="font-size:11px;color:#9ca3af">Nº ${p.numero || '—'}</div>
   </div>
 
@@ -731,8 +731,8 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emiso
           {/* Header band */}
           <div className="bg-zinc-900 px-10 py-8 flex items-start justify-between">
             <div>
-              <img src="/logo.png" alt="Alsari Capital" className="h-10 mb-3 object-contain brightness-0 invert opacity-90" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-              <p className="text-xl font-extrabold text-white leading-tight">{emisorNombre || 'Alsari Capital'}</p>
+              <img src="/logo.png" alt="Empresa Demo" className="h-10 mb-3 object-contain brightness-0 invert opacity-90" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+              <p className="text-xl font-extrabold text-white leading-tight">{emisorNombre || 'Empresa Demo'}</p>
               {emisorCif && <p className="text-xs text-zinc-400 mt-0.5">CIF: {emisorCif}</p>}
               {emisorDomicilio && <p className="text-xs text-zinc-400 mt-0.5">{emisorDomicilio}{emisorLocalidad ? `, ${emisorLocalidad}` : ''}</p>}
               {emisorEmail && <p className="text-xs text-zinc-400 mt-0.5">{emisorEmail}</p>}
@@ -825,7 +825,7 @@ function FacturaPreview({ numero, serie, fecha, vencimiento, emisorNombre, emiso
 
           {/* Footer band */}
           <div className="bg-zinc-50 border-t border-zinc-100 px-10 py-4 flex justify-between items-center">
-            <p className="text-xs text-zinc-400">Generado con <span className="font-semibold text-zinc-500">Alsari Capital OS</span> · alsari.net</p>
+            <p className="text-xs text-zinc-400">Generado con <span className="font-semibold text-zinc-500">Finanzas GEAF</span> · example.com</p>
             <p className="text-xs text-zinc-400 font-mono">Nº {numero || '—'}</p>
           </div>
 

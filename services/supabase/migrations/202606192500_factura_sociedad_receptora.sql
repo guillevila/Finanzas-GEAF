@@ -3,7 +3,7 @@
 --
 -- Bug: el OCR detecta bien el NIF receptor (p.ej. B93626158) pero el matching
 -- contra `sociedades.cif` (B-93626158) fallaba por formato y la factura caía al
--- fallback "primera sociedad de la lista" (Alrive). Fix:
+-- fallback "primera sociedad de la lista" (Sociedad Demo 4). Fix:
 --   1. `sociedad_id_ref` puede ser NULL → factura "sin sociedad validada".
 --   2. `sociedad_validada` (existentes → true, no romper histórico; nuevas las marca
 --      la Edge Function según el match único del NIF receptor).
@@ -56,7 +56,7 @@ declare
   v_cif_nuevo   text;
   v_nombre_nuevo text;
   v_email text; v_rol text; v_nombre text;
-  v_eg text; v_ej text; v_ea text;
+  v_ed text; v_ej text; v_ea text;
 begin
   select * into v_factura from public.facturas_recibidas where id = p_factura_id for update;
   if not found then raise exception 'Factura % no existe', p_factura_id using errcode = 'P0002'; end if;
@@ -69,14 +69,14 @@ begin
   select cif into v_cif_ant from public.sociedades where id_ref = v_soc_ant;
 
   -- actor server-side (no spoofable)
-  select email_guille, email_javi, email_alicia into v_eg, v_ej, v_ea
+  select email_director, email_aprobador, email_finanzas into v_eg, v_ej, v_ea
     from public.configuracion_contabilidad where id = 'default';
   v_email := nullif(auth.jwt() ->> 'email', '');
   v_rol := case
     when v_email is null then 'otro'
-    when v_email = v_eg then 'guille' when v_email = v_ej then 'javi' when v_email = v_ea then 'alicia'
+    when v_email = v_ed then 'director' when v_email = v_ej then 'aprobador' when v_email = v_ea then 'finanzas'
     else 'otro' end;
-  v_nombre := case v_rol when 'guille' then 'Guille' when 'javi' then 'Javi' when 'alicia' then 'Alicia' else null end;
+  v_nombre := case v_rol when 'director' then 'el propietario' when 'aprobador' then 'Aprobador' when 'finanzas' then 'Finanzas' else null end;
 
   update public.facturas_recibidas
      set sociedad_id_ref = p_sociedad_id, sociedad_validada = true, updated_at = now()

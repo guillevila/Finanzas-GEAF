@@ -1,11 +1,11 @@
 // Documento PDF del informe financiero (@react-pdf/renderer).
 // Estética "dossier de inversión": portada oscura a página completa con el logo
-// de Alsari como protagonista, interiores editoriales claros con cabecera/pie
+// de la empresa como protagonista, interiores editoriales claros con cabecera/pie
 // discretos. Solo pinta el modelo `InformeFinanciero` (no calcula nada). Sin
 // glifos Unicode problemáticos: estados como texto, viñetas como puntos dibujados.
 import { Document, Page, View, Text, Image, StyleSheet, Font } from '@react-pdf/renderer';
 import type { InformeFinanciero, Fila, Seccion, EscenarioCol } from '../../lib/exportProyectoFinanciero';
-import { LOGO_ALSARI } from '../../lib/logoAlsari';
+import { LOGO_BRAND } from '../../lib/logoBrand';
 
 // Sin partición de palabras a mitad ("AC-TUAL"): un documento financiero no
 // debe hifenar. Las palabras saltan de línea completas.
@@ -228,7 +228,7 @@ function Escenarios({ cols }: { cols: EscenarioCol[] }) {
 function Header({ r }: { r: InformeFinanciero }) {
   return (
     <View style={s.hdrBand} fixed>
-      <Image style={s.hdrLogo} src={LOGO_ALSARI} />
+      <Image style={s.hdrLogo} src={LOGO_BRAND} />
       <Text style={s.hdrProj}>{r.nombreProyecto} · {r.tipoLabel}</Text>
     </View>
   );
@@ -253,12 +253,12 @@ export function InformeFinancieroProyecto({ informe: r }: { informe: InformeFina
   const faltantes = r.calidadCampos.filter((c) => c.estado === 'faltante');
 
   return (
-    <Document title={`Informe financiero — ${r.nombreProyecto}`} author="Alsari Capital">
+    <Document title={`Informe financiero — ${r.nombreProyecto}`} author="Empresa Demo">
       {/* ── Portada (página completa, oscura) ── */}
       <Page size="A4" style={s.cover}>
         <View style={s.coverFrame}>
           <View style={s.coverHair} />
-          <Image style={s.coverLogo} src={LOGO_ALSARI} />
+          <Image style={s.coverLogo} src={LOGO_BRAND} />
           <Text style={s.coverTitle}>{r.nombreProyecto}</Text>
           <Text style={s.coverSubtitle}>Informe financiero</Text>
           <View style={s.coverMetaWrap}>
@@ -271,7 +271,7 @@ export function InformeFinancieroProyecto({ informe: r }: { informe: InformeFina
           <View style={s.coverFootWrap}>
             {r.sociedad ? <Text style={s.coverSociedad}>Sociedad tenedora · {r.sociedad}</Text> : null}
             <Text style={s.coverNote}>Informe interno basado en datos introducidos por el usuario.</Text>
-            <Text style={s.coverBrandTiny}>Generado desde Alsari Capital OS</Text>
+            <Text style={s.coverBrandTiny}>Generado desde Finanzas GEAF</Text>
           </View>
         </View>
       </Page>

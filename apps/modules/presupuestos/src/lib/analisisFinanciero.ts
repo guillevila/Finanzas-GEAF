@@ -477,7 +477,7 @@ export function calcularSensibilidadPrecioVenta(
 
 export type Semaforo = 'verde' | 'ambar' | 'rojo' | 'neutro';
 
-// < 8% rojo · 8-10% ámbar · > 10% verde  (umbrales definidos por Guille)
+// < 8% rojo · 8-10% ámbar · > 10% verde  (umbrales definidos por el propietario)
 export function semaforoTir(tir: number | null): Semaforo {
   if (tir === null) return 'neutro';
   if (tir > 0.10) return 'verde';

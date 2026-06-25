@@ -1,6 +1,6 @@
 # Modules — Filiales Digitales del OS
 
-> Aquí vive cada **módulo** del Alsari Capital OS: una mini-aplicación independiente
+> Aquí vive cada **módulo** del Finanzas GEAF: una mini-aplicación independiente
 > que el Host OS (`apps/host`) carga bajo demanda.
 
 ---

@@ -20,9 +20,9 @@ export function calcularEstadoNuevo(
     case 'valida':
       if (estadoActual !== 'borrador_ocr')
         throw new Error(`No se puede validar desde el estado ${estadoActual}`);
-      return total > umbral ? 'revision_javi' : 'pendiente_pago';
+      return total > umbral ? 'revision_aprobador' : 'pendiente_pago';
     case 'aprueba':
-      if (estadoActual !== 'revision_javi')
+      if (estadoActual !== 'revision_aprobador')
         throw new Error(`No se puede aprobar desde el estado ${estadoActual}`);
       return 'pendiente_pago';
     case 'marca_pagada':
@@ -37,7 +37,7 @@ export function calcularEstadoNuevo(
 }
 
 // La acción humana a registrar al pulsar "Aprobar/Validar" depende del estado:
-// desde borrador_ocr es "valida" (Guille); desde revision_javi es "aprueba" (Javi).
+// desde borrador_ocr es "valida" (el propietario); desde revision_aprobador es "aprueba" (Aprobador).
 export function accionDeAvance(estadoActual: EstadoFacturaRecibida): Extract<AccionAprobacion, 'valida' | 'aprueba'> {
-  return estadoActual === 'revision_javi' ? 'aprueba' : 'valida';
+  return estadoActual === 'revision_aprobador' ? 'aprueba' : 'valida';
 }

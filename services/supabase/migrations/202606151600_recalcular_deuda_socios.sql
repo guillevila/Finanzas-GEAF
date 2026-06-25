@@ -5,7 +5,7 @@
 -- (partidas pendientes de aplicación) no es deuda de socios y metía ruido (un
 -- apunte de CaixaBank de ~31 €), y FALTABAN las deudas de socios a largo plazo,
 -- que es donde está el grueso: subgrupo 16 (partes vinculadas) y 171 (préstamos
--- de socios — p.ej. la 1710 de Perisur: Iván, Javier y Maygar, ~1,71 M).
+-- de socios — p.ej. la 1710 de Sociedad Demo 2: Socio 2, Socio 1 y Sociedad Demo 9, ~1,71 M).
 --
 -- kpis_sociedades es un caché de los KPIs del último balance subido, así que su
 -- columna deuda_socios quedó obsoleta. Aquí se recalcula desde el período más

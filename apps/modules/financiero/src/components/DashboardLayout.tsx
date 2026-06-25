@@ -13,8 +13,8 @@ import { PersonaView, ActivosSociedadSection } from './views/PersonaView';
 import { ChevronRight, PanelLeftOpen } from 'lucide-react';
 
 const PERSONA_IDS: Record<string, string> = {
-  javier_alarcon: 'Javier',
-  ivan_alarcon: 'Iván',
+  socio_1: 'Socio 1',
+  socio_2: 'Socio 2',
 };
 
 // Global modules: header shows module name, not entity name
@@ -85,7 +85,7 @@ export function DashboardLayout({
                 <PanelLeftOpen size={14} />
               </button>
             )}
-            <span>ALSARI CAPITAL</span>
+            <span>EMPRESA DEMO</span>
             {!isGlobalView && (
               <>
                 <ChevronRight size={10} className="text-zinc-700" />

@@ -8,7 +8,7 @@ export function BootScreen() {
         width={96}
         height={96}
         className="animate-pulse mb-4 object-contain"
-        alt="Alsari Capital"
+        alt="Empresa Demo"
       />
       <p className="text-zinc-500 text-sm font-medium tracking-wider">NEURAL FINANCE V3.0</p>
     </div>

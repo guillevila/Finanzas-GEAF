@@ -82,8 +82,8 @@ function KpiTooltipWrapper({ children, tooltip }: { children: React.ReactNode; t
 }
 
 type Props = {
-  personaNombre: string;           // 'Javier' | 'Iván'
-  holdingNombre: string;           // 'Pavier S.L.' | 'Armia S.L.'
+  personaNombre: string;           // 'Socio 1' | 'Socio 2'
+  holdingNombre: string;           // 'Matriz A S.L.' | 'Matriz B S.L.'
   isPrivateMode: boolean;
   onViewHolding: () => void;
 };

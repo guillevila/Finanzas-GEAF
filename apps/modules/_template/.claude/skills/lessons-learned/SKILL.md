@@ -17,7 +17,7 @@ description: Lecciones aprendidas específicas de este módulo. Léelo al inicio
 **Va al global** (`/.claude/skills/lessons-learned/log.md`) si:
 - Aplica a múltiples módulos.
 - Es una regla de formato, naming, proceso o estilo del OS.
-- Es una preferencia general de Guille.
+- Es una preferencia general de el propietario.
 
 **Va aquí** (local) si:
 - Es una particularidad de cálculo financiero de este módulo.

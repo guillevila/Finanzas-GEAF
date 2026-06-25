@@ -90,23 +90,23 @@ export type LineaFactura = {
   subtotal: number;
 };
 
-// Workflow canónico: borrador_ocr → revision_javi? (si total > umbral) → pendiente_pago → pagada
+// Workflow canónico: borrador_ocr → revision_aprobador? (si total > umbral) → pendiente_pago → pagada
 //                    cualquier estado → rechazada (con motivo)
 // Estos son los valores TÉCNICOS canónicos (alineados con BD viva, frontend y
 // Edge Function). La migración 20260521130000 (estados_v2) intentó renombrarlos a
 // validacion/revision/pago pero quedó HUÉRFANA: nunca se reflejó en código y la
 // migración 202606191000 la neutraliza. No usar validacion/revision/pago.
 export type EstadoFacturaRecibida =
-  | 'borrador_ocr'    // validación de Guille
-  | 'revision_javi'   // revisión de Javi (si supera el umbral)
-  | 'pendiente_pago'  // aprobada, pendiente de pago de Alicia
+  | 'borrador_ocr'    // validación de el propietario
+  | 'revision_aprobador'   // revisión de Aprobador (si supera el umbral)
+  | 'pendiente_pago'  // aprobada, pendiente de pago de Finanzas
   | 'pagada'
   | 'rechazada';
 
 // Labels visibles canónicos (fuente única; no duplicar en componentes).
 export const ESTADO_FACTURA_RECIBIDA_LABEL: Record<EstadoFacturaRecibida, string> = {
-  borrador_ocr:   'Validación Guille',
-  revision_javi:  'Revisión Javi',
+  borrador_ocr:   'Validación el propietario',
+  revision_aprobador:  'Revisión Aprobador',
   pendiente_pago: 'Pendiente de pago',
   pagada:         'Pagada',
   rechazada:      'Rechazada',
@@ -130,18 +130,18 @@ export type OcrConfianza = Partial<Record<
   number
 >>;
 
-export type RolAprobacion = 'guille' | 'javi' | 'alicia';
+export type RolAprobacion = 'director' | 'aprobador' | 'finanzas';
 
 // ── Auditoría de transiciones de factura (log inmutable) ──────────────────────
-export type ActorRol = 'guille' | 'javi' | 'alicia' | 'sistema' | 'otro';
+export type ActorRol = 'director' | 'aprobador' | 'finanzas' | 'sistema' | 'otro';
 
 export type AccionAprobacion =
   | 'crea_borrador_ocr'   // la Edge Function crea la factura (actor: sistema)
-  | 'valida'              // Guille valida
-  | 'aprueba'             // Javi aprueba (si supera el umbral)
+  | 'valida'              // el propietario valida
+  | 'aprueba'             // Aprobador aprueba (si supera el umbral)
   | 'rechaza'             // rechazo con motivo
-  | 'marca_pagada'        // Alicia marca pagada
-  | 'registra_pago'       // Alicia registra un pago (parcial/total/anticipo/regularización)
+  | 'marca_pagada'        // Finanzas marca pagada
+  | 'registra_pago'       // Finanzas registra un pago (parcial/total/anticipo/regularización)
   | 'crea_incidencia'     // descuadre de pago (sobrepago/infrapago)
   | 'resuelve_incidencia' // incidencia resuelta
   | 'cambia_sociedad'     // cambio manual de la sociedad receptora
@@ -270,11 +270,11 @@ export const DRIVE_ESTADO_LABEL: Record<DriveEstado, string> = {
 
 export type ConfiguracionContabilidad = {
   id: string;
-  umbral_aprobacion_javi: number;
-  email_guille: string;
-  email_javi: string;
-  email_alicia: string;
-  // Interruptor maestro de notificaciones externas (emails a Javi/Alicia,
+  umbral_aprobacion_aprobador: number;
+  email_director: string;
+  email_aprobador: string;
+  email_finanzas: string;
+  // Interruptor maestro de notificaciones externas (emails a Aprobador/Finanzas,
   // recordatorios). Hoy SIEMPRE false: ningún envío real está implementado.
   // Las "notificaciones" viven como bandejas/badges internos. Se activará en una
   // fase final, cuando el flujo esté validado.
@@ -311,7 +311,7 @@ export type ProveedorRegla = {
   metodo_pago_default: MetodoPago | null;
   es_domiciliada: boolean;
   requiere_pago_manual: boolean;
-  requiere_aprobacion_javi: boolean;         // v1: solo aviso visual (no fuerza routing)
+  requiere_aprobacion_aprobador: boolean;         // v1: solo aviso visual (no fuerza routing)
   requiere_factura: boolean;
   requiere_justificante_pago: boolean;
   tipo_operacion_default: TipoOperacion | null;

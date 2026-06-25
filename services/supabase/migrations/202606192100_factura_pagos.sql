@@ -94,7 +94,7 @@ alter table public.factura_aprobaciones
 -- ── 4. Storage: INSERT acotado a justificantes (recibidas/*/pagos/*) ───────────
 -- SOLO INSERT (sin UPDATE, sin upsert): cada justificante tiene ruta única por
 -- pago_id; las correcciones son un pago nuevo de tipo `regularizacion`. La lectura
--- usa la policy SELECT de A2. La subida la hace el frontend (Alicia) con su JWT.
+-- usa la policy SELECT de A2. La subida la hace el frontend (Finanzas) con su JWT.
 do $$ begin
   create policy "facturas_objects_insert_justificantes"
     on storage.objects for insert to authenticated
@@ -130,7 +130,7 @@ declare
   v_factura       public.facturas_recibidas;
   v_estado        text;
   v_total_a_pagar numeric;
-  v_eg text; v_ej text; v_ea text;
+  v_ed text; v_ej text; v_ea text;
   v_email   text;
   v_rol     text;
   v_nombre  text;
@@ -160,22 +160,22 @@ begin
                               coalesce(v_factura.total, 0) - coalesce(v_factura.retencion_importe, 0));
 
   -- Config + actor (no spoofable)
-  select email_guille, email_javi, email_alicia into v_eg, v_ej, v_ea
+  select email_director, email_aprobador, email_finanzas into v_eg, v_ej, v_ea
     from public.configuracion_contabilidad where id = 'default';
-  v_test := (v_eg is not null and v_eg = v_ej and v_ej = v_ea);
+  v_test := (v_ed is not null and v_ed = v_ej and v_ej = v_ea);
   v_email := nullif(auth.jwt() ->> 'email', '');
   v_rol := case
     when v_email is null then 'otro'
-    when v_email = v_eg then 'guille' when v_email = v_ej then 'javi' when v_email = v_ea then 'alicia'
+    when v_email = v_ed then 'director' when v_email = v_ej then 'aprobador' when v_email = v_ea then 'finanzas'
     else 'otro' end;
-  v_nombre := case v_rol when 'guille' then 'Guille' when 'javi' then 'Javi' when 'alicia' then 'Alicia' else null end;
+  v_nombre := case v_rol when 'director' then 'el propietario' when 'aprobador' then 'Aprobador' when 'finanzas' then 'Finanzas' else null end;
 
-  -- AUTORIZACIÓN: solo Alicia (o modo single-operator)
-  if not v_test and v_rol <> 'alicia' then
-    raise exception 'Solo Alicia puede registrar pagos (rol actual: %)', v_rol using errcode = '42501'; end if;
+  -- AUTORIZACIÓN: solo Finanzas (o modo single-operator)
+  if not v_test and v_rol <> 'finanzas' then
+    raise exception 'Solo Finanzas puede registrar pagos (rol actual: %)', v_rol using errcode = '42501'; end if;
 
   -- ESTADOS permitidos
-  if v_estado in ('borrador_ocr','revision_javi','rechazada') then
+  if v_estado in ('borrador_ocr','revision_aprobador','rechazada') then
     raise exception 'No se pueden registrar pagos en estado %', v_estado using errcode = '42501'; end if;
   if v_estado = 'pagada' and p_tipo_pago <> 'regularizacion' then
     raise exception 'La factura ya está pagada: solo se admiten regularizaciones' using errcode = '42501'; end if;
@@ -256,7 +256,7 @@ grant execute on function
   public.registrar_pago_factura(uuid, uuid, numeric, date, text, text, text, text, text, bigint, text)
   to authenticated;
 
--- ── 6. RPC resolver_incidencia_factura (Guille o Alicia, o single-operator) ────
+-- ── 6. RPC resolver_incidencia_factura (el propietario o Finanzas, o single-operator) ────
 create or replace function public.resolver_incidencia_factura(
   p_incidencia_id uuid,
   p_comentario    text default null
@@ -268,24 +268,24 @@ as $$
 declare
   v_inc    public.factura_incidencias;
   v_estado text;
-  v_eg text; v_ej text; v_ea text;
+  v_ed text; v_ej text; v_ea text;
   v_email text; v_rol text; v_nombre text; v_test boolean;
 begin
   select * into v_inc from public.factura_incidencias where id = p_incidencia_id for update;
   if not found then raise exception 'Incidencia % no existe', p_incidencia_id using errcode = 'P0002'; end if;
   if v_inc.resuelta then return v_inc; end if;
 
-  select email_guille, email_javi, email_alicia into v_eg, v_ej, v_ea
+  select email_director, email_aprobador, email_finanzas into v_eg, v_ej, v_ea
     from public.configuracion_contabilidad where id = 'default';
-  v_test := (v_eg is not null and v_eg = v_ej and v_ej = v_ea);
+  v_test := (v_ed is not null and v_ed = v_ej and v_ej = v_ea);
   v_email := nullif(auth.jwt() ->> 'email', '');
   v_rol := case
     when v_email is null then 'otro'
-    when v_email = v_eg then 'guille' when v_email = v_ej then 'javi' when v_email = v_ea then 'alicia'
+    when v_email = v_ed then 'director' when v_email = v_ej then 'aprobador' when v_email = v_ea then 'finanzas'
     else 'otro' end;
-  v_nombre := case v_rol when 'guille' then 'Guille' when 'javi' then 'Javi' when 'alicia' then 'Alicia' else null end;
+  v_nombre := case v_rol when 'director' then 'el propietario' when 'aprobador' then 'Aprobador' when 'finanzas' then 'Finanzas' else null end;
 
-  if not v_test and v_rol not in ('guille','alicia') then
+  if not v_test and v_rol not in ('director','finanzas') then
     raise exception 'Sin permiso para resolver incidencias (rol actual: %)', v_rol using errcode = '42501'; end if;
 
   update public.factura_incidencias

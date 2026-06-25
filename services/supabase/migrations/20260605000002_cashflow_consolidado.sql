@@ -28,7 +28,7 @@ UNION ALL
 -- ── Fuente 2: vencimientos distribuidos por sociedad ─────────────────────────
 -- Cada vencimiento aparece una vez por sociedad, con el importe
 -- escalado al porcentaje de participación de esa sociedad.
--- Si un vencimiento tiene 50% Javier / 50% Iván, cada uno verá
+-- Si un vencimiento tiene 50% Socio 1 / 50% Socio 2, cada uno verá
 -- la mitad del importe al filtrar por su sociedad.
 SELECT
   NULL                                              AS proyecto_id_ref,
@@ -51,7 +51,7 @@ WHERE v.importe IS NOT NULL
   AND v.importe > 0;
 
 -- ── QUERIES DE VALIDACIÓN ────────────────────────────────────────────────────
--- Ver todo el cashflow de Javier:
+-- Ver todo el cashflow de Socio 1:
 --   SELECT fecha, concepto, importe, fuente, es_real
 --   FROM cashflow_consolidado
 --   WHERE sociedad_id_ref = '1'

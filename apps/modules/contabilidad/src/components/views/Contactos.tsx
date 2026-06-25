@@ -217,7 +217,7 @@ type ReglaForm = {
   proyecto_id_ref: string;
   es_domiciliada: boolean;
   requiere_pago_manual: boolean;
-  requiere_aprobacion_javi: boolean;
+  requiere_aprobacion_aprobador: boolean;
   requiere_factura: boolean;
   requiere_justificante_pago: boolean;
   activa: boolean;
@@ -239,7 +239,7 @@ function reglaToForm(r: ProveedorRegla): ReglaForm {
     proyecto_id_ref: s(r.proyecto_id_ref),
     es_domiciliada: r.es_domiciliada,
     requiere_pago_manual: r.requiere_pago_manual,
-    requiere_aprobacion_javi: r.requiere_aprobacion_javi,
+    requiere_aprobacion_aprobador: r.requiere_aprobacion_aprobador,
     requiere_factura: r.requiere_factura,
     requiere_justificante_pago: r.requiere_justificante_pago,
     activa: r.activa,
@@ -251,7 +251,7 @@ const EMPTY_REGLA: ReglaForm = {
   sociedad_id_ref: '', cuenta_contable_default: '', metodo_pago_default: '', tipo_operacion_default: '',
   iva_default: '', retencion_pct_default: '', importe_habitual: '', tolerancia_importe_pct: '',
   concepto_recurrente: '', proyecto_id_ref: '', es_domiciliada: false, requiere_pago_manual: false,
-  requiere_aprobacion_javi: false, requiere_factura: true, requiere_justificante_pago: true,
+  requiere_aprobacion_aprobador: false, requiere_factura: true, requiere_justificante_pago: true,
   activa: true, notas: '',
 };
 
@@ -318,7 +318,7 @@ function ReglasFacturacionModal({
       concepto_recurrente: form.concepto_recurrente.trim() || null,
       es_domiciliada: form.es_domiciliada,
       requiere_pago_manual: form.requiere_pago_manual,
-      requiere_aprobacion_javi: form.requiere_aprobacion_javi,
+      requiere_aprobacion_aprobador: form.requiere_aprobacion_aprobador,
       requiere_factura: form.requiere_factura,
       requiere_justificante_pago: form.requiere_justificante_pago,
       activa: form.activa,
@@ -432,7 +432,7 @@ function ReglasFacturacionModal({
                     {r.cuenta_contable_default && <Tag>Cuenta {r.cuenta_contable_default}</Tag>}
                     {r.metodo_pago_default && <Tag>{METODO_PAGO_LABEL[r.metodo_pago_default]}</Tag>}
                     {r.es_domiciliada && <Tag tone="blue">Domiciliada</Tag>}
-                    {r.requiere_aprobacion_javi && <Tag tone="amber">Revisión Javi</Tag>}
+                    {r.requiere_aprobacion_aprobador && <Tag tone="amber">Revisión Aprobador</Tag>}
                     {r.iva_default !== null && <Tag>IVA {r.iva_default}%</Tag>}
                     {r.importe_habitual !== null && r.tolerancia_importe_pct !== null && <Tag>≈{r.importe_habitual}€ ±{r.tolerancia_importe_pct}%</Tag>}
                     {!r.activa && <Tag>Inactiva</Tag>}
@@ -482,7 +482,7 @@ function ReglasFacturacionModal({
               <div className="border-t border-white/[0.06] pt-2">
                 {sw('es_domiciliada', 'Domiciliada', 'Se carga en banco, sin transferencia manual')}
                 {sw('requiere_pago_manual', 'Requiere pago manual')}
-                {sw('requiere_aprobacion_javi', 'Requiere revisión de Javi', 'v1: solo aviso, no fuerza el flujo')}
+                {sw('requiere_aprobacion_aprobador', 'Requiere revisión de Aprobador', 'v1: solo aviso, no fuerza el flujo')}
                 {sw('requiere_factura', 'Requiere factura')}
                 {sw('requiere_justificante_pago', 'Requiere justificante de pago')}
                 {sw('activa', 'Regla activa')}

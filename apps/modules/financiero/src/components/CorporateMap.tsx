@@ -40,7 +40,7 @@ function centerX(index: number, total: number): number {
   return total <= 1 ? W / 2 : start + index * step;
 }
 
-// Numeric ID-Ref → persona física (Javier="1", Iván="2")
+// Numeric ID-Ref → persona física (Socio 1="1", Socio 2="2")
 function isPersona(idRef: string): boolean {
   return idRef !== '' && !isNaN(Number(idRef));
 }
@@ -50,98 +50,98 @@ function isPersona(idRef: string): boolean {
 function buildLayout(sociedades: DashboardData['sociedades']): {
   nodes: MapNode[];
   edges: { from: string; to: string }[];
-  PAVIER_ID: string;
-  ARMIA_ID: string;
+  MATRIZ_A_ID: string;
+  MATRIZ_B_ID: string;
 } {
   const nodes: MapNode[] = [];
   const edges: { from: string; to: string }[] = [];
   const socs = sociedades ?? [];
 
-  const pavierSoc = socs.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('pavier'));
-  const armiaSoc  = socs.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('armia'));
-  const PAVIER_ID = (pavierSoc?.['ID-Ref'] as string) ?? '';
-  const ARMIA_ID  = (armiaSoc?.['ID-Ref']  as string) ?? '';
+  const matrizASoc = socs.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('matriz a'));
+  const matrizBSoc  = socs.find(s => (s['Nombre de la Sociedad'] as string)?.toLowerCase().includes('matriz b'));
+  const MATRIZ_A_ID = (matrizASoc?.['ID-Ref'] as string) ?? '';
+  const MATRIZ_B_ID  = (matrizBSoc?.['ID-Ref']  as string) ?? '';
 
   // ── Level 2: Filiales directas (computadas primero para anclar holdings) ─
   const directSubs = socs.filter(s => {
     const id = s['ID-Ref'] as string;
     if (isPersona(id)) return false;
-    if (id === PAVIER_ID || id === ARMIA_ID) return false;
+    if (id === MATRIZ_A_ID || id === MATRIZ_B_ID) return false;
     if (s.parent_sociedad_id) return false;
-    return normP(s['% Pavier'] as number) > 0 || normP(s['% Armia'] as number) > 0;
+    return normP(s['% Matriz A'] as number) > 0 || normP(s['% Matriz B'] as number) > 0;
   });
 
-  // Ordenar [solo-Pavier | compartidas | solo-Armia] para eliminar cruces
-  const pavierOnly = directSubs.filter(s => normP(s['% Pavier'] as number) > 0 && normP(s['% Armia'] as number) === 0);
-  const armiaOnly  = directSubs.filter(s => normP(s['% Armia']  as number) > 0 && normP(s['% Pavier'] as number) === 0);
-  const shared     = directSubs.filter(s => normP(s['% Pavier'] as number) > 0 && normP(s['% Armia']  as number) > 0);
-  const orderedL2  = [...pavierOnly, ...shared, ...armiaOnly];
+  // Ordenar [solo-Matriz A | compartidas | solo-Matriz B] para eliminar cruces
+  const matrizAOnly = directSubs.filter(s => normP(s['% Matriz A'] as number) > 0 && normP(s['% Matriz B'] as number) === 0);
+  const matrizBOnly  = directSubs.filter(s => normP(s['% Matriz B']  as number) > 0 && normP(s['% Matriz A'] as number) === 0);
+  const shared     = directSubs.filter(s => normP(s['% Matriz A'] as number) > 0 && normP(s['% Matriz B']  as number) > 0);
+  const orderedL2  = [...matrizAOnly, ...shared, ...matrizBOnly];
 
   orderedL2.forEach((soc, i) => {
     const id      = soc['ID-Ref'] as string;
     const nombre  = soc['Nombre de la Sociedad'] as string;
-    const pPavier = normP(soc['% Pavier'] as number);
-    const pArmia  = normP(soc['% Armia']  as number);
-    const noConfig = pPavier === 0 && pArmia === 0;
+    const pMatrizA = normP(soc['% Matriz A'] as number);
+    const pMatrizB  = normP(soc['% Matriz B']  as number);
+    const noConfig = pMatrizA === 0 && pMatrizB === 0;
 
     let pctLabel = '';
-    if (pPavier > 0 && pArmia > 0) {
-      const pp = (pPavier * 100).toFixed(0);
-      const pa = (pArmia  * 100).toFixed(0);
+    if (pMatrizA > 0 && pMatrizB > 0) {
+      const pp = (pMatrizA * 100).toFixed(0);
+      const pa = (pMatrizB  * 100).toFixed(0);
       pctLabel = pp === pa ? `${pp}% · ${pp}%` : `P:${pp}% · A:${pa}%`;
-    } else if (pPavier > 0) {
-      pctLabel = `Pavier ${(pPavier * 100).toFixed(0)}%`;
-    } else if (pArmia > 0) {
-      pctLabel = `Armia ${(pArmia * 100).toFixed(0)}%`;
+    } else if (pMatrizA > 0) {
+      pctLabel = `Matriz A ${(pMatrizA * 100).toFixed(0)}%`;
+    } else if (pMatrizB > 0) {
+      pctLabel = `Matriz B ${(pMatrizB * 100).toFixed(0)}%`;
     }
 
     nodes.push({ id, nombre, level: 2, x: centerX(i, orderedL2.length), y: LEVEL_Y[2], unconfigured: noConfig, pctLabel });
-    if (pPavier > 0 && PAVIER_ID) edges.push({ from: PAVIER_ID, to: id });
-    if (pArmia  > 0 && ARMIA_ID)  edges.push({ from: ARMIA_ID,  to: id });
+    if (pMatrizA > 0 && MATRIZ_A_ID) edges.push({ from: MATRIZ_A_ID, to: id });
+    if (pMatrizB  > 0 && MATRIZ_B_ID)  edges.push({ from: MATRIZ_B_ID,  to: id });
   });
 
   // ── Level 1: Holdings — anclados a los extremos del nivel 2 ─────────────
-  // Pavier se alinea con el nodo L2 más a la izquierda de sus hijos
-  // Armia se alinea con el nodo L2 más a la derecha de sus hijos
+  // Matriz A se alinea con el nodo L2 más a la izquierda de sus hijos
+  // Matriz B se alinea con el nodo L2 más a la derecha de sus hijos
   // Esto garantiza que los tallos caigan en los extremos del bus compartido.
   const l2Nodes = nodes.filter(n => n.level === 2);
-  const pavierChildren = l2Nodes.filter(n => {
+  const matrizAChildren = l2Nodes.filter(n => {
     const soc = socs.find(s => s['ID-Ref'] === n.id);
-    return soc ? normP(soc['% Pavier'] as number) > 0 : false;
+    return soc ? normP(soc['% Matriz A'] as number) > 0 : false;
   });
-  const armiaChildren = l2Nodes.filter(n => {
+  const matrizBChildren = l2Nodes.filter(n => {
     const soc = socs.find(s => s['ID-Ref'] === n.id);
-    return soc ? normP(soc['% Armia'] as number) > 0 : false;
+    return soc ? normP(soc['% Matriz B'] as number) > 0 : false;
   });
 
-  const pavierX = pavierChildren.length > 0
-    ? Math.min(...pavierChildren.map(n => n.x))
+  const matrizAX = matrizAChildren.length > 0
+    ? Math.min(...matrizAChildren.map(n => n.x))
     : centerX(0, 2);
-  const armiaX = armiaChildren.length > 0
-    ? Math.max(...armiaChildren.map(n => n.x))
+  const matrizBX = matrizBChildren.length > 0
+    ? Math.max(...matrizBChildren.map(n => n.x))
     : centerX(1, 2);
 
-  if (PAVIER_ID) {
-    const nombre = (pavierSoc?.['Nombre de la Sociedad'] as string) ?? PAVIER_ID;
-    nodes.push({ id: PAVIER_ID, nombre, level: 1, x: pavierX, y: LEVEL_Y[1], isHolding: true });
+  if (MATRIZ_A_ID) {
+    const nombre = (matrizASoc?.['Nombre de la Sociedad'] as string) ?? MATRIZ_A_ID;
+    nodes.push({ id: MATRIZ_A_ID, nombre, level: 1, x: matrizAX, y: LEVEL_Y[1], isHolding: true });
   }
-  if (ARMIA_ID) {
-    const nombre = (armiaSoc?.['Nombre de la Sociedad'] as string) ?? ARMIA_ID;
-    nodes.push({ id: ARMIA_ID, nombre, level: 1, x: armiaX, y: LEVEL_Y[1], isHolding: true });
+  if (MATRIZ_B_ID) {
+    const nombre = (matrizBSoc?.['Nombre de la Sociedad'] as string) ?? MATRIZ_B_ID;
+    nodes.push({ id: MATRIZ_B_ID, nombre, level: 1, x: matrizBX, y: LEVEL_Y[1], isHolding: true });
   }
 
   // ── Level 0: Personas físicas — alineadas con su holding ────────────────
   const personas = socs
     .filter(s => isPersona(s['ID-Ref'] as string))
-    .filter(s => normP(s['% Pavier'] as number) === 1 || normP(s['% Armia'] as number) === 1);
+    .filter(s => normP(s['% Matriz A'] as number) === 1 || normP(s['% Matriz B'] as number) === 1);
 
   personas.forEach(soc => {
     const id         = soc['ID-Ref'] as string;
     const nombre     = soc['Nombre de la Sociedad'] as string;
-    const ownsPavier = normP(soc['% Pavier'] as number) === 1;
-    const x          = ownsPavier ? pavierX : armiaX;
+    const ownsMatrizA = normP(soc['% Matriz A'] as number) === 1;
+    const x          = ownsMatrizA ? matrizAX : matrizBX;
     nodes.push({ id, nombre, level: 0, x, y: LEVEL_Y[0], isPerson: true });
-    const holdingId  = ownsPavier ? PAVIER_ID : ARMIA_ID;
+    const holdingId  = ownsMatrizA ? MATRIZ_A_ID : MATRIZ_B_ID;
     if (holdingId) edges.push({ from: id, to: holdingId });
   });
 
@@ -178,7 +178,7 @@ function buildLayout(sociedades: DashboardData['sociedades']): {
     edges.push({ from: soc.parent_sociedad_id as string, to: id });
   });
 
-  return { nodes, edges, PAVIER_ID, ARMIA_ID };
+  return { nodes, edges, MATRIZ_A_ID, MATRIZ_B_ID };
 }
 
 // ── Bus edge group ────────────────────────────────────────────────────────────
@@ -264,11 +264,11 @@ function StemEdge({ fromId, toId, busY, color, nodes }: {
   );
 }
 
-// ── Alsari Capital frame ──────────────────────────────────────────────────────
-// Pavier + Armia operan comercialmente como "Alsari Capital", pero no existe
+// ── Empresa Demo frame ──────────────────────────────────────────────────────
+// Matriz A + Matriz B operan comercialmente como "Empresa Demo", pero no existe
 // una sociedad con ese nombre: el recuadro punteado documenta esa realidad.
 
-function AlsariCapitalFrame({ nodes }: { nodes: MapNode[] }) {
+function GrupoComercialFrame({ nodes }: { nodes: MapNode[] }) {
   const holdings = nodes.filter(n => n.isHolding);
   const first = holdings[0];
   if (holdings.length < 2 || !first) return null;
@@ -292,7 +292,7 @@ function AlsariCapitalFrame({ nodes }: { nodes: MapNode[] }) {
         strokeWidth={1} strokeDasharray="6 4"
       />
       <text x={midX} y={top + 16} textAnchor="middle" fill="#F5F0E1" fillOpacity={0.65} fontSize={11} fontWeight="600" letterSpacing="3">
-        ALSARI CAPITAL
+        EMPRESA DEMO
       </text>
       <text x={midX} y={top + 27} textAnchor="middle" fill="#71717a" fontSize={8} letterSpacing="1">
         denominación comercial · sin sociedad constituida
@@ -374,7 +374,7 @@ function NodeBox({ node, onClick }: { node: MapNode; onClick: () => void }) {
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
-  const { nodes, edges, PAVIER_ID, ARMIA_ID } = useMemo(
+  const { nodes, edges, MATRIZ_A_ID, MATRIZ_B_ID } = useMemo(
     () => buildLayout(data.sociedades),
     [data.sociedades],
   );
@@ -398,14 +398,14 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
   const busY_23 = Math.round((LEVEL_Y[2] + NODE_H + LEVEL_Y[3]) / 2);
 
   const personaNodes   = nodes.filter(n => n.isPerson);
-  const pavierChildSet = new Set(PAVIER_ID ? (edgesByParent.get(PAVIER_ID) ?? []) : []);
-  const armiaChildSet  = new Set(ARMIA_ID  ? (edgesByParent.get(ARMIA_ID)  ?? []) : []);
+  const matrizAChildSet = new Set(MATRIZ_A_ID ? (edgesByParent.get(MATRIZ_A_ID) ?? []) : []);
+  const matrizBChildSet  = new Set(MATRIZ_B_ID  ? (edgesByParent.get(MATRIZ_B_ID)  ?? []) : []);
 
   // Hijos compartidos por ambos holdings → un único bus
-  const sharedChildIds  = [...pavierChildSet].filter(id => armiaChildSet.has(id));
+  const sharedChildIds  = [...matrizAChildSet].filter(id => matrizBChildSet.has(id));
   // Hijos exclusivos de cada holding → bus propio (por si los hay en el futuro)
-  const pavierOnlyIds   = [...pavierChildSet].filter(id => !armiaChildSet.has(id));
-  const armiaOnlyIds    = [...armiaChildSet].filter(id => !pavierChildSet.has(id));
+  const matrizAOnlyIds   = [...matrizAChildSet].filter(id => !matrizBChildSet.has(id));
+  const matrizBOnlyIds    = [...matrizBChildSet].filter(id => !matrizAChildSet.has(id));
 
   const l2WithChildren  = nodes.filter(n => n.level === 2 && (edgesByParent.get(n.id)?.length ?? 0) > 0);
 
@@ -452,9 +452,9 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
             })}
 
             {/* Holdings → filiales compartidas: UN único bus horizontal */}
-            {sharedChildIds.length > 0 && PAVIER_ID && ARMIA_ID && (
+            {sharedChildIds.length > 0 && MATRIZ_A_ID && MATRIZ_B_ID && (
               <SharedBusEdges
-                parentIds={[PAVIER_ID, ARMIA_ID]}
+                parentIds={[MATRIZ_A_ID, MATRIZ_B_ID]}
                 childIds={sharedChildIds}
                 busY={busY_12}
                 color="#1e3a5f"
@@ -462,22 +462,22 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
               />
             )}
 
-            {/* Filiales exclusivas de Pavier (si las hubiera) */}
-            {pavierOnlyIds.length > 0 && PAVIER_ID && (
+            {/* Filiales exclusivas de Matriz A (si las hubiera) */}
+            {matrizAOnlyIds.length > 0 && MATRIZ_A_ID && (
               <BusEdgeGroup
-                parentId={PAVIER_ID}
-                childIds={pavierOnlyIds}
+                parentId={MATRIZ_A_ID}
+                childIds={matrizAOnlyIds}
                 busY={busY_12 - 14}
                 color="#1e3a5f"
                 nodes={nodes}
               />
             )}
 
-            {/* Filiales exclusivas de Armia (si las hubiera) */}
-            {armiaOnlyIds.length > 0 && ARMIA_ID && (
+            {/* Filiales exclusivas de Matriz B (si las hubiera) */}
+            {matrizBOnlyIds.length > 0 && MATRIZ_B_ID && (
               <BusEdgeGroup
-                parentId={ARMIA_ID}
-                childIds={armiaOnlyIds}
+                parentId={MATRIZ_B_ID}
+                childIds={matrizBOnlyIds}
                 busY={busY_12 - 14}
                 color="#1e3a5f"
                 nodes={nodes}
@@ -496,8 +496,8 @@ export function CorporateMap({ data, onSelectSociety, onClose }: Props) {
               />
             ))}
 
-            {/* Marco comercial Alsari Capital (Pavier + Armia) */}
-            <AlsariCapitalFrame nodes={nodes} />
+            {/* Marco comercial Empresa Demo (Matriz A + Matriz B) */}
+            <GrupoComercialFrame nodes={nodes} />
 
             {/* Nodos (encima de las aristas) */}
             {nodes.map(node => (

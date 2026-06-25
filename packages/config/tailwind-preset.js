@@ -1,12 +1,12 @@
 // Preset Tailwind compartido — fuente única de verdad del design system
-// "Quiet Luxury" de Alsari Capital OS.
+// "Quiet Luxury" de Finanzas GEAF.
 //
 // Lo consumen los tailwind.config.ts del host y de todos los módulos vía
-// `presets: [alsariPreset]`. Ningún config debe redefinir estos tokens en
+// `presets: [brandPreset]`. Ningún config debe redefinir estos tokens en
 // local: si un valor cambia, cambia aquí y se propaga a todo el OS.
 
 /** @type {import('tailwindcss').Config} */
-const alsariPreset = {
+const brandPreset = {
   content: [],
   theme: {
     extend: {
@@ -82,4 +82,4 @@ const alsariPreset = {
   plugins: [],
 };
 
-export default alsariPreset;
+export default brandPreset;

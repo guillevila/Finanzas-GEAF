@@ -13,8 +13,9 @@ import type {
 import { AlertTriangle, RefreshCw, Layers } from 'lucide-react';
 import { sbHeaders, sbUrl } from '@finanzas-geaf/supabase-client';
 import { BalanceView } from './components/views/BalanceView';
+import { DEMO_DASHBOARD_DATA } from './lib/demoData';
 
-const CACHE_KEY = 'alsari_dashboard_cache_v2';
+const CACHE_KEY = 'geaf_dashboard_cache_v2';
 
 function loadCache(): DashboardData | null {
   try {
@@ -35,7 +36,7 @@ async function sbGet<T>(table: string, params = ''): Promise<T[]> {
 
 // ── Row → DashboardData mappers ───────────────────────────────────────────────
 
-type SocRow = { id_ref: string; nombre: string; cif?: string; holding_principal?: string; pct_pavier?: number; pct_armia?: number; estado?: string; parent_sociedad_id?: string | null; pct_en_sociedad_padre?: number | null };
+type SocRow = { id_ref: string; nombre: string; cif?: string; holding_principal?: string; pct_matriz_a?: number; pct_matriz_b?: number; estado?: string; parent_sociedad_id?: string | null; pct_en_sociedad_padre?: number | null };
 type ProjRow = { id_ref: string; nombre: string; sociedad_tenedora?: string; estado?: string };
 type KpisSocRow = { id_ref: string; nombre?: string; tipo?: string; caja_disponible?: number; deuda_bancaria_cp?: number; deuda_bancaria_lp?: number; deuda_bancaria?: number; deuda_socios?: number; deuda_financiera_neta?: number; activo_corriente?: number; activo_no_corriente?: number; activo_total?: number; pasivo_corriente?: number; pasivo_no_corriente?: number; pasivo_total?: number; fondo_maniobra?: number; patrimonio_neto?: number; fecha_actualizacion?: string };
 type KpisProjRow = { id_ref: string; nombre?: string; tipo?: string; sociedad_tenedora?: string; presupuesto?: number; inversion_inicial?: number; recapex_acumulado?: number; capital_expuesto?: number; deuda?: number; beneficio_acumulado_bruto?: number; opex_acumulado?: number; valoracion?: number; margen_latente_salida?: number; margen_latente_salida_pct?: number; fecha_actualizacion?: string };
@@ -45,8 +46,8 @@ function mapSociedad(r: SocRow): Society {
     'ID-Ref': r.id_ref,
     'Nombre de la Sociedad': r.nombre,
     ...(r.cif ? { CIF: r.cif } : {}),
-    '% Pavier': r.pct_pavier ?? 0,
-    '% Armia': r.pct_armia ?? 0,
+    '% Matriz A': r.pct_matriz_a ?? 0,
+    '% Matriz B': r.pct_matriz_b ?? 0,
     Estado: r.estado,
     parent_sociedad_id: r.parent_sociedad_id ?? null,
     pct_en_sociedad_padre: r.pct_en_sociedad_padre ?? null,
@@ -120,8 +121,8 @@ export function FinancieroDashboard() {
   const [usingCache, setUsingCache] = useState(false);
 
   const [selectedSociety, setSelectedSociety] = useState<SocietyOption>({
-    id: 'alsari_capital',
-    nombre: 'Alsari Capital',
+    id: 'grupo_demo',
+    nombre: 'Empresa Demo',
     idRef: null,
     variant: 'secondary',
     badge: 'Holding principal',
@@ -147,23 +148,8 @@ export function FinancieroDashboard() {
     };
   };
 
-  const fetchFromCFWorker = async (): Promise<DashboardData> => {
-    const apiUrl = (import.meta.env?.['VITE_API_URL'] as string | undefined) ?? 'http://127.0.0.1:8787';
-    const response = await fetch(apiUrl, { signal: AbortSignal.timeout(5000) });
-    if (!response.ok) throw new Error(`CF Worker HTTP ${response.status}`);
-    const result = await response.json() as { success: boolean; data: DashboardData };
-    if (!result.success || !result.data?.sociedades || !result.data?.finanzas_sociedades) {
-      throw new Error('CF Worker: respuesta inválida');
-    }
-    const cleanProjects = (result.data.proyectos || []).map((row: Record<string, unknown>) => {
-      const keys = Object.keys(row);
-      const keyTenedora = keys.find(k => k.toLowerCase().includes('tenedora') || k.toLowerCase().includes('holding'));
-      const keyNombre   = keys.find(k => k.toLowerCase().includes('nombre') && k.toLowerCase().includes('proyecto')) || keys.find(k => k.toLowerCase() === 'nombre');
-      const keyId       = keys.find(k => k.toLowerCase().includes('id') && k.toLowerCase().includes('ref')) || keys.find(k => k.toLowerCase() === 'id-ref');
-      return { ...row, clean_id: String(row[keyId ?? ''] ?? '').trim(), clean_nombre: String(row[keyNombre ?? ''] ?? '').trim(), clean_tenedora: String(row[keyTenedora ?? ''] ?? '').trim() };
-    });
-    return { ...result.data, proyectos: cleanProjects as unknown as DashboardData['proyectos'] };
-  };
+  // (Plantilla) Antes existía un fetch a un CF Worker / Google Sheets, ya eliminado.
+  // Los datos vienen de Supabase o, si no está configurado, del dataset demo.
 
   const fetchData = async () => {
     setLoading(true);
@@ -171,10 +157,7 @@ export function FinancieroDashboard() {
     try {
       let processed: DashboardData | null = null;
 
-      try { processed = await fetchFromSupabase(); } catch { /* sigue */ }
-      if (!processed) {
-        try { processed = await fetchFromCFWorker(); } catch { /* sigue */ }
-      }
+      try { processed = await fetchFromSupabase(); } catch { /* sin Supabase: usa caché o demo */ }
 
       if (processed) {
         setData(processed);
@@ -183,7 +166,7 @@ export function FinancieroDashboard() {
       } else {
         const cached = loadCache();
         if (cached) { setData(cached); setUsingCache(true); }
-        else { setError(true); }
+        else { setData(DEMO_DASHBOARD_DATA); setUsingCache(false); }
       }
     } finally {
       setLoading(false);
@@ -196,26 +179,26 @@ export function FinancieroDashboard() {
   const availableSocieties = useMemo<SocietyOption[]>(() => {
     if (!data?.sociedades || data.sociedades.length === 0) return [];
     const societies: SocietyOption[] = [];
-    const pavier_raw = data.sociedades.find(s => s?.['Nombre de la Sociedad']?.toLowerCase().includes('pavier'));
-    const armia_raw  = data.sociedades.find(s => s?.['Nombre de la Sociedad']?.toLowerCase().includes('armia'));
+    const matrizA_raw = data.sociedades.find(s => s?.['Nombre de la Sociedad']?.toLowerCase().includes('matriz a'));
+    const matrizB_raw  = data.sociedades.find(s => s?.['Nombre de la Sociedad']?.toLowerCase().includes('matriz b'));
     // Filas de personas físicas en la tabla de sociedades (con DNI, no CIF de holding)
-    const javier_persona = data.sociedades.find(s =>
-      s !== pavier_raw &&
-      (s?.['Nombre de la Sociedad']?.toLowerCase().includes('javier') || s?.['ID-Ref']?.toLowerCase().includes('javier'))
+    const socio1_persona = data.sociedades.find(s =>
+      s !== matrizA_raw &&
+      (s?.['Nombre de la Sociedad']?.toLowerCase().includes('socio 1') || s?.['ID-Ref'] === '1')
     );
-    const ivan_persona = data.sociedades.find(s =>
-      s !== armia_raw &&
-      (s?.['Nombre de la Sociedad']?.toLowerCase().includes('iván') || s?.['Nombre de la Sociedad']?.toLowerCase().includes('ivan') || s?.['ID-Ref']?.toLowerCase().includes('ivan'))
+    const socio2_persona = data.sociedades.find(s =>
+      s !== matrizB_raw &&
+      (s?.['Nombre de la Sociedad']?.toLowerCase().includes('socio 2') || s?.['ID-Ref'] === '2')
     );
-    const cif = (raw: typeof pavier_raw) => raw?.['CIF'] ? { cif: raw['CIF'] } : {};
+    const cif = (raw: typeof matrizA_raw) => raw?.['CIF'] ? { cif: raw['CIF'] } : {};
     // Personas físicas: sin CIF (tienen DNI, no CIF de sociedad)
-    if (pavier_raw) societies.push({ id: 'javier_alarcon', nombre: 'Javier Alarcón', idRef: pavier_raw['ID-Ref'], variant: 'primary', showCrown: true });
-    if (armia_raw)  societies.push({ id: 'ivan_alarcon',   nombre: 'Iván Alarcón',   idRef: armia_raw['ID-Ref'],  variant: 'primary', showCrown: true });
-    societies.push({ id: 'alsari_capital', nombre: 'Alsari Capital', idRef: null, variant: 'secondary', badge: 'Consolidado Total' });
-    if (pavier_raw) societies.push({ id: pavier_raw['ID-Ref'], nombre: pavier_raw['Nombre de la Sociedad'], idRef: pavier_raw['ID-Ref'], ...cif(pavier_raw), variant: 'secondary', badge: 'Holding Principal' });
-    if (armia_raw)  societies.push({ id: armia_raw['ID-Ref'],  nombre: armia_raw['Nombre de la Sociedad'],  idRef: armia_raw['ID-Ref'],  ...cif(armia_raw),  variant: 'secondary', badge: 'Holding Principal' });
+    if (matrizA_raw) societies.push({ id: 'socio_1', nombre: 'Socio 1', idRef: matrizA_raw['ID-Ref'], variant: 'primary', showCrown: true });
+    if (matrizB_raw)  societies.push({ id: 'socio_2',   nombre: 'Socio 2',   idRef: matrizB_raw['ID-Ref'],  variant: 'primary', showCrown: true });
+    societies.push({ id: 'grupo_demo', nombre: 'Empresa Demo', idRef: null, variant: 'secondary', badge: 'Consolidado Total' });
+    if (matrizA_raw) societies.push({ id: matrizA_raw['ID-Ref'], nombre: matrizA_raw['Nombre de la Sociedad'], idRef: matrizA_raw['ID-Ref'], ...cif(matrizA_raw), variant: 'secondary', badge: 'Holding Principal' });
+    if (matrizB_raw)  societies.push({ id: matrizB_raw['ID-Ref'],  nombre: matrizB_raw['Nombre de la Sociedad'],  idRef: matrizB_raw['ID-Ref'],  ...cif(matrizB_raw),  variant: 'secondary', badge: 'Holding Principal' });
     const filiales = data.sociedades
-      .filter(s => s !== pavier_raw && s !== armia_raw && s !== javier_persona && s !== ivan_persona)
+      .filter(s => s !== matrizA_raw && s !== matrizB_raw && s !== socio1_persona && s !== socio2_persona)
       .sort((a, b) => (a?.['Nombre de la Sociedad'] || '').localeCompare(b?.['Nombre de la Sociedad'] || ''))
       .map(s => ({ id: s['ID-Ref'], nombre: s['Nombre de la Sociedad'], idRef: s['ID-Ref'], ...(s['CIF'] ? { cif: s['CIF'] } : {}), variant: 'neutral' as const, badge: 'Filial' }));
     societies.push(...filiales);

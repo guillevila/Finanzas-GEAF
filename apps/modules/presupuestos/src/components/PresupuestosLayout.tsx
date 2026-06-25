@@ -32,7 +32,7 @@ export function PresupuestosLayout({
       <main className="flex-1 ml-64 h-full overflow-y-auto relative bg-zinc-900">
         <header className="sticky top-0 z-40 bg-zinc-900/80 backdrop-blur-xl border-b border-white/[0.08] px-10 py-6">
           <div className="flex items-center gap-2 text-2xs text-zinc-500 font-medium uppercase tracking-widest mb-1.5">
-            <span>ALSARI CAPITAL</span>
+            <span>EMPRESA DEMO</span>
             <ChevronRight size={10} className="text-zinc-700" />
             <span className="text-zinc-400">Presupuestos</span>
             <ChevronRight size={10} className="text-zinc-700" />

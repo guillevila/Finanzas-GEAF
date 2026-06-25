@@ -18,7 +18,7 @@ import type { ProyectoTarea, TareaColumna, TareaCategoria, TareaRecurrencia } fr
 import { getAllTareas, createTarea, updateTarea, deleteTarea } from '../../lib/proyectosApi';
 import type { ProyectoRow } from '../../lib/proyectosApi';
 
-const ORDER_KEY = 'alsari-panel-tareas-project-order';
+const ORDER_KEY = 'geaf-panel-tareas-project-order';
 
 function loadOrder(): string[] {
   try { return JSON.parse(localStorage.getItem(ORDER_KEY) ?? '[]') as string[]; }

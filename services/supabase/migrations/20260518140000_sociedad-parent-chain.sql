@@ -1,7 +1,7 @@
 -- Migration: sociedad-parent-chain
 -- Añade relación padre-hijo entre sociedades intermedias para consolidación recursiva.
--- Las sociedades directamente participadas por S-001/S-002 usan pct_pavier/pct_armia.
--- Las sub-participaciones (ALSARI → PERISUR, PERISUR → UTEs) usan estas columnas.
+-- Las sociedades directamente participadas por S-001/S-002 usan pct_matriz_a/pct_matriz_b.
+-- Las sub-participaciones (EMPRESA DEMO → SOCIEDAD DEMO 2, SOCIEDAD DEMO 2 → UTEs) usan estas columnas.
 -- Seguro ejecutar múltiples veces (IF NOT EXISTS / DO UPDATE).
 
 -- ─────────────────────────────────────────────
@@ -16,14 +16,14 @@ ALTER TABLE sociedades
 --    Ajustar si los id_ref en producción difieren.
 -- ─────────────────────────────────────────────
 
--- RIALSA → filiales operativas (100%)
-UPDATE sociedades SET parent_sociedad_id = 'S-RIALSA',          pct_en_sociedad_padre = 1.0000 WHERE id_ref = 'S-ALRIVE';
-UPDATE sociedades SET parent_sociedad_id = 'S-RIALSA',          pct_en_sociedad_padre = 1.0000 WHERE id_ref = 'S-TRANSPORTE';
+-- SOCIEDAD DEMO 1 → filiales operativas (100%)
+UPDATE sociedades SET parent_sociedad_id = 'S-DEMO-1',          pct_en_sociedad_padre = 1.0000 WHERE id_ref = 'S-DEMO-4';
+UPDATE sociedades SET parent_sociedad_id = 'S-DEMO-1',          pct_en_sociedad_padre = 1.0000 WHERE id_ref = 'S-DEMO-5';
 
--- ALSARI INVERSIONES → participadas (50% Perisur, 5% Le Toit)
-UPDATE sociedades SET parent_sociedad_id = 'alsari_inversiones', pct_en_sociedad_padre = 0.5000 WHERE id_ref = 'S-PERISUR';
-UPDATE sociedades SET parent_sociedad_id = 'alsari_inversiones', pct_en_sociedad_padre = 0.0500 WHERE id_ref = 'S-LETOIT';
+-- EMPRESA DEMO HOLDING → participadas (50% Sociedad Demo 2, 5% Sociedad Demo 6)
+UPDATE sociedades SET parent_sociedad_id = 'empresa_demo_holding', pct_en_sociedad_padre = 0.5000 WHERE id_ref = 'S-DEMO-2';
+UPDATE sociedades SET parent_sociedad_id = 'empresa_demo_holding', pct_en_sociedad_padre = 0.0500 WHERE id_ref = 'S-DEMO-6';
 
--- PERISUR → UTEs (50% cada una)
-UPDATE sociedades SET parent_sociedad_id = 'S-PERISUR',         pct_en_sociedad_padre = 0.5000 WHERE id_ref = 'S-003-1-2';
-UPDATE sociedades SET parent_sociedad_id = 'S-PERISUR',         pct_en_sociedad_padre = 0.5000 WHERE id_ref = 'S-003-1-1';
+-- SOCIEDAD DEMO 2 → UTEs (50% cada una)
+UPDATE sociedades SET parent_sociedad_id = 'S-DEMO-2',         pct_en_sociedad_padre = 0.5000 WHERE id_ref = 'S-003-1-2';
+UPDATE sociedades SET parent_sociedad_id = 'S-DEMO-2',         pct_en_sociedad_padre = 0.5000 WHERE id_ref = 'S-003-1-1';

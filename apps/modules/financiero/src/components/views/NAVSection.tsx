@@ -40,7 +40,7 @@ function findFin(finanzas: DashboardData['finanzas_proyectos'], projectId: strin
  * Returns the flat list of projects reachable from `societyId`, with effective
  * ownership fractions already multiplied through the chain.
  *
- * For top-level holdings (S-001 / S-002): children are detected via pct_pavier / pct_armia.
+ * For top-level holdings (S-001 / S-002): children are detected via pct_matriz_a / pct_matriz_b.
  *   Only societies WITHOUT a parent_sociedad_id are iterated (direct holdings),
  *   so sub-chains are reached through recursion, not duplicated.
  *
@@ -105,7 +105,7 @@ function flattenProjects(
  */
 function flattenHoldingProjects(
   holdingId: string,
-  weightCol: '% Pavier' | '% Armia',
+  weightCol: '% Matriz A' | '% Matriz B',
   data: DashboardData,
 ): ProjectEntry[] {
   const results: ProjectEntry[] = [];
@@ -129,7 +129,7 @@ function totals(entries: ProjectEntry[]): NAVTotals & { margenPct: number } {
   return { valoracion, capital, deuda, margenPct };
 }
 
-function weightedDebt(societyId: string | null, isHolding: boolean, weightCol: '% Pavier' | '% Armia', data: DashboardData): number {
+function weightedDebt(societyId: string | null, isHolding: boolean, weightCol: '% Matriz A' | '% Matriz B', data: DashboardData): number {
   return (data.finanzas_sociedades ?? []).reduce((sum, fin) => {
     const socId = fin['ID-Ref'] as string | undefined;
     const deuda = parseCurrency(fin['Deuda Bancaria']);
@@ -162,20 +162,20 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
     const isGroup = selectedSociety.idRef === null;
 
     // Detect top-level holdings dynamically by name — same logic as App.tsx sidebar
-    const pavierSoc = data.sociedades?.find(s =>
-      s?.['Nombre de la Sociedad']?.toString().toLowerCase().includes('pavier')
+    const matrizASoc = data.sociedades?.find(s =>
+      s?.['Nombre de la Sociedad']?.toString().toLowerCase().includes('matriz a')
     );
-    const armiaSoc = data.sociedades?.find(s =>
-      s?.['Nombre de la Sociedad']?.toString().toLowerCase().includes('armia')
+    const matrizBSoc = data.sociedades?.find(s =>
+      s?.['Nombre de la Sociedad']?.toString().toLowerCase().includes('matriz b')
     );
-    const PAVIER_ID = pavierSoc?.['ID-Ref'] ?? '';
-    const ARMIA_ID  = armiaSoc?.['ID-Ref'] ?? '';
+    const MATRIZ_A_ID = matrizASoc?.['ID-Ref'] ?? '';
+    const MATRIZ_B_ID  = matrizBSoc?.['ID-Ref'] ?? '';
 
     const isHolding = !!selectedSociety.idRef && (
-      selectedSociety.idRef === PAVIER_ID || selectedSociety.idRef === ARMIA_ID
+      selectedSociety.idRef === MATRIZ_A_ID || selectedSociety.idRef === MATRIZ_B_ID
     );
-    const weightCol: '% Pavier' | '% Armia' =
-      selectedSociety.idRef === ARMIA_ID ? '% Armia' : '% Pavier';
+    const weightCol: '% Matriz A' | '% Matriz B' =
+      selectedSociety.idRef === MATRIZ_B_ID ? '% Matriz B' : '% Matriz A';
 
     // ── Compute project entries ──────────────────────────────────────────────
     let allEntries: ProjectEntry[];
@@ -253,7 +253,7 @@ export function NAVSection({ data, selectedSociety, isPrivateMode }: Props) {
   const margenKPI  = tConsolidado.margenPct;
 
   const label = isGroup
-    ? 'Grupo Alsari Capital — valoración bruta AUM'
+    ? 'Grupo Empresa Demo — valoración bruta AUM'
     : isHolding
     ? `Cartera ${selectedSociety.nombre} — participación efectiva`
     : hasChildren

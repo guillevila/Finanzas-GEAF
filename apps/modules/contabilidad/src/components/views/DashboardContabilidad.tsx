@@ -148,7 +148,7 @@ export function DashboardContabilidad({ isPrivateMode, onNavigate }: Props) {
 
   const pendientesRevision = movimientos.filter(m => !m.revisado).length;
   const facturasPendientes = facturas.filter(f =>
-    f.estado === 'pendiente_pago' || f.estado === 'revision_javi' || f.estado === 'borrador_ocr'
+    f.estado === 'pendiente_pago' || f.estado === 'revision_aprobador' || f.estado === 'borrador_ocr'
   );
   const totalPendientePago = facturasPendientes.reduce((s, f) => s + (f.total_a_pagar ?? 0), 0);
 

@@ -460,7 +460,7 @@ function SavePanel({
       )}
 
       <p className="text-2xs text-zinc-700">
-        El ID de sociedad debe coincidir con el ID-Ref del holding (columna ID-Ref en Alsari_DB).
+        El ID de sociedad debe coincidir con el ID-Ref del holding (columna ID-Ref en el maestro de entidades).
         Si ya guardaste este periodo, el sistema lo rechazará para evitar duplicados.
       </p>
     </div>

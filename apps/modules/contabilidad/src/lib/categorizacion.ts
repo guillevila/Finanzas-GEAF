@@ -1,10 +1,10 @@
 import type { CategoriaMovimiento, MovimientoCsvRaw, MovimientoBancario, ReglaCategorizacion } from '@finanzas-geaf/types';
 
-// ── Entidades del grupo Alsari (para detección intragrupo) ────────────────────
+// ── Entidades del grupo de empresas (para detección intragrupo) ────────────────────
 // Se actualiza manualmente cuando se añaden nuevas sociedades al holding.
 
 const ENTIDADES_GRUPO = [
-  'alsari', 'pavier', 'armia', 'rialsa', 'inversiones sl',
+  'empresa demo', 'matriz a', 'matriz b', 'sociedad demo 1', 'inversiones sl',
   'legacy group', 'capital os',
 ];
 

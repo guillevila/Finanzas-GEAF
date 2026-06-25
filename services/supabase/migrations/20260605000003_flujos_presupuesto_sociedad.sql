@@ -77,7 +77,7 @@ SELECT
   fr.presupuesto_pago_id,
   fr.estado,
   (fr.estado = 'pagada')                                      AS es_real,
-  (fr.estado IN ('pendiente_pago','revision_javi'))            AS es_previsto
+  (fr.estado IN ('pendiente_pago','revision_aprobador'))            AS es_previsto
 FROM public.facturas_recibidas fr
 WHERE fr.proyecto_id_ref IS NOT NULL
   AND fr.presupuesto_pago_id IS NULL;

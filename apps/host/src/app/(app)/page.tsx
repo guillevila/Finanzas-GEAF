@@ -42,7 +42,7 @@ export default function HomePage() {
       <header className="px-10 pt-14 pb-10">
         <Image
           src="/logo.png"
-          alt="Alsari Capital"
+          alt="Empresa Demo"
           width={160}
           height={46}
           className="object-contain opacity-70 mb-8"
@@ -53,7 +53,7 @@ export default function HomePage() {
           <span>Sistema Operativo</span>
         </div>
         <h1 className="text-4xl font-light tracking-tighter text-white mb-2">
-          Buenos días, Guille.
+          Buenos días, el propietario.
         </h1>
         <p className="text-zinc-500 text-sm font-medium">
           Selecciona una herramienta para comenzar.

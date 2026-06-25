@@ -103,7 +103,7 @@ export function NuevoPresupuesto({ onCreated, onNavigate }: Props) {
           <label className="field-label">Nombre del presupuesto *</label>
           <input
             className="field-input"
-            placeholder={`Ej. ${tipo === 'obra' ? 'Presupuesto Obra Alborán Living' : tipo === 'capex' ? 'Reforma King\'s Haven' : tipo === 'corporativo' ? 'Gastos Estructura 2026' : 'Presupuesto ' + (tipoSel?.label ?? '')}`}
+            placeholder={`Ej. ${tipo === 'obra' ? 'Presupuesto Obra Proyecto Demo' : tipo === 'capex' ? 'Reforma King\'s Haven' : tipo === 'corporativo' ? 'Gastos Estructura 2026' : 'Presupuesto ' + (tipoSel?.label ?? '')}`}
             value={nombre}
             onChange={e => setNombre(e.target.value)}
             autoFocus
@@ -115,7 +115,7 @@ export function NuevoPresupuesto({ onCreated, onNavigate }: Props) {
           <label className="field-label">Proyecto / Activo asociado <span className="normal-case font-normal">(opcional)</span></label>
           <input
             className="field-input"
-            placeholder="Ej. Alborán Living, Campanillas, King's Haven..."
+            placeholder="Ej. Proyecto Demo, Proyecto Demo 1, Proyecto Demo 5..."
             value={proyectoNombre}
             onChange={e => setProyectoNombre(e.target.value)}
           />

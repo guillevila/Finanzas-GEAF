@@ -357,11 +357,11 @@ export function deriveKpis(rows: KpiLine[]): DerivedKpis {
   const deuda_bancaria_cp = sumA(pre(['520', '527']));
   const deuda_bancaria    = deuda_bancaria_lp + deuda_bancaria_cp;
 
-  // Deuda con socios y partes vinculadas (en Alsari, las vinculadas también son
-  // socios, p.ej. Construcciones Maygar en Perisur):
+  // Deuda con socios y partes vinculadas (en la empresa, las vinculadas también son
+  // socios, p.ej. Construcciones Sociedad Demo 9 en Sociedad Demo 2):
   //   · Corto plazo: titular y cuentas corrientes con socios/vinculadas (550-553)
   //   · Largo plazo: deudas con partes vinculadas (subgrupo 16) y préstamos de
-  //     socios (171 — p.ej. la 1710 de Perisur: Iván, Javier y Maygar)
+  //     socios (171 — p.ej. la 1710 de Sociedad Demo 2: Socio 2, Socio 1 y Sociedad Demo 9)
   // NO incluye la 555 (partidas pendientes de aplicación, no es deuda de socios)
   // ni la 170 (deuda bancaria, ya contada en deuda_bancaria_lp).
   const deuda_socios =

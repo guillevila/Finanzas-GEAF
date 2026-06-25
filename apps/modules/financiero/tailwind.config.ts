@@ -1,8 +1,8 @@
 import type { Config } from 'tailwindcss';
-import alsariPreset from '@finanzas-geaf/config/tailwind-preset';
+import brandPreset from '@finanzas-geaf/config/tailwind-preset';
 
 const config: Config = {
-  presets: [alsariPreset],
+  presets: [brandPreset],
   content: [
     './index.html',
     './src/**/*.{ts,tsx}',

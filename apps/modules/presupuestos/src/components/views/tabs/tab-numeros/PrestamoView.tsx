@@ -1,4 +1,4 @@
-// Vista ejecutiva de análisis "Préstamo / inversión financiera" (Alsari prestamista).
+// Vista ejecutiva de análisis "Préstamo / inversión financiera" (empresa prestamista).
 // Primera lectura: veredicto + calidad + KPIs + VAN/TIR + escenarios.
 // Detalle (cuadro, garantías, riesgo, supuestos) desplegable.
 import type { AnalisisFinanciero, KpisPrestamo, Semaforo } from '../../../../lib/analisisFinanciero';

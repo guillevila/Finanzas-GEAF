@@ -16,7 +16,7 @@ create table if not exists public.factura_aprobaciones (
   actor_email     text,
   actor_nombre    text,
   actor_rol       text not null default 'otro'
-                  check (actor_rol in ('guille', 'javi', 'alicia', 'sistema', 'otro')),
+                  check (actor_rol in ('director', 'aprobador', 'finanzas', 'sistema', 'otro')),
   accion          text not null
                   check (accion in ('crea_borrador_ocr', 'valida', 'aprueba',
                                     'rechaza', 'marca_pagada', 'solicita_aclaracion', 'cambia_estado')),
@@ -68,7 +68,7 @@ declare
   v_anterior text;
   v_nuevo    text;
   v_umbral   numeric;
-  v_eg text; v_ej text; v_ea text;
+  v_ed text; v_ej text; v_ea text;
   v_email    text;
   v_rol      text;
   v_nombre   text;
@@ -82,43 +82,43 @@ begin
   v_anterior := v_factura.estado;
 
   -- 2. configuración (umbral + emails para derivar el rol)
-  select umbral_aprobacion_javi, email_guille, email_javi, email_alicia
+  select umbral_aprobacion_aprobador, email_director, email_aprobador, email_finanzas
     into v_umbral, v_eg, v_ej, v_ea
     from public.configuracion_contabilidad where id = 'default';
   v_umbral := coalesce(v_umbral, 1000);
   -- Modo "single-operator": los 3 correos coinciden → un único operador real
   -- (mismo criterio que el "test mode" de la UI). En ese caso no se aplica la
-  -- matriz rol→acción (si no, javi/alicia nunca podrían actuar).
-  v_test := (v_eg is not null and v_eg = v_ej and v_ej = v_ea);
+  -- matriz rol→acción (si no, aprobador/finanzas nunca podrían actuar).
+  v_test := (v_ed is not null and v_ed = v_ej and v_ej = v_ea);
 
   -- 3. actor derivado de la sesión (no spoofable)
   v_email := nullif(auth.jwt() ->> 'email', '');
   v_rol := case
     when v_email is null then 'otro'
-    when v_email = v_eg   then 'guille'
-    when v_email = v_ej   then 'javi'
-    when v_email = v_ea   then 'alicia'
+    when v_email = v_ed   then 'director'
+    when v_email = v_ej   then 'aprobador'
+    when v_email = v_ea   then 'finanzas'
     else 'otro' end;
   v_nombre := case v_rol
-    when 'guille' then 'Guille' when 'javi' then 'Javi' when 'alicia' then 'Alicia' else null end;
+    when 'director' then 'el propietario' when 'aprobador' then 'Aprobador' when 'finanzas' then 'Finanzas' else null end;
 
   -- 4. AUTORIZACIÓN rol→acción (salvo modo single-operator). Mismo criterio que
-  --    los permisos de la UI: valida=Guille; aprueba=Javi o Guille;
-  --    marca_pagada=Alicia; rechaza=quien puede actuar en ese estado.
+  --    los permisos de la UI: valida=el propietario; aprueba=Aprobador o el propietario;
+  --    marca_pagada=Finanzas; rechaza=quien puede actuar en ese estado.
   if not v_test then
     if p_accion = 'valida' then
-      if v_rol <> 'guille' then
-        raise exception 'Solo Guille puede validar (rol actual: %)', v_rol using errcode = '42501'; end if;
+      if v_rol <> 'director' then
+        raise exception 'Solo el propietario puede validar (rol actual: %)', v_rol using errcode = '42501'; end if;
     elsif p_accion = 'aprueba' then
-      if v_rol not in ('guille', 'javi') then
-        raise exception 'Solo Javi o Guille pueden aprobar (rol actual: %)', v_rol using errcode = '42501'; end if;
+      if v_rol not in ('director', 'aprobador') then
+        raise exception 'Solo Aprobador o el propietario pueden aprobar (rol actual: %)', v_rol using errcode = '42501'; end if;
     elsif p_accion = 'marca_pagada' then
-      if v_rol <> 'alicia' then
-        raise exception 'Solo Alicia puede marcar como pagada (rol actual: %)', v_rol using errcode = '42501'; end if;
+      if v_rol <> 'finanzas' then
+        raise exception 'Solo Finanzas puede marcar como pagada (rol actual: %)', v_rol using errcode = '42501'; end if;
     elsif p_accion = 'rechaza' then
-      if (v_anterior = 'borrador_ocr'  and v_rol <> 'guille')
-      or (v_anterior = 'revision_javi'  and v_rol not in ('guille', 'javi'))
-      or (v_anterior = 'pendiente_pago' and v_rol <> 'alicia') then
+      if (v_anterior = 'borrador_ocr'  and v_rol <> 'director')
+      or (v_anterior = 'revision_aprobador'  and v_rol not in ('director', 'aprobador'))
+      or (v_anterior = 'pendiente_pago' and v_rol <> 'finanzas') then
         raise exception 'Sin permiso para rechazar en el estado % (rol actual: %)', v_anterior, v_rol using errcode = '42501'; end if;
     end if;
   end if;
@@ -127,9 +127,9 @@ begin
   if p_accion = 'valida' then
     if v_anterior <> 'borrador_ocr' then
       raise exception 'No se puede validar desde el estado %', v_anterior; end if;
-    v_nuevo := case when v_factura.total > v_umbral then 'revision_javi' else 'pendiente_pago' end;
+    v_nuevo := case when v_factura.total > v_umbral then 'revision_aprobador' else 'pendiente_pago' end;
   elsif p_accion = 'aprueba' then
-    if v_anterior <> 'revision_javi' then
+    if v_anterior <> 'revision_aprobador' then
       raise exception 'No se puede aprobar desde el estado %', v_anterior; end if;
     v_nuevo := 'pendiente_pago';
   elsif p_accion = 'marca_pagada' then

@@ -19,7 +19,7 @@ function effectiveGroupPct(
   visited.add(idRef);
   const soc    = sociedades?.find(s => s['ID-Ref'] === idRef);
   if (!soc) return 1;
-  const direct = Math.min(1, normP(soc['% Pavier'] as number) + normP(soc['% Armia'] as number));
+  const direct = Math.min(1, normP(soc['% Matriz A'] as number) + normP(soc['% Matriz B'] as number));
   if (direct > 0) return direct;
   if (soc.parent_sociedad_id) {
     return effectiveGroupPct(soc.parent_sociedad_id as string, sociedades, visited)
@@ -89,7 +89,7 @@ function KpiCell({ label, value, color, breakdown, field, isPrivateMode }: {
 function EntityCard({ society, kpis, breakdown, projectCount, isPrivateMode, onClick, onOpenFicha }: CardProps) {
   const v = (n: number) => isPrivateMode ? '••••' : formatCurrency(n);
 
-  const isPersona = society.id === 'javier_alarcon' || society.id === 'ivan_alarcon';
+  const isPersona = society.id === 'socio_1' || society.id === 'socio_2';
   const isGlobal  = society.idRef === null;
   const isHolding = society.badge === 'Holding Principal';
 
@@ -251,7 +251,7 @@ export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelec
     return map;
   }, [data.proyectos]);
 
-  const personas  = availableSocieties.filter(s => s.id === 'javier_alarcon' || s.id === 'ivan_alarcon');
+  const personas  = availableSocieties.filter(s => s.id === 'socio_1' || s.id === 'socio_2');
   const global    = availableSocieties.filter(s => s.idRef === null);
   const holdings  = availableSocieties.filter(s => s.badge === 'Holding Principal');
   const filiales  = availableSocieties.filter(s => s.badge === 'Filial');
@@ -259,7 +259,7 @@ export function EntidadesView({ data, availableSocieties, isPrivateMode, onSelec
   const renderCard = (s: SocietyOption) => {
     const bd = s.idRef === null ? consolidatedBreakdown : undefined;
     // La ficha de gestión solo aplica a sociedades reales (no personas ni consolidado)
-    const isPersona = s.id === 'javier_alarcon' || s.id === 'ivan_alarcon';
+    const isPersona = s.id === 'socio_1' || s.id === 'socio_2';
     const fichaRef  = !isPersona && s.idRef ? s.idRef : null;
     return (
       <EntityCard

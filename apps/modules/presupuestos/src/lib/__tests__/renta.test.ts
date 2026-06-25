@@ -25,7 +25,7 @@ const proyecto = (over: Partial<ProyectoRow> = {}): ProyectoRow =>
   }) as unknown as ProyectoRow;
 
 describe('calcKpisRentaExtended — rentabilidad neta sobre valor actual', () => {
-  it('Ciudad Rialsa: NOI 141.750 / valor 1.500.000 ≈ 9,45%', () => {
+  it('Ciudad Sociedad Demo 1: NOI 141.750 / valor 1.500.000 ≈ 9,45%', () => {
     const k = calcKpisRentaExtended(
       baseRenta({
         precio_adquisicion: 799682,
@@ -40,7 +40,7 @@ describe('calcKpisRentaExtended — rentabilidad neta sobre valor actual', () =>
     expect(k.yieldNetoValorActual).toBeCloseTo(0.0945, 4);
   });
 
-  it('Villa el Chorro: NOI 119.100 / valor 1.500.000 ≈ 7,94%', () => {
+  it('Proyecto Demo 6: NOI 119.100 / valor 1.500.000 ≈ 7,94%', () => {
     const k = calcKpisRentaExtended(
       baseRenta({
         precio_adquisicion: 900000,
@@ -81,7 +81,7 @@ describe('calcKpisRentaExtended — rentabilidad neta sobre valor actual', () =>
 });
 
 describe('lecturaExplotarLiquidar — bandas', () => {
-  it('rentabilidad >= tasa → explotar (Rialsa 9,45% vs 8%)', () => {
+  it('rentabilidad >= tasa → explotar (Sociedad Demo 1 9,45% vs 8%)', () => {
     expect(lecturaExplotarLiquidar(0.0945, 0.08).nivel).toBe('explotar');
   });
   it('dentro de 1 punto por debajo → neutral (Villa 7,94% vs 8%)', () => {
@@ -103,7 +103,7 @@ describe('construirInforme — modelo del PDF (renta)', () => {
       tasa_ocupacion_prevista_pct: null, // dispara el aviso de default
       valoracion_actual: 1500000,
     }),
-    proyecto({ nombre: 'Ciudad Rialsa' }),
+    proyecto({ nombre: 'Ciudad Sociedad Demo 1' }),
   );
 
   it('incluye la fila "Rentabilidad neta sobre valor actual"', () => {

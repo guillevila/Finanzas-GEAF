@@ -19,7 +19,7 @@ function mkRegla(p: Partial<ProveedorRegla> = {}): ProveedorRegla {
     metodo_pago_default: null,
     es_domiciliada: false,
     requiere_pago_manual: false,
-    requiere_aprobacion_javi: false,
+    requiere_aprobacion_aprobador: false,
     requiere_factura: true,
     requiere_justificante_pago: true,
     tipo_operacion_default: null,
@@ -117,7 +117,7 @@ describe('analizarRegla', () => {
     expect(analizarRegla(mkRegla({ tolerancia_importe_pct: 15 }), mkFactura({ total: 9999 })).importeFueraRango).toBeNull();
   });
   it('expone flags requiereJavi, domiciliada, partida y método', () => {
-    const regla = mkRegla({ requiere_aprobacion_javi: true, es_domiciliada: true, partida_id: 'pa1', presupuesto_id: 'pr1', metodo_pago_default: 'domiciliacion' });
+    const regla = mkRegla({ requiere_aprobacion_aprobador: true, es_domiciliada: true, partida_id: 'pa1', presupuesto_id: 'pr1', metodo_pago_default: 'domiciliacion' });
     const a = analizarRegla(regla, mkFactura());
     expect(a.requiereJavi).toBe(true);
     expect(a.domiciliada).toBe(true);

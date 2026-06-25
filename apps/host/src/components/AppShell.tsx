@@ -17,10 +17,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Exponer token y logout para módulos embebidos vía window
   useEffect(() => {
-    type W = Window & { alsariLogout?: () => void; alsariToken?: string };
+    type W = Window & { appLogout?: () => void; appToken?: string };
     const win = window as W;
 
-    win.alsariLogout = async () => {
+    win.appLogout = async () => {
       await supabase.auth.signOut();
       router.push('/login');
       router.refresh();
@@ -28,12 +28,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     // Sincronizar token al cargar y en cada cambio de sesión
     void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.access_token) win.alsariToken = session.access_token;
-      else delete win.alsariToken;
+      if (session?.access_token) win.appToken = session.access_token;
+      else delete win.appToken;
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.access_token) win.alsariToken = session.access_token;
-      else delete win.alsariToken;
+      if (session?.access_token) win.appToken = session.access_token;
+      else delete win.appToken;
     });
     return () => subscription.unsubscribe();
   }, [supabase.auth, router]);

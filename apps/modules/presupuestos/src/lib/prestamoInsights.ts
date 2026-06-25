@@ -1,5 +1,5 @@
 // ── prestamoInsights.ts ────────────────────────────────────────────────────────
-// Lectura ejecutiva para "Préstamo / inversión financiera" (Alsari prestamista):
+// Lectura ejecutiva para "Préstamo / inversión financiera" (empresa prestamista):
 //   · Veredicto automático (Atractivo / Defensivo / Agresivo / Revisar).
 //   · Calidad del dato (campos requeridos del instrumento).
 // Usa el framework común de insights.ts. Ayuda interna, no recomendación.

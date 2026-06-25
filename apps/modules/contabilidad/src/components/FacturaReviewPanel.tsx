@@ -495,15 +495,15 @@ function buildLineasAsiento(
 
 function detectarRol(email: string | null, config: ConfiguracionContabilidad | null): RolAprobacion | null {
   if (!email || !config) return null;
-  if (email === config.email_guille) return 'guille';
-  if (email === config.email_javi)   return 'javi';
-  if (email === config.email_alicia) return 'alicia';
+  if (email === config.email_director) return 'director';
+  if (email === config.email_aprobador)   return 'aprobador';
+  if (email === config.email_finanzas) return 'finanzas';
   return null;
 }
 
 function esTestMode(config: ConfiguracionContabilidad | null): boolean {
   if (!config) return true;
-  return config.email_guille === config.email_javi && config.email_guille === config.email_alicia;
+  return config.email_director === config.email_aprobador && config.email_director === config.email_finanzas;
 }
 
 // ── OCR aggregate confidence ──────────────────────────────────────────────────
@@ -521,7 +521,7 @@ function calcOcrPct(c: OcrConfianza | null): number | null {
 
 const ESTADO_COLOR: Record<FacturaRecibida['estado'], string> = {
   borrador_ocr:   'bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/20',
-  revision_javi:  'bg-blue-500/10 text-blue-400 ring-1 ring-blue-500/20',
+  revision_aprobador:  'bg-blue-500/10 text-blue-400 ring-1 ring-blue-500/20',
   pendiente_pago: 'bg-violet-500/10 text-violet-400 ring-1 ring-violet-500/20',
   pagada:         'bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/20',
   rechazada:      'bg-rose-500/10 text-rose-400 ring-1 ring-rose-500/20',
@@ -733,7 +733,7 @@ function Timeline({ factura, aprobaciones }: { factura: FacturaRecibida; aprobac
           actor="Sistema"
           fecha={fmtFechaHora(factura.created_at)}
           titulo="Creada desde OCR"
-          detalle="Validación Guille"
+          detalle="Validación el propietario"
           sintetica
         />
       )}
@@ -1143,12 +1143,12 @@ export function FacturaReviewPanel({
   const set = (k: keyof DraftForm) => (v: string) => setForm(f => ({ ...f, [k]: v }));
   const isReadOnly = factura.estado === 'pagada' || factura.estado === 'rechazada';
 
-  // Pagos: referencia total_a_pagar (= total − retención). Permiso: Alicia o
+  // Pagos: referencia total_a_pagar (= total − retención). Permiso: Finanzas o
   // modo single-operator. Estados con pago: pendiente_pago (normal) y pagada
   // (solo regularizaciones). El estado de pago es DERIVADO (no toca el enum).
   const totalAPagarFactura = factura.total_a_pagar || calcularTotalAPagar(factura.total, factura.retencion_importe);
   const resumenPago = calcularEstadoPago(totalAPagarFactura, pagos.map(p => p.importe));
-  const puedeRegistrarPago = (test || rol === 'alicia')
+  const puedeRegistrarPago = (test || rol === 'finanzas')
     && (factura.estado === 'pendiente_pago' || factura.estado === 'pagada');
   const soloRegularizacion = factura.estado === 'pagada';
   const mostrarPagos = factura.estado === 'pendiente_pago' || factura.estado === 'pagada' || pagos.length > 0;
@@ -1262,14 +1262,14 @@ export function FacturaReviewPanel({
     try {
       await registrarCorrecciones(form);
       const updates = buildUpdates();
-      const umbral  = config?.umbral_aprobacion_javi ?? 1000;
+      const umbral  = config?.umbral_aprobacion_aprobador ?? 1000;
 
       // 1. Persistir ediciones de campos (no auditado) para que la RPC lea el total fresco.
       await updateFacturaRecibida(factura.id, updates);
       // 2. Transición + auditoría ATÓMICAS en la RPC (actor derivado de la sesión).
       const accion = accionDeAvance(factura.estado);
       const comentario = accion === 'valida' && total > umbral
-        ? 'Supera el umbral: pasa a revisión de Javi.'
+        ? 'Supera el umbral: pasa a revisión de Aprobador.'
         : null;
       const actualizada = await avanzarEstadoFacturaConAuditoria({ facturaId: factura.id, accion, comentario });
 
@@ -1510,13 +1510,13 @@ export function FacturaReviewPanel({
 
   const puedeAprobar =
     !sociedadPendiente && (
-      (factura.estado === 'borrador_ocr'  && (rol === 'guille' || test)) ||
-      (factura.estado === 'revision_javi' && (rol === 'guille' || rol === 'javi' || test))
+      (factura.estado === 'borrador_ocr'  && (rol === 'director' || test)) ||
+      (factura.estado === 'revision_aprobador' && (rol === 'director' || rol === 'aprobador' || test))
     );
-  const puedePagar    = factura.estado === 'pendiente_pago' && (rol === 'alicia' || test);
+  const puedePagar    = factura.estado === 'pendiente_pago' && (rol === 'finanzas' || test);
   const puedeRechazar = !isReadOnly && (puedeAprobar || puedePagar) && !rechazando;
 
-  const labelAprobar = factura.estado === 'revision_javi' ? 'Aprobar revisión' : 'Dar visto bueno';
+  const labelAprobar = factura.estado === 'revision_aprobador' ? 'Aprobar revisión' : 'Dar visto bueno';
 
   // ISP: cuota_iva = 0 pero tipo_iva indica el % que el receptor auto-liquida
   const ivaISPEfectivo = form.tipo_operacion === 'inversion_sujeto_pasivo'
@@ -1778,12 +1778,12 @@ export function FacturaReviewPanel({
                 </div>
               )}
 
-              {/* Aviso: requiere revisión de Javi (solo aviso en v1, no fuerza routing) */}
+              {/* Aviso: requiere revisión de Aprobador (solo aviso en v1, no fuerza routing) */}
               {analisisRegla?.requiereJavi && (
                 <div className="flex items-start gap-2.5 bg-amber-500/8 border border-amber-500/20 rounded-lg px-3 py-2.5">
                   <AlertTriangle size={13} className="text-amber-400 mt-0.5 shrink-0" />
                   <p className="text-2xs text-amber-300/90 leading-relaxed">
-                    Este proveedor requiere revisión de Javi según la regla del proveedor.
+                    Este proveedor requiere revisión de Aprobador según la regla del proveedor.
                   </p>
                 </div>
               )}
@@ -2164,7 +2164,7 @@ export function FacturaReviewPanel({
               isPrivateMode={isPrivateMode}
               puedeRegistrar={puedeRegistrarPago}
               soloRegularizacion={soloRegularizacion}
-              puedeResolver={test || rol === 'guille' || rol === 'alicia'}
+              puedeResolver={test || rol === 'director' || rol === 'finanzas'}
               showForm={showPagoForm}
               registrando={registrandoPago}
               onToggleForm={setShowPagoForm}

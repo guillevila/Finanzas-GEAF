@@ -1,7 +1,7 @@
 // @finanzas-geaf/supabase-client — punto único de acceso a Supabase para los módulos.
 //
 // Centraliza la URL del proyecto, la anon key y la resolución del JWT de sesión
-// (auth bridge `window.alsariToken` inyectado por el host Next.js — ver
+// (auth bridge `window.appToken` inyectado por el host Next.js — ver
 // lessons-learned 2026-05-22). Los módulos NUNCA deben declarar estas
 // constantes en local: importar siempre de este paquete.
 
@@ -34,14 +34,14 @@ export const SUPABASE_ANON_KEY: string =
 
 /**
  * Devuelve el JWT con el que firmar las peticiones a Supabase, por prioridad:
- * 1. `window.alsariToken` — inyectado por AppShell (host) en cada onAuthStateChange.
+ * 1. `window.appToken` — inyectado por AppShell (host) en cada onAuthStateChange.
  *    Es la única fuente fiable cuando el host usa @supabase/ssr (sesión en cookies).
  * 2. `localStorage` `sb-<ref>-auth-token` — fallback para el SDK clásico de Supabase.
  * 3. Anon key — peticiones sin sesión; el RLS decide qué se puede leer/escribir.
  */
 export function getJwt(): string {
   const winToken =
-    typeof window !== 'undefined' && (window as Window & { alsariToken?: string }).alsariToken;
+    typeof window !== 'undefined' && (window as Window & { appToken?: string }).appToken;
   if (winToken) return winToken;
   try {
     const ref = new URL(SUPABASE_URL).hostname.split('.')[0] ?? '';
