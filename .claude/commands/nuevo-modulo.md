@@ -31,8 +31,8 @@ En `apps/modules/$1/`:
 - Cambiar el `description` por algo coherente con el módulo.
 
 ### `index.html`
-- Cambiar `<title>Alsari Capital | [Nombre del módulo]</title>`
-  → `<title>Alsari Capital | $1</title>` (con primera letra mayúscula).
+- Cambiar `<title>Empresa Demo | [Nombre del módulo]</title>`
+  → `<title>Empresa Demo | $1</title>` (con primera letra mayúscula).
 
 ### `src/App.tsx`
 - Cambiar `[Nombre del Módulo]` por una versión legible de `$1`

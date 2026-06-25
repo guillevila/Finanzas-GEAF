@@ -38,7 +38,7 @@ function mkRegla(p: Partial<ProveedorRegla> = {}): ProveedorRegla {
 function mkFactura(p: Partial<FacturaRecibida> = {}): FacturaRecibida {
   return {
     id: 'f1', sociedad_id_ref: 'S-001', sociedad_validada: true,
-    numero_factura: '1', proveedor_nombre: 'Prov', proveedor_nif: 'B-93626158',
+    numero_factura: '1', proveedor_nombre: 'Prov', proveedor_nif: 'B-00000001',
     fecha_factura: '2026-06-15', fecha_vencimiento: null,
     base_imponible: 100, tipo_iva: 21, cuota_iva: 21,
     retencion_pct: 0, retencion_importe: 0, total: 121, total_a_pagar: 121,
@@ -134,7 +134,7 @@ describe('reglaDesdeFactura', () => {
   it('fija la sociedad solo si está validada y normaliza el NIF', () => {
     const r = reglaDesdeFactura(mkFactura({ sociedad_validada: true, sociedad_id_ref: 'S-001' }), 'c1');
     expect(r.sociedad_id_ref).toBe('S-001');
-    expect(r.nif_normalizado).toBe('B93626158');
+    expect(r.nif_normalizado).toBe('B00000001');
     expect(r.importe_habitual).toBe(121);
   });
   it('sociedad pendiente → regla global (sociedad null)', () => {

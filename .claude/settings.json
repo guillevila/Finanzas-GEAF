@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "env": {
-    "ALSARI_OS_VERSION": "0.2.0",
-    "ALSARI_LOCALE": "es-ES",
-    "ALSARI_TIMEZONE": "Europe/Madrid"
+    "GEAF_OS_VERSION": "0.2.0",
+    "GEAF_LOCALE": "es-ES",
+    "GEAF_TIMEZONE": "Europe/Madrid"
   },
   "permissions": {
     "allow": [
@@ -29,7 +29,7 @@
       "Bash(pnpm --filter @finanzas-geaf/financiero dev)",
       "Bash(supabase --version)",
       "Bash(taskkill /F /IM node.exe)",
-      "Bash(python scripts/migrate_alsari_db.py)",
+      "Bash(python scripts/migrate_empresa-demo_db.py)",
       "Bash(Remove-Item -Recurse -Force apps/host/.next -ErrorAction SilentlyContinue)",
       "Bash(netstat -ano)",
       "Bash(findstr \":3000\")",
@@ -56,7 +56,6 @@
       "Bash(pnpm --filter @finanzas-geaf/host exec tsc --noEmit)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000)",
       "Bash(xargs -I {} sh -c 'echo \"=== {} ===\" && grep \"CREATE TABLE\" {}')",
-      "Bash(pnpm --filter @finanzas-geaf/facturas type-check)",
       "Bash(pnpm --filter @finanzas-geaf/presupuestos type-check)",
       "Bash(git push *)"
     ],

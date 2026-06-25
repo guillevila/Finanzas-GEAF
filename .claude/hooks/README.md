@@ -33,7 +33,7 @@ Analogía: los hooks son a Claude lo que los **git hooks** son al desarrollador.
 Bloquea ejecuciones peligrosas antes de que ocurran:
 - Comandos destructivos (`rm -rf` masivos, `git push --force` a `main`).
 - Acceso a `.env` y archivos con secrets.
-- Operaciones que requieren confirmación explícita de Guille.
+- Operaciones que requieren confirmación explícita de el propietario.
 
 ### `PostToolUse.sh`
 Tras editar código:

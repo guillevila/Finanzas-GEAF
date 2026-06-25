@@ -1,4 +1,4 @@
-# Getting Started — Alsari Capital OS (v0.2)
+# Getting Started — Finanzas GEAF (v0.2)
 
 > Guía paso a paso para arrancar el proyecto desde cero en Windows con Antigravity
 > y Claude Code.
@@ -10,7 +10,7 @@
 Acabas de descomprimir el paquete inicial en tu carpeta del escritorio:
 
 ```
-C:\Users\[tu-usuario]\Desktop\Alsari Capital OS\
+C:\Users\[tu-usuario]\Desktop\Finanzas GEAF\
 ```
 
 Dentro tienes toda la estructura del monorepo:
@@ -81,7 +81,7 @@ WSL.**
 
 1. Abre Antigravity.
 2. **File → Open Folder…**
-3. Selecciona `C:\Users\[tu-usuario]\Desktop\Alsari Capital OS`.
+3. Selecciona `C:\Users\[tu-usuario]\Desktop\Finanzas GEAF`.
 
 Al abrirlo, Antigravity te ofrecerá instalar las extensiones recomendadas
 (`extensions.json`). Acepta. Son las que necesitas para trabajar cómodo.
@@ -91,8 +91,8 @@ Al abrirlo, Antigravity te ofrecerá instalar las extensiones recomendadas
 ## 3️⃣ Validar la estructura
 
 ```powershell
-cd "$env:USERPROFILE\Desktop\Alsari Capital OS"
-.\scripts\setup-alsari-os.ps1
+cd "$env:USERPROFILE\Desktop\Finanzas GEAF"
+.\scripts\setup-empresa-demo-os.ps1
 ```
 
 Si Windows lo bloquea con "execution policy", ejecuta primero:
@@ -109,16 +109,16 @@ Debe salir **OK - ESTRUCTURA COMPLETA**.
 ### Inicializar repositorio local
 
 ```powershell
-cd "$env:USERPROFILE\Desktop\Alsari Capital OS"
+cd "$env:USERPROFILE\Desktop\Finanzas GEAF"
 git init
 git add .
-git commit -m "chore: setup inicial v0.2 del monorepo Alsari Capital OS"
+git commit -m "chore: setup inicial v0.2 del monorepo Finanzas GEAF"
 ```
 
 ### Crear repositorio privado en GitHub
 
 1. Ve a [github.com/new](https://github.com/new).
-2. **Repository name:** `alsari-capital-os` (o el que prefieras).
+2. **Repository name:** `finanzas-geaf` (o el que prefieras).
 3. **Privacy:** ⚠️ **Private** (obligatorio — datos sensibles).
 4. **NO** inicialices con README, .gitignore ni licencia (ya los tienes).
 5. Click "Create repository".
@@ -126,7 +126,7 @@ git commit -m "chore: setup inicial v0.2 del monorepo Alsari Capital OS"
 ### Conectar y subir
 
 ```powershell
-git remote add origin https://github.com/[tu-usuario]/alsari-capital-os.git
+git remote add origin https://github.com/[tu-usuario]/finanzas-geaf.git
 git branch -M main
 git push -u origin main
 ```
@@ -139,13 +139,13 @@ git push -u origin main
 2. Busca "Claude Code" y abre el chat de Claude.
 3. **Test 1 — Constitución:** *"¿Qué dice `.claude/CLAUDE.md` sobre mi rol?"*
 
-   Claude debería responder describiendo la división Claude/Guille.
+   Claude debería responder describiendo la división Claude/el propietario.
 
-4. **Test 2 — Skill corporate:** *"Carga el skill `corporate-context` y dime
-   quién es Iván Alarcón Rivera."*
+4. **Test 2 — Skill corporate:** *"Carga el skill `company-context-template` y dime
+   quién es Socio 2 Alarcón Rivera."*
 
-   Respuesta esperada: *"Iván Alarcón Rivera es socio principal del holding,
-   propietario de Armia Group S.L."*
+   Respuesta esperada: *"Socio 2 Alarcón Rivera es socio principal del holding,
+   propietario de Matriz B Group S.L."*
 
 5. **Test 3 — Slash command:** Escribe `/` en el chat. Debes ver:
    - `/nueva-leccion`
@@ -260,20 +260,20 @@ gh auth status     # Si tienes GitHub CLI
 
 ```powershell
 # Una sola vez
-cd "$env:USERPROFILE\Desktop\Alsari Capital OS"
-.\scripts\setup-alsari-os.ps1
+cd "$env:USERPROFILE\Desktop\Finanzas GEAF"
+.\scripts\setup-empresa-demo-os.ps1
 git init
 git add .
 git commit -m "chore: setup inicial v0.2"
-git remote add origin https://github.com/[tu-usuario]/alsari-capital-os.git
+git remote add origin https://github.com/[tu-usuario]/finanzas-geaf.git
 git push -u origin main
 
 # Cada vez que abras a trabajar
-cd "$env:USERPROFILE\Desktop\Alsari Capital OS"
+cd "$env:USERPROFILE\Desktop\Finanzas GEAF"
 # Abre Antigravity en esta carpeta
 # Abre chat de Claude
 # El hook SessionStart.sh te imprime el estado del repo
 # Pide a Claude el siguiente paso del ROADMAP
 ```
 
-Listo. **Bienvenido al Alsari Capital OS v0.2.**
+Listo. **Bienvenido al Finanzas GEAF v0.2.**

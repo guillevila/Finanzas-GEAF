@@ -1,8 +1,8 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- PR D.1 — Sociedad receptora correcta (sin fallback a la primera) (2026-06-22)
 --
--- Bug: el OCR detecta bien el NIF receptor (p.ej. B93626158) pero el matching
--- contra `sociedades.cif` (B-93626158) fallaba por formato y la factura caía al
+-- Bug: el OCR detecta bien el NIF receptor (p.ej. B00000001) pero el matching
+-- contra `sociedades.cif` (B-00000001) fallaba por formato y la factura caía al
 -- fallback "primera sociedad de la lista" (Sociedad Demo 4). Fix:
 --   1. `sociedad_id_ref` puede ser NULL → factura "sin sociedad validada".
 --   2. `sociedad_validada` (existentes → true, no romper histórico; nuevas las marca

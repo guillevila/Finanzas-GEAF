@@ -1,9 +1,9 @@
 ---
 name: ui-quiet-luxury
-description: Sistema de diseño "Quiet Luxury" de Alsari Capital OS. Cárgalo antes de cualquier trabajo visual o de UI. Define paleta, tipografía, componentes, animaciones y patrones del Dark Mode ejecutivo del OS.
+description: Sistema de diseño "Quiet Luxury" de Finanzas GEAF. Cárgalo antes de cualquier trabajo visual o de UI. Define paleta, tipografía, componentes, animaciones y patrones del Dark Mode ejecutivo del OS.
 ---
 
-# UI Quiet Luxury — Alsari Capital OS
+# UI Quiet Luxury — Finanzas GEAF
 
 > Identidad visual operativa del OS. Detalle completo en
 > `.claude/docs/ways-of-working/04-ui-ux.md`. Esto es la guía rápida.
@@ -25,7 +25,7 @@ description: Sistema de diseño "Quiet Luxury" de Alsari Capital OS. Cárgalo an
 
 > ⚙️ **Fuente única de verdad: `packages/config/tailwind-preset.js`.**
 > Todos los tailwind.config del host y módulos consumen ese preset vía
-> `presets: [alsariPreset]`. Nunca redefinir tokens en un config local.
+> `presets: [empresa-demoPreset]`. Nunca redefinir tokens en un config local.
 
 La escala "zinc" del OS es **custom con tinte azul marino sutil** (decisión de
 marca, más cálida que el zinc puro de Tailwind):
@@ -117,7 +117,7 @@ color del OS).
 ### Boot Screen (firma visual)
 ```tsx
 <div className="flex flex-col items-center justify-center min-h-screen bg-zinc-950">
-  <img src="/logo.png" alt="Alsari Capital"
+  <img src="/logo.png" alt="Empresa Demo"
        className="h-24 w-auto animate-pulse mb-4 object-contain" />
   <p className="text-zinc-500 text-sm font-medium tracking-wider">
     NEURAL FINANCE V3.0

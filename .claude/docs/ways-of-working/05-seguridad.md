@@ -1,6 +1,6 @@
 # 05 · Seguridad
 
-> Reglas de seguridad para proteger los datos del holding Alsari Capital.
+> Reglas de seguridad para proteger los datos del holding Empresa Demo.
 > **Innegociables.** Los datos que manejamos (CIFs, IBANs, importes, contactos, contratos)
 > son sensibles y su exposición tiene consecuencias legales y reputacionales.
 
@@ -134,7 +134,7 @@ CREATE POLICY "Usuarios ven solo facturas de sus entidades"
 ### Manejo de roles
 
 Roles iniciales:
-- `admin` → Guille y socios. Acceso total.
+- `admin` → el propietario y socios. Acceso total.
 - `operator` → Personal de confianza (asesores externos, contables). Acceso a módulos
   específicos.
 - `viewer` → Solo lectura (auditorías, revisiones puntuales).
@@ -263,7 +263,7 @@ Si se detecta una posible filtración:
 1. **Aislar inmediatamente** el componente afectado (revocar credenciales, bajar
    módulo si hace falta).
 2. **Rotar todos los secrets** relacionados.
-3. **Avisar a Guille** sin esperar a tener todos los detalles.
+3. **Avisar a el propietario** sin esperar a tener todos los detalles.
 4. **Documentar en `docs/incidentes/YYYY-MM-DD-descripcion.md`** qué pasó, cómo se
    detectó, qué se hizo y qué se aprendió.
 5. **Registrar en `lessons-learned/log.md`** para que no vuelva a pasar.

@@ -1,12 +1,12 @@
 ---
-description: Generar borrador del Reporte de Semana de Alsari Capital siguiendo el formato ejecutivo para los socios.
+description: Generar borrador del Reporte de Semana de Empresa Demo siguiendo el formato ejecutivo para los socios.
 argument-hint: "[fecha-de-inicio-opcional YYYY-MM-DD]"
 ---
 
-# Tarea: Generar Reporte de Semana de Alsari Capital
+# Tarea: Generar Reporte de Semana de Empresa Demo
 
-El Reporte de Semana es un documento ejecutivo que Guille produce para los socios
-(Javier y Iván Alarcón Rivera). Sigue este flujo:
+El Reporte de Semana es un documento ejecutivo que el propietario produce para los socios
+(Socio 1 y Socio 2). Sigue este flujo:
 
 ## 1. Determinar el periodo
 
@@ -25,23 +25,23 @@ Logros concretos de la semana (firmas, cierres, entregas, decisiones).
 
 ### b) Activos y proyectos en seguimiento
 Estado actual de los activos inmobiliarios y proyectos clave:
-- Las Mesas / Le Toit Grand 10
-- Laguna Park / Perisur
-- Alborán Living / Capellanía
-- Campanillas
-- King's Haven
-- Veracruz
+- Proyecto Demo 2 / Sociedad Demo 6
+- Proyecto Demo 3 / Sociedad Demo 2
+- Proyecto Demo 4 Living / Sociedad Demo 3
+- Proyecto Demo 1
+- Proyecto Demo 5
+- Activo Demo
 - (otros que aparezcan)
 
 ### c) Banca y tesorería
-- Movimientos relevantes con CaixaBank, Sabadell, Santander.
+- Movimientos relevantes con Banco Demo, Banco Demo, Banco Demo.
 - Estado de los fondos pignorados.
-- Earn-out de Evariste (si hay novedades).
+- Earn-out de Contraparte Demo (si hay novedades).
 - Préstamos intragrupo.
 
 ### d) Asuntos legales y contables
-- Avances con FMC Legal (Mariano de la Huerga).
-- Avances con Asesoría MM (Ramón).
+- Avances con Asesor Demo (Contraparte Demo).
+- Avances con Asesoría MM ().
 - Vencimientos próximos.
 
 ### e) Riesgos y alertas
@@ -56,11 +56,11 @@ Crea un archivo en `docs/reportes-semana/YYYY-MM-DD_reporte-semana.md` con
 este formato:
 
 ```markdown
-# Reporte de Semana — Alsari Capital
+# Reporte de Semana — Empresa Demo
 
 **Periodo:** [fecha inicio] – [fecha fin]
-**Para:** Javier Alarcón Rivera, Iván Alarcón Rivera
-**De:** Guille (Director General)
+**Para:** Socio 1, Socio 2
+**De:** el propietario (Director General)
 
 ---
 
@@ -84,7 +84,7 @@ este formato:
 
 ---
 
-*Reporte generado el [fecha] · Alsari Capital · Confidencial.*
+*Reporte generado el [fecha] · Empresa Demo · Confidencial.*
 ```
 
 ## 4. Sensibilidad de datos
@@ -102,5 +102,5 @@ Muéstrale el borrador completo al usuario y pregunta:
 2. ¿Algún dato sensible que retirar antes de enviar?
 3. ¿Quieres que lo convierta a Word/PDF para enviar?
 
-NO envíes nada automáticamente. El borrador queda en el repo para que Guille
+NO envíes nada automáticamente. El borrador queda en el repo para que el propietario
 lo revise y envíe manualmente.

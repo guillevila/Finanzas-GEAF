@@ -26,7 +26,7 @@ if [ -f "$LESSONS_LOG" ]; then
     CHANGED=$(git status --porcelain 2>/dev/null | wc -l)
     if [ "$CHANGED" -gt 0 ]; then
       echo ""
-      echo "💡 Recordatorio: Si en esta sesión Guille te ha corregido, registra la lección"
+      echo "💡 Recordatorio: Si en esta sesión el propietario te ha corregido, registra la lección"
       echo "   en .claude/skills/lessons-learned/log.md antes de cerrar."
       echo ""
     fi

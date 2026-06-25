@@ -1,6 +1,6 @@
 # 03 · Git Workflow
 
-> Protocolo de trabajo con Git y GitHub para Alsari Capital OS.
+> Protocolo de trabajo con Git y GitHub para Finanzas GEAF.
 > **Disciplina notarial:** ningún cambio entra a `main` sin pasar por el flujo completo.
 
 ---
@@ -10,7 +10,7 @@
 > *"Cada commit es un asiento contable: trazable, justificado, irreversible sin proceso."*
 
 `main` es producción. Lo que está en `main` se asume **funcional, probado y aprobado
-por Guille**. Si rompemos esa premisa, perdemos la confianza en el sistema.
+por el propietario**. Si rompemos esa premisa, perdemos la confianza en el sistema.
 
 ---
 
@@ -19,7 +19,7 @@ por Guille**. Si rompemos esa premisa, perdemos la confianza en el sistema.
 ### Estructura
 
 ```
-main                    # ← Producción. Solo merges aprobados por Guille.
+main                    # ← Producción. Solo merges aprobados por el propietario.
 └── develop             # ← (Opcional, solo si crecemos a equipo) Integración previa.
     ├── feat/xxx        # ← Nueva funcionalidad
     ├── fix/xxx         # ← Corrección de bug
@@ -29,7 +29,7 @@ main                    # ← Producción. Solo merges aprobados por Guille.
     └── exp/xxx         # ← Experimentos (se borran si no cuajan)
 ```
 
-**Para el arranque del proyecto (Guille solo):** trabajamos directo sobre `main` con
+**Para el arranque del proyecto (el propietario solo):** trabajamos directo sobre `main` con
 ramas `feat/...` puntuales. No usamos `develop` hasta que haya más de una persona.
 
 ### Nombrado de ramas
@@ -136,7 +136,7 @@ git push -u origin feat/financiero-kpi-cards
 #    Título: "feat(financiero): KPI Cards en el dashboard"
 #    Cuerpo: usa la plantilla de PR (auto-rellenada).
 
-# 6. Espera revisión y aprobación de Guille.
+# 6. Espera revisión y aprobación de el propietario.
 
 # 7. Una vez aprobado, merge a main (squash o merge commit, según el tamaño).
 
@@ -153,7 +153,7 @@ git push origin --delete feat/financiero-kpi-cards
 
 1. **NUNCA `git push --force` a `main`.** Si hace falta arreglar `main`, se hace
    con `revert`, no con reescritura de historial.
-2. **NUNCA merge sin aprobación explícita de Guille.** "Vale, mergea" es suficiente
+2. **NUNCA merge sin aprobación explícita de el propietario.** "Vale, mergea" es suficiente
    como aprobación verbal en chat, pero debe quedar registro.
 3. **NUNCA commits con secrets.** Si por error un secret entra al repo, rotar la
    credencial inmediatamente (no basta con borrarla del commit).

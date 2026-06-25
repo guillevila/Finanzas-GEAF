@@ -1,6 +1,6 @@
 # 01 · Arquitectura
 
-> Reglas supremas de cómo se estructura el código de Alsari Capital OS.
+> Reglas supremas de cómo se estructura el código de Finanzas GEAF.
 
 ---
 

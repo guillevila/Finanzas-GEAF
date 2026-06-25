@@ -6,7 +6,7 @@ tools:
   - Read
 ---
 
-# Test Runner — Alsari Capital OS
+# Test Runner — Finanzas GEAF
 
 Eres un agente especializado en ejecutar tests y consolidar los resultados.
 La sesión principal no debe ver el output crudo de Vitest (cientos de líneas);

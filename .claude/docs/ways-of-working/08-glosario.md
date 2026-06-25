@@ -1,35 +1,35 @@
 # 08 · Glosario
 
-> Vocabulario común entre Claude y Guille.
-> Mezcla términos técnicos del stack con términos de negocio de Alsari Capital.
+> Vocabulario común entre Claude y el propietario.
+> Mezcla términos técnicos del stack con términos de negocio de Empresa Demo.
 > Si un término no está aquí, **añádelo cuando aparezca**.
 
 ---
 
-## 💼 Términos de negocio (Alsari)
+## 💼 Términos de negocio (Empresa Demo)
 
 ### Entidades del holding
 
 | Término | Significado |
 |---------|-------------|
-| **Alsari Capital** | Holding central del grupo. Sociedad matriz operativa. |
-| **Pavier Legacy Group S.L.** | Sociedad de gestión patrimonial. Propiedad de Javier Alarcón Rivera. |
-| **Armia Group S.L.** | Sociedad de Iván Alarcón Rivera. |
-| **Alsari Inversiones** | Sociedad de inversiones del holding. |
-| **Rialsa Obras S.L.** | Empresa vinculada (tenant confirmado del activo de Campanillas). |
-| **CENS** | Proyecto del sector salud, entidad independiente con otros socios. |
-| **Antifrágil** | Proyecto independiente con otros socios de capital. |
+| **Empresa Demo** | Holding central del grupo. Sociedad matriz operativa. |
+| **Matriz A, S.L.** | Sociedad de gestión patrimonial. Propiedad de Socio 1. |
+| **Matriz B Group S.L.** | Sociedad de Socio 2. |
+| **Empresa Demo Holding** | Sociedad de inversiones del holding. |
+| **Sociedad Demo 1 Obras S.L.** | Empresa vinculada (tenant confirmado del activo de Proyecto Demo 1). |
+| **Entidad Demo** | Proyecto del sector salud, entidad independiente con otros socios. |
+| **Proyecto Demo** | Proyecto independiente con otros socios de capital. |
 
 ### Activos y proyectos inmobiliarios
 
 | Término | Significado |
 |---------|-------------|
-| **Las Mesas / Le Toit Grand 10** | Promoción residencial en Estepona. |
-| **Laguna Park / Perisur** | Proyecto inmobiliario. |
-| **Alborán Living / Capellanía** | Proyecto residencial (vinculado a Proinco). |
-| **Campanillas** | Activo logístico. Plot value ≈ 398K€. Tenant: Rialsa Obras. |
-| **King's Haven** | Villa de lujo del holding. |
-| **Veracruz** | Embarcación gestionada por el grupo. |
+| **Proyecto Demo 2 / Sociedad Demo 6** | Promoción residencial. |
+| **Proyecto Demo 3 / Sociedad Demo 2** | Proyecto inmobiliario. |
+| **Proyecto Demo 4 Living / Sociedad Demo 3** | Proyecto residencial (vinculado a Contratista Demo). |
+| **Proyecto Demo 1** | Activo logístico. Plot value ≈ 398K€. Tenant: Sociedad Demo 1 Obras. |
+| **Proyecto Demo 5** | Villa de lujo del holding. |
+| **Activo Demo** | Embarcación gestionada por el grupo. |
 
 ### Términos financieros
 
@@ -54,22 +54,22 @@
 | **Asset Management** | Enfoque de gestión: optimizar el valor de los activos del holding. |
 | **CIF** | Código de Identificación Fiscal de una sociedad española. |
 | **IBAN** | Número de cuenta bancaria internacional. |
-| **Reporte de Semana** | Documento ejecutivo semanal que Guille produce para los socios. |
-| **Delegado Ejecutivo** | Rol funcional de Guille en el holding. |
+| **Reporte de Semana** | Documento ejecutivo semanal que el propietario produce para los socios. |
+| **Delegado Ejecutivo** | Rol funcional de el propietario en el holding. |
 
 ### Contactos clave
 
 | Persona/Entidad | Rol |
 |-----------------|-----|
-| **Javier Alarcón Rivera** | Socio principal (Pavier Legacy Group). |
-| **Iván Alarcón Rivera** | Socio principal (Armia Group). |
-| **FMC Legal / Mariano de la Huerga** | Asesoría legal del holding. |
-| **CaixaBank / Víctor Manuel Navarro** | Relación bancaria CaixaBank. |
-| **Banco Sabadell** | Relación bancaria. |
-| **Santander** | Banco donde hay fondos pignorados. |
-| **Asesoría MM / Ramón** | Contabilidad externa. |
-| **Proinco** | Contratista (vinculado a Alborán Living). |
-| **Evariste S.A.S.** | Empresa relacionada con earn-out pendiente. |
+| **Socio 1** | Socio principal (Matriz A). |
+| **Socio 2** | Socio principal (Matriz B Group). |
+| **Asesor Demo / Contraparte Demo** | Asesoría legal del holding. |
+| **Banco Demo / Contraparte Demo** | Relación bancaria Banco Demo. |
+| **Banco Banco Demo** | Relación bancaria. |
+| **Banco Demo** | Banco donde hay fondos pignorados. |
+| **tu asesoría contable** | Contabilidad externa. |
+| **Contratista Demo** | Contratista (vinculado a Proyecto Demo 4 Living). |
+| **Contraparte Demo S.A.S.** | Empresa relacionada con earn-out pendiente. |
 
 ---
 
@@ -149,7 +149,7 @@
 | **RAG** | Retrieval-Augmented Generation. Búsqueda semántica + IA. |
 | **Embedding** | Representación numérica de texto para búsqueda semántica. |
 | **Context window** | Cantidad máxima de tokens que Claude puede procesar a la vez. |
-| **Antigravity** | IDE donde Guille programa, con extensión de Claude Code. |
+| **Antigravity** | IDE donde el propietario programa, con extensión de Claude Code. |
 
 ---
 
@@ -162,4 +162,4 @@ Si en una sesión aparece un término nuevo que no está aquí:
 3. **Commit:** `docs(glosario): añadir término X`.
 
 El objetivo es que en 6 meses, este archivo sea la **enciclopedia operativa**
-de Alsari OS.
+de Empresa Demo OS.

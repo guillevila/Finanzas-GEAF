@@ -1,14 +1,14 @@
-# ADR 0001: Stack tecnológico inicial de Alsari Capital OS
+# ADR 0001: Stack tecnológico inicial de Finanzas GEAF
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-05-14
-- **Decisores:** Guille (Director General), Claude (Arquitecto Técnico)
+- **Decisores:** el propietario (Director General), Claude (Arquitecto Técnico)
 
 ---
 
 ## Contexto
 
-Alsari Capital necesita un ecosistema digital unificado que sustituya la dispersión
+Empresa Demo necesita un ecosistema digital unificado que sustituya la dispersión
 actual de hojas de cálculo, documentos sueltos en Drive y herramientas SaaS no
 integradas. El sistema debe:
 
@@ -16,11 +16,11 @@ integradas. El sistema debe:
    facturas, proyectos, …) sin acoplarlas entre sí.
 2. **Permitir crecimiento gradual:** añadir nuevos módulos sin reescribir nada.
 3. **Tolerar fallos aislados:** un módulo roto no debe tirar el resto del OS.
-4. **Aprovechar el stack ya conocido por Guille** (Supabase, React, Tailwind).
+4. **Aprovechar el stack ya conocido por el propietario** (Supabase, React, Tailwind).
 5. **Permitir desarrollo con Claude Code** (Antigravity como IDE).
 6. **Mantener altos estándares de calidad técnica** sin sobre-ingeniería.
 
-Guille tiene una app actual (Neural Finance V3.0) con 3 páginas (FinancialDashboard,
+el propietario tiene una app actual (Neural Finance V3.0) con 3 páginas (FinancialDashboard,
 WorkspacePage, InvoicesPage) que constituye el embrión del Host OS. La identidad
 visual "Quiet Luxury" (Dark Mode + crema + glassmorphism) ya está madura y se
 mantiene.
@@ -29,7 +29,7 @@ mantiene.
 
 ## Decisión
 
-Adoptamos el siguiente stack como base de Alsari Capital OS:
+Adoptamos el siguiente stack como base de Finanzas GEAF:
 
 ### Monorepo
 - **pnpm workspaces** para gestión de paquetes.
@@ -96,7 +96,7 @@ la disponibilidad operativa.
 
 ### 4. Convex / Firebase en lugar de Supabase
 
-**Por qué se descartó:** Supabase ya es conocido por Guille (uso previo en
+**Por qué se descartó:** Supabase ya es conocido por el propietario (uso previo en
 arquitecturas RAG vectorizadas con pgvector). Su SQL estándar facilita auditorías
 y migraciones. Convex es prometedor pero introduce un modelo de datos propio
 menos portable.
@@ -129,7 +129,7 @@ de tipo Redux, lo evaluamos en una ADR específica de ese módulo.
 - **Velocidad de desarrollo:** Vite + HMR es instantáneo.
 - **Modularidad real:** cada módulo es una app independiente.
 - **Tolerancia a fallos:** Error Boundaries garantizan disponibilidad parcial.
-- **Stack familiar:** Guille no parte de cero (Supabase, React, Tailwind ya conocidos).
+- **Stack familiar:** el propietario no parte de cero (Supabase, React, Tailwind ya conocidos).
 - **TypeScript estricto** evita una clase entera de bugs.
 - **CI/CD desde el primer día** mantiene calidad.
 
@@ -151,7 +151,7 @@ de tipo Redux, lo evaluamos en una ADR específica de ese módulo.
 - [x] Configurar `pnpm-workspace.yaml` y `turbo.json`.
 - [x] Crear plantilla de módulo en `apps/modules/_template/`.
 - [x] Configurar CI con type-check, lint, test, build.
-- [ ] Migrar app actual de Guille a la nueva estructura (Fase 1 del ROADMAP).
+- [ ] Migrar app actual de el propietario a la nueva estructura (Fase 1 del ROADMAP).
 - [ ] Configurar Supabase y schema inicial (Fase 2 del ROADMAP).
 
 ---

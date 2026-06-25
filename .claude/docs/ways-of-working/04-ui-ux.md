@@ -1,6 +1,6 @@
 # 04 · UI/UX — Sistema de Diseño "Quiet Luxury"
 
-> Identidad visual del Alsari Capital OS. Codificada a partir del branding ya existente
+> Identidad visual del Finanzas GEAF. Codificada a partir del branding ya existente
 > en la primera herramienta construida (Neural Finance V3.0).
 
 ---
@@ -19,7 +19,7 @@ casi puros**; los textos, **crema sobre negro**.
 Paneles con `backdrop-blur` ligero y bordes muy tenues. Da profundidad sin recargar.
 
 ### 4. Tipografía como elemento de marca
-El logo de Alsari (letras con doble línea y serifa moderna) marca el carácter.
+El logo de Empresa Demo (letras con doble línea y serifa moderna) marca el carácter.
 La UI usa una sans-serif limpia (system fonts) para contrastar y dejar el protagonismo
 al contenido.
 
@@ -51,7 +51,7 @@ Los acentos de color (azul, verde, rojo) **solo aparecen cuando tienen significa
 
 | Token | Valor | Uso |
 |-------|-------|-----|
-| `--color-brand-cream` | `#F5F0E1` | Color del logo Alsari, acentos premium |
+| `--color-brand-cream` | `#F5F0E1` | Color del logo Empresa Demo, acentos premium |
 | `--color-brand-cream-soft` | `#F5F0E1` con opacity 0.7 | Hover sutil del color crema |
 
 ### Acentos funcionales
@@ -294,7 +294,7 @@ Por defecto: `text-zinc-400`. En estado activo: `text-zinc-100` o `text-brand-cr
 ## 🖼️ Imágenes y logos
 
 ### Logo principal
-- Archivo: `public/logo.png` (versión actual del branding Alsari).
+- Archivo: `public/logo.png` (versión actual del branding Empresa Demo).
 - Tamaño en sidebar: `h-8` (32px de alto).
 - Tamaño en boot screen: `h-24` (96px) con `animate-pulse-subtle`.
 
@@ -307,7 +307,7 @@ Por defecto: `text-zinc-400`. En estado activo: `text-zinc-100` o `text-brand-cr
 <div className="flex flex-col items-center justify-center min-h-screen bg-zinc-950">
   <img
     src="/logo.png"
-    alt="Cargando Alsari Capital..."
+    alt="Cargando Empresa Demo..."
     className="h-24 w-auto animate-pulse mb-4 object-contain"
   />
   <p className="text-zinc-500 text-sm font-medium tracking-wider">

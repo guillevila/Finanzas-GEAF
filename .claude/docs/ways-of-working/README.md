@@ -1,6 +1,6 @@
 # Ways of Working — Globales
 
-> Reglas supremas de Alsari Capital OS.
+> Reglas supremas de Finanzas GEAF.
 > Aplican a todo el proyecto, en todos los módulos.
 > Cualquier excepción debe estar documentada en un ADR.
 
@@ -10,7 +10,7 @@
 
 | Nº | Archivo | Cuándo leerlo |
 |----|---------|---------------|
-| 00 | [Rol y Autoridad](./00-rol-y-autoridad.md) | **SIEMPRE primero.** Define la división Claude/Guille. |
+| 00 | [Rol y Autoridad](./00-rol-y-autoridad.md) | **SIEMPRE primero.** Define la división Claude/el propietario. |
 | 01 | [Arquitectura](./01-arquitectura.md) | Antes de tocar estructura, módulos o packages. |
 | 02 | [Código](./02-codigo.md) | Antes de escribir código. |
 | 03 | [Git Workflow](./03-git-workflow.md) | Antes de hacer commits o PRs. |
@@ -28,7 +28,7 @@
 Estas reglas evolucionan. Cuando cambien:
 
 1. PR con cambio etiquetado `docs(wow): ...`.
-2. Aprobación de Guille.
+2. Aprobación de el propietario.
 3. Entry en `docs/CHANGELOG.md` bajo categoría `Changed` o `Added`.
 
 ---

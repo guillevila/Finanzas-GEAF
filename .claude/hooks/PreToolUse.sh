@@ -29,7 +29,7 @@ if [ "$TOOL" = "Bash" ]; then
 
   # 1. Bloquear rm -rf peligrosos
   if echo "$COMMAND" | grep -qE 'rm\s+-rf\s+(/|~|\$HOME|\*)'; then
-    echo "❌ BLOQUEADO: rm -rf en raíz, home o glob. Si es intencionado, pide confirmación a Guille." >&2
+    echo "❌ BLOQUEADO: rm -rf en raíz, home o glob. Si es intencionado, pide confirmación a el propietario." >&2
     exit 2
   fi
 

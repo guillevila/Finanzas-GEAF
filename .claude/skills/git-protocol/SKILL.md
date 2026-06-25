@@ -1,9 +1,9 @@
 ---
 name: git-protocol
-description: Protocolo notarial de Git en Alsari Capital OS. Cárgalo antes de hacer cualquier commit, branch, merge o push. Define el flujo estricto que protege main y mantiene historia limpia.
+description: Protocolo notarial de Git en Finanzas GEAF. Cárgalo antes de hacer cualquier commit, branch, merge o push. Define el flujo estricto que protege main y mantiene historia limpia.
 ---
 
-# Protocolo Git — Alsari Capital OS
+# Protocolo Git — Finanzas GEAF
 
 > Disciplina notarial de Git. Cero excepciones.
 > Detalle completo en `.claude/docs/ways-of-working/03-git-workflow.md`.
@@ -14,7 +14,7 @@ description: Protocolo notarial de Git en Alsari Capital OS. Cárgalo antes de h
 
 1. **NUNCA tocar `main` directamente.** Toda nueva tarea = rama nueva.
 2. **NUNCA `git push --force` a `main`.** Si hay que arreglar `main`, `git revert`.
-3. **NUNCA mergear sin aprobación explícita de Guille en chat.**
+3. **NUNCA mergear sin aprobación explícita de el propietario en chat.**
 4. **NUNCA commitear `.env` ni secrets.** Si entra por error → rotar credencial.
 5. **NUNCA commits WIP en ramas que se van a mergear.** Limpia con squash o rebase.
 
@@ -42,7 +42,7 @@ git commit -m "feat(financiero): añadir cálculo de TIR"
 git push -u origin <nombre-rama>
 
 # 5. Abrir PR en GitHub con plantilla
-# 6. Esperar OK de Guille
+# 6. Esperar OK de el propietario
 # 7. Mergear (squash preferido para ramas pequeñas)
 # 8. Limpiar rama local y remota
 ```
@@ -126,9 +126,9 @@ git push
 
 ---
 
-## 📌 Nota sobre Guille trabajando solo
+## 📌 Nota sobre el propietario trabajando solo
 
-Mientras Guille sea el único contribuidor activo:
+Mientras el propietario sea el único contribuidor activo:
 - Las ramas `feat/` se pueden mergear con commits normales (sin squash obligatorio).
 - No usamos `develop` intermedio; `main` ↔ ramas de feature directamente.
 - Los PRs son ligeros pero **siguen siendo obligatorios** para mantener disciplina

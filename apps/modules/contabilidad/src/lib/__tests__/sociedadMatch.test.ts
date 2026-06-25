@@ -3,16 +3,16 @@ import { normalizeNif, matchSociedadPorNif, type SociedadLite } from '../socieda
 
 const SOCIEDADES: SociedadLite[] = [
   { id_ref: 'S-002-1', cif: null },              // Sociedad Demo 4 (sin cif)
-  { id_ref: 'S-001', cif: 'B-93626158' },        // Empresa Demo Holding (con guion)
-  { id_ref: 'S-002', cif: 'B-92182500.' },       // Sociedad Demo 1 (con punto)
-  { id_ref: 'H-002', cif: 'B-26757070' },        // Matriz B
+  { id_ref: 'S-001', cif: 'B-00000001' },        // Empresa Demo Holding (con guion)
+  { id_ref: 'S-002', cif: 'B-00000002.' },       // Sociedad Demo 1 (con punto)
+  { id_ref: 'H-002', cif: 'B-00000003' },        // Matriz B
 ];
 
 describe('normalizeNif', () => {
   it('quita guiones, puntos, espacios y pasa a mayúsculas', () => {
-    expect(normalizeNif('B-93626158')).toBe('B93626158');
-    expect(normalizeNif('b 93626158')).toBe('B93626158');
-    expect(normalizeNif('B-92182500.')).toBe('B92182500');
+    expect(normalizeNif('B-00000001')).toBe('B00000001');
+    expect(normalizeNif('b 93626158')).toBe('B00000001');
+    expect(normalizeNif('B-00000002.')).toBe('B00000002');
     expect(normalizeNif('25727984t')).toBe('25727984T');
   });
   it('null/undefined → cadena vacía', () => {
@@ -22,11 +22,11 @@ describe('normalizeNif', () => {
 });
 
 describe('matchSociedadPorNif', () => {
-  it('B93626158 (OCR sin guion) casa con B-93626158 (almacenado con guion)', () => {
-    expect(matchSociedadPorNif('B93626158', SOCIEDADES)?.id_ref).toBe('S-001');
+  it('B00000001 (OCR sin guion) casa con B-00000001 (almacenado con guion)', () => {
+    expect(matchSociedadPorNif('B00000001', SOCIEDADES)?.id_ref).toBe('S-001');
   });
   it('tolera punto en el cif almacenado (Sociedad Demo 1)', () => {
-    expect(matchSociedadPorNif('B92182500', SOCIEDADES)?.id_ref).toBe('S-002');
+    expect(matchSociedadPorNif('B00000002', SOCIEDADES)?.id_ref).toBe('S-002');
   });
   it('sin match → null', () => {
     expect(matchSociedadPorNif('X00000000', SOCIEDADES)).toBeNull();
@@ -40,9 +40,9 @@ describe('matchSociedadPorNif', () => {
   });
   it('match múltiple (dos sociedades con mismo NIF) → null (no asigna)', () => {
     const dup: SociedadLite[] = [
-      { id_ref: 'A', cif: 'B-93626158' },
-      { id_ref: 'B', cif: 'B93626158' },
+      { id_ref: 'A', cif: 'B-00000001' },
+      { id_ref: 'B', cif: 'B00000001' },
     ];
-    expect(matchSociedadPorNif('B93626158', dup)).toBeNull();
+    expect(matchSociedadPorNif('B00000001', dup)).toBeNull();
   });
 });

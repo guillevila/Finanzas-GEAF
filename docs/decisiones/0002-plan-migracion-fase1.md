@@ -2,13 +2,13 @@
 
 - **Estado:** En curso
 - **Fecha:** 2026-05-15
-- **Decisores:** Guille (Director General), Claude (Arquitecto Técnico)
+- **Decisores:** el propietario (Director General), Claude (Arquitecto Técnico)
 
 ---
 
 ## Contexto
 
-La app actual de Guille vive en `Financiero/alsari-finances-frontend/` como una
+La app actual de el propietario vive en `Financiero/empresa-demo-finances-frontend/` como una
 SPA monolítica (Vite + React). Tiene 4 rutas y un backend en Cloudflare Worker
 corriendo en `:8787`:
 
@@ -27,7 +27,7 @@ corriendo en `:8787`:
 | `lib/types.ts` | — | → `packages/types` |
 | `index.css` (`.glass-panel`, etc.) | — | → `packages/ui` |
 
-**Objetivo de Fase 1:** la app funciona exactamente igual para Guille, pero con
+**Objetivo de Fase 1:** la app funciona exactamente igual para el propietario, pero con
 la estructura correcta del monorepo. **Cero cambios funcionales visibles.**
 
 ---
@@ -137,7 +137,7 @@ Las llamadas al CF Worker (`:8787`) se mantienen igual — backend intacto en Fa
 - No se refactoriza la lógica de negocio (`calculateConsolidatedData`, normalización de proyectos)
 - No se añaden Zod schemas (los `[key: string]: any` se limpian en Fase 2)
 - No se añade autenticación (Fase 2)
-- No se cambia ninguna funcionalidad visible para Guille
+- No se cambia ninguna funcionalidad visible para el propietario
 
 ---
 

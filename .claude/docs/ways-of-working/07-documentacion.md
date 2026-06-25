@@ -25,11 +25,11 @@ documentación dice por qué se hizo así.
 | Archivo | Ubicación | Propósito | Quién lo mantiene |
 |---------|-----------|-----------|-------------------|
 | `CLAUDE.md` | Raíz y cada módulo | Contexto para Claude Code | Claude (auto) |
-| `README.md` | Raíz y cada módulo | Bienvenida y onboarding | Claude + Guille |
+| `README.md` | Raíz y cada módulo | Bienvenida y onboarding | Claude + el propietario |
 | `ARQUITECTURA.md` | `docs/` y cada módulo | Mapa técnico actual | Claude (auto) |
 | `CHANGELOG.md` | `docs/` y cada módulo | Historial de cambios | Claude (auto) |
-| `ROADMAP.md` | `docs/` | Próximos pasos | Guille + Claude |
-| `ways-of-working-*/` | Raíz y cada módulo | Reglas que aplican | Guille + Claude |
+| `ROADMAP.md` | `docs/` | Próximos pasos | el propietario + Claude |
+| `ways-of-working-*/` | Raíz y cada módulo | Reglas que aplican | el propietario + Claude |
 
 ### 2. Documentación de decisiones (no cambia, se añade)
 
@@ -106,7 +106,7 @@ documentación dice por qué se hizo así.
 ### `ROADMAP.md`
 
 - **Función:** qué viene después. Visión a 3-6 meses.
-- **Mantenimiento:** Guille marca prioridades; Claude propone detalles técnicos y
+- **Mantenimiento:** el propietario marca prioridades; Claude propone detalles técnicos y
   estimaciones de complejidad.
 - **No es una promesa de fechas.** Es una declaración de intenciones priorizadas.
 
@@ -116,7 +116,7 @@ documentación dice por qué se hizo así.
 - **Cuándo cambiar:** cuando una regla se demuestra insuficiente o se identifica una
   nueva práctica que debe aplicarse de forma consistente.
 - **Procedimiento de cambio:** PR específico (`docs(wow): ...`) con justificación,
-  aprobado por Guille. Una vez mergeado, aplica retroactivamente al código nuevo.
+  aprobado por el propietario. Una vez mergeado, aplica retroactivamente al código nuevo.
 
 ---
 
@@ -147,7 +147,7 @@ contexto, alternativas consideradas y consecuencias.
 
 - **Estado:** Propuesto | Aceptado | Rechazado | Reemplazado por ADR-XXXX
 - **Fecha:** YYYY-MM-DD
-- **Decisores:** Guille, Claude
+- **Decisores:** el propietario, Claude
 
 ## Contexto
 [Qué problema o necesidad llevó a tomar esta decisión.]
@@ -186,7 +186,7 @@ Cuando algo se rompe en producción (o casi se rompe), documentamos en
 - **Módulos afectados:** ...
 
 ## Resumen ejecutivo
-[Una frase para Guille: qué pasó, qué impacto tuvo, ya está resuelto.]
+[Una frase para el propietario: qué pasó, qué impacto tuvo, ya está resuelto.]
 
 ## Cronología
 - HH:MM — Se detecta...

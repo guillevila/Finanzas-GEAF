@@ -1,9 +1,9 @@
 ---
 name: financial-formulas
-description: Fórmulas financieras estándar y específicas de Alsari Capital. Cárgalo cuando trabajes en cálculos de EBITDA, TIR, VAN, ROI, márgenes o cualquier métrica financiera. Asegura precisión numérica y formato consistente.
+description: Fórmulas financieras estándar y específicas de Empresa Demo. Cárgalo cuando trabajes en cálculos de EBITDA, TIR, VAN, ROI, márgenes o cualquier métrica financiera. Asegura precisión numérica y formato consistente.
 ---
 
-# Fórmulas Financieras — Alsari Capital
+# Fórmulas Financieras — Empresa Demo
 
 > Definiciones, fórmulas y reglas de cálculo financiero canónicas para el OS.
 > Todas las implementaciones de cálculo financiero deben respetar estas definiciones.
@@ -38,7 +38,7 @@ equivalentemente:
 EBITDA = Beneficio neto + Impuestos + Intereses + Depreciación + Amortización
 ```
 
-**Uso en Alsari:** métrica principal de rentabilidad operativa por entidad y consolidada.
+**Uso en Empresa Demo:** métrica principal de rentabilidad operativa por entidad y consolidada.
 
 ### EBIT
 ```
@@ -245,7 +245,7 @@ Por cada función, cubrir:
 - Camino feliz con valor de referencia conocido.
 - Inputs en los bordes (0, negativos, muy grandes).
 - Inputs inválidos (lanza error correcto).
-- Casos típicos del negocio Alsari (ej. TIR de un proyecto inmobiliario tipo).
+- Casos típicos del negocio Empresa Demo (ej. TIR de un proyecto inmobiliario tipo).
 
 ---
 

@@ -8,8 +8,8 @@
 
 > *"Legible primero, óptimo después. Si no es legible, no es óptimo."*
 
-El código de Alsari OS lo leerá Claude muchas más veces de las que lo escribirá. Y
-Guille, sin ser técnico, debe poder seguir el flujo general de un componente o función.
+El código de Empresa Demo OS lo leerá Claude muchas más veces de las que lo escribirá. Y
+el propietario, sin ser técnico, debe poder seguir el flujo general de un componente o función.
 
 ---
 

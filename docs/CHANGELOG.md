@@ -1,4 +1,4 @@
-# Changelog — Alsari Capital OS
+# Changelog — Finanzas GEAF
 
 Todos los cambios relevantes del proyecto se documentan en este archivo.
 
@@ -44,7 +44,7 @@ Reglas por proveedor para hacer el módulo de facturas más operativo: cuando en
 
 #### `@finanzas-geaf/contabilidad` — PR D.1: asignación correcta de la sociedad receptora (hotfix) (2026-06-22)
 
-Corrige un fallo grave: el OCR detectaba bien el receptor (p. ej. "ALSARI INVERSIONES S.L. — B93626158") pero la factura se asignaba **silenciosamente a la primera sociedad de la lista** (Alrive), y se archivaba en Drive bajo la sociedad equivocada. **Causa raíz**: el NIF se comparaba sin normalizar (`B93626158` ≠ `B-93626158`) y, al no casar, el frontend caía a `sociedades[0]`.
+Corrige un fallo grave: el OCR detectaba bien el receptor (p. ej. "ALSARI INVERSIONES S.L. — B00000001") pero la factura se asignaba **silenciosamente a la primera sociedad de la lista** (Sociedad Demo 4), y se archivaba en Drive bajo la sociedad equivocada. **Causa raíz**: el NIF se comparaba sin normalizar (`B00000001` ≠ `B-00000001`) y, al no casar, el frontend caía a `sociedades[0]`.
 
 - **Mapeo NIF normalizado y unívoco**: módulo puro `lib/sociedadMatch.ts` (`normalizeNif` = mayúsculas + quita todo lo que no sea `A-Z0-9`; `matchSociedadPorNif` exige **match único**). La Edge Function `procesar-factura` replica esta lógica.
 - **Fin del fallback a `sociedades[0]`**: receptor con match único → asigna sociedad + `sociedad_validada=true`; sin receptor / sin match / match múltiple → `sociedad_id_ref = null` + `sociedad_validada=false` (**pendiente de validar**). Nunca se asigna una sociedad por defecto.
@@ -105,7 +105,7 @@ Cierra el riesgo de Storage antes de meter justificantes (PR C). **Hallazgo al d
 Trazabilidad inmutable de quién valida/aprueba/paga/rechaza una factura, antes de meter pagos parciales y justificantes. **No cambia el flujo operativo.**
 
 - **Tabla `factura_aprobaciones`** (migración `202606191100`): log append-only con `factura_id, actor_email, actor_nombre, actor_rol, accion, estado_anterior, estado_nuevo, comentario, motivo_rechazo, metadata, created_at`. `estado_anterior/nuevo` como `text` (resilientes a cambios futuros). Índice por `(factura_id, created_at)` y único parcial para un solo evento de creación por factura.
-- **Auditoría atómica vía RPC `avanzar_estado_factura_con_auditoria` (security definer)**: cambia el estado **e** inserta el evento en la **misma transacción** → no se pueden perder eventos aunque falle algo después. **Actor derivado de `auth.jwt()` en el servidor** (no spoofable desde el cliente); rol inferido por email vs config. Valida transición **y autorización rol→acción** dentro de la RPC (valida=Guille · aprueba=Javi/Guille · marca_pagada=Alicia · rechaza=quien puede actuar en ese estado), salvo modo single-operator. **`cambia_estado` eliminada de la RPC** (sin cambios de estado arbitrarios desde el cliente; reservada al service role/admin).
+- **Auditoría atómica vía RPC `avanzar_estado_factura_con_auditoria` (security definer)**: cambia el estado **e** inserta el evento en la **misma transacción** → no se pueden perder eventos aunque falle algo después. **Actor derivado de `auth.jwt()` en el servidor** (no spoofable desde el cliente); rol inferido por email vs config. Valida transición **y autorización rol→acción** dentro de la RPC (valida=el propietario · aprueba=Javi/el propietario · marca_pagada=Alicia · rechaza=quien puede actuar en ese estado), salvo modo single-operator. **`cambia_estado` eliminada de la RPC** (sin cambios de estado arbitrarios desde el cliente; reservada al service role/admin).
 - **RLS inmutable**: `SELECT` para autenticados; **sin políticas de INSERT/UPDATE/DELETE** → el cliente no puede escribir logs falsos. Las inserciones legítimas pasan por la RPC (acciones humanas) o el service role (evento de creación de la Edge Function).
 - **Edge Function `procesar-factura`**: registra el evento `crea_borrador_ocr` (sistema) al crear la factura (best-effort, no bloquea). **Requiere redeploy** de la función.
 - **UI "Trazabilidad"**: timeline en el panel de factura (fecha/hora · actor · acción · estado anterior→nuevo · comentario/motivo). Facturas antiguas sin historial muestran una línea **sintética informativa** desde `created_at` (marcada como tal, no auditada).
@@ -117,7 +117,7 @@ Trazabilidad inmutable de quién valida/aprueba/paga/rechaza una factura, antes 
 Primer paso del rediseño en profundidad del flujo de facturas. **Solo saneamiento**, sin Gmail, Drive, pagos parciales, justificantes, reglas de proveedor, paquete gestoría, notificaciones reales ni bucket privado.
 
 - **Estados canónicos reafirmados, sin migrar.** Se mantienen los valores técnicos `borrador_ocr | revision_javi | pendiente_pago | pagada | rechazada` (alineados con BD viva, types, UI y Edge Function). Nueva migración idempotente `202606191000_facturas_pra_saneamiento.sql` que **neutraliza la migración huérfana `estados_v2`** (que renombraba a `validacion/revision/pago` y nunca se reflejó en código): remapeo defensivo `validacion→borrador_ocr`, `revision→revision_javi`, `pago→pendiente_pago`, reafirma el CHECK y el default `borrador_ocr`. Impacto cero en datos si producción ya está en nombres ocr.
-- **Labels visibles centralizados** en fuente única `ESTADO_FACTURA_RECIBIDA_LABEL` (`@finanzas-geaf/types`): "Validación Guille", "Revisión Javi", "Pendiente de pago", "Pagada", "Rechazada". Se eliminan los mapas de labels duplicados en `Facturas.tsx` y `FacturaReviewPanel.tsx`.
+- **Labels visibles centralizados** en fuente única `ESTADO_FACTURA_RECIBIDA_LABEL` (`@finanzas-geaf/types`): "Validación el propietario", "Revisión Javi", "Pendiente de pago", "Pagada", "Rechazada". Se eliminan los mapas de labels duplicados en `Facturas.tsx` y `FacturaReviewPanel.tsx`.
 - **Flag `notifications_enabled` (default `false`)** en `configuracion_contabilidad`: interruptor maestro para notificaciones futuras. **No se envía ningún email** (no había envío real). Indicador solo-lectura en el panel de configuración.
 - **Módulo antiguo `@finanzas-geaf/facturas` archivado y desconectado**: banner ARCHIVADO en su `README.md`/`CLAUDE.md`, eliminada la dependencia muerta del host (`package.json` + `transpilePackages`) y borrado el stub `FacturasAppClient.tsx` (no importado). Se mantiene la carpeta y el redirect `/facturas → /contabilidad`. **Módulo vivo documentado = `@finanzas-geaf/contabilidad`.**
 - **Storage (riesgo documentado, sin tocar el bucket)**: helper central `getFacturaArchivoUrl(factura)` (sin cambio de comportamiento) como único punto para el futuro salto a signed URLs. **Pendiente PR A2**: bucket privado + `storage_path` + backfill + signed URLs.
@@ -127,22 +127,22 @@ Primer paso del rediseño en profundidad del flujo de facturas. **Solo saneamien
 
 Rediseño visual del informe PDF para que parezca un **dossier financiero corporativo** (presentable a socios, bancos o comité), no un export técnico. **Sin tocar cálculos, estructura funcional, rutas, Storage ni migraciones**; solo el componente PDF y la capa export.
 
-- **Portada a página completa, oscura** (antracita) con el **logo de Alsari como protagonista** (grande, centrado), título del proyecto en grande, subtítulo "Informe financiero", tipo de análisis y fecha; al pie, sociedad tenedora + nota "Informe interno basado en datos introducidos por el usuario" y un discreto "Generado desde Alsari Capital OS". **Se elimina "Alsari Capital OS" como marca/título visible**: en interiores la cabecera usa el logo (no texto) y el nombre del proyecto.
+- **Portada a página completa, oscura** (antracita) con el **logo de Empresa Demo como protagonista** (grande, centrado), título del proyecto en grande, subtítulo "Informe financiero", tipo de análisis y fecha; al pie, sociedad tenedora + nota "Informe interno basado en datos introducidos por el usuario" y un discreto "Generado desde Finanzas GEAF". **Se elimina "Finanzas GEAF" como marca/título visible**: en interiores la cabecera usa el logo (no texto) y el nombre del proyecto.
 - **Interiores editoriales**: cabecera fina oscura (logo + proyecto), pie discreto con paginación, más margen lateral, títulos con numeración (01, 02…) y secciones mejor separadas.
 - **Resumen ejecutivo** como página ejecutiva: card de veredicto (color sobrio según tipo) + **grid de KPIs en tarjetas** (Inversión total, Rentab. neta sobre coste, Rentab. neta sobre valor actual, TIR, VAN).
 - **"Explotar vs liquidar"** como **caja de decisión patrimonial**: estado coloreado, rentab. neta sobre valor actual y tasa exigida destacadas, lectura corta y nota de "no es recomendación de venta".
 - **Datos introducidos** en bloques (cards) compactos con valores a la derecha; **KPIs calculados** separados visualmente en tabla limpia. **Escenarios** con cabecera oscura y columna base destacada. **Calidad del dato** como badge "X% · Calidad N" + campos **agrupados** en Completos / Estimados / Faltantes. **Alertas** separadas en "Supuestos por defecto" y "Limitaciones". **Anexo** de fórmulas en lenguaje natural, mejor maquetado.
 - **Sin hifenación** (`registerHyphenationCallback`) para evitar cortes de palabra ("AC-TUAL"). El modelo `explotarLiquidar` se enriquece con `nivel`, `rentaValor` y `tasaValor` (capa export).
-- **Tests**: nuevo smoke test de render real a PDF (`renderToBuffer`) para Villa el Chorro y Ciudad Rialsa (con `PDF_PREVIEW_DIR` opcional para volcar los PDF a disco). Utilidad `scripts/dump-pdf-text.cjs` para verificar el texto del PDF. **12 tests** verdes. **No añade dependencias** (usa `@react-pdf/renderer` y `react` ya presentes).
+- **Tests**: nuevo smoke test de render real a PDF (`renderToBuffer`) para Villa el Chorro y Ciudad Sociedad Demo 1 (con `PDF_PREVIEW_DIR` opcional para volcar los PDF a disco). Utilidad `scripts/dump-pdf-text.cjs` para verificar el texto del PDF. **12 tests** verdes. **No añade dependencias** (usa `@react-pdf/renderer` y `react` ya presentes).
 
 #### `@finanzas-geaf/presupuestos` — Renta: "Explotar vs liquidar" + rediseño del PDF + tests (2026-06-18)
 
 Mejora acotada (sin funcionalidad nueva grande) sobre el análisis de renta y el informe PDF.
 
 - **Rentabilidad neta sobre valor actual más visible + lectura "Explotar vs liquidar".** Nueva sección en `RentaView` (no plegada) que muestra en grande la rentabilidad neta sobre el valor actual frente a la tasa exigida, con una lectura: rentab. **≥ tasa → explotación atractiva**; **dentro de 1 punto por debajo → cerca de la tasa** (comparar con alternativas); **más de 1 punto por debajo → estudiar rotación de capital / venta / refinanciación**. **No es una recomendación de venta**: recuerda considerar impuestos, costes de venta, deuda, liquidez, revalorización y alternativas. Lógica en `rentaInsights.lecturaExplotarLiquidar`.
-- **Rediseño del PDF.** Logo real de Alsari en portada y cabecera (`apps/host/public/logo.png` embebido como data URI base64 en `lib/logoAlsari.ts`, sin fetch/red → robusto en Vercel). Se sustituyen los iconos Unicode de estado (●◐○) por **texto** ("Completo" / "Estimado" / "Falta") y las viñetas por puntos dibujados. Mejor jerarquía tipográfica, cabecera/pie fijos con paginación, tablas con filas alternas, fórmulas en palabras (p. ej. **VAN = −inversión inicial + suma de cajas descontadas + valor residual descontado**). El PDF de renta incluye ahora la fila "Rentabilidad neta sobre valor actual" y la sección "Explotar vs liquidar".
+- **Rediseño del PDF.** Logo real de Empresa Demo en portada y cabecera (`apps/host/public/logo.png` embebido como data URI base64 en `lib/logoEmpresa Demo.ts`, sin fetch/red → robusto en Vercel). Se sustituyen los iconos Unicode de estado (●◐○) por **texto** ("Completo" / "Estimado" / "Falta") y las viñetas por puntos dibujados. Mejor jerarquía tipográfica, cabecera/pie fijos con paginación, tablas con filas alternas, fórmulas en palabras (p. ej. **VAN = −inversión inicial + suma de cajas descontadas + valor residual descontado**). El PDF de renta incluye ahora la fila "Rentabilidad neta sobre valor actual" y la sección "Explotar vs liquidar".
 - **Avisos de defaults en el PDF**: ocupación no informada → se asume 100%; horizonte no informado → 10 años; revalorización no informada → 0% (conservador); fiscalidad no aplicada → análisis antes de impuestos.
-- **Tests de regresión (Vitest).** Se añade Vitest al módulo (`test`: `vitest run`) y `src/lib/__tests__/renta.test.ts` (10 casos): rentab. neta sobre valor actual (Ciudad Rialsa ≈9,45%, Villa el Chorro ≈7,94%), ocupación nula tratada como 100%, bandas de "Explotar vs liquidar", y modelo del PDF (fila presente, aviso de default, lectura expuesta).
+- **Tests de regresión (Vitest).** Se añade Vitest al módulo (`test`: `vitest run`) y `src/lib/__tests__/renta.test.ts` (10 casos): rentab. neta sobre valor actual (Ciudad Sociedad Demo 1 ≈9,45%, Villa el Chorro ≈7,94%), ocupación nula tratada como 100%, bandas de "Explotar vs liquidar", y modelo del PDF (fila presente, aviso de default, lectura expuesta).
 - **No toca** otros tipos de análisis (salvo el común del PDF: `explotarLiquidar: null`), nombres de KPIs, rutas, migraciones, Storage ni Prettier.
 
 #### `@finanzas-geaf/presupuestos` — Corrección veredicto de renta y simulador de financiación (2026-06-18)
@@ -187,7 +187,7 @@ Homogeneiza el análisis de CAPEX interno con el patrón ejecutivo. **Sin renomb
 
 #### `@finanzas-geaf/presupuestos` — Vista ejecutiva de préstamo / inversión financiera (Fase 4.3) (2026-06-18)
 
-Homogeneiza el análisis de préstamo (Alsari prestamista) con el patrón ejecutivo. **Sin renombrar KPIs existentes.**
+Homogeneiza el análisis de préstamo (Empresa Demo prestamista) con el patrón ejecutivo. **Sin renombrar KPIs existentes.**
 
 - **Veredicto ejecutivo** (Atractivo/Defensivo/Agresivo/Revisar) según tipo, plazo, TIR vs tasa, VAN, **VAN ajustado por riesgo**, cobertura de garantía, PD/LGD, riesgo de contraparte y claridad del calendario. **Calidad del dato** con campos propios del instrumento (capital/tipo/plazo/tasa críticos).
 - **KPIs principales**: Capital prestado · Tipo de interés anual · Ingreso financiero esperado · Cuota estimada · **VAN** · **VAN ajustado por riesgo** · TIR del instrumento · Plazo · Cobertura de garantía · Pérdida esperada · Probabilidad de impago. **Escenarios resumidos** (Cobro anual · Pérdida esperada · VAN · VAN ajustado · TIR · Cobertura).
@@ -238,7 +238,7 @@ Homogeneiza el análisis de compra/reforma/venta con el patrón ejecutivo de ren
 
 - **Bug corregido:** la TIR y el VAN (renta y compra-venta) usaban como inversión inicial solo `inversión total × % equity` (p. ej. el 50%), pero mantenían el **100% de la renta/caja y del valor residual sin coste de deuda** — eso inflaba la TIR (un activo con TIR económica ~4,9% mostraba 14,3%) y desalineaba la vista principal con el simulador de financiación.
 - Ahora el **capital propio aportado = coste total − deuda real** (deuda hipotecaria en renta, deuda promotora en compra-venta), no un % de la inversión. Sin deuda → equity = coste total → **TIR económica del activo**. Con deuda, los flujos van netos de cuota y la salida neta de la **deuda pendiente** → **TIR sobre equity apalancada**. No se mezcla capital parcial con flujos completos. Afecta a `calcKpisRentaExtended`, `calcKpisRenta` y `calcKpisCV`.
-- El campo "% que financia Alsari" deja de gobernar el cálculo (era la causa de la confusión); el formulario muestra ahora "Capital propio aportado = coste − deuda" derivado de la deuda introducida. La nomenclatura visible de los KPIs no cambia.
+- El campo "% que financia Empresa Demo" deja de gobernar el cálculo (era la causa de la confusión); el formulario muestra ahora "Capital propio aportado = coste − deuda" derivado de la deuda introducida. La nomenclatura visible de los KPIs no cambia.
 
 #### `@finanzas-geaf/presupuestos` — Vista ejecutiva del análisis de renta (Fase 1) (2026-06-18)
 
@@ -284,14 +284,14 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 
 #### `@finanzas-geaf/financiero` — Soporte de sumas y saldos formato Navision/Dynamics NAV (2026-06-16)
 
-- El importador de sumas y saldos no leía el export de **Microsoft Dynamics NAV** (Rialsa): usa celdas combinadas que descolocan las columnas respecto a los rótulos (el código de cuenta cae en la columna 0 aunque la etiqueta "Cuenta" esté en otra, y el desfase difiere por columna), así que el parser no encontraba ni una línea.
+- El importador de sumas y saldos no leía el export de **Microsoft Dynamics NAV** (Sociedad Demo 1): usa celdas combinadas que descolocan las columnas respecto a los rótulos (el código de cuenta cae en la columna 0 aunque la etiqueta "Cuenta" esté en otra, y el desfase difiere por columna), así que el parser no encontraba ni una línea.
 - Nuevo **parser de respaldo anclado a datos** (`extractAnchoredLines`) que se activa solo cuando el parser principal no saca nada: detecta la columna de cuenta por los códigos y la de saldo como la única columna numérica que cuadra a cero con signos mixtos (un balance suma deudor = acreedor). Saldo con signo: positivo = deudor, negativo = acreedor.
-- Verificado contra el archivo real de Rialsa: 121 cuentas, caja 5,64 M, deuda bancaria 55,6 k, PN ~7 M. Al subirlo, además, sustituye el valor heredado negativo de deuda de socios (−109 k del Excel antiguo) por el correcto.
+- Verificado contra el archivo real de Sociedad Demo 1: 121 cuentas, caja 5,64 M, deuda bancaria 55,6 k, PN ~7 M. Al subirlo, además, sustituye el valor heredado negativo de deuda de socios (−109 k del Excel antiguo) por el correcto.
 - No altera los formatos que ya funcionaban (Sage/A3/ContaPlus): el respaldo solo corre si el parser principal devuelve 0 líneas.
 
 #### `@finanzas-geaf/financiero` — Fix: "deuda de socios" no contaba la deuda a largo plazo (2026-06-15)
 
-- El KPI **deuda de socios** sumaba solo cuentas a corto plazo (550-553) **+ la 555** (partidas pendientes de aplicación, que no es deuda de socios y metía ruido). Faltaba el grueso, que está a largo plazo: subgrupo **16** (partes vinculadas) y **171** (préstamos de socios — p.ej. la 1710 de Perisur: Iván, Javier y Construcciones Maygar). En Perisur daba 31 € cuando son **1.708.934,60 €**.
+- El KPI **deuda de socios** sumaba solo cuentas a corto plazo (550-553) **+ la 555** (partidas pendientes de aplicación, que no es deuda de socios y metía ruido). Faltaba el grueso, que está a largo plazo: subgrupo **16** (partes vinculadas) y **171** (préstamos de socios — p.ej. la 1710 de Sociedad Demo 2: Socio 2, Socio 1 y Construcciones Sociedad Demo 9). En Sociedad Demo 2 daba 31 € cuando son **1.708.934,60 €**.
 - `deriveKpis` corregida: `deuda_socios = 550-553 + grupo 16 + 171`, sin la 555. Afecta a todas las vistas en vivo (histórico, selector de período).
 - Migración `202606151600_recalcular_deuda_socios.sql` (aplicada al remoto): recalcula el caché `kpis_sociedades.deuda_socios` desde el último balance de cada sociedad, para que también se corrijan las tarjetas y la ficha. Idempotente.
 
@@ -304,7 +304,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 
 - El balance de sumas y saldos más antiguo de cada sociedad se etiqueta como **"Inicial"** (balance de partida tomado de un sumas y saldos antiguo); los posteriores se nombran por su mes/año. Migración `202606151200_balance_inicial.sql`: el `periodo` mínimo de cada sociedad pasa a la fecha sentinela `1900-01-01` (aplicada al remoto). Idempotente.
 - `fmtPeriodo`/`fmtPeriodoCorto` centralizadas en `sumasSaldosImport.ts` (antes 4 copias divergentes, una de ellas sin capitalizar): devuelven "Inicial" para la sentinela. La sentinela ordena primero, así que "Inicial" siempre aparece como primer punto del histórico y del selector de período.
-- Resultado: Pavier/Armia/Capellanía tienen solo "Inicial"; Alsari/Perisur tienen "Inicial" (marzo) + "Mayo 2026"; Le Toit "Inicial" (abril) + "Mayo 2026". Las subidas futuras (selector de mes) se nombran por su mes automáticamente.
+- Resultado: Matriz A/Matriz B/Sociedad Demo 3 tienen solo "Inicial"; Empresa Demo/Sociedad Demo 2 tienen "Inicial" (marzo) + "Mayo 2026"; Sociedad Demo 6 "Inicial" (abril) + "Mayo 2026". Las subidas futuras (selector de mes) se nombran por su mes automáticamente.
 
 #### `@finanzas-geaf/presupuestos` — Eliminar proyecto (2026-06-15)
 
@@ -332,15 +332,15 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - **Ficha de gestión accesible desde Entidades**: cada tarjeta de sociedad tiene ahora un botón lápiz que abre la ficha completa in-situ (datos básicos, KPIs, histórico, balances) sin pasar por Datos Maestros. El click en la tarjeta sigue llevando a la visión general como antes. `SociedadDetail` acepta `backLabel` para contextualizar el botón de volver.
 - **Selector de período en la vista de entidad (Balance Contable)**: al entrar en una sociedad, un selector `← Mes →` permite viajar en el tiempo: los 5 KPI cards —incluido el consolidado con participadas ponderadas por su % efectivo— se recalculan desde los balances de sumas y saldos del período elegido. Por defecto se muestra el último período (el más reciente); si alguna participada no tiene balance de ese mes, aviso ámbar con la lista (sus importes constan a 0).
 
-#### Estructura societaria real: Perisur directa, duplicado Andalvia y marco "Alsari Capital" (2026-06-12)
+#### Estructura societaria real: Sociedad Demo 2 directa, duplicado Sociedad Demo 5 y marco "Empresa Demo" (2026-06-12)
 
 **Datos — migración `202606121000_estructura_societaria_real.sql` (aplicada al remoto):**
-- **Perisur** colgaba de Alsari Inversiones como filial al 50%; en realidad es participada **directa** de Pavier (25%) y Armia (25%), al mismo nivel que Rialsa y Alsari. Eliminado el `parent_sociedad_id` erróneo — el mapa la pintaba (junto a Capellanía y UTE Lagunas Park) en la rama equivocada.
-- Eliminada la fila duplicada **"Transporte" (S-006-2)**: era el nombre antiguo de Andalvia (S-002-2). Sin datos asociados (KPIs todo NULL); se conserva Andalvia.
-- Consistencia look-through: Alrive y Andalvia pasan de 0/0 a `pct_pavier`/`pct_armia` 0.20/0.20 (vía Rialsa), igual que Capellanía/UTE llevan su 12,5%. No altera la consolidación (los hijos directos se detectan por `parent_sociedad_id IS NULL`).
+- **Sociedad Demo 2** colgaba de Empresa Demo Holding como filial al 50%; en realidad es participada **directa** de Matriz A (25%) y Matriz B (25%), al mismo nivel que Sociedad Demo 1 y Empresa Demo. Eliminado el `parent_sociedad_id` erróneo — el mapa la pintaba (junto a Sociedad Demo 3 y UTE Proyecto Demo 3) en la rama equivocada.
+- Eliminada la fila duplicada **"Transporte" (S-006-2)**: era el nombre antiguo de Sociedad Demo 5 (S-002-2). Sin datos asociados (KPIs todo NULL); se conserva Sociedad Demo 5.
+- Consistencia look-through: Sociedad Demo 4 y Sociedad Demo 5 pasan de 0/0 a `pct_pavier`/`pct_armia` 0.20/0.20 (vía Sociedad Demo 1), igual que Sociedad Demo 3/UTE llevan su 12,5%. No altera la consolidación (los hijos directos se detectan por `parent_sociedad_id IS NULL`).
 
 **`@finanzas-geaf/financiero` — CorporateMap:**
-- Nuevo marco punteado **"Alsari Capital · denominación comercial"** agrupando Pavier y Armia: documenta en el propio mapa que la marca comercial no es una sociedad constituida.
+- Nuevo marco punteado **"Empresa Demo · denominación comercial"** agrupando Matriz A y Matriz B: documenta en el propio mapa que la marca comercial no es una sociedad constituida.
 
 **Eliminado — vía de carga Excel del maestro:**
 - `syncFromExcel` y `parseMaestroDB` eran código muerto (sin llamadas desde la UI) y un riesgo latente: el Excel maestro fue solo el vehículo de carga inicial y quedó anticuado — un reimport accidental habría machacado los datos buenos de Supabase con la estructura antigua. `maestroParser.ts` queda como archivo de tipos; el CRUD desde la app es la única vía de edición de datos maestros.
@@ -372,7 +372,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 #### Auditoría técnica: RLS en producción, cliente Supabase centralizado y type-check reparado (2026-06-11)
 
 **Seguridad — RLS (2 migraciones nuevas, aplicadas al remoto):**
-- `20260611131000_rls_alsari_knowledge.sql`: la tabla `alsari_knowledge` (documentos confidenciales del sistema de conocimiento Python) estaba **sin RLS en producción** — cualquier petición con la anon key pública podía leer su contenido completo. RLS activado sin política para `anon`; el pipeline Python no se ve afectado porque usa `service_role` (bypasea RLS).
+- `20260611131000_rls_empresa-demo_knowledge.sql`: la tabla `empresa-demo_knowledge` (documentos confidenciales del sistema de conocimiento Python) estaba **sin RLS en producción** — cualquier petición con la anon key pública podía leer su contenido completo. RLS activado sin política para `anon`; el pipeline Python no se ve afectado porque usa `service_role` (bypasea RLS).
 - `20260611130000_rls_proyecto_escenarios_financieros.sql`: la migración de escenarios creó la tabla sin RLS. Activado con la política permisiva estándar del proyecto.
 - Verificado contra el remoto: **0 tablas sin RLS** en el schema `public`.
 
@@ -380,7 +380,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - `20260531000001` (presupuesto maestro), `20260531000002` (tabla de escenarios + vista `metricas_proyecto_resumen` v2), `20260531000003` (horizonte renta), `20260531000004` (plazo total CV) y `20260601000000` (impuesto de sociedades CV) existían en el repo pero no en la BD. Las funcionalidades de presupuesto maestro y escenarios financieros estaban **rotas en producción** (error 42703/42P01 al usarlas). Aplicadas todas con `supabase db query --linked --file`.
 
 **Refactor — `@finanzas-geaf/supabase-client` implementado de verdad:**
-- El paquete existía vacío (solo `.gitkeep`) aunque la documentación afirmaba que centralizaba el acceso a Supabase. Ahora exporta `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `getJwt()` (bridge `window.alsariToken` → `localStorage` → anon), `sbUrl()` y `sbHeaders()`.
+- El paquete existía vacío (solo `.gitkeep`) aunque la documentación afirmaba que centralizaba el acceso a Supabase. Ahora exporta `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `getJwt()` (bridge `window.empresa-demoToken` → `localStorage` → anon), `sbUrl()` y `sbHeaders()`.
 - Eliminadas **15 copias** de la URL, la anon key y `getJwt()` repartidas en financiero (8 archivos), contabilidad, facturas y presupuestos (5). Todos los módulos importan ahora del paquete. Rotar la anon key pasa de tocar 16 archivos a tocar 1.
 - Los importadores de financiero (`patrimonioImport`, `maestroImport`, `sumasSaldosImport`) firmaban siempre con la anon key; ahora usan `getJwt()` como el resto (usan el token de sesión cuando existe).
 
@@ -395,11 +395,11 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 
 **UI — `apps/modules/financiero/src/components/CorporateMap.tsx`:**
 - Rediseno completo de `buildLayout()` (commits `deb526b`, `0e07721`, `fd3657f`). La funcion ahora calcula los niveles en orden: L2 primero (filiales directas), L1 a continuacion (holdings anclados a los extremos de L2), L0 al final (personas fisicas alineadas con su holding).
-- Nueva funcion `isPersona(idRef)`: detecta personas fisicas por ID-Ref numerico (`"1"` = Javier, `"2"` = Ivan). Garantiza que no aparezcan mezcladas con filiales societarias en el mismo nivel.
+- Nueva funcion `isPersona(idRef)`: detecta personas fisicas por ID-Ref numerico (`"1"` = Socio 1, `"2"` = Socio 2). Garantiza que no aparezcan mezcladas con filiales societarias en el mismo nivel.
 - Personas fisicas pasan a **Level 0** (encima de todo), holdings a **Level 1**, filiales directas a **Level 2**. El orden visual es JAVIER->PAVIER (izquierda) | IVAN->ARMIA (derecha) -> bus -> PERISUR · RIALSA · ALSARI.
-- Orden de nodos L2 `[solo-Pavier | compartidas | solo-Armia]` elimina cruces de lineas en el diagrama.
-- Nuevo componente `SharedBusEdges`: varios padres (Pavier + Armia) convergen en un unico bus horizontal antes de bifurcarse a los hijos compartidos. `BusEdgeGroup` queda reservado para filiales exclusivas de un solo holding.
-- Fix de alineacion (`fd3657f`): `pavierX = min(x de todos los hijos L2 de Pavier)` y `armiaX = max(x de todos los hijos L2 de Armia)`. Antes se usaba `centerX(0,2)` y `centerX(1,2)` (x=510 y x=930), que no coincidian con los extremos del bus cuando habia 3 nodos L2 (x=405, x=720, x=1035), produciendo tallos descentrados.
+- Orden de nodos L2 `[solo-Matriz A | compartidas | solo-Matriz B]` elimina cruces de lineas en el diagrama.
+- Nuevo componente `SharedBusEdges`: varios padres (Matriz A + Matriz B) convergen en un unico bus horizontal antes de bifurcarse a los hijos compartidos. `BusEdgeGroup` queda reservado para filiales exclusivas de un solo holding.
+- Fix de alineacion (`fd3657f`): `pavierX = min(x de todos los hijos L2 de Matriz A)` y `armiaX = max(x de todos los hijos L2 de Matriz B)`. Antes se usaba `centerX(0,2)` y `centerX(1,2)` (x=510 y x=930), que no coincidian con los extremos del bus cuando habia 3 nodos L2 (x=405, x=720, x=1035), produciendo tallos descentrados.
 - Porcentaje de participacion visible dentro del nodo de cada filial; ID-Ref ya no aparece visible.
 
 **Modelo de datos — `services/supabase/migrations/20260611090000_activos_patrimonio_campos_fondo.sql`:**
@@ -424,7 +424,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 **Modelo de datos — 5 migraciones aplicadas:**
 - `20260604090000`: elimina columna duplicada `sociedad_id_ref` en `vencimientos`, añade `recurrencia` / `fecha_inicio_recurrencia` / `fecha_fin_recurrencia` a `presupuesto_partidas`, crea índice en `presupuestos.sociedad_id_ref`.
 - `20260605000000`: nueva tabla `vencimiento_sociedades` (`vencimiento_id`, `sociedad_id`, `porcentaje NUMERIC(5,2)`) con RLS, ON DELETE CASCADE e índices. Permite asignar un vencimiento a N sociedades con distribución porcentual que debe sumar 100.
-- `20260605000001`: datos de distribución de todos los vencimientos existentes según el Excel "Calendario de Pagos — Alsari.xlsx". Correcciones: Perisur 5 contratos → Javier 50% / Iván 50%; Fondos Pignorados → Javier 50% / Iván 50%; Earn-out Evariste → ambos tramos a Javier 100%; Precio Aplazado Álvaro → Javier 100% (corregido desde S-002 Rialsa que era incorrecto).
+- `20260605000001`: datos de distribución de todos los vencimientos existentes según el Excel "Calendario de Pagos — Empresa Demo.xlsx". Correcciones: Sociedad Demo 2 5 contratos → Socio 1 50% / Socio 2 50%; Fondos Pignorados → Socio 1 50% / Socio 2 50%; Earn-out Contraparte Demo → ambos tramos a Socio 1 100%; Precio Aplazado Álvaro → Socio 1 100% (corregido desde S-002 Sociedad Demo 1 que era incorrecto).
 - `20260605000002`: vista `cashflow_consolidado` que unifica `flujos_proyecto_consolidados` + vencimientos distribuidos por sociedad. Un vencimiento compartido al 50% aparece una vez por sociedad con el importe escalado al porcentaje.
 - `20260605000003`: vista `flujos_proyecto_consolidados` reconstruida — `COALESCE(presupuestos.sociedad_id_ref, proyectos.sociedad_tenedora)` para heredar sociedad del proyecto; `es_previsto` ampliado a estados `estimado/confirmado/facturado`; excluye filas con `fecha NULL` (estado `sin_fecha`) del timeline.
 - `20260605000004`: columna `categoria TEXT ('gasto'|'ingreso')` en `presupuestos` (default `gasto`); columna `factura_emitida_id UUID` en `presupuesto_pagos` (FK a `facturas_emitidas`, nullable); columnas de recurrencia en `presupuesto_partidas` (idempotente con `IF NOT EXISTS`).
@@ -510,16 +510,16 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 **Modelo de datos:**
 - Nuevo tipo `'pignorado'` en el CHECK de la tabla `vencimientos` (migración `20260601*`).
 - Nueva columna `es_entrada: boolean` (default `false`) para distinguir cobros de pagos (migración `20260602*`). Regla: `true` = el holding recibe dinero; `false` = el holding paga.
-- **Categorización correcta de todos los vencimientos existentes** según el Excel "Calendario de Pagos - Alsari.xlsx" (columna Prestamista = Acreedor = quien cobra = entrada). Todos los préstamos donde Javier/Iván son prestamistas son entradas; el seguro es salida.
+- **Categorización correcta de todos los vencimientos existentes** según el Excel "Calendario de Pagos - Empresa Demo.xlsx" (columna Prestamista = Acreedor = quien cobra = entrada). Todos los préstamos donde Socio 1/Socio 2 son prestamistas son entradas; el seguro es salida.
 
-**Fondos pignorados Santander:**
+**Fondos pignorados Banco Demo:**
 - Eliminada la entrada incorrecta (1.100.000€ todo en oct-2029, tipo "otro").
 - Sustituida por **3 tramos reales** según el calendario:
-  - Tramo 1: 23-oct-2027 · 550.000€ (50%) — liberación condicionada a no-reclamaciones de Evariste
+  - Tramo 1: 23-oct-2027 · 550.000€ (50%) — liberación condicionada a no-reclamaciones de Contraparte Demo
   - Tramo 2: 23-oct-2028 · 275.000€ (25%)
   - Tramo 3: 23-oct-2029 · 275.000€ (25%) — recuperación total
 - Tipo `pignorado`, `es_entrada = true`.
-- Contexto de negocio: aval bancario Santander por 1.051.378€ constituido para garantizar responsabilidades de Javier frente a Evariste tras la venta del 57% de Rialsa Obras S.L. El banco bloqueó 1.100.000€ de liquidez de Javier.
+- Contexto de negocio: aval bancario Banco Demo por 1.051.378€ constituido para garantizar responsabilidades de Socio 1 frente a Contraparte Demo tras la venta del 57% de Sociedad Demo 1 Obras S.L. El banco bloqueó 1.100.000€ de liquidez de Socio 1.
 
 **UI:**
 - Indicador **↑ verde** (emerald) para entradas, **↓ gris** para salidas en calendario y vista lista.
@@ -582,7 +582,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 
 **Stack:**
 - Vite + React 19 · TypeScript estricto · Tailwind CSS. Puerto `5176`.
-- API: PostgREST directo a Supabase. Auth bridge `window.alsariToken` (mismo patrón que `@finanzas-geaf/contabilidad`).
+- API: PostgREST directo a Supabase. Auth bridge `window.empresa-demoToken` (mismo patrón que `@finanzas-geaf/contabilidad`).
 - Exporta `PresupuestosDashboard`.
 
 **4 vistas principales:**
@@ -633,13 +633,13 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
   - **Descarga PDF** vía `window.open` + `document.write` + `window.print()`.
 
 **Factura PDF (diseño profesional — "Pin Box"):**
-- Cabecera oscura (`#111827`) con logo Alsari Capital (siempre `/logo.png`), nombre legal de la sociedad emisora, CIF, domicilio social y email.
+- Cabecera oscura (`#111827`) con logo Empresa Demo (siempre `/logo.png`), nombre legal de la sociedad emisora, CIF, domicilio social y email.
 - Columna derecha: "Factura" en 36px bold, nº de documento, fecha y vencimiento.
 - Sección "Facturado a" + "Total a cobrar" (dos columnas).
 - Tabla de líneas con columnas Descripción / Precio / Cant. / Total. Soporte de filas título (fondo gris).
 - Totals: Subtotal → IVA → Retención → separador → Grand Total.
 - Sección "Datos para el pago" (solo si método = Transferencia y hay IBAN): titular, IBAN formateado, banco.
-- Pie de página con branding Alsari Capital OS.
+- Pie de página con branding Finanzas GEAF.
 - **A4 completo**: `.page { min-height: 297mm; display: flex; flex-direction: column }` + spacer `flex: 1` entre contenido y pie. `@page { size: A4; margin: 0 }`.
 
 **Ficha de sociedad y cuentas bancarias:**
@@ -657,9 +657,9 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - Formulario inline para añadir cuentas (alias, titular, IBAN, banco, SWIFT).
 - Separada del flujo operativo contable — se configura una vez.
 
-**Auth token bridge (`window.alsariToken`):**
-- `AppShell.tsx` expone `window.alsariToken` leyendo la sesión de Supabase via `getSession()` + `onAuthStateChange`. Se mantiene siempre actualizado.
-- `getJwt()` en `contabilidadApi.ts`: lee `window.alsariToken` primero, fallback a `localStorage`, fallback a anon key. Resuelve los 401 en POST/PATCH de módulos Vite embebidos en el host Next.js (`@supabase/ssr` guarda sesión en cookies, no en localStorage).
+**Auth token bridge (`window.empresa-demoToken`):**
+- `AppShell.tsx` expone `window.empresa-demoToken` leyendo la sesión de Supabase via `getSession()` + `onAuthStateChange`. Se mantiene siempre actualizado.
+- `getJwt()` en `contabilidadApi.ts`: lee `window.empresa-demoToken` primero, fallback a `localStorage`, fallback a anon key. Resuelve los 401 en POST/PATCH de módulos Vite embebidos en el host Next.js (`@supabase/ssr` guarda sesión en cookies, no en localStorage).
 
 **Dark mode más luminoso:**
 - `globals.css`, `AppShell`, `ContabilidadLayout`, `ContabilidadSidebar`: fondo `zinc-950` → `zinc-900`, bordes y opacidades subidas. Aspecto más próximo a apps oscuras estándar.
@@ -690,7 +690,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
    flujo de caja (entradas / salidas de los últimos 50 movimientos), tabla de movimientos recientes,
    panel de facturas vencidas con alerta roja.
 2. **Movimientos bancarios** — Tabla con filtros (sociedad, fecha, categoría, revisado/pendiente).
-   Importación de extractos CSV de Santander, BBVA, CaixaBank y Caja Rural. Motor de categorización
+   Importación de extractos CSV de Banco Demo, BBVA, Banco Demo y Caja Rural. Motor de categorización
    automática (15 reglas locales + reglas de BD) con detección de operaciones intragrupo.
    Inline edit de categoría y notas. Marcado de revisado.
 3. **Facturas recibidas** — Subida de PDF / imagen → OCR con Claude Vision (Edge Function) →
@@ -736,12 +736,12 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - Asiento creado en `asientos_borrador` al dar visto bueno a la factura.
 
 **Motor de categorización (`categorizacion.ts`):**
-- 15 reglas hardcoded para el contexto Alsari (intragrupo, fiscal, notaría, rentas, bancarios…).
+- 15 reglas hardcoded para el contexto Empresa Demo (intragrupo, fiscal, notaría, rentas, bancarios…).
 - Aplica reglas de BD (`reglas_categorizacion`) con prioridad descendente.
 - Actualiza `confirmaciones` en cada regla correctamente aplicada.
 
 **Parsers CSV bancarios (`csvParsers.ts`):**
-- Santander, BBVA, CaixaBank, Caja Rural, genérico.
+- Banco Demo, BBVA, Banco Demo, Caja Rural, genérico.
 - Auto-detección del banco por cabeceras.
 - Normalización de fechas (DD/MM/YYYY → YYYY-MM-DD), importes con coma decimal.
 
@@ -795,7 +795,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 
 #### Arquitectura de navegación — galería Entidades (2026-05-20)
 - **Eliminado dropdown de sociedades del sidebar.** La sociedad activa ya no se
-  selecciona en la barra lateral, evitando la confusión de ver "Pavier S.L." en
+  selecciona en la barra lateral, evitando la confusión de ver "Matriz A S.L." en
   el header al ver Cashflow global.
 - **`EntidadesView.tsx`** (nuevo) — galería de cards por entidad, agrupada en
   Personas / Consolidado / Holdings / Filiales. Cada card muestra KPIs (caja,
@@ -811,7 +811,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
   Vista por defecto: `'entidades'`.
 - **`App.tsx`** — filtrado mejorado de personas físicas: detecta filas `javier_persona`
   e `ivan_persona` para excluirlas de Filiales. Personas aparecen una sola vez.
-  KPIs consolidados para Alsari Capital (idRef === null) sumando todas las sociedades.
+  KPIs consolidados para Empresa Demo (idRef === null) sumando todas las sociedades.
 
 #### Módulo Cashflow (2026-05-20)
 - **`services/supabase/migrations/20260520100000_vencimientos.sql`** — tabla
@@ -829,7 +829,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - **`vencimientosImport.ts`** (nuevo) — CRUD sobre `vencimientos`.
 
 #### Overview + PersonaView (2026-05-20)
-- **`PersonaView.tsx`** — vista dedicada para Javier/Iván Alarcón como personas
+- **`PersonaView.tsx`** — vista dedicada para Socio 1/Socio 2 Alarcón como personas
   físicas. Muestra patrimonio personal sin KPIs societarios.
 - **`Overview.tsx`** — eliminada sección duplicada "Cartera de Proyectos" y
   sección Contabilidad (movida a ficha de sociedad). Solo muestra NAVSection +
@@ -841,7 +841,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - **`services/supabase/migrations/20260518120000_holding_structure.sql`** —
   tablas `sociedades`, `proyectos`, `kpis_sociedades`, `kpis_proyectos` con RLS
   `anon + authenticated`. Índices en `sociedad_tenedora` para filtrado en dashboard.
-- **`scripts/migrate_alsari_db.py`** — script Python que lee `Alsari_DB.xlsx`
+- **`scripts/migrate_empresa-demo_db.py`** — script Python que lee `Empresa Demo_DB.xlsx`
   (data_only=True), parsea las 4 hojas relevantes y hace upsert en Supabase via
   REST API. Migra 12 sociedades, 4 proyectos, 10 KPIs de sociedad, 3 KPIs de
   proyecto. Re-ejecutable (upsert idempotente).
@@ -882,12 +882,12 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 #### Home page + sidebar expandable (2026-05-17)
 - **`apps/host/src/app/(app)/page.tsx`** — home page tipo launcher. Grid de cards
   por módulo activo (Financiero, Proyectos, Facturas) con icono grande,
-  descripción, indicador de estado y CTA. Logo "ALSARI CAPITAL" sobre el saludo.
+  descripción, indicador de estado y CTA. Logo "EMPRESA DEMO" sobre el saludo.
 - **`apps/host/src/components/OSSidebar.tsx`** — sidebar overlay `fixed z-50`
   con toggle de expansión animado (w-16 ↔ w-56). Expandido muestra logo + nombres
   de módulos; colapsado solo iconos. Auto-colapsa al navegar. Añadido item "Inicio".
-- **`apps/host/public/logo.png`** — logo Alsari Capital crema (recuperado del
-  proyecto legacy `Alsari Database/`).
+- **`apps/host/public/logo.png`** — logo Empresa Demo crema (recuperado del
+  proyecto legacy `Empresa Demo Database/`).
 - **`apps/host/src/components/AppShell.tsx`** — `main` con `ml-16` fijo porque
   el sidebar es overlay (no empuja el layout, no desalinea `FinancialSidebar`).
 - Eliminado `apps/host/src/app/page.tsx` raíz que conflictaba con `(app)/page.tsx`
@@ -909,7 +909,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - **`apps/modules/_template/ways-of-working-local/README.md`** — documentado el
   patrón Tailwind para futuros módulos.
 - **`apps/host/next-env.d.ts`** añadido al repo (generado por Next.js).
-- **`IGNORE/`** — carpeta consolidada para legacy (`Alsari Database/`,
+- **`IGNORE/`** — carpeta consolidada para legacy (`Empresa Demo Database/`,
   `App financiera/`). Añadida al `.gitignore`.
 
 #### Fase 2 — Autenticación con Supabase (rama `feat/fase2-reorganizacion-servicios`)
@@ -932,8 +932,8 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
   - **`.dev.vars`** local (gitignored) con `GCP_PRIVATE_KEY` real.
   - **`.dev.vars.example`** documenta los secrets necesarios.
   - `wrangler.toml` sanitizado: clave privada movida a `.dev.vars`.
-- **`services/python/`** — Sistema RAG Python (Alsari Database) migrado desde
-  `Alsari Database/`. Incluye `app.py` (Streamlit), `src/`, `scripts/`,
+- **`services/python/`** — Sistema RAG Python (Empresa Demo Database) migrado desde
+  `Empresa Demo Database/`. Incluye `app.py` (Streamlit), `src/`, `scripts/`,
   `scheduler/`, `pages/`, `static/`, `pyproject.toml`.
   - **`.env`** local (gitignored) con credenciales Supabase + OpenAI.
   - **`.env.example`** documenta variables necesarias.
@@ -1050,13 +1050,13 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - Todos los archivos referencian las nuevas rutas (CLAUDE.md, ways-of-working,
   README, scripts).
 - VSCode `settings.json` actualizado con nuevas rutas de ESLint.
-- Script PowerShell `setup-alsari-os.ps1` regenerado para validar v0.2.
+- Script PowerShell `setup-empresa-demo-os.ps1` regenerado para validar v0.2.
 
 ### Rationale
 - La estructura `apps/` + `packages/` es el estándar de la industria (Turborepo,
   Vercel) y mejora el reconocimiento universal frente a `core-host` + `modulos`.
 - Mantener `apps/host/` separado de `apps/modules/` preserva la metáfora visual
-  "tronco + ramas" que pidió Guille, sin sacrificar el patrón estándar.
+  "tronco + ramas" que pidió el propietario, sin sacrificar el patrón estándar.
 - Mover todo lo del agente a `.claude/` aprovecha la convención oficial de
   Anthropic y permite auto-carga sin configuración manual.
 - Los hooks añaden una capa de seguridad imposible de saltarse (las reglas de
@@ -1073,7 +1073,7 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
 - **Ways of Working globales** (10 archivos): rol y autoridad, arquitectura, código,
   git workflow, UI/UX, seguridad, testing, documentación, glosario, protocolo de
   aprendizaje.
-- **Claude Skills globales** (5 skills): `corporate-context`, `financial-formulas`,
+- **Claude Skills globales** (5 skills): `company-context-template`, `financial-formulas`,
   `git-protocol`, `ui-quiet-luxury`, `lessons-learned`.
 - **Sistema de aprendizaje vivo** con `lessons-learned/log.md` y protocolo de captura.
 - **Documentación maestra inicial:** `CLAUDE.md`, `README.md`, `ARQUITECTURA.md`,
@@ -1091,4 +1091,4 @@ Reorganización del análisis financiero de proyectos en renta para una lectura 
   código de aplicación (Host OS y módulos) aún se va a generar/migrar en sesiones
   posteriores.
 - El branding "Quiet Luxury" (zinc-950 + crema `#F5F0E1` + glassmorphism) se ha
-  codificado a partir de la app actual de Guille (Neural Finance V3.0).
+  codificado a partir de la app actual de el propietario (Neural Finance V3.0).

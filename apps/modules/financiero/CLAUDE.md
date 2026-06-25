@@ -8,12 +8,11 @@
 
 ## 🎯 Qué hace este módulo
 
-Dashboard financiero principal del holding Empresa Demo. Consolida KPIs de todas
-las sociedades, muestra el mapa corporativo interactivo, permite navegar por proyectos
-individuales con gráficos de inversión/valoración, consultar el libro mayor de
-contabilidad y revisar el workspace semanal de operaciones.
+Dashboard financiero central de la plantilla. Consolida KPIs de todas las sociedades,
+muestra el mapa corporativo interactivo, permite navegar por proyectos con gráficos
+de inversión/valoración y consultar el balance contable (PGC).
 
-Es el módulo central del OS: lo primero que ve el propietario al autenticarse.
+Es el módulo de cabecera del OS: lo primero que ve el usuario al autenticarse.
 
 ---
 
@@ -23,7 +22,7 @@ Es el módulo central del OS: lo primero que ve el propietario al autenticarse.
 2. `.claude/docs/ways-of-working/00-rol-y-autoridad.md`.
 3. **Este archivo.**
 4. `ARQUITECTURA.md` (de este módulo).
-5. `../../.claude/skills/lessons-learned/log.md` (lecciones globales — CRÍTICO).
+5. `../../.claude/skills/lessons-learned/log.md` (lecciones globales).
 
 ---
 
@@ -34,60 +33,44 @@ src/
 ├── components/
 │   ├── DashboardLayout.tsx    # Shell: sidebar + main content
 │   ├── FinancialSidebar.tsx   # Navegación lateral (fixed left-16 top-0)
-│   ├── Overview.tsx           # Vista KPIs + cartera de proyectos
 │   ├── CorporateMap.tsx       # Mapa corporativo SVG interactivo
-│   ├── ProjectView.tsx        # Detalle de proyecto con Recharts
-│   ├── Contabilidad.tsx       # Libro mayor
-│   └── WorkspaceView.tsx      # Workspace semanal
+│   └── views/                 # Vistas (Overview, Entidades, Balance, NAV, ...)
+├── lib/
+│   ├── demoData.ts            # Dataset DEMO ficticio (fallback sin Supabase)
+│   └── ...Import.ts           # Importadores (balances, vencimientos, patrimonio)
 ├── App.tsx                    # Entry point: fetch de datos + router de vistas
 ├── main.tsx
-├── index.ts                   # export { FinancieroDashboard }
-└── styles.css
+└── index.ts                   # export { FinancieroDashboard }
 ```
 
-Flujo de datos:
+### Origen de datos
+
 ```
-App.tsx → fetch /api/data (CF Worker)
-  → { entities, projects, financialProjects, weeklyWorkspaces, ... }
-  → DashboardLayout con estado en App.tsx
-  → Vista activa recibe props
+App.tsx → fetchFromSupabase()  (tablas: sociedades, proyectos, kpis_sociedades, kpis_proyectos)
+  → si Supabase no está configurado o vacío → DEMO_DASHBOARD_DATA (lib/demoData.ts)
+  → DashboardLayout con estado en App.tsx → vista activa recibe props
 ```
+
+La resolución del token, la URL y los headers de Supabase viven centralizados en
+`@finanzas-geaf/supabase-client` (`getJwt`, `sbUrl`, `sbHeaders`). Los módulos NO
+deben declarar estas constantes en local. El auth bridge inyecta `window.appToken`
+desde el host; si no existe, se usa la `anon key`.
+
+> Nota de plantilla: una versión anterior leía los datos de un CF Worker + Google
+> Sheets (ya eliminado). Ahora la fuente es Supabase, con un dataset demo de fallback.
 
 ---
 
-## 🔐 Datos y permisos
+## 🧱 Estructura de ejemplo (DEMO)
 
-Datos: **100% Supabase** (PostgREST directo con auth bridge).
-Auth bridge: `window.appToken` inyectado por el host. Si no existe, cae al `anon key`. La resolución del token, la URL y los headers viven centralizados en `@finanzas-geaf/supabase-client` (`getJwt`, `sbUrl`, `sbHeaders`) — los módulos NO deben declarar estas constantes en local.
+El dataset demo modela 2 socios (Socio 1 / Socio 2) que participan en 2 holdings
+(Matriz A / Matriz B), y estos en varias sociedades (Empresa Demo Holding, Sociedad
+Demo 1/2). Las columnas `% Matriz A` / `% Matriz B` (BD: `pct_matriz_a` / `pct_matriz_b`)
+expresan la participación *look-through* de cada matriz en cada sociedad.
 
-### Schema de `vencimientos` (tabla crítica)
-
-```typescript
-type TipoVencimiento = 'seguro' | 'deuda' | 'prestamo' | 'contrato' | 'impuesto' | 'compromiso' | 'otro' | 'pignorado';
-type EstadoVencimiento = 'pendiente' | 'gestionado' | 'vencido';
-
-type Vencimiento = {
-  id: string;
-  titulo: string;
-  tipo: TipoVencimiento;
-  fecha_vencimiento: string; // YYYY-MM-DD
-  importe: number | null;
-  sociedad_id: string | null;
-  notas: string | null;
-  estado: EstadoVencimiento;
-  recurrencia: 'anual' | 'semestral' | 'trimestral' | 'mensual' | null;
-  es_entrada: boolean;       // true = cobro (holding recibe), false = pago (holding paga)
-  created_at: string;
-};
-```
-
-**Regla de negocio `es_entrada`:** si el holding/Socio 1 es el Prestamista/Acreedor en el Excel → `true` (entrada). Si paga (seguros, gastos) → `false`. Los préstamos a Sociedad Demo 2, Socio 2, Sociedad Demo 7, Sociedad Demo 8, earn-out Contraparte Demo y precio aplazado Álvaro son **entradas**. Los seguros son **salidas**.
-
-**Fondos pignorados Santander** — 3 filas en BD con `tipo='pignorado'`, `es_entrada=true`:
-- Tramo 1: 2027-10-23 · 550.000€ (50%)
-- Tramo 2: 2028-10-23 · 275.000€ (25%)
-- Tramo 3: 2029-10-23 · 275.000€ (25%)
-Aval bancario constituido para garantizar responsabilidades frente a Contraparte Demo por venta de Sociedad Demo 1.
+> ⚠️ Acoplamiento conocido (deuda técnica): la lógica de consolidación asume **2
+> matrices**. Generalizarla a N socios/matrices es una mejora futura; de momento la
+> estructura de 2 matrices es el ejemplo que el usuario adapta.
 
 ---
 
@@ -95,7 +78,7 @@ Aval bancario constituido para garantizar responsabilidades frente a Contraparte
 
 ```bash
 # Desde la raíz del monorepo
-pnpm --filter @finanzas-geaf/financiero dev     # Puerto 5174 (Vite default)
+pnpm --filter @finanzas-geaf/financiero dev          # Puerto 5174 (Vite default)
 pnpm --filter @finanzas-geaf/financiero build
 pnpm --filter @finanzas-geaf/financiero type-check
 ```
@@ -104,9 +87,8 @@ pnpm --filter @finanzas-geaf/financiero type-check
 
 ## ⚠️ Particularidades técnicas
 
-- `import.meta.env?.['VITE_API_URL']` — usar siempre optional chaining.
-  Next.js no inyecta `import.meta.env` al transpilar módulos Vite.
-- `FinancialSidebar` usa `fixed left-16 top-0 z-50` para posicionarse después
-  del rail del OSSidebar (64px). Si cambia el ancho del OSSidebar, actualizar aquí.
-- Modo privado (`isPrivateMode`): oculta importes reales con `****`. Toggle en
-  el botón de ojo en el header.
+- `import.meta.env?.['VITE_...']` — usar siempre optional chaining. Next.js no inyecta
+  `import.meta.env` al transpilar módulos Vite.
+- `FinancialSidebar` usa `fixed left-16 top-0 z-50` para posicionarse después del rail
+  del OSSidebar (64px). Si cambia el ancho del OSSidebar, actualizar aquí.
+- Modo privado (`isPrivateMode`): oculta importes con `****`. Toggle en el header.

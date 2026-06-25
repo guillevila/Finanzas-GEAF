@@ -1,8 +1,8 @@
-# Roadmap — Alsari Capital OS
+# Roadmap — Finanzas GEAF
 
 > Declaración priorizada de intenciones.
 > **No es un compromiso de fechas.** Es el orden actual en el que queremos avanzar.
-> Guille marca prioridades; Claude propone detalles técnicos.
+> el propietario marca prioridades; Claude propone detalles técnicos.
 > Documento **ejecutivo**: el detalle técnico vive en `ARQUITECTURA.md` y `CHANGELOG.md`.
 
 **Última revisión:** 2026-06-19 · OS con 3 módulos productivos sobre Supabase (Financiero, Contabilidad, Proyectos/Presupuestos).
@@ -38,7 +38,7 @@ Monorepo, Ways of Working, skills de Claude, CI/CD básico, sistema de aprendiza
 
 ### Fase 1 — Migración del código al monorepo ✅ COMPLETADA (2026-05-16)
 
-La app actual de Guille se movió al monorepo con la arquitectura correcta: `packages/utils`, `packages/types`, `packages/ui`, Host OS (Next.js) y los módulos integrados vía `transpilePackages`. Plan: `docs/decisiones/0002-plan-migracion-fase1.md`.
+La app actual de el propietario se movió al monorepo con la arquitectura correcta: `packages/utils`, `packages/types`, `packages/ui`, Host OS (Next.js) y los módulos integrados vía `transpilePackages`. Plan: `docs/decisiones/0002-plan-migracion-fase1.md`.
 
 ### Fase 2 — Autenticación + Host OS ✅ COMPLETADA (2026-05-17)
 
@@ -85,7 +85,7 @@ MCP propio para consultar el OS desde Claude.ai y reportes automáticos. **Gmail
 
 ### Fase 7 — Módulos futuros (backlog priorizable)
 
-Tesorería en tiempo real, Contratos (repositorio + alertas), portal de Socios, CENS / Antifrágil si requieren herramienta dedicada.
+Tesorería en tiempo real, Contratos (repositorio + alertas), portal de Socios, Entidad Demo / Proyecto Demo si requieren herramienta dedicada.
 
 ### Fase N — Consolidación Supabase + decommission legacy (pendiente)
 
@@ -101,14 +101,14 @@ Tesorería en tiempo real, Contratos (repositorio + alertas), portal de Socios, 
 
 ## 🧾 Flujo de facturas — próximos pasos
 
-**Base ya en producción:** recepción OCR → validación Guille → (revisión Javi si supera umbral) → pendiente de pago → pagada/rechazada, con trazabilidad inmutable y PDF en Storage privado.
+**Base ya en producción:** recepción OCR → validación el propietario → (revisión Javi si supera umbral) → pendiente de pago → pagada/rechazada, con trazabilidad inmutable y PDF en Storage privado.
 
 | Orden | PR                        | Alcance                                                                                 |
 | ----- | ------------------------- | --------------------------------------------------------------------------------------- |
 | 1     | **PR C**                  | Pagos parciales + justificantes + comparación de importes + incidencias sobre/infrapago |
 | 2     | **PR D**                  | Drive documental (archivo oficial)                                                      |
 | 3     | **PR E**                  | Proveedores recurrentes / domiciliadas                                                  |
-| 4     | **PR H**                  | Gmail `administracion@alsari.net` (entrada de facturas por email)                       |
+| 4     | **PR H**                  | Gmail `administracion@empresa-demo.net` (entrada de facturas por email)                       |
 | ∥     | **PR A2-bis**             | Privatizar el bucket `proyecto-documentos` (seguridad documental, en paralelo)          |
 | Final | **Notificaciones reales** | Emails a Javi/Alicia: `notifications_enabled` + correos distintos por persona           |
 
@@ -123,7 +123,7 @@ Tesorería en tiempo real, Contratos (repositorio + alertas), portal de Socios, 
 | **Prettier repo-wide (#37)**                 | El Quality Gate de CI falla solo en `format:check` (~211 archivos). Merges con admin override hasta saldarla.                                 |
 | **`proyecto-documentos` público**            | Único bucket público real con datos sensibles → **PR A2-bis**.                                                                                |
 | **Migraciones aplicadas a mano**             | Se aplican vía Management API; sin historial CLI / `supabase db push`.                                                                        |
-| **Modo single-operator**                     | Los 3 correos (Guille/Javi/Alicia) coinciden → la matriz rol→acción queda bypaseada hasta poner emails reales distintos.                      |
+| **Modo single-operator**                     | Los 3 correos (el propietario/Javi/Alicia) coinciden → la matriz rol→acción queda bypaseada hasta poner emails reales distintos.                      |
 | **Facturas antiguas sin PDF**                | 16 facturas previas sin documento persistido (solo drop manual).                                                                              |
 | **Legacy CF Worker / Sheets / IMAP / Drive** | No conectado al flujo vivo; pendiente de decommission.                                                                                        |
 | **Naming Proyectos/Presupuestos**            | El tab se llama _Proyectos_ pero el paquete técnico es `@finanzas-geaf/presupuestos`; decidir más adelante si se renombra, se separa o se consolida. |
@@ -141,6 +141,6 @@ Tesorería en tiempo real, Contratos (repositorio + alertas), portal de Socios, 
 
 ## 🔄 Cómo se actualiza este roadmap
 
-1. **Mensualmente** Guille revisa prioridades y mueve items entre fases.
+1. **Mensualmente** el propietario revisa prioridades y mueve items entre fases.
 2. **En cada fase completada**, Claude mueve los items a `CHANGELOG.md` y limpia esta lista.
 3. **Nuevas ideas** van al final, sección "Ideas a evaluar", hasta que se priorizan.

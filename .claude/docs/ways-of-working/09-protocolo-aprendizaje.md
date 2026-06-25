@@ -1,14 +1,14 @@
 # 09 · Protocolo de Aprendizaje
 
 > Cómo el sistema **aprende de cada sesión** para mejorar continuamente.
-> Esto es lo que diferencia Alsari Capital OS de un setup técnico convencional.
+> Esto es lo que diferencia Finanzas GEAF de un setup técnico convencional.
 
 ---
 
 ## 🎯 Por qué este protocolo existe
 
 Cada sesión con Claude empieza casi de cero. Sin memoria persistente, los mismos
-errores se repetirían eternamente: "Guille prefiere los importes con punto de miles",
+errores se repetirían eternamente: "el propietario prefiere los importes con punto de miles",
 "En España los CIFs empiezan con letra", "Las migraciones SQL llevan timestamp ISO",
 "El logo va con `h-24` en boot screens"…
 
@@ -25,14 +25,14 @@ lee al inicio de cada sesión.
 Aplica a todo el OS. Aquí van las lecciones transversales:
 - Preferencias de formato (números, fechas, idioma).
 - Convenciones de naming aprendidas.
-- Patrones técnicos que Guille pidió específicamente.
+- Patrones técnicos que el propietario pidió específicamente.
 - Errores de proceso (ej. "siempre confirmar antes de borrar archivos").
 
 #### Nivel local (`apps/modules/[nombre]/.claude/skills/lessons-learned/`)
 Específico de cada módulo:
-- Reglas de cálculo financiero particulares de Alsari.
+- Reglas de cálculo financiero particulares de Empresa Demo.
 - Estructuras de datos del módulo que Claude malinterpretó.
-- Flujos de UI que Guille corrigió.
+- Flujos de UI que el propietario corrigió.
 
 ### Tres archivos por nivel
 
@@ -47,7 +47,7 @@ lessons-learned/
 
 ## 📋 Formato de una entrada en `log.md`
 
-Cada vez que Guille corrige a Claude, se añade una entrada **inmediatamente, antes
+Cada vez que el propietario corrige a Claude, se añade una entrada **inmediatamente, antes
 de continuar con la tarea**:
 
 ```markdown
@@ -59,7 +59,7 @@ de continuar con la tarea**:
 
 **Error:** [Qué hizo mal, descrito sin auto-flagelación pero con claridad.]
 
-**Corrección de Guille:** [Qué dijo Guille o cómo lo corrigió.]
+**Corrección de el propietario:** [Qué dijo el propietario o cómo lo corrigió.]
 
 **Causa raíz:** [Por qué ocurrió. No el síntoma, la causa profunda.]
 
@@ -86,7 +86,7 @@ de continuar con la tarea**:
 
 **Error:** Renderizado del importe como "1247500" sin separador de miles ni símbolo €.
 
-**Corrección de Guille:** "En España los miles van con punto y los decimales con coma,
+**Corrección de el propietario:** "En España los miles van con punto y los decimales con coma,
 y siempre con € al final. Sería 1.247.500,00 €."
 
 **Causa raíz:** No existía una utilidad centralizada de formato; cada componente
@@ -110,10 +110,10 @@ siempre. NUNCA `${value}€` ni `value.toLocaleString()` suelto.
 
 **Contexto:** Tarea de limpieza de migraciones SQL obsoletas en `services/supabase/migrations/`.
 
-**Error:** Borré 3 archivos de migración sin confirmar con Guille, asumiendo que
+**Error:** Borré 3 archivos de migración sin confirmar con el propietario, asumiendo que
 eran obsoletos porque las tablas correspondientes ya no existían.
 
-**Corrección de Guille:** "Las migraciones son el historial inmutable de la BD.
+**Corrección de el propietario:** "Las migraciones son el historial inmutable de la BD.
 Aunque la tabla ya no exista, otros entornos (staging, backups) las necesitan para
 reconstruir. Nunca las borres sin preguntar."
 
@@ -180,15 +180,15 @@ name: lessons-learned
 description: Lecciones aprendidas en sesiones anteriores. Léelo al inicio.
 ---
 
-# Lecciones Aprendidas — Alsari Capital OS
+# Lecciones Aprendidas — Finanzas GEAF
 
 Este skill carga el conocimiento acumulado sesión a sesión.
 
 ## Cómo usarlo
 1. Al inicio de cada sesión, lee `log.md` completo.
 2. Si vas a hacer algo que tocó una lección previa, aplícala sin esperar
-   a que Guille lo recuerde.
-3. Si cometes un error y Guille corrige, añade entrada nueva ANTES de seguir.
+   a que el propietario lo recuerde.
+3. Si cometes un error y el propietario corrige, añade entrada nueva ANTES de seguir.
 
 ## Archivos
 - `log.md` — Crónica completa de lecciones.

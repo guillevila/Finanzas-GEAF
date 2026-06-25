@@ -1,6 +1,6 @@
 # 06 · Testing
 
-> Estrategia de testing para Alsari Capital OS.
+> Estrategia de testing para Finanzas GEAF.
 
 ---
 

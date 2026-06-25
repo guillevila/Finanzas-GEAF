@@ -13,7 +13,7 @@ El usuario quiere registrar una lección. Sigue este flujo:
 2. **Pregunta al usuario** (si no han dado contexto suficiente):
    - Contexto: ¿qué estabas haciendo cuando ocurrió?
    - Error: ¿qué hiciste mal?
-   - Corrección: ¿qué te dijo Guille o cómo se corrigió?
+   - Corrección: ¿qué te dijo el propietario o cómo se corrigió?
    - Causa raíz: ¿por qué pasó en realidad?
    - Lección generalizable: ¿qué regla evita esto en el futuro?
    - Acciones: ¿qué cambia hoy (código, doc, test)?
@@ -30,7 +30,7 @@ El usuario quiere registrar una lección. Sigue este flujo:
 
 **Error:** [...]
 
-**Corrección de Guille:** [...]
+**Corrección de el propietario:** [...]
 
 **Causa raíz:** [...]
 

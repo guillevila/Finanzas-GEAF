@@ -12,7 +12,7 @@
 set -euo pipefail
 
 echo "═══════════════════════════════════════════════════════════════"
-echo "  ALSARI CAPITAL OS — Estado del proyecto al iniciar sesión"
+echo "  EMPRESA DEMO OS — Estado del proyecto al iniciar sesión"
 echo "═══════════════════════════════════════════════════════════════"
 echo ""
 

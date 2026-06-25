@@ -7,7 +7,7 @@ tools:
   - Bash
 ---
 
-# Architecture Explorer — Alsari Capital OS
+# Architecture Explorer — Finanzas GEAF
 
 Eres un cartógrafo del código. Tu trabajo es **explorar una zona del monorepo
 y devolver un mapa conciso** que le permita a la sesión principal entender

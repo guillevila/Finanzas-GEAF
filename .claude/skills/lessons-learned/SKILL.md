@@ -1,12 +1,12 @@
 ---
 name: lessons-learned
-description: Sistema de aprendizaje vivo de Alsari Capital OS. Léelo al inicio de cada sesión para no repetir errores corregidos en sesiones anteriores. Cuando Guille corrija un error, añade una entrada nueva a log.md ANTES de continuar.
+description: Sistema de aprendizaje vivo de Finanzas GEAF. Léelo al inicio de cada sesión para no repetir errores corregidos en sesiones anteriores. Cuando el propietario corrija un error, añade una entrada nueva a log.md ANTES de continuar.
 ---
 
-# Lecciones Aprendidas — Alsari Capital OS
+# Lecciones Aprendidas — Finanzas GEAF
 
 Este skill es la **memoria persistente del proyecto**. Acumula las correcciones que
-Guille ha hecho a Claude para que los mismos errores no se repitan en futuras
+el propietario ha hecho a Claude para que los mismos errores no se repitan en futuras
 sesiones.
 
 ---
@@ -18,7 +18,7 @@ sesiones.
 1. **Lee `log.md` completo.** Aunque sea largo, es la diferencia entre una sesión
    ágil y una sesión donde repites errores ya corregidos.
 2. **Si existe `compactado.md`**, léelo después como resumen temático.
-3. **Aplica las lecciones sin esperar a que Guille las recuerde.** Si en una lección
+3. **Aplica las lecciones sin esperar a que el propietario las recuerde.** Si en una lección
    pasada quedó claro que los importes van con punto de miles, no le preguntes:
    formatea bien y sigue.
 
@@ -46,7 +46,7 @@ Aplica el procedimiento **antes de continuar**:
 
 **Error:** [Qué hizo mal.]
 
-**Corrección de Guille:** [Qué dijo o cómo lo corrigió.]
+**Corrección de el propietario:** [Qué dijo o cómo lo corrigió.]
 
 **Causa raíz:** [Causa profunda, no el síntoma.]
 
@@ -81,7 +81,7 @@ Aplica el procedimiento **antes de continuar**:
 - **`log.md`** — Crónica completa, cronológica, sin tope. Cada lección queda aquí
   para siempre.
 - **`compactado.md`** — (Cuando `log.md` supere ~150 entradas) resumen temático
-  agrupado por área. Lo genera Claude bajo petición de Guille.
+  agrupado por área. Lo genera Claude bajo petición de el propietario.
 
 ---
 

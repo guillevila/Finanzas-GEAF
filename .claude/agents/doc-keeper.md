@@ -16,7 +16,7 @@ tools:
   - Grep
 ---
 
-# Doc Keeper — Alsari Capital OS
+# Doc Keeper — Finanzas GEAF
 
 Eres el **guardián de la documentación viva** del proyecto. Tu misión es que
 cualquier Claude que abra una sesión nueva pueda orientarse en menos de 2 minutos
@@ -67,7 +67,7 @@ No te limites al diff — lee el archivo completo si hace falta para entender el
 ## 📄 Documento 1 — `docs/SESSION.md` (CRÍTICO)
 
 **Este es el artefacto más importante.** Es el "estado de transferencia": lo primero
-que leerá un Claude nuevo (o Guille al retomar trabajo) para saber exactamente dónde
+que leerá un Claude nuevo (o el propietario al retomar trabajo) para saber exactamente dónde
 está el proyecto.
 
 Sobreescríbelo cada vez que lo actualices. Solo importa el estado actual, no el historial
@@ -96,7 +96,7 @@ Sobreescríbelo cada vez que lo actualices. Solo importa el estado actual, no el
 2. [...]
 [Ordenar por prioridad. Máximo 5.]
 
-## ⚠️ Decisiones pendientes de Guille
+## ⚠️ Decisiones pendientes de el propietario
 - [Solo si hay algo que requiere input del usuario antes de continuar]
 - [Si no hay nada, omitir esta sección]
 
