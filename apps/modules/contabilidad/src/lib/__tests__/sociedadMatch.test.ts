@@ -11,9 +11,9 @@ const SOCIEDADES: SociedadLite[] = [
 describe('normalizeNif', () => {
   it('quita guiones, puntos, espacios y pasa a mayúsculas', () => {
     expect(normalizeNif('B-00000001')).toBe('B00000001');
-    expect(normalizeNif('b 93626158')).toBe('B00000001');
+    expect(normalizeNif('b 00000001')).toBe('B00000001');
     expect(normalizeNif('B-00000002.')).toBe('B00000002');
-    expect(normalizeNif('25727984t')).toBe('25727984T');
+    expect(normalizeNif('00000000t')).toBe('00000000T');
   });
   it('null/undefined → cadena vacía', () => {
     expect(normalizeNif(null)).toBe('');

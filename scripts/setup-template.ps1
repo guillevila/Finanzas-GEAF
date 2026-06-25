@@ -1,11 +1,11 @@
 # ═══════════════════════════════════════════════════════════════════════════
-# Alsari Capital OS — Script de Validación de Estructura (v0.2)
+# Finanzas GEAF — Script de Validación de Estructura (v0.2)
 # ───────────────────────────────────────────────────────────────────────────
 # Verifica que todas las carpetas y archivos clave del monorepo estén en su
 # sitio. Útil tras descomprimir el paquete inicial o tras cambios estructurales.
 #
 # Uso (desde la raíz del proyecto):
-#   .\scripts\setup-alsari-os.ps1
+#   .\scripts\setup-template.ps1
 #
 # Si Windows bloquea el script:
 #   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -23,7 +23,7 @@ function Write-Section { param($Message) Write-Host ""; Write-Host "=== $Message
 $projectRoot = Get-Location
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Magenta
-Write-Host "  ALSARI CAPITAL OS v0.2 - Validacion de estructura" -ForegroundColor Magenta
+Write-Host "  FINANZAS GEAF v0.2 - Validacion de estructura" -ForegroundColor Magenta
 Write-Host "============================================================" -ForegroundColor Magenta
 Write-Host ""
 Write-Info "Raiz detectada: $projectRoot"
@@ -75,7 +75,7 @@ Test-Required ".claude\CLAUDE.md"                       "File"
 Test-Required ".claude\settings.json"                   "File"
 
 Write-Section ".claude/skills/ (5 skills)"
-Test-Required ".claude\skills\corporate-context\SKILL.md"     "File"
+Test-Required ".claude\skills\company-context-template\SKILL.md"     "File"
 Test-Required ".claude\skills\financial-formulas\SKILL.md"    "File"
 Test-Required ".claude\skills\git-protocol\SKILL.md"          "File"
 Test-Required ".claude\skills\ui-quiet-luxury\SKILL.md"       "File"

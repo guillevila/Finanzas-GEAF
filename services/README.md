@@ -1,6 +1,6 @@
 # Services — Backend e Integraciones
 
-> Capa de backend del Alsari Capital OS.
+> Capa de backend del Finanzas GEAF.
 > Esto NO se ejecuta en el navegador. Vive en Supabase u otros servicios externos.
 
 ---

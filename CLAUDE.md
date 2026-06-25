@@ -31,11 +31,11 @@ eventos del agente (PreToolUse, PostToolUse, SessionStart, Stop).
 
 apps/             → Aplicaciones ejecutables
   ├── host/       →   Host OS (Next.js): cascarón, auth, navegación, error boundaries
-  └── modules/    →   Filiales digitales (Vite + React) que cuelgan del host
-       ├── financiero/   (a crear)
-       ├── facturas/     (a crear)
-       ├── proyectos/    (a crear)
-       └── _template/    (plantilla para nuevos módulos)
+  └── modules/    →   Módulos (Vite + React) que cuelgan del host
+       ├── financiero/    (dashboard financiero)
+       ├── contabilidad/  (facturas, bancos, plan de cuentas)
+       ├── presupuestos/  (proyectos y presupuestos — menú "Proyectos")
+       └── _template/     (plantilla para nuevos módulos)
 
 packages/         → Librerías internas compartidas (no dependen de apps/)
   ├── ui/         →   Design System Quiet Luxury

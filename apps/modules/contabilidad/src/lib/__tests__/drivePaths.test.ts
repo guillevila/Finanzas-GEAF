@@ -3,7 +3,7 @@ import { clean, token, carpetaFacturaSegments, nombreJustificante, NOMBRE_FACTUR
 
 describe('clean', () => {
   it('quita acentos y caracteres inválidos, mantiene espacios', () => {
-    expect(clean('Armía Group')).toBe('Matriz B Group');
+    expect(clean('Mátríz Démo')).toBe('Matriz Demo');
     expect(clean('A/B:C*?')).toBe('A-B-C--');
     expect(clean('  hola   mundo ')).toBe('hola mundo');
   });

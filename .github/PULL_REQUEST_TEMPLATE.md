@@ -1,11 +1,11 @@
 <!-- ────────────────────────────────────────────────────────────────────
-     Pull Request — Alsari Capital OS
+     Pull Request — Finanzas GEAF
      Rellena cada sección. Si una no aplica, escribe "N/A".
      ──────────────────────────────────────────────────────────────────── -->
 
 ## ¿Qué cambia?
 
-<!-- Resumen ejecutivo en 2-3 líneas. Lo que verá Guille en la lista de PRs. -->
+<!-- Resumen ejecutivo en 2-3 líneas. Lo que verá el propietario en la lista de PRs. -->
 
 ## ¿Por qué?
 
@@ -59,4 +59,4 @@
 
 ---
 
-<!-- Espacio para discusión con Guille -->
+<!-- Espacio para discusión con el propietario -->

@@ -7,7 +7,7 @@ labels: ["enhancement"]
 
 ## Necesidad de negocio
 
-<!-- Qué problema resuelve esto para Alsari. Sin saltar todavía a la solución. -->
+<!-- Qué problema resuelve esto para tu empresa. Sin saltar todavía a la solución. -->
 
 ## Propuesta
 
@@ -20,7 +20,7 @@ labels: ["enhancement"]
 
 ## Módulos afectados
 
-<!-- p.ej. financiero, facturas, host, packages/ui -->
+<!-- p.ej. financiero, contabilidad, host, packages/ui -->
 
 ## Criterios de aceptación
 
